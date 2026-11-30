@@ -49,3 +49,12 @@ Las claves son los 12 platos y los conjuntos `set:componentes`, `set:bebidas`, `
 
 Citas por valor (USFQ/GABAS no se consultaron), validación aritmética por un nutricionista, rangos basados en escenarios de preparación,
 alergias (el Constructor no sugiere ingredientes y muestra el aviso de composición incierta), revisión dominical y oferta (B4), metas personales (D02).
+
+
+## Citas por valor del proveedor (JSON auditado v2)
+
+Se integró `ahu_base_nutricional_auditada_v2.json` (`pnpm --filter @ahu/api exec tsx scripts/import-nutrition.ts --md <base.md> --audited <json>`):
+- Cada plato, componente, bebida y sopa lleva su cita (`fuente_primaria`, `referencia_detalle`, `nivel_confianza`, `audit_status`). Las de los platos son de **receta/composición** con un nombre genérico de tabla (USFQ/ENSANUT/FAO), no un código de alimento. «VALIDADO» del proveedor es insumo: **nada queda aprobado hasta que tú lo apruebes**.
+- Ajustes del proveedor adoptados: encocado 592→696 kcal (Regular), cazuela 433→512, jugo 108→126 kcal (24 g de azúcar; el resto, fruta). Son estimaciones compuestas sin segunda fuente.
+- `pnpm review:nutrition` (secciones 8 y 9) muestra las citas y un chequeo aritmético: en 5 platos (seco de pollo, seco de chivo, guatita, arroz con menestra, encocado) los pesos citados (arroz, maduro, patacones, menestra) × los modificadores del mismo archivo superan los carbohidratos de la ficha. Esos componentes siguen como «solo yapa». Decide al aprobar si corriges los pesos o los totales.
+- La interfaz no muestra las citas (llevan cifras y deben ser invisibles en modo visual/D10); viven en el informe de revisión.

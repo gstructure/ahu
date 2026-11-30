@@ -79,7 +79,7 @@ describe("los cuatro cambios del Doc 01 (Quitar chifle, Sin pan, Extra albacora,
     const jugoSt = kcal(sel("bolon", "M", { beverage: { status: "selected", id: "jugo", stevia: true } }));
     const j = BEVERAGES.find((b) => b.id === "jugo")!;
     expect(near(jugoAz - jugoSt, j.sweetener!.sugar.kcal - j.sweetener!.stevia.kcal)).toBe(true);
-    expect(near(jugoAz - ref("bolon", "M"), 108)).toBe(true); // jugo completo = 108 kcal del archivo
+    expect(near(jugoAz - ref("bolon", "M"), 126)).toBe(true); // jugo completo = 126 kcal (auditado v2, ajuste del proveedor)
     const cola = computePlate(sel("bolon", "M", { beverage: { status: "selected", id: "cola", stevia: true } }));
     expect(cola.dropped).toEqual([{ id: "cola", reason: "stevia_not_applicable" }]);
     expect(near(cola.total.est.kcal, ref("bolon", "M") + 126)).toBe(true);

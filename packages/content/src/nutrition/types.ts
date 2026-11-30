@@ -7,6 +7,9 @@ export const SIZE_LABEL: Record<SizeCode, string> = { P: "Pequeña", M: "Regular
 /** Procedencia del valor. NINGUNA está validada: la revisión del responsable es una compuerta aparte. */
 export type Source = "delta-v1" | "md-derived" | "demo-assumption";
 
+export type { Citation } from "./audit.generated";
+import type { Citation } from "./audit.generated";
+
 export interface Component {
   id: string;
   label: string;
@@ -19,6 +22,8 @@ export interface Component {
   sourceRef: string;
   /** Máximo de «yapa» (porciones extra) que se ofrece. */
   yapaMax: number;
+  /** Cita del proveedor por valor (insumo, no aprobación). El chifle deriva de la base y no la tiene. */
+  citation?: Citation;
 }
 
 export interface NutritionReview { status: "pending" | "approved"; reviewer: string | null; reviewedAt: string | null }

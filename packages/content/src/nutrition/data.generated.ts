@@ -1,5 +1,5 @@
 // GENERADO por apps/api/scripts/import-nutrition.ts — no editar a mano.
-// Fuente: d6915c7c-base_datos_nutricional_ecuador.md (sha256 94793d9968252f13d6416998754698458a7fcc811af7348060cd33828621fe59). Valores CANDIDATOS: sin validación nutricional (Doc 06 §8.5).
+// Fuente: d6915c7c-base_datos_nutricional_ecuador.md (sha256 94793d9968252f13d6416998754698458a7fcc811af7348060cd33828621fe59); valores numéricos de 601d1ebf-ahu_base_nutricional_auditada_v2.json (sha256 1e0e6c1c9365c7b25273fef2718fbb106a301975f9b8b413eee40c68a0893c79). Valores CANDIDATOS: sin validación nutricional (Doc 06 §8.5).
 export const MD_SOURCE = { file: "d6915c7c-base_datos_nutricional_ecuador.md", sha256: "94793d9968252f13d6416998754698458a7fcc811af7348060cd33828621fe59" } as const;
 export interface MdSize { visual: string; kcal: number; protein_g: number; carbs_g: number; fat_g: number; fiber_g: number; line: number }
 export interface MdDish { mdId: number; name: string; base: string; sizes: Record<"P" | "M" | "G" | "XG", MdSize> }
@@ -355,38 +355,38 @@ export const MD_DISHES: Record<number, MdDish> = {
     "sizes": {
       "P": {
         "visual": "320 g — 100 g pescado en encocado + ½ taza arroz + 1 patacón",
-        "kcal": 385,
-        "protein_g": 20.8,
-        "carbs_g": 40.3,
-        "fat_g": 15.6,
-        "fiber_g": 3.2,
+        "kcal": 452,
+        "protein_g": 21.4,
+        "carbs_g": 44.2,
+        "fat_g": 21.1,
+        "fiber_g": 3.6,
         "line": 146
       },
       "M": {
         "visual": "490 g — 150 g pescado/camarón en leche de coco + 1 taza arroz + 2 patacones",
-        "kcal": 592,
-        "protein_g": 32,
-        "carbs_g": 62,
-        "fat_g": 24,
-        "fiber_g": 5,
+        "kcal": 696,
+        "protein_g": 33,
+        "carbs_g": 68,
+        "fat_g": 32.5,
+        "fiber_g": 5.5,
         "line": 147
       },
       "G": {
         "visual": "660 g — 200 g pescado + 1½ tazas arroz + 3 patacones",
-        "kcal": 799,
-        "protein_g": 43.2,
-        "carbs_g": 83.7,
-        "fat_g": 32.4,
-        "fiber_g": 6.8,
+        "kcal": 941,
+        "protein_g": 44.6,
+        "carbs_g": 91.8,
+        "fat_g": 43.9,
+        "fiber_g": 7.4,
         "line": 148
       },
       "XG": {
         "visual": "860 g — 250 g pescado/mariscos + 2 tazas arroz + 4 patacones",
-        "kcal": 1036,
-        "protein_g": 56,
-        "carbs_g": 108.5,
-        "fat_g": 42,
-        "fiber_g": 8.8,
+        "kcal": 1219,
+        "protein_g": 57.8,
+        "carbs_g": 119,
+        "fat_g": 56.9,
+        "fiber_g": 9.6,
         "line": 149
       }
     }
@@ -484,38 +484,38 @@ export const MD_DISHES: Record<number, MdDish> = {
     "sizes": {
       "P": {
         "visual": "275 g — 1 cazuela individual pequeña (sin arroz)",
-        "kcal": 282,
-        "protein_g": 16.9,
-        "carbs_g": 28.6,
-        "fat_g": 11.1,
-        "fiber_g": 3.1,
+        "kcal": 333,
+        "protein_g": 18.2,
+        "carbs_g": 35.1,
+        "fat_g": 13.3,
+        "fiber_g": 3.4,
         "line": 178
       },
       "M": {
         "visual": "420 g — 1 cazuela de barro mediana (340 g) + ½ taza arroz blanco + limón",
-        "kcal": 433,
-        "protein_g": 26,
-        "carbs_g": 44,
-        "fat_g": 17,
-        "fiber_g": 4.8,
+        "kcal": 512,
+        "protein_g": 28,
+        "carbs_g": 54,
+        "fat_g": 20.5,
+        "fiber_g": 5.2,
         "line": 179
       },
       "G": {
         "visual": "565 g — 1 cazuela grande + 1 taza arroz + patacón",
-        "kcal": 585,
-        "protein_g": 35.1,
-        "carbs_g": 59.4,
-        "fat_g": 23,
-        "fiber_g": 6.5,
+        "kcal": 692,
+        "protein_g": 37.8,
+        "carbs_g": 72.9,
+        "fat_g": 27.7,
+        "fiber_g": 7,
         "line": 180
       },
       "XG": {
         "visual": "735 g — 1 cazuela familiar/hueca + 1½ tazas arroz + chifles",
-        "kcal": 758,
-        "protein_g": 45.5,
-        "carbs_g": 77,
-        "fat_g": 29.8,
-        "fiber_g": 8.4,
+        "kcal": 897,
+        "protein_g": 49,
+        "carbs_g": 94.5,
+        "fat_g": 35.9,
+        "fiber_g": 9.1,
         "line": 181
       }
     }

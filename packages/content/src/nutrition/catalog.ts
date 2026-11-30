@@ -1,3 +1,4 @@
+import { AUDIT_SOURCE, DISH_CITATIONS, ADJUSTED_ITEMS, type Citation } from "./audit.generated";
 import { MD_DISHES, MD_SOURCE } from "./data.generated";
 import { CARVE_ORDER, COMPONENTS } from "./components";
 import { DISH_CURATION, type DishCuration } from "./curation";
@@ -36,9 +37,13 @@ export interface CatalogDish {
   carvable: string[]; yapaOnly: string[];
   extras: { component: string; max: number }[];
   sizes: Record<SizeCode, CatalogSize>;
-  provenance: { file: string; sha256: string; lines: number[] };
+  provenance: { file: string; sha256: string; auditedFile: string; auditedSha256: string; lines: number[] };
   review: NutritionReview;
   notes: string[];
+  /** Cita del proveedor para el plato (receta/composición; no es un código de alimento). */
+  citation: Citation;
+  /** kcal Regular antes del ajuste del proveedor (null si no fue ajustado). */
+  adjustedFromKcalM: number | null;
 }
 /** Cierto si el resto del plato (kcal) no crece de un tamaño al siguiente: la curación o los datos son sospechosos. */
 export const coreNotMonotonic = (d: CatalogDish): boolean => SIZES.slice(1).some((s, i) => d.sizes[s].core.kcal < d.sizes[SIZES[i]!].core.kcal);
@@ -88,8 +93,9 @@ function build(): { dishes: CatalogDish[]; inconsistencies: Inconsistency[] } {
       id: cur.id, mdId: cur.mdId, name: cur.name, ...(cur.variant ? { variant: cur.variant } : {}), tag: cur.tag, aliases: cur.aliases,
       unsupportedVariants: cur.unsupportedVariants ?? [], soupCompatible: cur.soupCompatible, base: md.base, tier: cur.tier,
       carvable: carved, yapaOnly: described.filter((d) => !carved.includes(d)), extras: cur.extras ?? [], sizes,
-      provenance: { file: MD_SOURCE.file, sha256: MD_SOURCE.sha256, lines: SIZES.map((s) => md.sizes[s].line) },
+      provenance: { file: MD_SOURCE.file, sha256: MD_SOURCE.sha256, auditedFile: AUDIT_SOURCE.file, auditedSha256: AUDIT_SOURCE.sha256, lines: SIZES.map((s) => md.sizes[s].line) },
       review: NUTRITION_REVIEW[cur.id]!, notes: cur.notes ?? [],
+      citation: DISH_CITATIONS[cur.mdId]!, adjustedFromKcalM: (ADJUSTED_ITEMS as { type: string; id: number; prev_kcal_M: number }[]).find((a) => a.type === "dish" && a.id === cur.mdId)?.prev_kcal_M ?? null,
     };
   });
   return { dishes, inconsistencies };
@@ -100,4 +106,4 @@ export const NUTRITION_DISHES: readonly CatalogDish[] = BUILT.dishes;
 export const NUTRITION_INCONSISTENCIES: readonly Inconsistency[] = BUILT.inconsistencies;
 export const dishById = (id: string): CatalogDish | undefined => NUTRITION_DISHES.find((d) => d.id === id);
 /** Versión del catálogo: cambia con cualquier cambio de datos o de curación. Se guarda en cada plato registrado. */
-export const NUTRITION_CATALOG_VERSION = `nut-1+${MD_SOURCE.sha256.slice(0, 8)}`;
+export const NUTRITION_CATALOG_VERSION = `nut-2+${MD_SOURCE.sha256.slice(0, 8)}+${AUDIT_SOURCE.sha256.slice(0, 8)}`;

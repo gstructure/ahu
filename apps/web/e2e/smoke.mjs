@@ -178,8 +178,8 @@ ok("comida: bebida desconocida = parcial y sin sumar nada", await block.getByTex
 await choose("Agua");
 await page.getByText("Registro parcial").waitFor({ state: "detached" });
 ok("comida: con agua el registro queda completo", true);
-await choose("Jugo con azúcar"); await block.getByText("≈ 570 kcal").waitFor();
-await choose("Endulzado con stevia"); await block.getByText("≈ 480 kcal").waitFor();
+await choose("Jugo con azúcar"); await block.getByText("≈ 590 kcal").waitFor();
+await choose("Endulzado con stevia"); await block.getByText("≈ 500 kcal").waitFor();
 ok("comida: stevia solo reemplaza el azúcar del jugo", true);
 await shot("17-comida-plato");
 ok("comida: un solo rosa (Guardar)", (await pinkCount()) === 1);

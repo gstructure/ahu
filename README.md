@@ -10,7 +10,7 @@ Monorepo pnpm/TypeScript. Plan de arquitectura aprobado: ver `docs/PLAN.md`.
 - **Protección D10** y **telemetría**: estado persistente y privado, panel del responsable (`/admin/*`, requiere `AHU_ADMIN_KEY`), eventos de lista cerrada.
 - **Correo (SES), límite de peticiones y build de producción**: ver `docs/DEPLOY.md`. Imagen única (API en `/api` + web), bundle con esbuild, límites en Postgres.
 - **Coach (B2)** con Claude en Amazon Bedrock: D10 y dolor se resuelven antes y sin el modelo; la salida del modelo se valida con guardias; propuestas con aceptación; memoria confirmada; recursos de ayuda con enlaces `tel:`. Ver `docs/REVISION_TEXTOS_SEGURIDAD.md` y `docs/PILOTO_RESPONSABLE.md`.
-- **Nutrición (B3)**: Constructor de Plato (12 platos × 4 tamaños, bebidas, sopa + segundo), cálculo determinista desde cantidades finales, modo visual persistente, D10 sin cifras, coach ↔ Constructor. Datos **de demostración**: ver `docs/REVISION_NUTRICION.md` (hay hallazgos que requieren tu decisión).
+- **Nutrición (B3)**: Constructor de Plato (12 platos × 4 tamaños, bebidas, sopa + segundo), cálculo determinista desde cantidades finales, modo visual persistente, D10 sin cifras, coach ↔ Constructor. Datos **de demostración** con citas por valor del proveedor (JSON auditado v2, no aprobado): ver `docs/REVISION_NUTRICION.md` (hay hallazgos que requieren tu decisión).
 - Pendiente: revisión dominical y oferta (B4), nutrición (B3), revisión dominical y oferta (B4), IaC y despliegue (nada está desplegado), construcción real de la imagen en CI.
 
 ## Comandos

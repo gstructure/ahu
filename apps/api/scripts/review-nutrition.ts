@@ -1,9 +1,10 @@
 // Informe para el revisor de las fichas nutricionales: qué está sin validar, qué es supuesto y qué es incoherente.
 // Uso: pnpm review:nutrition [--delta <ruta a ahu_nutricion_delta_v1.json>]   (con --delta verifica los valores contra el archivo)
 import { readFileSync } from "node:fs";
-import { BEVERAGES, COMPONENTS, DISH_CURATION, MD_SOURCE, NUTRITION_CATALOG_VERSION, NUTRITION_DISHES, NUTRITION_INCONSISTENCIES, SIZES, SOUPS, coreNotMonotonic, pendingNutritionReview } from "@ahu/content";
+import { ADJUSTED_ITEMS, AUDIT_SOURCE, BEVERAGES, COMPONENTS, DISH_CURATION, MD_SOURCE, NUTRITION_CATALOG_VERSION, NUTRITION_DISHES, NUTRITION_INCONSISTENCIES, SIZES, SOUPS, coreNotMonotonic, pendingNutritionReview } from "@ahu/content";
 
 const out: string[] = []; const p = (s = "") => out.push(s);
+const st = (x: string) => x.replace(/^\[|\]$/g, "");
 p(`# Informe de revisión nutricional · catálogo ${NUTRITION_CATALOG_VERSION}`);
 p(`Fuente de las fichas: ${MD_SOURCE.file} (sha256 ${MD_SOURCE.sha256.slice(0, 12)}…). Revisor: Mgtr. Guillermo Suco. Pendientes de aprobar: ${pendingNutritionReview().length}.\n`);
 
@@ -11,7 +12,7 @@ p("## 1. Lo que NO está validado (resumen)");
 p(`- 48 fichas (12 platos × 4 tamaños): valores CANDIDATOS de la base; ninguno revisado por un profesional.`);
 p(`- Los tamaños Pequeña/Grande/Extra grande son exactamente Regular × 0,65 / 1,35 / 1,75 en las 12 fichas: ${NUTRITION_DISHES.every((d) => d.sizes.P.flags.uniformScaling && d.sizes.G.flags.uniformScaling && d.sizes.XG.flags.uniformScaling) ? "SÍ, todas" : "no todas"}. Las descripciones de tamaño no siempre coinciden con esa escala (Doc 06 §8.1).`);
 p("- Parrillada: no está en los datos; el lugar 12 lo ocupa el Churrasco (decisión de producto, a confirmar).");
-p("- Ningún valor por ingrediente tiene cita específica (Doc 06 §8.5.1): el archivo delta lista 3 fuentes generales.");
+p(`- Citas por valor del proveedor (${AUDIT_SOURCE.file}, sha256 ${AUDIT_SOURCE.sha256.slice(0, 12)}…): son de RECETA/composición (nombre genérico de tabla USFQ/ENSANUT/FAO), no de código de alimento. «VALIDADO» del proveedor es insumo, no aprobación (ver sección 8).`);
 p("- Los márgenes (8/10/12/15 %) son SUPUESTOS por tipo de plato, no intervalos medidos. La app los rotula así.\n");
 
 p("## 2. Incoherencias entre la descripción de la ficha y los valores de los ingredientes");
@@ -38,6 +39,30 @@ for (const c of Object.values(COMPONENTS)) p(`| ${c.label} | ${c.unit} | ${c.per
 p("\n## 6. Bebidas y sopas");
 for (const b of BEVERAGES) p(`- ${b.label} (${b.unit}): ${b.n.kcal} kcal${b.sweetener ? `. SUPUESTO: ${b.sweetener.sugarNote} ${b.sweetener.steviaNote}` : ""}`);
 for (const s of SOUPS) p(`- ${s.label} (${s.unit}): ${s.n.kcal} kcal. (El Doc 01 nombraba «caldo con verduras» y «sopa espesa de papa»; se usan las del archivo delta.)`);
+
+p("\n## 8. Citas del proveedor y ajustes");
+for (const d of NUTRITION_DISHES) p(`- ${d.name}: [${st(d.citation.auditStatus)}] ${d.citation.source} · ${d.citation.confidence}${d.adjustedFromKcalM ? ` · AJUSTE DEL PROVEEDOR: Regular ${d.adjustedFromKcalM} → ${d.sizes.M.reference.kcal} kcal` : ""}\n    ${d.citation.detail}`);
+for (const c of Object.values(COMPONENTS)) p(`- componente ${c.label}: ${c.citation ? `[${st(c.citation.auditStatus)}] ${c.citation.confidence} · ${c.citation.source}` : "sin cita (derivado de la base)"}`);
+for (const b of BEVERAGES) p(`- bebida ${b.label}: ${b.citation ? `[${st(b.citation.auditStatus)}] ${b.citation.confidence} · ${b.citation.source}` : "sin cita"}`);
+for (const s of SOUPS) p(`- sopa ${s.label}: ${s.citation ? `[${st(s.citation.auditStatus)}] ${s.citation.confidence} · ${s.citation.source}` : "sin cita"}`);
+p(`\nAjustes del proveedor registrados: ${ADJUSTED_ITEMS.length} (solo los de platos del catálogo y el jugo se usan aquí).`);
+
+p("\n## 9. Chequeo aritmético de las propias citas (tamaño Regular)");
+p("Pesos citados en la receta de cada plato × densidad de los modificadores del mismo archivo, restados de los carbohidratos de la ficha. Negativo = la cita no cabe en el total.");
+const GRAMS: Record<string, [string, number]> = { arroz: ["arroz", 100], patac: ["patacon", 25], maduro: ["maduro", 60], menestra: ["menestra", 80], aguacate: ["aguacate", 40], queso: ["queso", 30], pan: ["pan", 55] };
+let negatives = 0;
+for (const d of NUTRITION_DISHES) {
+  let left = d.sizes.M.reference.carbs_g; const used: string[] = [];
+  for (const m of d.citation.detail.matchAll(/([a-záéíóúñ]+)[^()+]*\((\d+(?:[.,]\d+)?)\s*g/gi)) {
+    const label = m[0]!.slice(0, m[0]!.lastIndexOf("(")).toLowerCase(); const key = Object.keys(GRAMS).find((k) => label.includes(k)); if (!key) continue;
+    const [cid, per] = GRAMS[key]!; const comp = COMPONENTS[cid]!; const g = Number(m[2]!.replace(",", "."));
+    const gramsPerUnit = cid === "patacon" ? 25 : per; const c = (g / gramsPerUnit) * comp.perUnit.carbs_g; left -= c; used.push(`${cid} ${g} g = ${c.toFixed(1)} C`);
+  }
+  if (!used.length) { p(`- ${d.name}: sin pesos de modificadores en la cita`); continue; }
+  if (left < 0) negatives++;
+  p(`- ${d.name}: ${used.join(" + ")} → resto de carbohidratos ${left.toFixed(1)} g de ${d.sizes.M.reference.carbs_g} ${left < 0 ? "  ✗ INCOHERENTE" : ""}`);
+}
+p(`\n${negatives} platos con la cita incompatible con su total. Esos componentes quedan «solo yapa» (no se pueden quitar). Decisión: se muestran y se sigue; el revisor decide al aprobar.`);
 
 const di = process.argv.indexOf("--delta");
 if (di > 0) {
