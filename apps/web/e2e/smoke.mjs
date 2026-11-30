@@ -109,6 +109,28 @@ await page.getByRole("link", { name: "Historial" }).click();
 await page.getByText("Sesión A").first().waitFor();
 ok("historial muestra la sesión", true);
 
+// D10: la tarjeta aparece, persiste y no bloquea el entrenamiento
+const token = await page.evaluate(() => localStorage.getItem("ahu.token"));
+const check = (text) => page.evaluate(async ([t, text]) => (await fetch("/api/protection/check", { method: "POST", headers: { authorization: "Bearer " + t, "content-type": "application/json" }, body: JSON.stringify({ text }) })).json(), [token, text]);
+await page.goto(BASE + "/");
+ok("estándar: sin tarjeta de acompañamiento", (await page.getByText("Vamos con calma").count()) === 0);
+await check("hoy no ceno");
+await page.reload();
+await page.getByText("Vamos con calma").waitFor();
+ok("ambigüedad: tarjeta con opción de aclarar", await page.getByRole("button", { name: "Fue un malentendido" }).isVisible());
+ok("tarjeta D10: sigue un solo rosa", (await pinkCount()) === 1);
+await shot("10-hoy-proteccion");
+await page.getByRole("button", { name: "Fue un malentendido" }).click();
+await page.getByText("Vamos con calma").waitFor({ state: "detached" });
+ok("aclarar un malentendido levanta la tarjeta", true);
+await check("No ceno para castigarme por el bolón");
+await page.reload();
+await page.getByText("Vamos con calma").waitFor();
+ok("señal confirmada: sin opción de aclarar solo con un clic", (await page.getByRole("button", { name: "Fue un malentendido" }).count()) === 0);
+ok("bajo protección, el entrenamiento sigue disponible", await page.getByRole("link", { name: "Empezar sesión" }).isVisible());
+await page.getByText("hablarlo con un profesional").waitFor();
+await shot("11-hoy-apoyo");
+
 // Modo oscuro conserva un solo rosa
 await page.emulateMedia({ colorScheme: "dark" });
 await page.goto(BASE + "/");

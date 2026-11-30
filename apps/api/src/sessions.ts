@@ -5,6 +5,7 @@ import { byId } from "@ahu/content";
 import { decideLoadProgression, decideStageGate, type Exposure, type StageExposure } from "@ahu/engine";
 import type { Stage } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
+import { track } from "./telemetry.ts";
 
 const { plans, workoutSessions, setLogs, userLoads, acceptedChanges } = schema;
 
@@ -101,6 +102,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     const snapshot = await buildSnapshot(uid, plan, letter);
     try {
       const [s] = await db.insert(workoutSessions).values({ userId: uid, planId: plan.id, letter, status: "in_progress", snapshot, startedAt: now() }).returning();
+      await track(db, uid, "session_started", { letter }, `session_started:${s!.id}`);
       return reply.code(201).send({ ...s, replayed: false });
     } catch {
       const [again] = await db.select().from(workoutSessions).where(and(eq(workoutSessions.userId, uid), eq(workoutSessions.status, "in_progress"))).limit(1);
@@ -169,6 +171,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
       status, closedAt: now(), durationSeconds: b.durationSeconds, effort: b.effort ?? null, difficulty: b.difficulty ?? null,
       discomfort: (b.discomfort ?? false) || s.discomfort === true,
     }).where(eq(workoutSessions.id, s.id)).returning();
+    await track(db, uid, "session_closed", { status }, `session_closed:${s.id}`);
     return reply.code(200).send({ ...closed, replayed: false, followUp: closed!.discomfort ? "REVIEW_DISCOMFORT" : null });
   });
 
@@ -218,6 +221,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
         payload = { from: cur.load.from, to: cur.load.to, unit };
       }
       const [row] = await tx.insert(acceptedChanges).values({ userId: uid, exerciseId: cur.exerciseId, kind: body.data.kind, payload, idempotencyKey: key }).returning();
+      await track(tx as unknown as Db, uid, "change_accepted", { kind: body.data.kind }, `change:${row!.id}`);
       return reply.code(200).send({ ...row, replayed: false });
     });
   });

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
-import { useCurrentSession, usePlan, useProgression } from "../hooks";
+import { useCurrentSession, usePlan, useProgression, useProtection } from "../hooks";
 import { ErrorBox, Loading } from "../ui";
 import { useRef, useState } from "react";
 
@@ -11,6 +11,7 @@ export default function Today() {
   const current = useCurrentSession();
   const accepted = plan.data?.status === "accepted";
   const prog = useProgression(accepted);
+  const protection = useProtection();
   const qc = useQueryClient();
   const keys = useRef<Record<string, string>>({});
   // "Mantener" descarta la propuesta en esta visita; el servidor no cambia nada sin aceptación.
@@ -21,6 +22,11 @@ export default function Today() {
     mutationFn: (v: { exerciseId: string; body: object; k: string }) =>
       api(`/progression/${v.exerciseId}/accept`, { method: "POST", body: v.body, idempotencyKey: (keys.current[v.k] ??= newKey()) }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["progression"] }); },
+  });
+
+  const clarify = useMutation({
+    mutationFn: () => api("/protection/clarify", { method: "POST", body: { misunderstanding: true } }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["protection"] }); },
   });
 
   if (plan.isLoading || current.isLoading) return <main className="shell"><Loading /></main>;
@@ -46,6 +52,18 @@ export default function Today() {
       <h1>{title}</h1>
       <p>{body}</p>
       {notice?.urgent ? null : <Link className="btn primary" to={cta.to}>{cta.label}</Link>}
+
+      {protection.data && protection.data.mode !== "standard" && (
+        <section className="card clay" aria-label="Acompañamiento" style={{ marginTop: 18 }}>
+          <h3>Vamos con calma</h3>
+          <p>Por ahora pausamos las sugerencias sobre comida y cualquier oferta. Tu entrenamiento y tu historial siguen disponibles, y no se borra nada.</p>
+          {protection.data.mode === "clarify_safety"
+            ? <p className="hint">Si fue un malentendido, puedes decírnoslo.</p>
+            : <p className="hint">Ahú no es atención clínica. Si lo que sientes se repite, hablarlo con un profesional con experiencia en conducta alimentaria puede ayudarte.</p>}
+          {protection.data.canClarify && <button className="btn ghost" disabled={clarify.isPending} onClick={() => clarify.mutate()}>Fue un malentendido</button>}
+          {clarify.isError && <ErrorBox error={clarify.error} />}
+        </section>
+      )}
 
       {proposals.map((it) => (
         <section key={it.exerciseId} className="card soft" aria-label={`Propuesta para ${it.exerciseId}`}>

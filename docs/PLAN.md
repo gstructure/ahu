@@ -27,7 +27,7 @@ Pilares:
 | Estado | Servidor = fuente de verdad (TanStack Query); estado local solo para UI y borradores | Recuperación tras salir (INT04), reintento sin duplicados |
 | Auth | Acceso privado por invitación: magic link por correo (proveedor a confirmar) | Doc 05: "acceso privado, identidad persistente" |
 | Idempotencia | Cabecera `Idempotency-Key` + tabla de aplicaciones; propuestas con `base_hash` que se revalida (INT05/INT06) | Un solo cambio por aceptación; plan intacto si falla |
-| Coach (B2) | Capa `LlmProvider` abstracta (Anthropic por defecto); salida JSON validada con Zod; acciones validadas por el servidor; *fail-closed* si el modelo falla (INT09) | Proveedor a decidir en B2; B1 no lo necesita |
+| Coach (B2) | Capa `LlmProvider` abstracta. **Decisión del fundador: Claude Sonnet 4.6 en Amazon Bedrock** (hosting en AWS); salida JSON validada con Zod; acciones validadas por el servidor; *fail-closed* si el modelo falla (INT09) | Proveedor a decidir en B2; B1 no lo necesita |
 | Protección | Clasificador de riesgo en servidor + estado persistente `protection_state`; guardia en middleware que suprime sugerencias reductivas/oferta | No depende solo del prompt (Manual del Coach §11) |
 | Telemetría | Eventos mínimos deduplicados, sin texto libre/medidas/motivos sensibles | Doc 05 §10 |
 | Calidad | Vitest (motor, propiedad-based con fast-check para cálculo de platos), Playwright (flujos), CI GitHub Actions | Evidencia por prueba con versión de reglas |
@@ -96,3 +96,8 @@ docs/ (los 01–06, Manual de identidad, trazabilidad de decisiones)
 1. ¿Proveedor de correo para magic link y proveedor LLM preferido (por defecto Anthropic)?
 2. ¿Hosting objetivo del Alfa privado (para decidir Postgres gestionado vs. contenedor)?
 3. ¿Confirmas que el prototipo v4 es referencia visual y no debe portarse literalmente?
+
+## 8. Decisiones registradas
+- Hosting en AWS (ECS Fargate, RDS Postgres, SES, Secrets Manager, CloudWatch). Sin despliegue en B1.
+- Coach (B2): Claude Sonnet 4.6 en Amazon Bedrock, detrás de `LlmProvider`. D10 corre antes y con independencia del modelo: capa determinista en el servidor (`packages/engine/src/protection.ts`) y, en B2, una segunda capa con el modelo.
+- Prototipo v4: referencia visual, no se porta literalmente.

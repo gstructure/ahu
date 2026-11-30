@@ -102,3 +102,29 @@ export const acceptedChanges = pgTable("accepted_changes", {
   idempotencyKey: text("idempotency_key").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+export const protectionState = pgTable("protection_state", {
+  userId: uuid("user_id").primaryKey(),
+  mode: text("mode").notNull(),
+  reasonCode: text("reason_code"),
+  reasonLevel: text("reason_level"),
+  since: timestamp("since", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const protectionLog = pgTable("protection_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  fromMode: text("from_mode").notNull(),
+  toMode: text("to_mode").notNull(),
+  reasonCode: text("reason_code"),
+  actor: text("actor").notNull(),
+  rulesVersion: text("rules_version").notNull(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const events = pgTable("events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  name: text("name").notNull(),
+  props: jsonb("props").notNull(),
+  dedupeKey: text("dedupe_key"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -6,6 +6,8 @@ import { AssessmentSchema, type Assessment } from "@ahu/shared";
 import { RULES_VERSION, selectPlan } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { currentStages, registerSessionRoutes } from "./sessions.ts";
+import { adminAllowed, registerProtectionRoutes } from "./protection.ts";
+import { planOutcome, track } from "./telemetry.ts";
 
 const { users, invitations, loginTokens, authSessions, assessments, plans, planAcceptances, consents } = schema;
 
@@ -13,6 +15,8 @@ export interface Mailer { sendLoginLink(email: string, token: string): Promise<v
 export interface AppDeps {
   db: Db;
   mailer: Mailer;
+  /** Clave del responsable del piloto para /admin/*. Sin clave, el panel está deshabilitado. */
+  adminKey?: string;
   /** Solo desarrollo/demo: permite fichas "reviewed" sin recursos visuales. Nunca en producción. */
   allowDemo?: boolean;
   now?: () => Date;
@@ -44,6 +48,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     return s?.userId ?? null;
   }
   app.addHook("preHandler", async (req, reply) => {
+    if (req.url.startsWith("/admin/")) { // el panel del responsable no usa sesión de usuario
+      if (!adminAllowed(req, deps.adminKey)) return reply.code(404).send({ error: "NOT_FOUND" });
+      return;
+    }
     if (req.url.startsWith("/auth/") || req.url === "/health" || req.url === "/meta") return;
     const uid = await requireUser(req);
     if (!uid) return reply.code(401).send({ error: "UNAUTHENTICATED" });
@@ -106,6 +114,9 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     if (prev && prev.hash === hash) return { version: prev.version, data: prev.data, changed: false };
     const [row] = await db.insert(assessments)
       .values({ userId: req.userId!, version: (prev?.version ?? 0) + 1, data: merged, hash }).returning();
+    if (row!.version === 1) await track(db, req.userId!, "assessment_started", {}, "assessment_started");
+    const m = merged as Partial<Assessment>;
+    if (m.ageYears && m.place && m.whoCooks && m.daysPerWeek && m.minutes) await track(db, req.userId!, "onboarding_completed", {}, "onboarding_completed");
     return { version: row!.version, data: row!.data, changed: true };
   });
 
@@ -123,6 +134,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       userId: req.userId!, assessmentId: a.id, assessmentHash: a.hash, status,
       route: sel.screening.route, selection: sel, rulesVersion: RULES_VERSION,
     }).returning();
+    await track(db, req.userId!, "plan_proposed", { outcome: planOutcome(status, sel.screening.route) }, `plan_proposed:${p!.id}`);
     return reply.code(201).send(p);
   });
 
@@ -155,11 +167,13 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       const [acc] = await tx.update(plans).set({ status: "accepted", acceptedAt: now() }).where(eq(plans.id, plan.id)).returning();
       await tx.insert(planAcceptances).values({ userId: uid, planId: plan.id, idempotencyKey: key });
       await tx.insert(consents).values({ userId: uid, kind: "participation", textVersion: body.data.consentTextVersion, planId: plan.id });
+      await track(tx as unknown as Db, uid, "plan_accepted", {}, `plan_accepted:${plan.id}`);
       return reply.code(200).send({ ...acc, replayed: false });
     });
   });
 
   registerSessionRoutes(app, { db, now });
+  registerProtectionRoutes(app, { db, now });
 
   app.get("/consent-text", async () => ({ version: CONSENT_TEXT_VERSION, pendingLegalReview: true }));
 

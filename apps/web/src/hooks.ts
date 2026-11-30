@@ -8,6 +8,7 @@ export const useAssessment = () => useQuery({ queryKey: ["assessment"], queryFn:
 export const usePlan = () => useQuery({ queryKey: ["plan"], queryFn: () => api<Plan | null>("/plan") });
 export const useCurrentSession = () => useQuery({ queryKey: ["session-current"], queryFn: () => api<(SessionRow & { sets: { exerciseId: string; setIndex: number }[] }) | null>("/sessions/current") });
 export const useProgression = (enabled: boolean) => useQuery({ queryKey: ["progression"], queryFn: () => api<ProgressionItem[]>("/progression"), enabled });
+export const useProtection = () => useQuery({ queryKey: ["protection"], queryFn: () => api<{ mode: "standard" | "clarify_safety" | "support_only"; canClarify: boolean }>("/protection") });
 export const useHistory = () => useQuery({ queryKey: ["history"], queryFn: () => api<SessionRow[]>("/sessions") });
 
 /** Guarda parcialmente la evaluación (borrador recuperable al volver). */

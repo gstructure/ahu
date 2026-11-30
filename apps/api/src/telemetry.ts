@@ -1,0 +1,35 @@
+import { z } from "zod";
+import { schema, type Db } from "./db.ts";
+
+/**
+ * Telemetría de producto (Doc 05 §10). Lista CERRADA de eventos y de campos:
+ *  - solo enumeraciones; nunca texto libre, medidas, síntomas ni motivos sensibles;
+ *  - nada del estado de protección entra aquí (tiene su propio registro privado);
+ *  - la ruta de cribado E3/E4/E5 revela salud, así que solo se exporta una categoría gruesa;
+ *  - se deduplica por usuario + clave de evento.
+ */
+export const EVENT_SCHEMAS = {
+  onboarding_completed: z.object({}).strict(),
+  assessment_started: z.object({}).strict(),
+  plan_proposed: z.object({ outcome: z.enum(["proposed", "pending_info", "not_available"]) }).strict(),
+  plan_accepted: z.object({}).strict(),
+  session_started: z.object({ letter: z.enum(["A", "B"]) }).strict(),
+  session_closed: z.object({ status: z.enum(["completed", "partial", "not_done"]) }).strict(),
+  change_accepted: z.object({ kind: z.enum(["stage", "load"]) }).strict(),
+} as const;
+export type EventName = keyof typeof EVENT_SCHEMAS;
+
+/** Categoría gruesa: no distingue síntomas/condiciones (E3/E4) de límites de catálogo. */
+export function planOutcome(status: string, route: string): "proposed" | "pending_info" | "not_available" {
+  if (status === "proposed") return "proposed";
+  return route === "E2" && status === "held" ? "pending_info" : "not_available";
+}
+
+export async function track<N extends EventName>(db: Db, userId: string, name: N, props: z.input<(typeof EVENT_SCHEMAS)[N]>, dedupeKey?: string): Promise<void> {
+  const clean = EVENT_SCHEMAS[name].parse(props); // un campo no permitido es un error de programación: falla fuerte
+  try {
+    await db.insert(schema.events).values({ userId, name, props: clean, dedupeKey: dedupeKey ?? null }).onConflictDoNothing();
+  } catch {
+    // La telemetría nunca debe romper el producto.
+  }
+}

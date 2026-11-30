@@ -7,7 +7,8 @@ Monorepo pnpm/TypeScript. Plan de arquitectura aprobado: ver `docs/PLAN.md`.
 - **Fase 2 (parcial):** `@ahu/engine` con la regla P-CARGA (Doc 04 v0.2 §8.2) y sus pruebas.
 - **API** (`apps/api`): acceso por invitación, evaluación versionada, propuesta, aceptación idempotente, sesiones, progresión.
 - **Web** (`apps/web`): onboarding de 4 pantallas, Hoy, evaluación ramificada, propuesta con aviso, sesión guiada, cierre, historial.
-- Pendiente: coach (B2), nutrición (B3), revisión dominical y oferta (B4), SES, protección D10, build de producción de la API.
+- **Protección D10** y **telemetría**: estado persistente y privado, panel del responsable (`/admin/*`, requiere `AHU_ADMIN_KEY`), eventos de lista cerrada.
+- Pendiente: coach (B2), nutrición (B3), revisión dominical y oferta (B4), SES, límite de peticiones, build de producción de la API.
 
 ## Comandos
 ```bash
