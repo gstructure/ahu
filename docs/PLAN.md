@@ -101,3 +101,4 @@ docs/ (los 01–06, Manual de identidad, trazabilidad de decisiones)
 - Hosting en AWS (ECS Fargate, RDS Postgres, SES, Secrets Manager, CloudWatch). Sin despliegue en B1.
 - Coach (B2): Claude Sonnet 4.6 en Amazon Bedrock, detrás de `LlmProvider`. D10 corre antes y con independencia del modelo: capa determinista en el servidor (`packages/engine/src/protection.ts`) y, en B2, una segunda capa con el modelo.
 - Prototipo v4: referencia visual, no se porta literalmente.
+- B1 cerrado en lo técnico: correo por SES (`apps/api/src/mailer.ts`), límite de peticiones en Postgres (`ratelimit.ts`), bundle de producción con esbuild y `Dockerfile` (no construido aquí por falta de Docker). Detalle y pendientes en `docs/DEPLOY.md`.

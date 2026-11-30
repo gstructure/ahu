@@ -26,15 +26,18 @@ const pinkCount = () => page.evaluate(() => {
   return [...document.querySelectorAll("button, a")].filter((e) => hex(getComputedStyle(e).backgroundColor).toLowerCase() === pink.toLowerCase()).length;
 });
 
+const PRESET = process.env.AHU_E2E_TOKEN; // contra el bundle de producción no hay archivo de enlace: se siembra un token
 try { rmSync(LINK); } catch {}
 await page.goto(BASE + "/");
 await page.waitForURL(/\/entrar/);
 ok("sin sesión redirige a /entrar", page.url().endsWith("/entrar"));
-await page.getByLabel("Tu correo").fill("demo@ahu.test");
-await page.getByRole("button", { name: "Enviarme el enlace" }).click();
-await page.getByText("Revisa tu correo").waitFor();
+if (!PRESET) {
+  await page.getByLabel("Tu correo").fill("demo@ahu.test");
+  await page.getByRole("button", { name: "Enviarme el enlace" }).click();
+  await page.getByText("Revisa tu correo").waitFor();
+}
 await shot("01-login");
-await page.goto(`${BASE}/entrar?token=${readFileSync(LINK, "utf8")}`);
+await page.goto(`${BASE}/entrar?token=${PRESET ?? readFileSync(LINK, "utf8")}`);
 await page.waitForURL(/\/onboarding/);
 ok("el enlace da acceso y lleva al onboarding", true);
 

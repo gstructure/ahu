@@ -1,14 +1,47 @@
+import { existsSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { SESv2Client } from "@aws-sdk/client-sesv2";
+import fastifyStatic from "@fastify/static";
 import { buildApp } from "./app.ts";
-import { createPgDb } from "./db.ts";
+import { loadConfig } from "./config.ts";
+import { closePgDb, createPgDb } from "./db.ts";
+import { createSesMailer } from "./mailer.ts";
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL requerido");
-const allowDemo = process.env.AHU_ALLOW_DEMO === "1";
-if (allowDemo && process.env.NODE_ENV === "production") throw new Error("AHU_ALLOW_DEMO no se permite en producción");
+// Arranque de producción. Falla rápido si falta configuración (el mensaje nombra variables, nunca valores).
+const cfg = loadConfig(process.env);
+const db = await createPgDb(cfg.databaseUrl, { poolMax: cfg.dbPoolMax });
 
-// Mailer de desarrollo. En AWS se reemplaza por SES (aún sin implementar; no se despliega nada en B1).
-const mailer = { async sendLoginLink(email: string, token: string) { console.log(`[dev] enlace para ${email}: ${token}`); } };
+// Credenciales: las del rol de la tarea (sin llaves en el código ni en variables).
+const mailer = createSesMailer({ client: new SESv2Client({ region: cfg.awsRegion }), from: cfg.mailFrom, appUrl: cfg.appUrl });
 
-const adminKey = process.env.AHU_ADMIN_KEY; // sin clave, /admin/* queda deshabilitado
-const app = buildApp({ db: await createPgDb(url), mailer, allowDemo, ...(adminKey ? { adminKey } : {}) });
-await app.listen({ port: Number(process.env.PORT ?? 3001), host: "0.0.0.0" });
+// La API vive bajo /api y la web se sirve desde el mismo origen (sin CORS).
+const app = buildApp({
+  db, mailer, prefix: "/api", allowDemo: cfg.allowDemo, trustProxy: cfg.trustProxy,
+  ...(cfg.adminKey ? { adminKey: cfg.adminKey } : {}),
+});
+
+const here = dirname(fileURLToPath(import.meta.url));
+const webDist = resolve(cfg.webDist ?? join(here, "web"));
+const hasWeb = existsSync(join(webDist, "index.html"));
+if (hasWeb) {
+  await app.register(fastifyStatic, {
+    root: webDist,
+    cacheControl: false, // si no, el plugin pisa el Cache-Control de abajo
+    // Archivos con hash: inmutables. index.html: siempre revalidar (para que un despliegue nuevo se vea).
+    setHeaders: (res, path) => res.setHeader("cache-control", path.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache"),
+  });
+}
+app.setNotFoundHandler((req, reply) => {
+  const isApi = req.url === "/api" || req.url.startsWith("/api/");
+  if (hasWeb && req.method === "GET" && !isApi) return reply.sendFile("index.html"); // rutas de la SPA (recargar en /propuesta, etc.)
+  return reply.code(404).send({ error: "NOT_FOUND" });
+});
+
+await app.listen({ port: cfg.port, host: "0.0.0.0" });
+console.log(JSON.stringify({ level: "info", event: "listening", port: cfg.port, web: hasWeb, demo: cfg.allowDemo }));
+
+for (const sig of ["SIGTERM", "SIGINT"] as const) {
+  // Cierre ordenado: dejar de aceptar, terminar lo en curso y cerrar el pool (ECS envía SIGTERM en cada despliegue).
+  process.on(sig, () => { app.close().then(() => closePgDb(db)).catch(() => undefined).finally(() => process.exit(0)); });
+}

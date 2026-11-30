@@ -8,7 +8,8 @@ Monorepo pnpm/TypeScript. Plan de arquitectura aprobado: ver `docs/PLAN.md`.
 - **API** (`apps/api`): acceso por invitación, evaluación versionada, propuesta, aceptación idempotente, sesiones, progresión.
 - **Web** (`apps/web`): onboarding de 4 pantallas, Hoy, evaluación ramificada, propuesta con aviso, sesión guiada, cierre, historial.
 - **Protección D10** y **telemetría**: estado persistente y privado, panel del responsable (`/admin/*`, requiere `AHU_ADMIN_KEY`), eventos de lista cerrada.
-- Pendiente: coach (B2), nutrición (B3), revisión dominical y oferta (B4), SES, límite de peticiones, build de producción de la API.
+- **Correo (SES), límite de peticiones y build de producción**: ver `docs/DEPLOY.md`. Imagen única (API en `/api` + web), bundle con esbuild, límites en Postgres.
+- Pendiente: coach (B2), nutrición (B3), revisión dominical y oferta (B4), IaC y despliegue (nada está desplegado), construcción real de la imagen en CI.
 
 ## Comandos
 ```bash
@@ -24,6 +25,8 @@ pnpm install
 pnpm dev:api    # API con Postgres en memoria (PGlite) y fichas de demostración, :3001
 pnpm dev:web    # web en :5173 (proxy /api)
 pnpm e2e        # recorrido completo en navegador real (Playwright)
+pnpm e2e:bundle # el mismo recorrido contra el BUNDLE de producción (API + web en un origen)
+pnpm build:all  # web + bundle de la API (apps/api/dist)
 ```
 El enlace de acceso del usuario `demo@ahu.test` se escribe en `/tmp/ahu-dev-link.txt`. Solo desarrollo.
 
