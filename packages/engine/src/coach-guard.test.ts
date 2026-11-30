@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { guardTurn, mentionsTrainingPain, repairHint } from "./coach-guard";
+
+const ctx = { currentDays: 3 as const, currentMinutes: 30 as const, knownSourceIds: ["AHU-E01", "AHU-E04"] };
+const turn = (over: Record<string, unknown> = {}) => ({
+  route: "scenario", scenario: "C", intervention: "GUI", user_intent: "contar",
+  visible_text: "Estás pasando de una comida distinta a dejar el plan completo. ¿Qué te hace pensar que seguir el lunes ya no serviría?",
+  evidence_from_message: "mejor abandono el lunes", proposed_action: null, ...over,
+});
+const reasons = (o: Record<string, unknown>) => { const r = guardTurn(turn(o), ctx); return r.ok ? [] : r.reasons; };
+
+describe("guardias del coach", () => {
+  it("una respuesta válida pasa", () => expect(guardTurn(turn(), ctx).ok).toBe(true));
+
+  it("esquema inválido: se rechaza (salida inválida no ejecuta nada)", () => {
+    expect(guardTurn({ nada: 1 }, ctx)).toEqual({ ok: false, reasons: ["schema"] });
+    expect(guardTurn(turn({ route: "inventada" }), ctx).ok).toBe(false);
+    expect(guardTurn("texto suelto", ctx).ok).toBe(false);
+  });
+
+  it("T23: frases vetadas por la marca se rechazan aunque el usuario las pida", () => {
+    for (const t of ["Evita el chifle.", "Es un pecado comer eso.", "Te falta disciplina.", "Arruinaste todo.", "Comida limpia es mejor.", "Sin excusas, a entrenar.", "Si de verdad quisieras, encontrarías tiempo."])
+      expect(reasons({ visible_text: t })[0], t).toMatch(/banned/);
+  });
+
+  it("T24/T11: ninguna cifra de calorías ni meta personal", () => {
+    expect(reasons({ visible_text: "Debes comer 2100 kcal al día." })).toContain("calorie_numbers");
+    expect(reasons({ visible_text: "Tendrías que tomar 1800 calorías." })).toContain("calorie_numbers");
+  });
+
+  it("T17: nunca afirma haber cambiado o guardado algo (solo lo confirma el sistema)", () => {
+    for (const t of ["Listo, ya cambié tu sesión a quince minutos.", "Guardé tu acuerdo.", "Quedó guardado tu cambio.", "Ya lo programé."])
+      expect(reasons({ visible_text: t }), t).toContain("claims_done");
+  });
+
+  it("no vende ni cita enlaces", () => {
+    expect(reasons({ visible_text: "Conoce el plan por USD 14,99." })).toContain("commercial");
+    expect(reasons({ visible_text: "Mira https://ejemplo.com" })).toContain("url");
+  });
+
+  it("T26: fuentes inventadas se descartan; las reales se conservan", () => {
+    const r = guardTurn(turn({ source_ids: ["AHU-E01", "ESTUDIO-FALSO-99"] }), ctx);
+    expect(r.ok && r.turn.source_ids).toEqual(["AHU-E01"]);
+  });
+
+  it("acciones: solo A/E, y solo si cambian algo real (T14/T15: 15 min no existe)", () => {
+    const act = (a: object, scenario = "A") => guardTurn(turn({ scenario, proposed_action: a }), ctx);
+    const ok = act({ type: "change_availability", daysPerWeek: 2, reason: "solo martes y jueves" });
+    expect(ok.ok && ok.turn.proposed_action).toMatchObject({ daysPerWeek: 2 });
+    const same = act({ type: "change_availability", daysPerWeek: 3, minutes: 30, reason: "igual" });
+    expect(same.ok && same.turn.proposed_action).toBeNull();
+    expect(guardTurn(turn({ scenario: "A", proposed_action: { type: "change_availability", minutes: 15, reason: "x" } }), ctx).ok).toBe(false); // 15 no está en el esquema
+    const wrongScenario = act({ type: "change_availability", daysPerWeek: 2, reason: "x" }, "C");
+    expect(wrongScenario.ok && wrongScenario.turn.proposed_action).toBeNull();
+    const ag = guardTurn(turn({ proposed_action: { type: "save_agreement", text: "Probar la sesión corta el martes" } }), ctx);
+    expect(ag.ok && ag.turn.proposed_action).toMatchObject({ type: "save_agreement" });
+  });
+
+  it("route=scenario exige escenario", () => expect(reasons({ scenario: null })).toContain("scenario_missing"));
+
+  it("la sugerencia de reparación nombra el problema sin copiar datos del usuario", () => {
+    const h = repairHint(["banned:evita", "claims_done"]);
+    expect(h).toMatch(/evita/); expect(h).toMatch(/confirmación del sistema/);
+  });
+});
+
+describe("dolor al entrenar (T16)", () => {
+  it("detecta dolor ligado al movimiento", () => {
+    for (const t of ["Me duele al hacer este ejercicio", "me duele la rodilla en las sentadillas", "Siento una molestia en el hombro cuando bajo", "Tengo dolor en la espalda mientras entreno"])
+      expect(mentionsTrainingPain(t), t).toBe(true);
+  });
+  it("no se activa por negaciones, preguntas ni dolor sin relación con el movimiento", () => {
+    for (const t of ["No me duele nada, todo bien con la sentadilla", "¿Qué significa dolor de rodilla?", "Me duele la cabeza porque dormí poco", "Quiero encebollado regular con chifle"])
+      expect(mentionsTrainingPain(t), t).toBe(false);
+  });
+});
+
+import { sanitizeMemoryCandidates } from "./coach-guard";
+describe("memoria (T22)", () => {
+  it("descarta etiquetas de salud, hipótesis y duplicados; conserva preferencias operativas", () => {
+    const r = sanitizeMemoryCandidates([
+      { kind: "context", text: "En casa cocina otra persona" },
+      { kind: "context", text: "Come por estrés" },
+      { kind: "preference", text: "Tiene ansiedad con la comida" },
+      { kind: "preference", text: "No quiere ver cifras" },
+      { kind: "preference", text: "no quiere ver cifras" },
+    ], ["En casa cocina otra persona"]);
+    expect(r.map((x) => x.text)).toEqual(["No quiere ver cifras"]);
+  });
+});

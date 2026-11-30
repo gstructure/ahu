@@ -1,4 +1,5 @@
 /** Textos ligados a códigos de decisión del motor. El texto solo describe la decisión; no la toma. */
+import { PILOT_OWNER } from "@ahu/content";
 import type { PlannedEx, Selection } from "./api";
 
 export const CONSENT_TEXT = [
@@ -6,6 +7,7 @@ export const CONSENT_TEXT = [
   "Hacer ejercicio implica riesgos, incluidas lesiones, incluso con precauciones. No podemos garantizar resultados ni ausencia de lesiones. Informa con exactitud y actualiza dolor, lesiones, síntomas o restricciones; no ignores indicaciones de un profesional.",
   "Detén la actividad si aparece dolor o un síntoma preocupante. Si hay peligro inmediato, busca atención urgente; Ahú no es un servicio de emergencias ni vigila tu estado en tiempo real.",
   "Puedes detenerte, consultar dudas o no iniciar el programa. Este aviso no elimina tus derechos ni excluye responsabilidades que correspondan conforme a la ley.",
+  `Ahú es un producto de MOAI (SUCOSTRUCT S.A.S. B.I.C.). Responsable del piloto: ${PILOT_OWNER.name}, ${PILOT_OWNER.role}. Soporte e incidentes: ${PILOT_OWNER.email}. Este Alfa no ofrece respuesta en tiempo real.`,
 ];
 
 export const NO_EQUIPMENT_NOTICE = "La adaptación completa de fuerza sin equipo todavía no está disponible en este Alfa.";

@@ -1,11 +1,13 @@
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { BedrockRuntimeClient } from "@aws-sdk/client-bedrock-runtime";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
 import fastifyStatic from "@fastify/static";
 import { buildApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { closePgDb, createPgDb } from "./db.ts";
+import { createBedrockProvider, createDemoProvider } from "./llm.ts";
 import { createSesMailer } from "./mailer.ts";
 
 // Arranque de producción. Falla rápido si falta configuración (el mensaje nombra variables, nunca valores).
@@ -15,9 +17,15 @@ const db = await createPgDb(cfg.databaseUrl, { poolMax: cfg.dbPoolMax });
 // Credenciales: las del rol de la tarea (sin llaves en el código ni en variables).
 const mailer = createSesMailer({ client: new SESv2Client({ region: cfg.awsRegion }), from: cfg.mailFrom, appUrl: cfg.appUrl });
 
+// Coach: Claude en Amazon Bedrock (credenciales del rol de la tarea). Sin AHU_COACH_MODEL_ID queda deshabilitado.
+// En modo demo (prohibido en producción) y sin modelo configurado, se usa el proveedor guionado, que la interfaz declara.
+const llm = cfg.coachModelId
+  ? createBedrockProvider({ client: new BedrockRuntimeClient({ region: cfg.bedrockRegion }), modelId: cfg.coachModelId })
+  : cfg.allowDemo ? createDemoProvider() : null;
+
 // La API vive bajo /api y la web se sirve desde el mismo origen (sin CORS).
 const app = buildApp({
-  db, mailer, prefix: "/api", allowDemo: cfg.allowDemo, trustProxy: cfg.trustProxy,
+  db, mailer, llm, prefix: "/api", allowDemo: cfg.allowDemo, trustProxy: cfg.trustProxy,
   ...(cfg.adminKey ? { adminKey: cfg.adminKey } : {}),
 });
 

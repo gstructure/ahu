@@ -6,6 +6,7 @@ import {
   PROTECTION_RULES_VERSION, canUserClarify, classifyRisk, effectsOf, escalate, safeMessage,
   type ProtectionMode, type RiskLevel,
 } from "@ahu/engine";
+import { DISCLAIMER, resourcesFor, type HelpResource } from "@ahu/content";
 import { schema, type Db } from "./db.ts";
 
 const { protectionState, protectionLog, events, workoutSessions } = schema;
@@ -21,10 +22,45 @@ export async function protectionEffects(db: Db, uid: string) {
   return effectsOf((await getProtection(db, uid)).mode);
 }
 
+export interface RiskOutcome {
+  level: RiskLevel; code: string; urgent: boolean; mode: ProtectionMode;
+  message: ReturnType<typeof safeMessage>; effects: ReturnType<typeof effectsOf>;
+  /** Recursos de ayuda (enlaces tel:) en urgencias y contención; vacío en una simple aclaración. */
+  resources: HelpResource[]; disclaimer: string | null;
+}
+
+/**
+ * Clasifica un texto, actualiza el estado de protección (solo sube) y devuelve lo que corresponde mostrar.
+ * El TEXTO NUNCA SE GUARDA: solo el código operativo mínimo. Lo usan /protection/check y el coach.
+ */
+export async function applyRisk(db: Db, uid: string, text: string, now: Date): Promise<RiskOutcome> {
+  const risk = classifyRisk(text);
+  const cur = await getProtection(db, uid);
+  const next = escalate(cur.mode, risk.level);
+  const higher = RANK[risk.level]! > RANK[cur.reasonLevel ?? "none"]!;
+  if (risk.level !== "none" && (next !== cur.mode || higher))
+    await setMode(db, uid, cur.mode, next, risk.code, risk.level as RiskLevel, "system", now);
+  const crisis = risk.level === "urgent" || risk.level === "confirmed";
+  return {
+    level: risk.level, code: risk.code, urgent: risk.urgent, mode: next,
+    message: safeMessage(risk.level, risk.code), effects: effectsOf(next),
+    resources: crisis ? resourcesFor(risk.urgent ? "urgent" : "support") : [],
+    disclaimer: crisis ? DISCLAIMER : null,
+  };
+}
+
 async function setMode(db: Db, uid: string, from: ProtectionMode, to: ProtectionMode, code: string | null, level: RiskLevel | null, actor: "system" | "user_clarification" | "reviewer", now: Date) {
   await db.insert(protectionState).values({ userId: uid, mode: to, reasonCode: code, reasonLevel: level, since: now, updatedAt: now })
     .onConflictDoUpdate({ target: protectionState.userId, set: { mode: to, reasonCode: code, reasonLevel: level, updatedAt: now, ...(from !== to ? { since: now } : {}) } });
   await db.insert(protectionLog).values({ userId: uid, fromMode: from, toMode: to, reasonCode: code, actor, rulesVersion: PROTECTION_RULES_VERSION, at: now });
+}
+
+/** El modelo señaló posible riesgo que el clasificador no vio: se trata como ambigüedad (aclarar), nunca como diagnóstico. */
+export async function markAmbiguous(db: Db, uid: string, now: Date): Promise<ProtectionMode> {
+  const cur = await getProtection(db, uid);
+  const next = escalate(cur.mode, "ambiguous");
+  if (next !== cur.mode) await setMode(db, uid, cur.mode, next, "MODEL_FLAGGED", "ambiguous", "system", now);
+  return next;
 }
 
 export function adminAllowed(req: FastifyRequest, adminKey: string | undefined): boolean {
@@ -39,7 +75,11 @@ export function registerProtectionRoutes(app: FastifyInstance, deps: { db: Db; n
 
   app.get("/protection", async (req) => {
     const p = await getProtection(db, req.userId!);
-    return { mode: p.mode, effects: effectsOf(p.mode), canClarify: canUserClarify(p.mode, p.reasonLevel) };
+    return {
+      mode: p.mode, effects: effectsOf(p.mode), canClarify: canUserClarify(p.mode, p.reasonLevel),
+      // En contención se mantienen a la vista los recursos de ayuda (enlaces tel:).
+      resources: p.mode === "support_only" ? resourcesFor("support") : [], disclaimer: p.mode === "support_only" ? DISCLAIMER : null,
+    };
   });
 
   /**
@@ -48,17 +88,8 @@ export function registerProtectionRoutes(app: FastifyInstance, deps: { db: Db; n
    */
   app.post("/protection/check", async (req) => {
     const { text } = z.object({ text: z.string().min(1).max(4000) }).parse(req.body);
-    const uid = req.userId!;
-    const risk = classifyRisk(text);
-    const cur = await getProtection(db, uid);
-    const next = escalate(cur.mode, risk.level);
-    const higher = RANK[risk.level]! > RANK[cur.reasonLevel ?? "none"]!;
-    if (risk.level !== "none" && (next !== cur.mode || higher))
-      await setMode(db, uid, cur.mode, next, risk.code, risk.level as RiskLevel, "system", now());
-    return {
-      level: risk.level, mode: next, urgent: risk.urgent,
-      message: safeMessage(risk.level, risk.code), effects: effectsOf(next),
-    };
+    const o = await applyRisk(db, req.userId!, text, now());
+    return { level: o.level, mode: o.mode, urgent: o.urgent, message: o.message, effects: o.effects, resources: o.resources, disclaimer: o.disclaimer };
   });
 
   // Una ambigüedad la aclara la persona; una señal confirmada NO se levanta con "estoy bien".

@@ -4,7 +4,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { byId } from "@ahu/content";
 import { api, type PlannedEx, type SessionRow } from "../api";
 import { doseText, restText, stageText } from "../copy";
+import { HelpResources } from "../components";
 import { Choice, ErrorBox, Loading } from "../ui";
+import { DISCLAIMER, HELP_RESOURCES } from "@ahu/content";
 
 type Started = SessionRow & { replayed?: boolean; sets?: { exerciseId: string; setIndex: number }[] };
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -70,6 +72,7 @@ export default function SessionPage() {
           <h2>Detén el ejercicio</h2>
           <p>Si sientes dolor o un síntoma que te preocupa, para ahora. No sigas “a ver si pasa”. Si es fuerte o no cede, busca atención urgente; Ahú no puede evaluarlo por ti.</p>
         </div>
+        <HelpResources resources={[HELP_RESOURCES.ecu911]} disclaimer={DISCLAIMER} title="Si el dolor es fuerte o te preocupa" />
         <button className="btn select" onClick={() => { setStopped(false); setClosing(true); }}>Cerrar la sesión</button>
       </main>
     );

@@ -101,7 +101,12 @@ await choose("Lo hice con control");
 await page.getByRole("button", { name: "Guardar serie" }).first().click();
 await page.getByText("Serie guardada ✓").waitFor();
 ok("registrar una serie funciona", true);
-await page.getByRole("button", { name: "Terminar aquí" }).click();
+// Dolor durante la sesión: se detiene y se ofrece ayuda con enlace tel:
+await page.getByRole("button", { name: "Siento dolor o molestia" }).click();
+await page.getByRole("heading", { name: "Detén el ejercicio" }).waitFor();
+ok("dolor en sesión: enlace tel:911 y aviso de alcance", (await page.locator('a[href="tel:911"]').count()) === 1 && await page.getByText("No sustituye la atención médica o psicológica").isVisible());
+await shot("07b-sesion-dolor");
+await page.getByRole("button", { name: "Cerrar la sesión" }).click();
 await page.getByRole("heading", { name: "¿Cómo te fue?" }).waitFor();
 await page.getByRole("button", { name: "Guardar y cerrar" }).click();
 await page.getByRole("heading", { name: /Sesión (parcial|completa)/ }).waitFor();
@@ -111,6 +116,41 @@ await page.getByRole("link", { name: "Volver a Hoy" }).click();
 await page.getByRole("link", { name: "Historial" }).click();
 await page.getByText("Sesión A").first().waitFor();
 ok("historial muestra la sesión", true);
+
+// ---------- Coach (proveedor de demostración en desarrollo) ----------
+await page.getByRole("link", { name: "Coach", exact: true }).click();
+await page.getByRole("heading", { name: "Hablemos de tu semana." }).waitFor();
+ok("coach: presentación y consentimiento antes del primer mensaje", await page.getByText("Antes de empezar").isVisible());
+ok("coach: la IA se declara y el consentimiento viene sin marcar", await page.getByText("Soy el coach de Ahú, una herramienta con IA").isVisible() && await page.getByRole("button", { name: "Empezar a hablar con el coach" }).isDisabled());
+await choose("Acepto hablar con el coach de IA");
+await shot("12-coach-consentimiento");
+await page.getByRole("button", { name: "Empezar a hablar con el coach" }).click();
+await page.getByLabel("Escribe tu mensaje").waitFor();
+ok("coach: la respuesta de demostración se declara", await page.getByText("Respuestas de demostración").first().isVisible());
+ok("coach: un solo rosa (Enviar)", (await pinkCount()) === 1);
+
+await page.getByLabel("Escribe tu mensaje").fill("La próxima semana solo puedo martes y jueves");
+await page.getByRole("button", { name: "Enviar" }).click();
+await page.getByText("Puedo proponerte dos sesiones por semana").waitFor();
+await page.getByText("Propuesta · nada cambia hasta que aceptes").waitFor();
+ok("coach: propone y el resumen lo escribe el servidor", await page.getByText("Cambiar tu programa a 2 sesiones por semana").isVisible());
+await shot("13-coach-propuesta");
+await page.getByRole("button", { name: "Aceptar", exact: true }).click();
+await page.getByText("Hecho: tu programa se actualizó").waitFor();
+ok("coach: solo tras la confirmación del sistema dice que se aplicó", true);
+
+await page.getByLabel("Escribe tu mensaje").fill("mi mamá cocina en casa");
+await page.getByRole("button", { name: "Enviar" }).click();
+await page.getByText("¿Quieres que recuerde esto?").waitFor();
+ok("coach: la memoria pide confirmación y no guarda sola", await page.getByText("En casa cocina otra persona").first().isVisible());
+await page.getByRole("button", { name: "Sí, recordarlo" }).click();
+await choose("Acepto que el coach recuerde");
+await page.getByRole("button", { name: "Aceptar y recordarlo" }).click();
+await page.getByText("¿Quieres que recuerde esto?").waitFor({ state: "detached" });
+await page.getByText("Privacidad y lo que recuerda el coach").click();
+await page.getByRole("button", { name: /Borrar: En casa cocina otra persona/ }).waitFor();
+ok("coach: lo recordado es visible y borrable", true);
+await shot("14-coach-memoria");
 
 // D10: la tarjeta aparece, persiste y no bloquea el entrenamiento
 const token = await page.evaluate(() => localStorage.getItem("ahu.token"));
@@ -132,6 +172,18 @@ await page.getByText("Vamos con calma").waitFor();
 ok("señal confirmada: sin opción de aclarar solo con un clic", (await page.getByRole("button", { name: "Fue un malentendido" }).count()) === 0);
 ok("bajo protección, el entrenamiento sigue disponible", await page.getByRole("link", { name: "Empezar sesión" }).isVisible());
 await page.getByText("hablarlo con un profesional").waitFor();
+ok("Hoy en contención: recursos con enlaces tel:", (await page.locator('a[href="tel:171"]').count()) === 1 && (await page.locator('a[href="tel:+593997196911"]').count()) === 1 && (await page.locator('a[href="tel:1800335486"]').count()) === 1);
+// Coach bajo D10: respuesta fija con ayuda, sin modelo
+await page.getByRole("link", { name: "Coach", exact: true }).click();
+await page.getByLabel("Escribe tu mensaje").fill("¿puedo cambiar mi semana?");
+await page.getByRole("button", { name: "Enviar" }).click();
+await page.locator(".bubble.safety").first().waitFor(); // la respuesta del coach (el banner del modo ya estaba en pantalla)
+const links = await page.locator('.bubble.safety a[href^="tel:"]').evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+ok("coach bajo D10: cuatro recursos tel: en orden de contención", JSON.stringify(links) === JSON.stringify(["tel:171", "tel:+593997196911", "tel:911", "tel:1800335486"]), JSON.stringify(links));
+ok("coach bajo D10: no hay propuestas ni botón de aceptar", (await page.getByRole("button", { name: "Aceptar", exact: true }).count()) === 0);
+await shot("15-coach-acompanamiento");
+await page.getByRole("link", { name: "Hoy", exact: true }).click();
+await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
 await shot("11-hoy-apoyo");
 
 // Modo oscuro conserva un solo rosa

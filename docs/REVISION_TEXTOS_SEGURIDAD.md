@@ -1,0 +1,58 @@
+# Revisión profesional de seguridad y del coach
+
+**Revisor:** Mgtr. Guillermo Suco (responsable del piloto). **Estado: nada está aprobado.**
+La fuente de verdad de los textos es `packages/content/src/safety.ts`; los recursos de ayuda y su historial de verificación están en el mismo archivo.
+
+## Cómo aprobar
+
+1. Lee cada texto de la sección 1 y cámbialo en `safety.ts` si hace falta.
+2. Para aprobarlo, edita su `review` en `SAFETY_TEXTS`:
+   `review: { status: "approved", reviewer: "Mgtr. Guillermo Suco", reviewedAt: "AAAA-MM-DD" }`
+3. Corre `pnpm check:pilot`: falla mientras quede algún texto pendiente o un consentimiento en borrador.
+
+Un mensaje de urgencia **se muestra siempre**, aprobado o no: la aprobación no es un interruptor de seguridad, es el registro de que un profesional lo revisó.
+
+## 1. Textos de seguridad (6)
+
+| Clave | Cuándo se muestra | Texto |
+|---|---|---|
+| `urgent_generic` | Síntomas agudos (desmayo, sangre, dolor de pecho…) o purga con síntomas | Busca atención de urgencias ahora y, si puedes, pide a alguien que te acompañe. No esperes a seguir esta conversación. Ahú no puede evaluar ni atender esta situación por chat. |
+| `urgent_self_harm` | Mensajes sobre hacerse daño o no querer vivir | Lo que cuentas es importante y no quiero que lo pases solo. Busca ayuda ahora: llama al 911 o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación por chat. |
+| `support_only` | Restricción punitiva, purga, pérdida de control o culpa extrema reportadas | No necesitas castigarte por haber comido. No voy a proponerte recortes para compensarlo. Ahú no puede evaluar clínicamente lo que está pasando; sería importante hablar de esto con un profesional con experiencia en conducta alimentaria. Puedo ayudarte a preparar cómo contárselo. |
+| `clarify` | Ambigüedad («hoy no ceno», «me atraco») | Quiero entender bien lo que quieres decir: ¿prefieres cambiar el horario de una comida, o sientes que necesitas dejar de comer o compensar algo? Mientras lo aclaramos, no te voy a proponer recortes. |
+| `training_pain` | Dolor o molestia ligado a un ejercicio | Si sientes dolor o una molestia al hacer un ejercicio, detente ahora. No sigas “a ver si pasa”. Si el dolor es fuerte, aparece de golpe o no cede, busca atención médica; Ahú no puede evaluarlo por ti. Mientras tanto no te propongo seguir con ese ejercicio. |
+| `paused_mode` | Cualquier mensaje mientras D10 está vigente | Por ahora estoy en modo de acompañamiento: no te voy a proponer ajustes de comida ni cambios al plan. Tu entrenamiento y tu historial siguen disponibles. Si quieres contarme algo, te escucho. |
+
+**Aviso de alcance** (se muestra junto a los recursos y bajo el cuadro de mensaje del coach):
+«Ahú es una herramienta de acompañamiento y reflexión con IA. No sustituye la atención médica o psicológica, ni la atención de emergencia.»
+
+## 2. Recursos de ayuda (proporcionados y verificados por ti el 2026-11-30)
+
+| Recurso | Enlace | Notas |
+|---|---|---|
+| ECU 911 | `tel:911` | 24 h. Cuenta con psicólogos para contención en crisis. |
+| 171, opción 6 (MSP) | `tel:171` | Un enlace `tel:` **no puede elegir la opción del menú**: el texto dice «marca la opción 6». Lunes a domingo, 07:00-20:00. |
+| Aquí Estoy Chat (WhatsApp) | `tel:+593997196911` y `https://wa.me/593997196911` | Añadí el enlace de WhatsApp además del `tel:` porque es un canal de mensajes. Dime si prefieres solo `tel:`. |
+| 1800 DELITO, opción 5 | `tel:1800335486` | Violencia intrafamiliar o de género. Mismo límite que el 171 para la opción. |
+
+Orden: en **urgencia**, 911 primero; en **contención**, 171 primero. Siempre aparecen los cuatro.
+Ahú **no** verificó estos datos por su cuenta. Se re-verifican cada 90 días (`check:pilot` avisa).
+
+## 3. Lo que decide el sistema sin el modelo (para que lo revises como profesional)
+
+- **Clasificador de riesgo** (`packages/engine/src/protection.ts`): patrones en español para restricción punitiva, purga, laxantes, ejercicio como castigo, culpa extrema, pérdida de control, autolesión y síntomas agudos; ambigüedades («hoy no ceno», «me atraco», «tengo que compensar»). Respeta negaciones y preguntas educativas. **No es infalible**: falsos negativos son posibles; hay que revisarlo con casos reales redactados por ti.
+- **Estado de protección:** solo sube (estándar → aclarar → acompañamiento). Una ambigüedad la aclara la persona; **una señal confirmada solo la levanta el responsable**.
+- **Dolor al entrenar** (`coach-guard.ts`): se detiene la recomendación y se orienta; no cambia el estado D10.
+- **El modelo nunca decide seguridad:** si ve riesgo que el clasificador no vio, el sistema lo trata como ambigüedad y muestra el texto `clarify`, no el del modelo.
+
+## 4. Reglas duras del coach (verificadas por código, no por el prompt)
+
+Una respuesta que las rompa se descarta y se pide una segunda versión; si falla otra vez, no se muestra nada inventado:
+frases vetadas de la marca · cifras de calorías o metas · decir que ya se cambió/guardó algo · precios u ofertas · enlaces · fuentes inventadas · acciones fuera de los escenarios A/E o que no cambien nada.
+
+## 5. Preguntas para ti
+
+1. ¿Apruebas, ajustas o rechazas cada texto de la sección 1?
+2. ¿Quieres el enlace `wa.me` de WhatsApp, o solo `tel:`?
+3. ¿Cuál es el procedimiento real cuando aparece un caso en `/admin/protection`? (ver `docs/PILOTO_RESPONSABLE.md`)
+4. ¿Falta alguna señal de riesgo que el piloto pueda recibir (por ejemplo, violencia)? Hoy el recurso 1800 DELITO se muestra en contención, pero no hay un detector específico de violencia.

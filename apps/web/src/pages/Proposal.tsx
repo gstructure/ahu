@@ -4,7 +4,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, newKey, type Plan, type PlannedEx } from "../api";
 import { CONSENT_TEXT, MISSING_LABELS, doseText, heldNotice, reasonText, restText, stageText } from "../copy";
 import { usePlan } from "../hooks";
+import { HelpResources } from "../components";
 import { Choice, ErrorBox, Loading } from "../ui";
+import { DISCLAIMER, resourcesFor } from "@ahu/content";
 
 function SessionBlock({ letter, items, why }: { letter: string; items: PlannedEx[]; why: boolean }) {
   return (
@@ -50,7 +52,7 @@ export default function Proposal() {
         {sel.screening.missing.length > 0 && (
           <div className="card clay"><p className="label">Pendiente</p><ul>{sel.screening.missing.map((m) => <li key={m}>{MISSING_LABELS[m] ?? m}</li>)}</ul></div>
         )}
-        {!n.urgent && <Link className="btn primary" to="/evaluacion">Corregir mis respuestas</Link>}
+        {n.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className="btn primary" to="/evaluacion">Corregir mis respuestas</Link>}
       </main>
     );
   }

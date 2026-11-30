@@ -6,7 +6,9 @@ import type { Assessment, Equipment } from "@ahu/shared";
 import { api, type Plan } from "../api";
 import { heldNotice } from "../copy";
 import { useAssessment, useSaveAssessment } from "../hooks";
+import { HelpResources } from "../components";
 import { Choice, ErrorBox, Loading, Progress, TriQuestion } from "../ui";
+import { DISCLAIMER, resourcesFor } from "@ahu/content";
 
 const EQUIP: Record<string, [Equipment, string][]> = {
   gym: [["dumbbells", "Mancuernas"], ["adjustable_bench", "Banco ajustable"], ["leg_press", "Prensa de piernas"], ["cable_pulley", "Polea"], ["trap_bar", "Barra trap bar"], ["stable_support", "Un apoyo estable (pared, barra o máquina)"], ["seat_with_back", "Asiento con respaldo"], ["floor_space", "Espacio en el suelo para acostarme"]],
@@ -40,6 +42,7 @@ export default function AssessmentPage() {
   if (v.acuteSymptomsNow === true) {
     const n = heldNotice({ status: "held", screening: { route: "E4", codes: [], missing: [] } });
     return <main className="shell"><div className="status" role="alert"><h2>{n.title}</h2><p>{n.body}</p></div>
+      <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} />
       <button className="btn ghost" onClick={() => set({ acuteSymptomsNow: false })}>Fue un error, volver</button></main>;
   }
 

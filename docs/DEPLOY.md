@@ -79,10 +79,39 @@ Pasos en la cuenta (nada de esto está hecho):
 - HSTS lo debe poner el ALB o CloudFront; la API ya envía `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y CSP.
 - Límite de peticiones en Postgres (adecuado para la cohorte del Alfa). A mayor escala: WAF en el ALB o Redis.
 
-## 6. Qué NO está hecho
+## 6. Coach (Amazon Bedrock)
+
+El coach usa la API **Converse** de Bedrock con una herramienta forzada (`coach_turn`): el modelo solo devuelve una estructura que el servidor valida. El modelo previsto es **Claude Sonnet 4.6**; el **ID exacto del modelo o del perfil de inferencia debe confirmarse en tu cuenta** (no está escrito en el código a propósito).
+
+| Variable | Descripción |
+|---|---|
+| `AHU_COACH_MODEL_ID` | ID del modelo o del perfil de inferencia en Bedrock. **Sin ella el coach queda deshabilitado** (responde `COACH_NOT_CONFIGURED`) y todo lo demás sigue funcionando. |
+| `AHU_BEDROCK_REGION` | Región de Bedrock (por defecto `AWS_REGION`). |
+
+Política IAM de la tarea (Converse usa el permiso `bedrock:InvokeModel`):
+
+```json
+{
+  "Effect": "Allow",
+  "Action": "bedrock:InvokeModel",
+  "Resource": [
+    "arn:aws:bedrock:<region>::foundation-model/<id-del-modelo>",
+    "arn:aws:bedrock:<region>:<cuenta>:inference-profile/<id-del-perfil>"
+  ]
+}
+```
+
+- Hay que **habilitar el acceso al modelo** en la consola de Bedrock y revisar cuotas y *throttling* de la región.
+- **Costo:** límites por usuario de 10 mensajes por minuto y 60 por día (fallan cerrado si el contador no responde). Cada llamada deja una fila en `coach_usage` (modelo, versión del prompt, tokens, latencia, resultado) **sin texto**; sirve para el coste por usuario activo.
+- **Privacidad:** el coach envía al modelo el mensaje, hasta 3 turnos previos y un resumen mínimo del programa (días, minutos, lugar, quién cocina, sesiones recientes, recuerdos confirmados). **No** envía respuestas de salud. Los mensajes que activan D10 o el aviso de dolor **no** van al modelo ni se guardan. La conversación se conserva 30 días y la persona puede borrarla. *Falta verificar los términos de AWS sobre uso y retención de datos en Bedrock y la residencia de la región elegida.*
+- **Evaluación:** `pnpm coach:eval` corre los casos del Manual del Coach contra el modelo real. **Aún no se ha ejecutado** (no había credenciales).
+
+## 7. Qué NO está hecho
 
 - Infraestructura como código (VPC, RDS, ECS, ALB, IAM, Secrets Manager, alarmas).
 - Construcción de la imagen en CI y su publicación en ECR.
 - Rebotes/quejas de SES, WAF, retención de logs, alarmas, copias de seguridad.
 - Revisión legal del aviso y de la política de privacidad; responsable humano y procedimiento de incidentes (D10).
-- Revisión profesional de los textos de seguridad (`reviewed:false` en `packages/engine/src/protection.ts`).
+- Aprobación de los textos de seguridad por el responsable (ver `docs/REVISION_TEXTOS_SEGURIDAD.md`; `pnpm check:pilot` falla mientras falte).
+- Ejecución de `pnpm coach:eval` contra Bedrock y revisión humana de las respuestas.
+- Revisión legal de los textos de consentimiento del coach (borrador).

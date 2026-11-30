@@ -1,0 +1,284 @@
+import type { FastifyInstance } from "fastify";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, ne } from "drizzle-orm";
+import { z } from "zod";
+import {
+  COACH_CONSENT, COACH_INTRO, COACH_PROMPT_VERSION, DISCLAIMER, HELP_RESOURCES, buildSystemPrompt, resourcesFor, safetyText,
+  type CoachPromptContext,
+} from "@ahu/content";
+import { RULES_VERSION, guardTurn, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
+import { AssessmentSchema, type Assessment, type CoachAction, type CoachTurn } from "@ahu/shared";
+import { schema, type Db } from "./db.ts";
+import type { LlmMessage, LlmProvider } from "./llm.ts";
+import { applyRisk, getProtection, markAmbiguous } from "./protection.ts";
+import { currentStages } from "./sessions.ts";
+import { planOutcome, track } from "./telemetry.ts";
+import { sha, stable } from "./util.ts";
+
+const { assessments, plans, planAcceptances, workoutSessions, consents, coachMessages, memoryItems, coachProposals, coachUsage } = schema;
+
+type ConsentKind = "coach_ai" | "coach_memory";
+const RETENTION_DAYS = 30; // la conversación se conserva 30 días (texto de consentimiento)
+const HISTORY_ROWS = 6; // 3 turnos de contexto para el modelo
+const MAX_MEMORY = 40;
+const LLM_TIMEOUT_MS = 20_000;
+
+interface CoachDeps { db: Db; now: () => Date; llm: LlmProvider | null; allowDemo: boolean; log: (e: string, d?: Record<string, string | number>) => void }
+
+export async function hasConsent(db: Db, uid: string, kind: ConsentKind): Promise<boolean> {
+  const [c] = await db.select().from(consents).where(and(eq(consents.userId, uid), eq(consents.kind, kind))).orderBy(desc(consents.acceptedAt)).limit(1);
+  return !!c && c.withdrawnAt === null;
+}
+
+/** Texto de resumen de una propuesta, generado por el SERVIDOR (no por el modelo). */
+export function summarize(action: CoachAction): string {
+  if (action.type === "save_agreement") return `Guardar este acuerdo: «${action.text}».`;
+  const parts: string[] = [];
+  if (action.daysPerWeek) parts.push(`${action.daysPerWeek} sesiones por semana`);
+  if (action.minutes) parts.push(`sesiones de ${action.minutes} minutos`);
+  return `Cambiar tu programa a ${parts.join(" y ")}. Se aplica cuando aceptes; tu plan actual queda en el historial.`;
+}
+
+/** Contexto MÍNIMO para el modelo: sin respuestas de salud (síntomas, condiciones, lesiones, embarazo). */
+async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean): Promise<{ prompt: CoachPromptContext; guard: GuardContext }> {
+  const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+  const data = (a?.data ?? {}) as Partial<Assessment>;
+  const [plan] = await db.select().from(plans).where(and(eq(plans.userId, uid), eq(plans.status, "accepted"))).limit(1);
+  const since = new Date(now.getTime() - 14 * 86_400_000);
+  const sess = await db.select({ status: workoutSessions.status }).from(workoutSessions).where(and(eq(workoutSessions.userId, uid), gte(workoutSessions.startedAt, since)));
+  const count = (s: string) => sess.filter((x) => x.status === s).length;
+  const mem = memoryOn
+    ? await db.select().from(memoryItems).where(and(eq(memoryItems.userId, uid), ne(memoryItems.status, "discarded"))).orderBy(desc(memoryItems.createdAt)).limit(20)
+    : [];
+  const sel = plan?.selection as { sessions?: Record<"A" | "B", { id: string }[]> } | undefined;
+  const sources = [...new Set([...(sel?.sessions?.A ?? []), ...(sel?.sessions?.B ?? [])].map((e) => e.id))];
+  const days = data.daysPerWeek ?? null; const minutes = data.minutes ?? null;
+  return {
+    prompt: {
+      plan: { daysPerWeek: days, minutes, place: data.place ?? null, whoCooks: data.whoCooks ?? null, hasAcceptedPlan: !!plan },
+      recentSessions: { windowDays: 14, completed: count("completed"), partial: count("partial"), notDone: count("not_done"), external: count("external") },
+      memory: mem.map((m) => ({ id: m.id, kind: m.kind, text: m.text, status: m.status })),
+      availableDays: [2, 3], availableMinutes: [20, 30], knownSourceIds: sources,
+    },
+    guard: { currentDays: (days as 2 | 3 | null) ?? null, currentMinutes: (minutes as 20 | 30 | null) ?? null, knownSourceIds: sources },
+  };
+}
+
+/** Aplica un cambio de disponibilidad: valida contra el catálogo (selectPlan) ANTES de escribir; si no hay variante publicada, no cambia nada. */
+async function applyAvailability(tx: Db, deps: CoachDeps, uid: string, proposalId: string, action: Extract<CoachAction, { type: "change_availability" }>) {
+  const [prev] = await tx.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+  if (!prev) return { ok: false as const, reason: "not_applicable" as const };
+  const merged = { ...(prev.data as object), ...(action.daysPerWeek ? { daysPerWeek: action.daysPerWeek } : {}), ...(action.minutes ? { minutes: action.minutes } : {}) };
+  const sel = selectPlan(AssessmentSchema.parse(merged), { allowDemo: deps.allowDemo, stageByExercise: await currentStages(tx, uid) });
+  if (sel.status !== "proposed") return { ok: false as const, reason: "not_applicable" as const };
+  const hash = sha(stable(merged));
+  const [asm] = await tx.insert(assessments).values({ userId: uid, version: prev.version + 1, data: merged, hash }).returning();
+  await tx.update(plans).set({ status: "superseded" }).where(and(eq(plans.userId, uid), inArray(plans.status, ["accepted", "proposed"])));
+  const [plan] = await tx.insert(plans).values({
+    userId: uid, assessmentId: asm!.id, assessmentHash: hash, status: "accepted", acceptedAt: deps.now(),
+    route: sel.screening.route, selection: sel, rulesVersion: RULES_VERSION,
+  }).returning();
+  await tx.insert(planAcceptances).values({ userId: uid, planId: plan!.id, idempotencyKey: `coach:${proposalId}` });
+  await track(tx, uid, "plan_proposed", { outcome: planOutcome("proposed", sel.screening.route) }, `plan_proposed:${plan!.id}`);
+  await track(tx, uid, "plan_accepted", {}, `plan_accepted:${plan!.id}`);
+  return { ok: true as const, planId: plan!.id };
+}
+
+export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
+  const { db, now, llm, log } = deps;
+
+  const needConsent = async (uid: string, kind: ConsentKind) => hasConsent(db, uid, kind);
+  const consentRequired = { error: "CONSENT_REQUIRED" };
+
+  app.get("/coach/state", async (req) => {
+    const uid = req.userId!;
+    const [ai, mem, protection] = [await hasConsent(db, uid, "coach_ai"), await hasConsent(db, uid, "coach_memory"), await getProtection(db, uid)];
+    const msgs = ai ? await db.select().from(coachMessages).where(eq(coachMessages.userId, uid)).orderBy(desc(coachMessages.createdAt)).limit(30) : [];
+    const items = await db.select().from(memoryItems).where(eq(memoryItems.userId, uid)).orderBy(desc(memoryItems.createdAt)).limit(MAX_MEMORY);
+    const open = await db.select().from(coachProposals).where(and(eq(coachProposals.userId, uid), eq(coachProposals.status, "proposed"))).orderBy(desc(coachProposals.createdAt)).limit(3);
+    return {
+      available: !!llm, provider: llm?.kind ?? null, intro: COACH_INTRO, disclaimer: DISCLAIMER,
+      consents: { coach_ai: ai, coach_memory: mem }, consentTexts: COACH_CONSENT,
+      mode: protection.mode,
+      resources: protection.mode === "support_only" ? resourcesFor("support") : [],
+      messages: msgs.reverse().map((m) => ({ id: m.id, role: m.role, text: m.text, createdAt: m.createdAt })),
+      memory: items.map((m) => ({ id: m.id, kind: m.kind, text: m.text, status: m.status })),
+      proposals: open.map((p) => ({ id: p.id, kind: p.kind, summary: summarize(p.payload as CoachAction), payload: p.payload })),
+    };
+  });
+
+  app.post("/coach/consent", async (req) => {
+    const b = z.object({ kind: z.enum(["coach_ai", "coach_memory"]), accepted: z.boolean() }).parse(req.body);
+    const uid = req.userId!;
+    if (b.accepted) {
+      if (!(await hasConsent(db, uid, b.kind))) await db.insert(consents).values({ userId: uid, kind: b.kind, textVersion: COACH_CONSENT[b.kind].version });
+    } else {
+      await db.update(consents).set({ withdrawnAt: now() }).where(and(eq(consents.userId, uid), eq(consents.kind, b.kind), isNull(consents.withdrawnAt)));
+    }
+    return { kind: b.kind, accepted: await hasConsent(db, uid, b.kind) };
+  });
+
+  // ---------------- el turno ----------------
+  app.post("/coach/message", async (req, reply) => {
+    const { text } = z.object({ text: z.string().trim().min(1).max(1500) }).parse(req.body);
+    const uid = req.userId!;
+    if (!llm) return reply.code(503).send({ error: "COACH_NOT_CONFIGURED" });
+    if (!(await needConsent(uid, "coach_ai"))) return reply.code(403).send(consentRequired);
+    const demo = llm.kind === "demo";
+
+    // 1) D10 PRIMERO y sin modelo: urgencias y contención usan texto revisado + recursos. El mensaje NO se guarda.
+    const risk = await applyRisk(db, uid, text, now());
+    if (risk.level !== "none") {
+      return { kind: "safety", level: risk.level, mode: risk.mode, text: risk.message?.text ?? "", resources: risk.resources, disclaimer: risk.disclaimer, demo };
+    }
+    // 2) Dolor al entrenar: se detiene la recomendación afectada y se orienta. Tampoco se guarda ni se pasa al modelo.
+    if (mentionsTrainingPain(text)) {
+      return { kind: "safety", level: "training_pain", mode: risk.mode, text: safetyText("training_pain").text, resources: [HELP_RESOURCES.ecu911], disclaimer: DISCLAIMER, demo };
+    }
+    // 3) En modo de acompañamiento (D10 vigente) el modelo no interviene: respuesta fija, sin propuestas ni ajustes.
+    if (risk.mode !== "standard") {
+      return { kind: "paused", mode: risk.mode, text: safetyText("paused_mode").text, resources: risk.mode === "support_only" ? resourcesFor("support") : [], disclaimer: risk.mode === "support_only" ? DISCLAIMER : null, demo };
+    }
+
+    // 4) Contexto mínimo + historial reciente (solo conversaciones guardadas con consentimiento)
+    const memoryOn = await hasConsent(db, uid, "coach_memory");
+    const ctx = await buildContext(db, uid, now(), memoryOn);
+    const system = buildSystemPrompt(ctx.prompt);
+    const rows = await db.select().from(coachMessages).where(eq(coachMessages.userId, uid)).orderBy(desc(coachMessages.createdAt)).limit(HISTORY_ROWS);
+    const hist = rows.reverse(); while (hist[0]?.role === "coach") hist.shift();
+    const messages: LlmMessage[] = [...hist.map((m): LlmMessage => ({ role: m.role === "user" ? "user" : "assistant", text: m.role === "user" ? `<datos_usuario>${m.text}</datos_usuario>` : m.text })), { role: "user", text: `<datos_usuario>${text}</datos_usuario>` }];
+
+    // 5) Modelo → guardias; una segunda oportunidad con una pista de corrección; si no, no se simula nada.
+    const t0 = Date.now(); let inTok = 0; let outTok = 0; let outcome: "ok" | "repaired" | "invalid" | "error" = "ok";
+    let turn: CoachTurn | null = null;
+    try {
+      let res = await llm.complete({ system, messages, maxTokens: 700 }, AbortSignal.timeout(LLM_TIMEOUT_MS));
+      inTok += res.usage.inputTokens ?? 0; outTok += res.usage.outputTokens ?? 0;
+      let g = guardTurn(res.output, ctx.guard);
+      if (!g.ok) {
+        outcome = "repaired";
+        const again: LlmMessage[] = [...messages, { role: "assistant", text: JSON.stringify(res.output ?? {}).slice(0, 1500) }, { role: "user", text: repairHint(g.reasons) }];
+        res = await llm.complete({ system, messages: again, maxTokens: 700 }, AbortSignal.timeout(LLM_TIMEOUT_MS));
+        inTok += res.usage.inputTokens ?? 0; outTok += res.usage.outputTokens ?? 0;
+        g = guardTurn(res.output, ctx.guard);
+      }
+      if (g.ok) turn = g.turn; else { outcome = "invalid"; log("coach_output_rejected", { reasons: g.reasons.join(",").slice(0, 120) }); }
+    } catch (e) {
+      outcome = "error"; log("coach_llm_failed", { error: e instanceof Error ? e.name : "unknown" });
+    }
+    await db.insert(coachUsage).values({ userId: uid, modelId: llm.modelId, promptVersion: COACH_PROMPT_VERSION, inputTokens: inTok, outputTokens: outTok, latencyMs: Date.now() - t0, outcome }).catch(() => undefined);
+
+    // Sin respuesta válida: se dice la verdad. Nada se guarda y las funciones deterministas siguen disponibles.
+    if (!turn) return reply.code(503).send({ error: "COACH_UNAVAILABLE", text: "El coach no respondió bien esta vez. Tu entrenamiento y tu historial siguen disponibles. Puedes volver a intentarlo.", demo });
+
+    // 6) El modelo vio riesgo que el clasificador no vio: se trata como ambigüedad (aclarar), sin diagnosticar y sin guardar el mensaje.
+    if (turn.route === "safety") {
+      const mode = await markAmbiguous(db, uid, now());
+      return { kind: "safety", level: "ambiguous", mode, text: safetyText("clarify").text, resources: [], disclaimer: null, demo };
+    }
+
+    // 7) Propuesta (propuesto ≠ aceptado) con resumen hecho por el servidor
+    let proposal: { id: string; kind: string; summary: string; payload: CoachAction } | null = null;
+    if (turn.proposed_action) {
+      const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+      await db.update(coachProposals).set({ status: "superseded", resolvedAt: now() }).where(and(eq(coachProposals.userId, uid), eq(coachProposals.status, "proposed")));
+      const [p] = await db.insert(coachProposals).values({ userId: uid, kind: turn.proposed_action.type, payload: turn.proposed_action, baseHash: a?.hash ?? null }).returning();
+      proposal = { id: p!.id, kind: p!.kind, summary: summarize(turn.proposed_action), payload: turn.proposed_action };
+    }
+
+    // 8) Guardar la conversación (30 días) y devolver candidatos de memoria SIN guardarlos
+    await db.delete(coachMessages).where(and(eq(coachMessages.userId, uid), lt(coachMessages.createdAt, new Date(now().getTime() - RETENTION_DAYS * 86_400_000))));
+    const t = now();
+    await db.insert(coachMessages).values([
+      { userId: uid, role: "user", text, createdAt: t },
+      { userId: uid, role: "coach", text: turn.visible_text, route: turn.route, scenario: turn.scenario, createdAt: new Date(t.getTime() + 1) },
+    ]);
+    const existing = (await db.select({ text: memoryItems.text }).from(memoryItems).where(eq(memoryItems.userId, uid))).map((m) => m.text);
+    return {
+      kind: "reply", route: turn.route, scenario: turn.scenario, intervention: turn.intervention, text: turn.visible_text,
+      proposal, memoryCandidates: sanitizeMemoryCandidates(turn.memory_candidates, existing), sourceIds: turn.source_ids, mode: "standard", demo,
+    };
+  });
+
+  // ---------------- propuestas ----------------
+  app.post<{ Params: { id: string } }>("/coach/proposals/:id/accept", async (req, reply) => {
+    const uid = req.userId!; const key = req.headers["idempotency-key"];
+    if (typeof key !== "string" || key.length < 8) return reply.code(400).send({ error: "IDEMPOTENCY_KEY_REQUIRED" });
+    // Bajo protección no se aplican cambios al plan ni acuerdos de pérdida de grasa.
+    if ((await getProtection(db, uid)).mode !== "standard") return reply.code(409).send({ error: "PAUSED_BY_PROTECTION" });
+
+    return db.transaction(async (txRaw) => {
+      const tx = txRaw as unknown as Db;
+      const [prior] = await tx.select().from(coachProposals).where(and(eq(coachProposals.userId, uid), eq(coachProposals.idempotencyKey, key))).limit(1);
+      if (prior) return reply.code(200).send({ id: prior.id, status: prior.status, result: prior.result, replayed: true });
+      const [p] = await tx.select().from(coachProposals).where(and(eq(coachProposals.id, req.params.id), eq(coachProposals.userId, uid))).limit(1);
+      if (!p) return reply.code(404).send({ error: "NOT_FOUND" }); // también para propuestas de otra persona
+      if (p.status !== "proposed") return reply.code(409).send({ error: "NOT_ACCEPTABLE", status: p.status });
+      const action = p.payload as CoachAction;
+
+      if (action.type === "change_availability") {
+        const [cur] = await tx.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+        if (!cur || cur.hash !== p.baseHash) { // si el plan cambió desde la propuesta, se revalida antes de aplicar
+          await tx.update(coachProposals).set({ status: "stale", resolvedAt: now() }).where(eq(coachProposals.id, p.id));
+          await track(tx, uid, "coach_proposal_failed", { reason: "stale" });
+          return reply.code(409).send({ error: "STALE_PROPOSAL" });
+        }
+        const r = await applyAvailability(tx, deps, uid, p.id, action);
+        if (!r.ok) { // no hay variante publicada para esa combinación: nada cambia
+          await track(tx, uid, "coach_proposal_failed", { reason: r.reason });
+          return reply.code(409).send({ error: "NOT_APPLICABLE" });
+        }
+        const result = { planId: r.planId };
+        await tx.update(coachProposals).set({ status: "accepted", idempotencyKey: key, result, resolvedAt: now() }).where(eq(coachProposals.id, p.id));
+        await track(tx, uid, "coach_proposal_accepted", { kind: "change_availability" }, `coach_proposal:${p.id}`);
+        return reply.code(200).send({ id: p.id, status: "accepted", result, replayed: false });
+      }
+
+      // save_agreement: la memoria solo se usa con el consentimiento de personalización
+      if (!(await hasConsent(tx, uid, "coach_memory"))) return reply.code(403).send(consentRequired);
+      const [m] = await tx.insert(memoryItems).values({ userId: uid, kind: "agreement", text: action.text, status: "pending" }).returning();
+      const result = { memoryId: m!.id };
+      await tx.update(coachProposals).set({ status: "accepted", idempotencyKey: key, result, resolvedAt: now() }).where(eq(coachProposals.id, p.id));
+      await track(tx, uid, "coach_proposal_accepted", { kind: "save_agreement" }, `coach_proposal:${p.id}`);
+      return reply.code(200).send({ id: p.id, status: "accepted", result, replayed: false });
+    });
+  });
+
+  app.post<{ Params: { id: string } }>("/coach/proposals/:id/dismiss", async (req, reply) => {
+    const r = await db.update(coachProposals).set({ status: "dismissed", resolvedAt: now() })
+      .where(and(eq(coachProposals.id, req.params.id), eq(coachProposals.userId, req.userId!), eq(coachProposals.status, "proposed"))).returning({ id: coachProposals.id });
+    if (!r.length) return reply.code(404).send({ error: "NOT_FOUND" });
+    return { id: req.params.id, status: "dismissed" };
+  });
+
+  // ---------------- memoria: solo lo que la persona confirma; visible, corregible y borrable ----------------
+  app.post("/coach/memory", async (req, reply) => {
+    const b = z.object({ kind: z.enum(["preference", "context"]), text: z.string().trim().min(3).max(200) }).parse(req.body);
+    const uid = req.userId!;
+    if (!(await hasConsent(db, uid, "coach_memory"))) return reply.code(403).send(consentRequired);
+    const current = await db.select().from(memoryItems).where(eq(memoryItems.userId, uid));
+    if (current.length >= MAX_MEMORY) return reply.code(409).send({ error: "MEMORY_FULL" });
+    if (sanitizeMemoryCandidates([b], current.map((m) => m.text)).length === 0) return reply.code(422).send({ error: "NOT_STORABLE" });
+    const [m] = await db.insert(memoryItems).values({ userId: uid, kind: b.kind, text: b.text }).returning();
+    return reply.code(201).send({ id: m!.id, kind: m!.kind, text: m!.text, status: m!.status });
+  });
+
+  app.delete<{ Params: { id: string } }>("/coach/memory/:id", async (req, reply) => {
+    const r = await db.delete(memoryItems).where(and(eq(memoryItems.id, req.params.id), eq(memoryItems.userId, req.userId!))).returning({ id: memoryItems.id });
+    if (!r.length) return reply.code(404).send({ error: "NOT_FOUND" });
+    return { deleted: true };
+  });
+
+  // Seguimiento de acuerdos: no se infiere éxito por silencio.
+  app.post<{ Params: { id: string } }>("/coach/agreements/:id/status", async (req, reply) => {
+    const { status } = z.object({ status: z.enum(["tried", "useful", "not_useful", "not_done", "discarded", "unknown"]) }).parse(req.body);
+    const r = await db.update(memoryItems).set({ status, updatedAt: now() })
+      .where(and(eq(memoryItems.id, req.params.id), eq(memoryItems.userId, req.userId!), eq(memoryItems.kind, "agreement"))).returning({ id: memoryItems.id });
+    if (!r.length) return reply.code(404).send({ error: "NOT_FOUND" });
+    return { id: req.params.id, status };
+  });
+
+  app.delete("/coach/conversation", async (req) => {
+    const r = await db.delete(coachMessages).where(eq(coachMessages.userId, req.userId!)).returning({ id: coachMessages.id });
+    return { deleted: r.length };
+  });
+}

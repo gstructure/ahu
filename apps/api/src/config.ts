@@ -14,13 +14,16 @@ const Env = z.object({
   AHU_ADMIN_KEY: z.string().min(16, "AHU_ADMIN_KEY debe tener al menos 16 caracteres").optional(),
   AHU_ALLOW_DEMO: z.enum(["0", "1"]).optional(),
   AHU_TRUST_PROXY: z.string().optional(),
+  // Coach (Amazon Bedrock). Sin AHU_COACH_MODEL_ID el coach queda deshabilitado; el ID del modelo/perfil de inferencia se confirma en la cuenta.
+  AHU_COACH_MODEL_ID: z.string().min(3).optional(),
+  AHU_BEDROCK_REGION: z.string().min(1).optional(),
   AHU_DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
   AHU_WEB_DIST: z.string().optional(),
 });
 
 export interface Config {
   databaseUrl: string; port: number; production: boolean; appUrl: string; mailFrom: string; awsRegion: string;
-  dbPoolMax: number; adminKey?: string; allowDemo: boolean; trustProxy: boolean | number; webDist?: string;
+  coachModelId?: string; bedrockRegion: string; dbPoolMax: number; adminKey?: string; allowDemo: boolean; trustProxy: boolean | number; webDist?: string;
 }
 
 /** "true" => confiar en el proxy; "1","2"… => número de saltos (p. ej. 1 detrás de un ALB). */
@@ -44,7 +47,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   if (production && !e.AHU_APP_URL.startsWith("https://")) throw new Error("AHU_APP_URL debe ser https en producción");
   return {
     databaseUrl: e.DATABASE_URL, port: e.PORT, production, appUrl: e.AHU_APP_URL, mailFrom: e.AHU_MAIL_FROM, awsRegion: e.AWS_REGION,
-    dbPoolMax: e.AHU_DB_POOL_MAX, allowDemo: e.AHU_ALLOW_DEMO === "1", trustProxy: parseTrustProxy(e.AHU_TRUST_PROXY),
+    bedrockRegion: e.AHU_BEDROCK_REGION ?? e.AWS_REGION, ...(e.AHU_COACH_MODEL_ID ? { coachModelId: e.AHU_COACH_MODEL_ID } : {}), dbPoolMax: e.AHU_DB_POOL_MAX, allowDemo: e.AHU_ALLOW_DEMO === "1", trustProxy: parseTrustProxy(e.AHU_TRUST_PROXY),
     ...(e.AHU_ADMIN_KEY ? { adminKey: e.AHU_ADMIN_KEY } : {}), ...(e.AHU_WEB_DIST ? { webDist: e.AHU_WEB_DIST } : {}),
   };
 }

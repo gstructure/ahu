@@ -9,7 +9,8 @@ Monorepo pnpm/TypeScript. Plan de arquitectura aprobado: ver `docs/PLAN.md`.
 - **Web** (`apps/web`): onboarding de 4 pantallas, Hoy, evaluación ramificada, propuesta con aviso, sesión guiada, cierre, historial.
 - **Protección D10** y **telemetría**: estado persistente y privado, panel del responsable (`/admin/*`, requiere `AHU_ADMIN_KEY`), eventos de lista cerrada.
 - **Correo (SES), límite de peticiones y build de producción**: ver `docs/DEPLOY.md`. Imagen única (API en `/api` + web), bundle con esbuild, límites en Postgres.
-- Pendiente: coach (B2), nutrición (B3), revisión dominical y oferta (B4), IaC y despliegue (nada está desplegado), construcción real de la imagen en CI.
+- **Coach (B2)** con Claude en Amazon Bedrock: D10 y dolor se resuelven antes y sin el modelo; la salida del modelo se valida con guardias; propuestas con aceptación; memoria confirmada; recursos de ayuda con enlaces `tel:`. Ver `docs/REVISION_TEXTOS_SEGURIDAD.md` y `docs/PILOTO_RESPONSABLE.md`.
+- Pendiente: nutrición (B3), nutrición (B3), revisión dominical y oferta (B4), IaC y despliegue (nada está desplegado), construcción real de la imagen en CI.
 
 ## Comandos
 ```bash
@@ -27,6 +28,8 @@ pnpm dev:web    # web en :5173 (proxy /api)
 pnpm e2e        # recorrido completo en navegador real (Playwright)
 pnpm e2e:bundle # el mismo recorrido contra el BUNDLE de producción (API + web en un origen)
 pnpm build:all  # web + bundle de la API (apps/api/dist)
+pnpm check:pilot # lista previa al piloto (falla mientras falte aprobar textos)
+pnpm coach:eval  # batería del coach contra Bedrock real (requiere credenciales)
 ```
 El enlace de acceso del usuario `demo@ahu.test` se escribe en `/tmp/ahu-dev-link.txt`. Solo desarrollo.
 

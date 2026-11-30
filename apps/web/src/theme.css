@@ -64,3 +64,17 @@ input[type="number"], input[type="email"], select { font: inherit; min-height: 4
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .status { padding: 12px 14px; border-radius: 12px; background: var(--arcilla-suave); color: var(--tinta); border-left: 4px solid var(--arcilla); margin-bottom: 14px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Ayuda y coach */
+.resource { padding: 12px 0; border-top: 1px solid var(--linea); } .resource:first-of-type { border-top: 0; }
+.resource p { margin: 0 0 6px; } .resource .btn { min-height: 44px; margin-right: 8px; margin-top: 4px; }
+.resource a.num { font-family: var(--font-data); font-weight: 700; }
+.chat { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+.bubble { max-width: 92%; padding: 12px 14px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.user { align-self: flex-end; background: var(--selva-suave); }
+.bubble.coach { align-self: flex-start; background: var(--superficie); border: 1px solid var(--linea); }
+.bubble.safety { align-self: flex-start; background: var(--arcilla-suave); border-left: 4px solid var(--arcilla); max-width: 100%; }
+textarea { font: inherit; width: 100%; min-height: 84px; padding: 12px; border-radius: 12px; border: 2px solid var(--linea); background: var(--superficie); color: var(--tinta); resize: vertical; }
+textarea:focus-visible { outline: 3px solid var(--selva); outline-offset: 2px; }
+details.panel { border: 1px solid var(--linea); border-radius: var(--radius); padding: 4px 14px; margin: 14px 0; background: var(--superficie); }
+details.panel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }

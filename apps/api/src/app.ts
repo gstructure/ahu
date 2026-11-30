@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from "node:crypto";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -7,7 +6,10 @@ import { RULES_VERSION, selectPlan } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { currentStages, registerSessionRoutes } from "./sessions.ts";
 import { adminAllowed, registerProtectionRoutes } from "./protection.ts";
+import { registerCoachRoutes } from "./coach.ts";
+import type { LlmProvider } from "./llm.ts";
 import { planOutcome, track } from "./telemetry.ts";
+import { newToken, sha, stable } from "./util.ts";
 import { DEFAULT_POLICIES, consume, type Policies, type Policy, type Verdict } from "./ratelimit.ts";
 
 const { users, invitations, loginTokens, authSessions, assessments, plans, planAcceptances, consents } = schema;
@@ -25,6 +27,8 @@ export interface AppDeps {
   prefix?: string;
   /** Confianza en X-Forwarded-For: true, o número de saltos (1 detrás de un ALB). Sin esto, req.ip es el del balanceador. */
   trustProxy?: boolean | number;
+  /** Proveedor del coach. Sin él, el coach responde COACH_NOT_CONFIGURED y todo lo demás sigue funcionando. */
+  llm?: LlmProvider | null;
   /** Sobrescribe políticas de límite de peticiones (pruebas). */
   rateLimits?: Partial<Policies>;
   /** Registro estructurado SIN datos personales (nunca correo, token ni texto del usuario). */
@@ -35,11 +39,6 @@ const LOGIN_TTL_MS = 15 * 60_000;
 const SESSION_TTL_MS = 30 * 24 * 3600_000;
 const CONSENT_TEXT_VERSION = "aviso-0.1-borrador"; // texto pendiente de revisión legal (Doc 03 §9)
 
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const newToken = () => randomBytes(32).toString("base64url");
-const stable = (v: unknown): string =>
-  JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x)
-    ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));
 
 declare module "fastify" { interface FastifyRequest { userId?: string } }
 
@@ -103,7 +102,14 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       req.userId = uid;
       const v = await check("user", uid, policies.user, false);
       if (v && !v.allowed) return tooMany(reply, v);
-      if (path === "/protection/check") {
+      if (path === "/coach/message") { // protege el costo del modelo: por minuto y por día; si el contador falla, el coach no responde
+      for (const [scope, pol] of [["coach_turn", policies.coachTurn], ["coach_daily", policies.coachDaily]] as const) {
+        const c = await check(scope, uid, pol, true);
+        if (!c) return unavailable(reply);
+        if (!c.allowed) return tooMany(reply, c);
+      }
+    }
+    if (path === "/protection/check") {
         const c = await check("protection_check", uid, policies.protectionCheck, false);
         if (c && !c.allowed) return tooMany(reply, c);
       }
@@ -237,6 +243,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
     registerSessionRoutes(app, { db, now });
     registerProtectionRoutes(app, { db, now });
+  registerCoachRoutes(app, { db, now, llm: deps.llm ?? null, allowDemo: deps.allowDemo === true, log });
 
     app.get("/consent-text", async () => ({ version: CONSENT_TEXT_VERSION, pendingLegalReview: true }));
 

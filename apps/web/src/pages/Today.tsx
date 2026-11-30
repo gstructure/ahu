@@ -3,7 +3,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
 import { useCurrentSession, usePlan, useProgression, useProtection } from "../hooks";
+import { HelpResources } from "../components";
 import { ErrorBox, Loading } from "../ui";
+import { DISCLAIMER, resourcesFor } from "@ahu/content";
 import { useRef, useState } from "react";
 
 export default function Today() {
@@ -51,7 +53,8 @@ export default function Today() {
       <p className="label">Hoy</p>
       <h1>{title}</h1>
       <p>{body}</p>
-      {notice?.urgent ? null : <Link className="btn primary" to={cta.to}>{cta.label}</Link>}
+      {notice?.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className="btn primary" to={cta.to}>{cta.label}</Link>}
+      <p style={{ marginTop: 12 }}><Link className="btn ghost" to="/coach">Hablar con el coach</Link></p>
 
       {protection.data && protection.data.mode !== "standard" && (
         <section className="card clay" aria-label="Acompañamiento" style={{ marginTop: 18 }}>
@@ -60,6 +63,7 @@ export default function Today() {
           {protection.data.mode === "clarify_safety"
             ? <p className="hint">Si fue un malentendido, puedes decírnoslo.</p>
             : <p className="hint">Ahú no es atención clínica. Si lo que sientes se repite, hablarlo con un profesional con experiencia en conducta alimentaria puede ayudarte.</p>}
+          {protection.data.resources.length > 0 && <HelpResources resources={protection.data.resources} disclaimer={protection.data.disclaimer} />}
           {protection.data.canClarify && <button className="btn ghost" disabled={clarify.isPending} onClick={() => clarify.mutate()}>Fue un malentendido</button>}
           {clarify.isError && <ErrorBox error={clarify.error} />}
         </section>

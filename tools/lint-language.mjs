@@ -24,6 +24,7 @@ function walk(dir) {
 }
 function scan(file) {
   readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+    if (line.includes("lint-lang-ignore")) return; // excepción explícita (p. ej. el prompt que enumera lo que el modelo NO debe decir)
     for (const re of BANNED) if (re.test(line)) { hits++; console.error(`${file}:${i + 1}: término vetado ${re}`); }
   });
 }

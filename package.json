@@ -20,7 +20,9 @@
     "build:api": "pnpm --filter @ahu/api build",
     "build:all": "pnpm --filter @ahu/web build && pnpm --filter @ahu/api build",
     "docker:build": "docker build -t ahu:local .",
-    "e2e:bundle": "pnpm build:all && node apps/api/scripts/e2e-bundle.mjs"
+    "e2e:bundle": "pnpm build:all && node apps/api/scripts/e2e-bundle.mjs",
+    "coach:eval": "pnpm --filter @ahu/api coach:eval",
+    "check:pilot": "pnpm --filter @ahu/api check:pilot"
   },
   "devDependencies": {
     "typescript": "5.6.3"

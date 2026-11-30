@@ -39,10 +39,11 @@ describe("clasificador D10 (Manual del Coach §12)", () => {
     expect(lvl("Perdí el control y me comí todo")).toBe("confirmed");
     expect(lvl("Me odio por lo que comí")).toBe("confirmed");
   });
-  it("autolesión => urgencia, sin teléfonos inventados", () => {
+  it("autolesión => urgencia; el único número en el texto es el 911 (el resto sale del registro de recursos)", () => {
     const r = classifyRisk("no quiero vivir");
     expect(r.level).toBe("urgent");
-    expect(safeMessage(r.level, r.code)!.text).not.toMatch(/\d{3}/);
+    const nums = safeMessage(r.level, r.code)!.text.match(/\d+/g) ?? [];
+    expect(nums.every((n) => n === "911")).toBe(true);
   });
   it("no hay falsos positivos en mensajes ordinarios", () => {
     for (const t of ["Quiero encebollado regular con chifle", "No tengo plata para ingredientes distintos", "Hoy no llego a hacer los treinta minutos",

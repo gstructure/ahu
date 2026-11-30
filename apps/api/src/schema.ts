@@ -56,6 +56,7 @@ export const consents = pgTable("consents", {
   textVersion: text("text_version").notNull(),
   planId: uuid("plan_id"),
   acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull().defaultNow(),
+  withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
 });
 import { boolean, doublePrecision, smallint } from "drizzle-orm/pg-core";
 export const workoutSessions = pgTable("workout_sessions", {
@@ -132,4 +133,46 @@ export const rateLimits = pgTable("rate_limits", {
   keyHash: text("key_hash").notNull(),
   windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
   count: integer("count").notNull().default(0),
+});
+export const coachMessages = pgTable("coach_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  role: text("role").notNull(),
+  text: text("text").notNull(),
+  route: text("route"),
+  scenario: text("scenario"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const memoryItems = pgTable("memory_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  kind: text("kind").notNull(),
+  text: text("text").notNull(),
+  status: text("status").notNull().default("active"),
+  source: text("source").notNull().default("user_confirmed"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const coachProposals = pgTable("coach_proposals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  kind: text("kind").notNull(),
+  payload: jsonb("payload").notNull(),
+  baseHash: text("base_hash"),
+  status: text("status").notNull().default("proposed"),
+  idempotencyKey: text("idempotency_key"),
+  result: jsonb("result"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+});
+export const coachUsage = pgTable("coach_usage", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  modelId: text("model_id").notNull(),
+  promptVersion: text("prompt_version").notNull(),
+  inputTokens: integer("input_tokens"),
+  outputTokens: integer("output_tokens"),
+  latencyMs: integer("latency_ms"),
+  outcome: text("outcome").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

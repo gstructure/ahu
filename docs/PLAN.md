@@ -102,3 +102,5 @@ docs/ (los 01–06, Manual de identidad, trazabilidad de decisiones)
 - Coach (B2): Claude Sonnet 4.6 en Amazon Bedrock, detrás de `LlmProvider`. D10 corre antes y con independencia del modelo: capa determinista en el servidor (`packages/engine/src/protection.ts`) y, en B2, una segunda capa con el modelo.
 - Prototipo v4: referencia visual, no se porta literalmente.
 - B1 cerrado en lo técnico: correo por SES (`apps/api/src/mailer.ts`), límite de peticiones en Postgres (`ratelimit.ts`), bundle de producción con esbuild y `Dockerfile` (no construido aquí por falta de Docker). Detalle y pendientes en `docs/DEPLOY.md`.
+- B2 (coach) construido: pipeline D10 → dolor → modo acompañamiento → modelo → guardias; propuestas idempotentes; memoria con confirmación; batería de 28 casos (`packages/content/src/coach-eval-cases.ts`). **No ejecutado contra Bedrock**; el ID del modelo se configura por entorno.
+- El responsable profesional (G. Suco) revisa y aprueba los textos de seguridad; los recursos de ayuda (ECU 911, 171 op. 6, Aquí Estoy Chat, 1800 DELITO op. 5) los proporcionó y verificó él (2026-11-30).

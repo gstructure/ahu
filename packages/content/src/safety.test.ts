@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { DISCLAIMER, HELP_RESOURCES, HELP_RESOURCES_META, PILOT_OWNER, SAFETY_TEXTS, pendingSafetyReview, resourcesFor } from "./safety";
+
+describe("recursos de ayuda en Ecuador (proporcionados y verificados por el responsable)", () => {
+  const r = HELP_RESOURCES;
+  it("coinciden exactamente con los datos entregados", () => {
+    expect(r.ecu911).toMatchObject({ phone: "911", tel: "tel:911", hours: "24 horas, todos los días" });
+    expect(r.msp171).toMatchObject({ phone: "171", tel: "tel:171", hours: "Lunes a domingo, de 07:00 a 20:00" });
+    expect(r.msp171.instruction).toMatch(/opción 6/);
+    expect(r.aqui_estoy).toMatchObject({ phone: "+593 99 719 6911", tel: "tel:+593997196911", whatsappUrl: "https://wa.me/593997196911" });
+    expect(r.violencia_1800).toMatchObject({ phone: "1800 335 486", tel: "tel:1800335486" });
+    expect(r.violencia_1800.instruction).toMatch(/opción 5/);
+  });
+  it("todo número es clicable con tel: y el enlace coincide con el número mostrado", () => {
+    for (const x of Object.values(r)) {
+      expect(x.tel).toMatch(/^tel:\+?\d+$/);
+      expect(x.tel.replace(/\D/g, "")).toBe(x.phone.replace(/\D/g, ""));
+    }
+  });
+  it("urgencia: 911 primero; contención: atención psicológica primero; siempre los cuatro", () => {
+    expect(resourcesFor("urgent").map((x) => x.id)).toEqual(["ecu911", "msp171", "aqui_estoy", "violencia_1800"]);
+    expect(resourcesFor("support").map((x) => x.id)).toEqual(["msp171", "aqui_estoy", "ecu911", "violencia_1800"]);
+  });
+  it("queda registrado quién los proporcionó, cuándo y cada cuánto re-verificar", () => {
+    expect(HELP_RESOURCES_META).toMatchObject({ providedAt: "2026-11-30", reverifyEveryDays: 90 });
+    expect(HELP_RESOURCES_META.providedBy).toMatch(/Guillermo Suco/);
+  });
+});
+
+describe("aviso de alcance y responsable", () => {
+  it("el aviso dice que es acompañamiento/reflexión y no sustituye atención médica, psicológica ni de emergencia", () => {
+    expect(DISCLAIMER).toMatch(/acompañamiento y reflexión/);
+    expect(DISCLAIMER).toMatch(/No sustituye la atención médica o psicológica, ni la atención de emergencia/);
+  });
+  it("el responsable es visible por nombre, cargo y correo; el teléfono NO está en el código", () => {
+    expect(PILOT_OWNER).toEqual({ name: "Mgtr. Guillermo Suco", role: "Presidente y Representante Legal de MOAI (SUCOSTRUCT S.A.S. B.I.C.)", email: "guillermo@moai.ec" });
+    expect(JSON.stringify(PILOT_OWNER)).not.toMatch(/\d{6}/);
+  });
+});
+
+describe("registro de textos de seguridad", () => {
+  it("todos están pendientes hasta que el responsable los apruebe (no se aprueban solos)", () => {
+    expect(pendingSafetyReview().sort()).toEqual(Object.keys(SAFETY_TEXTS).sort());
+    for (const s of Object.values(SAFETY_TEXTS)) expect(s.review).toEqual({ status: "pending", reviewer: null, reviewedAt: null });
+  });
+  it("ningún texto inventa teléfonos: el único número permitido es el 911", () => {
+    for (const s of Object.values(SAFETY_TEXTS)) expect((s.text.match(/\d+/g) ?? []).every((n) => n === "911")).toBe(true);
+  });
+});

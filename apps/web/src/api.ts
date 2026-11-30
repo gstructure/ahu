@@ -1,3 +1,4 @@
+import type { HelpResource } from "@ahu/content";
 import type { Assessment } from "@ahu/shared";
 
 const TOKEN_KEY = "ahu.token";
@@ -59,3 +60,19 @@ export interface ProgressionItem {
   load: { code: string; action: "hold" | "propose"; from?: number; to?: number; pct?: number };
   stageGate: { code: string; action: "hold" | "propose" };
 }
+
+// ---- coach ----
+export type { HelpResource };
+export interface CoachProposal { id: string; kind: "change_availability" | "save_agreement"; summary: string; payload: unknown }
+export interface MemoryCandidate { kind: "preference" | "context"; text: string }
+export interface MemoryItem { id: string; kind: "preference" | "context" | "agreement"; text: string; status: string }
+export interface CoachState {
+  available: boolean; provider: "bedrock" | "demo" | null; intro: string; disclaimer: string;
+  consents: { coach_ai: boolean; coach_memory: boolean };
+  consentTexts: Record<"coach_ai" | "coach_memory", { version: string; text: string; label: string }>;
+  mode: "standard" | "clarify_safety" | "support_only"; resources: HelpResource[];
+  messages: { id: string; role: "user" | "coach"; text: string }[]; memory: MemoryItem[]; proposals: CoachProposal[];
+}
+export type CoachReply =
+  | { kind: "reply"; text: string; route: string; scenario: string | null; proposal: CoachProposal | null; memoryCandidates: MemoryCandidate[]; demo: boolean }
+  | { kind: "safety" | "paused"; text: string; level?: string; resources: HelpResource[]; disclaimer: string | null; mode: string; demo: boolean };

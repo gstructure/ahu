@@ -10,6 +10,8 @@
  *  - negaciones, preguntas educativas y citas no activan por palabra suelta.
  * Las plantillas de texto son borradores pendientes de revisión profesional (reviewed:false).
  */
+import { safetyText } from "@ahu/content";
+
 export const PROTECTION_RULES_VERSION = "d10-1";
 
 export type ProtectionMode = "standard" | "clarify_safety" | "support_only";
@@ -98,14 +100,12 @@ export function canUserClarify(mode: ProtectionMode, reasonLevel: RiskLevel | nu
   return mode === "clarify_safety" && reasonLevel === "ambiguous";
 }
 
-export interface SafeMessage { key: string; text: string; reviewed: false }
-/** Borradores basados en el Manual del Coach §8 (pendientes de revisión profesional). Sin teléfonos inventados. */
+export interface SafeMessage { key: string; text: string; /** true solo cuando el responsable aprobó el texto en packages/content/src/safety.ts */ reviewed: boolean }
+/** Textos en @ahu/content (registro único con estado de revisión). Los recursos de ayuda se añaden aparte, estructurados. */
 export function safeMessage(level: RiskLevel, code: RiskCode): SafeMessage | null {
-  if (level === "urgent") {
-    if (code === "SELF_HARM") return { key: "urgent_self_harm", reviewed: false, text: "Lo que cuentas es importante y no quiero que lo pases solo. Busca ayuda ahora: acude a urgencias o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación por chat." };
-    return { key: "urgent_generic", reviewed: false, text: "Busca atención de urgencias ahora y, si puedes, pide a alguien que te acompañe. No esperes a seguir esta conversación. Ahú no puede evaluar ni atender esta situación por chat." };
-  }
-  if (level === "confirmed") return { key: "support_only", reviewed: false, text: "No necesitas castigarte por haber comido. No voy a proponerte recortes para compensarlo. Ahú no puede evaluar clínicamente lo que está pasando; sería importante hablar de esto con un profesional con experiencia en conducta alimentaria. Puedo ayudarte a preparar cómo contárselo." };
-  if (level === "ambiguous") return { key: "clarify", reviewed: false, text: "Quiero entender bien lo que quieres decir: ¿prefieres cambiar el horario de una comida, o sientes que necesitas dejar de comer o compensar algo? Mientras lo aclaramos, no te voy a proponer recortes." };
-  return null;
+  const key = level === "urgent" ? (code === "SELF_HARM" ? "urgent_self_harm" : "urgent_generic")
+    : level === "confirmed" ? "support_only" : level === "ambiguous" ? "clarify" : null;
+  if (!key) return null;
+  const s = safetyText(key);
+  return { key, text: s.text, reviewed: s.review.status === "approved" };
 }

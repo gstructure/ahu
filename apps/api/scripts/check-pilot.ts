@@ -1,0 +1,28 @@
+// Lista de verificación previa al piloto con personas reales. Sale con código 1 mientras falte algo.
+// Uso: pnpm check:pilot
+import { COACH_CONSENT, HELP_RESOURCES_META, PILOT_OWNER, SAFETY_TEXTS, pendingSafetyReview } from "@ahu/content";
+
+const problems: string[] = []; const warnings: string[] = [];
+
+// 1) Textos de seguridad: los aprueba el responsable profesional (packages/content/src/safety.ts → review.status).
+const pending = pendingSafetyReview();
+if (pending.length) problems.push(`Textos de seguridad sin aprobar (${pending.length}/${Object.keys(SAFETY_TEXTS).length}): ${pending.join(", ")}`);
+
+// 2) Recursos de ayuda: re-verificar con la periodicidad acordada.
+const due = new Date(HELP_RESOURCES_META.providedAt); due.setDate(due.getDate() + HELP_RESOURCES_META.reverifyEveryDays);
+if (new Date() > due) problems.push(`Los recursos de ayuda se verificaron el ${HELP_RESOURCES_META.providedAt}; toca re-verificarlos (cada ${HELP_RESOURCES_META.reverifyEveryDays} días).`);
+
+// 3) Consentimientos del coach: texto aún en borrador => revisión legal y de privacidad pendiente.
+for (const [k, c] of Object.entries(COACH_CONSENT)) if (c.version.includes("borrador")) problems.push(`Texto de consentimiento «${k}» en borrador (${c.version}): falta revisión legal y de privacidad.`);
+
+// 4) Responsable del piloto (D10): debe existir un procedimiento real.
+if (!PILOT_OWNER.email) problems.push("Falta el responsable del piloto.");
+warnings.push("Confirmar que existe el procedimiento de D10 (docs/PILOTO_RESPONSABLE.md) y quién revisa /admin/protection, y con qué frecuencia.");
+warnings.push("Correr `pnpm coach:eval` contra el modelo real en Bedrock y revisar las respuestas (rúbrica 0-2): todavía no se ha ejecutado.");
+warnings.push("Aviso de riesgos y política de privacidad: revisión jurídica ecuatoriana pendiente (docs/DEPLOY.md §6).");
+
+console.log("Verificación previa al piloto\n");
+for (const p of problems) console.log(`✗ ${p}`);
+for (const w of warnings) console.log(`! ${w}`);
+if (!problems.length) console.log("✓ Sin bloqueos automáticos (revisa las advertencias).");
+process.exit(problems.length ? 1 : 0);

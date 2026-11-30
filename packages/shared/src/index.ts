@@ -74,3 +74,4 @@ export function isAssignable(card: ExerciseCard, opts: { allowDemo: boolean }): 
   if (card.status === "published") return card.assets.demo && card.assets.prep;
   return opts.allowDemo && card.status === "reviewed";
 }
+export * from "./coach";
