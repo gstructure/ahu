@@ -186,7 +186,7 @@ ok("comida: un solo rosa (Guardar)", (await pinkCount()) === 1);
 await page.getByRole("button", { name: "Guardar este plato" }).click();
 await page.getByText("Plato guardado.").waitFor();
 ok("comida: micro-frase tras guardar sin ajustes", await page.getByText("Puedes dejar el plato como lo elegiste.").isVisible());
-ok("comida: guardar no es comer (aparece «guardado» y el botón «Lo comí» aparte)", await page.getByText(/Encebollado · Regular · guardado/).isVisible() && await page.getByRole("button", { name: "Lo comí" }).first().isVisible());
+ok("comida: guardar no es comer (aparece «guardado» y el botón «Lo comí» aparte)", await page.getByText(/Encebollado · Regular · guardado/).waitFor({ timeout: 5000 }).then(() => true, () => false) && await page.getByRole("button", { name: "Lo comí" }).first().isVisible());
 await page.getByRole("button", { name: "Lo comí" }).first().click();
 await page.getByText(/Encebollado · Regular · comido/).waitFor();
 ok("comida: «Lo comí» es una confirmación aparte", true);
