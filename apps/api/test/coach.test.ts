@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { buildApp, type Mailer } from "../src/app.ts";
 import { createTestDb, schema, type Db } from "../src/db.ts";
 import type { LlmProvider, LlmRequest } from "../src/llm.ts";
+import { pendingNutritionReview } from "@ahu/content";
 
 const COMPLETE = {
   ageYears: 34, pregnancyOrPostpartum: "no", concerningSymptoms: "no", knownConditionOrProfessionalRestriction: "no",
@@ -373,7 +374,7 @@ describe("coach ↔ Constructor de plato (L y N)", () => {
   it("T09: el servidor reconoce el plato y adjunta la tarjeta; el modelo solo recibe el candidato y no escribe cifras", async () => {
     const { p, calls } = fake([lReply()]); const app = mk(p); const t = await ready(app);
     const r = (await say(app, t, "Quiero encebollado regular con chifle")).json();
-    expect(r.plateCard).toMatchObject({ dishId: "encebollado", size: "M", sizeAssumed: false, numbersHidden: false, demo: true, canReveal: false });
+    expect(r.plateCard).toMatchObject({ dishId: "encebollado", size: "M", sizeAssumed: false, numbersHidden: false, demo: pendingNutritionReview().length > 0, canReveal: false });
     expect(r.plateCard.display.est.kcal).toBe(460); expect(r.plateCard.view?.total).toBeUndefined();
     expect(r.text).not.toMatch(/\d/);
     expect(calls[0]!.system).toContain('"candidato_plato":{"status":"matched","name":"Encebollado","size":"M"');

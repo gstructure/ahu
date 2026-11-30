@@ -31,9 +31,8 @@ describe("catálogo: 12 platos × 4 tamaños (Doc 01 §9)", () => {
       expect(d.sizes[s].flags.uniformScaling, `${d.id} ${s}`).toBe(s !== "M");
     }
   });
-  it("nada está aprobado: todo se sirve como demostración", () => {
-    expect(pendingNutritionReview().length).toBe(Object.keys(NUTRITION_REVIEW).length);
-    expect(computePlate(sel("encebollado", "M")).demo).toBe(true);
+  it("la marca de demostración sigue al estado de revisión (se apaga solo con todo aprobado)", () => {
+    expect(computePlate(sel("encebollado", "M")).demo).toBe(pendingNutritionReview().length > 0 || Object.keys(NUTRITION_REVIEW).length === 0);
   });
   it("la selección que aparece en el Doc 01: sopa solo en secos, guatita y arroz con menestra", () => {
     expect(NUTRITION_DISHES.filter((d) => d.soupCompatible).map((d) => d.id)).toEqual(["seco_pollo", "seco_chivo", "guatita", "menestra"]);

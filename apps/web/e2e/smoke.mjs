@@ -159,7 +159,9 @@ const dishBtn = (name) => page.locator(".dish-btn", { hasText: name });
 await page.getByRole("link", { name: "Comida", exact: true }).click();
 await page.getByRole("heading", { name: "Arma tu plato." }).waitFor();
 ok("comida: 12 platos y la parrillada sin ficha se declara", (await page.locator(".dish-list li").count()) === 12 && await page.getByText("La parrillada todavía no tiene ficha").isVisible());
-ok("comida: aviso de estimaciones de demostración", await page.getByText("Estimaciones de demostración").first().isVisible());
+// El aviso depende del estado de revisión que fija el responsable: visible solo mientras haya fichas pendientes.
+const demoNow = await page.evaluate(async () => (await (await fetch("/api/nutrition/catalog", { headers: { authorization: `Bearer ${localStorage.getItem("ahu.token")}` } })).json()).demo);
+ok(`comida: aviso de demostración ${demoNow ? "visible (hay fichas pendientes)" : "ausente (todo aprobado)"}`, (await page.getByText("Estimaciones de demostración").first().isVisible()) === demoNow);
 await shot("16-comida-lista");
 await dishBtn("Encebollado").click();
 await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor();

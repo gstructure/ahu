@@ -3,6 +3,8 @@ import { eq } from "drizzle-orm";
 import { buildApp, type Mailer } from "../src/app.ts";
 import { createTestDb, schema, type Db } from "../src/db.ts";
 import { computePlate } from "@ahu/engine";
+import { pendingNutritionReview } from "@ahu/content";
+const PENDING = () => pendingNutritionReview().length > 0; // el estado de revisión lo cambia el responsable: las pruebas no lo suponen
 
 let db: Db; let sent: Record<string, string>; let app: ReturnType<typeof buildApp>;
 const mk = (over: Record<string, unknown> = {}) => buildApp({ db, mailer: { async sendLoginLink(e, t) { sent[e] = t; } } as Mailer, allowDemo: true, adminKey: "clave-del-responsable", ...over });
@@ -27,7 +29,7 @@ describe("catálogo", () => {
     expect(r.dishes).toHaveLength(12); expect(r.dishes.every((d: { sizes: unknown[] }) => d.sizes.length === 4)).toBe(true);
     expect(r.beverages.map((b: { id: string }) => b.id)).toEqual(["agua", "cola_zero", "jugo", "cola"]);
     expect(r.beverages.filter((b: { hasSweetener: boolean }) => b.hasSweetener).map((b: { id: string }) => b.id)).toEqual(["jugo"]); // stevia solo aplica al jugo
-    expect(r.soups).toHaveLength(2); expect(r.demo).toBe(true);
+    expect(r.soups).toHaveLength(2); expect(r.demo).toBe(PENDING());
     expect(JSON.stringify(r)).not.toMatch(NUMBER_KEYS);
     expect(r.dishes.some((d: { name: string }) => /parrillada/i.test(d.name))).toBe(false);
     expect(r.dishes.filter((d: { soupCompatible: boolean }) => d.soupCompatible).map((d: { id: string }) => d.id)).toEqual(["seco_pollo", "seco_chivo", "guatita", "menestra"]);
@@ -36,6 +38,7 @@ describe("catálogo", () => {
   it("sin modo demostración y sin aprobación del revisor, no se sirve (igual que las fichas de entrenamiento)", async () => {
     const prod = mk({ allowDemo: false }); const t = await login(prod, "a@a.co");
     const c = (await call(prod, t, "GET", "/nutrition/catalog")).json();
+    if (!PENDING()) { expect(c.servable).toBe(true); expect((await compute(prod, t, sel())).statusCode).toBe(200); return; } // todo aprobado: se sirve sin modo demostración
     expect(c).toMatchObject({ servable: false, dishes: [] });
     const r = await compute(prod, t, sel()); expect(r.statusCode).toBe(503); expect(r.json().error).toBe("NUTRITION_PENDING_REVIEW");
     expect((await call(prod, t, "POST", "/plates", { selection: sel() }, { "idempotency-key": "plate-key-0001" })).statusCode).toBe(503);
@@ -50,7 +53,7 @@ describe("cálculo", () => {
     expect(r.view.total.est.kcal).toBeCloseTo(engine.total.est.kcal, 6);
     expect(r.view.display.est.kcal % 10).toBe(0); expect(r.view.numbersHidden).toBe(false);
     expect(r.referenceLabel).toBe("Estimación de referencia; cambia según preparación y porción");
-    expect(r.view.demo).toBe(true);
+    expect(r.view.demo).toBe(PENDING());
   });
   it("datos desconocidos: el servidor devuelve cobertura parcial, nunca un total completo inventado", async () => {
     const t = await login(app, "a@a.co");
