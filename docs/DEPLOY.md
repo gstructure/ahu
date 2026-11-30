@@ -106,7 +106,14 @@ Política IAM de la tarea (Converse usa el permiso `bedrock:InvokeModel`):
 - **Privacidad:** el coach envía al modelo el mensaje, hasta 3 turnos previos y un resumen mínimo del programa (días, minutos, lugar, quién cocina, sesiones recientes, recuerdos confirmados). **No** envía respuestas de salud. Los mensajes que activan D10 o el aviso de dolor **no** van al modelo ni se guardan. La conversación se conserva 30 días y la persona puede borrarla. *Falta verificar los términos de AWS sobre uso y retención de datos en Bedrock y la residencia de la región elegida.*
 - **Evaluación:** `pnpm coach:eval` corre los casos del Manual del Coach contra el modelo real. **Aún no se ha ejecutado** (no había credenciales).
 
-## 7. Qué NO está hecho
+## 7. Nutrición (Constructor de Plato)
+
+El catálogo nutricional se sirve **solo si el revisor aprobó todo** (`packages/content/src/nutrition/review.ts`) o si `AHU_ALLOW_DEMO=1`
+(prohibido en producción). Hoy nada está aprobado: **en producción el Constructor responde «aún no tiene fichas revisadas»**, igual que
+las fichas de entrenamiento sin recursos. Es intencional; se ve en `pnpm check:pilot`. Datos y hallazgos: `docs/REVISION_NUTRICION.md`.
+El cálculo del Constructor tiene un límite propio de 300 peticiones por minuto y usuario (el resto, 120).
+
+## 8. Qué NO está hecho
 
 - Infraestructura como código (VPC, RDS, ECS, ALB, IAM, Secrets Manager, alarmas).
 - Construcción de la imagen en CI y su publicación en ECR.

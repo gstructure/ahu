@@ -54,7 +54,7 @@ export default function Today() {
       <h1>{title}</h1>
       <p>{body}</p>
       {notice?.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className="btn primary" to={cta.to}>{cta.label}</Link>}
-      <p style={{ marginTop: 12 }}><Link className="btn ghost" to="/coach">Hablar con el coach</Link></p>
+      <p style={{ marginTop: 12 }} className="row"><Link className="btn ghost" to="/comida">Armar un plato</Link><Link className="btn ghost" to="/coach">Hablar con el coach</Link></p>
 
       {protection.data && protection.data.mode !== "standard" && (
         <section className="card clay" aria-label="Acompañamiento" style={{ marginTop: 18 }}>

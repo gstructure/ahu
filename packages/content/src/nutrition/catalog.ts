@@ -1,0 +1,103 @@
+import { MD_DISHES, MD_SOURCE } from "./data.generated";
+import { CARVE_ORDER, COMPONENTS } from "./components";
+import { DISH_CURATION, type DishCuration } from "./curation";
+import { NUTRITION_REVIEW } from "./review";
+import { SIZES, SIZE_LABEL, type Nutrients, type NutritionReview, type SizeCode } from "./types";
+
+/**
+ * Catálogo DERIVADO (puro, sin E/S). Para cada ficha:
+ *   reference (fila de la base) = core (resto del plato) + Σ componentes separados × cantidad
+ * `core` se calcula UNA vez aquí. Después, todo cálculo usa cantidades finales; nunca se restan deltas (Doc 06 §8.3).
+ *
+ * Un componente solo se SEPARA (se puede quitar) si, tras separarlo, el resto del plato sigue siendo coherente en los
+ * 4 tamaños: macros ≥ 0 y al menos 35 % de la energía de la ficha. Si no, queda dentro del resto del plato y solo se
+ * ofrece «yapa» (sumar). Así no se mezclan dos fuentes incompatibles (ver `inconsistencies`).
+ */
+export const CORE_MIN_SHARE = 0.35;
+export const SCALE: Record<SizeCode, number> = { P: 0.65, M: 1, G: 1.35, XG: 1.75 };
+
+export interface CatalogSize {
+  size: SizeCode; label: string; visual: string;
+  reference: Nutrients; fiber_g: number;
+  /** Resto del plato (derivado: referencia − componentes separados). */
+  core: Nutrients;
+  /** Cantidad por defecto de cada componente SEPARADO. */
+  carved: Record<string, number>;
+  /** Cantidad que la descripción sugiere para componentes NO separados (informativo para el revisor). */
+  describedButNotCarved: Record<string, number>;
+  flags: { uniformScaling: boolean; atwaterDiff: number };
+}
+export interface CatalogDish {
+  id: string; mdId: number; name: string; variant?: string; tag: string; aliases: string[];
+  unsupportedVariants: { alias: string; label: string }[];
+  soupCompatible: boolean; base: string;
+  tier: DishCuration["tier"];
+  /** Separables (sin/yapa) y no separables (solo yapa). */
+  carvable: string[]; yapaOnly: string[];
+  extras: { component: string; max: number }[];
+  sizes: Record<SizeCode, CatalogSize>;
+  provenance: { file: string; sha256: string; lines: number[] };
+  review: NutritionReview;
+  notes: string[];
+}
+/** Cierto si el resto del plato (kcal) no crece de un tamaño al siguiente: la curación o los datos son sospechosos. */
+export const coreNotMonotonic = (d: CatalogDish): boolean => SIZES.slice(1).some((s, i) => d.sizes[s].core.kcal < d.sizes[SIZES[i]!].core.kcal);
+
+/** Fichas donde la descripción implica más ingrediente del que cabe en el total (los dos archivos no son compatibles). */
+export interface Inconsistency { dish: string; component: string; reason: string }
+
+const sub = (a: Nutrients, b: Nutrients, k = 1): Nutrients => ({ kcal: a.kcal - b.kcal * k, protein_g: a.protein_g - b.protein_g * k, carbs_g: a.carbs_g - b.carbs_g * k, fat_g: a.fat_g - b.fat_g * k });
+const coherent = (core: Nutrients, ref: Nutrients) => core.kcal >= CORE_MIN_SHARE * ref.kcal && core.protein_g >= -1e-9 && core.carbs_g >= -1e-9 && core.fat_g >= -1e-9;
+
+function build(): { dishes: CatalogDish[]; inconsistencies: Inconsistency[] } {
+  const inconsistencies: Inconsistency[] = [];
+  const dishes = DISH_CURATION.map((cur): CatalogDish => {
+    const md = MD_DISHES[cur.mdId]!;
+    const ref = (s: SizeCode): Nutrients => { const x = md.sizes[s]; return { kcal: x.kcal, protein_g: x.protein_g, carbs_g: x.carbs_g, fat_g: x.fat_g }; };
+    const described = Object.keys(cur.qty);
+    const carved: string[] = [];
+    for (const id of CARVE_ORDER) {
+      if (!described.includes(id)) continue;
+      const trial = [...carved, id];
+      const ok = SIZES.every((s) => {
+        let core = ref(s);
+        for (const cid of trial) core = sub(core, COMPONENTS[cid]!.perUnit, cur.qty[cid]?.[s] ?? 0);
+        return coherent(core, ref(s));
+      });
+      if (ok) carved.push(id);
+      else inconsistencies.push({ dish: cur.id, component: id, reason: "al separarlo, el resto del plato queda con macros negativos o menos del 35 % de la energía en algún tamaño: la descripción de la ficha y los valores del componente no son compatibles" });
+    }
+    const sizes = Object.fromEntries(SIZES.map((s) => {
+      const x = md.sizes[s];
+      let core = ref(s); const cq: Record<string, number> = {}; const dnc: Record<string, number> = {};
+      for (const id of described) {
+        const q = cur.qty[id]?.[s] ?? 0;
+        if (carved.includes(id)) { core = sub(core, COMPONENTS[id]!.perUnit, q); cq[id] = q; } else if (q > 0) dnc[id] = q;
+      }
+      const m = md.sizes.M; const k = SCALE[s];
+      const uniform = s === "M" ? false : [["kcal", "kcal"], ["protein_g", "protein_g"], ["carbs_g", "carbs_g"], ["fat_g", "fat_g"]].every(([a, b]) => Math.abs((x as never)[a!] / ((m as never)[b!] * k) - 1) < 0.015);
+      const cs: CatalogSize = {
+        size: s, label: SIZE_LABEL[s], visual: x.visual, reference: ref(s), fiber_g: x.fiber_g,
+        core: { ...core }, // precisión completa: la identidad resto + componentes = ficha debe cumplirse exactamente
+        carved: cq, describedButNotCarved: dnc,
+        flags: { uniformScaling: uniform, atwaterDiff: Math.round((4 * x.protein_g + 4 * x.carbs_g + 9 * x.fat_g - x.kcal) * 10) / 10 },
+      };
+      return [s, cs];
+    })) as Record<SizeCode, CatalogSize>;
+    return {
+      id: cur.id, mdId: cur.mdId, name: cur.name, ...(cur.variant ? { variant: cur.variant } : {}), tag: cur.tag, aliases: cur.aliases,
+      unsupportedVariants: cur.unsupportedVariants ?? [], soupCompatible: cur.soupCompatible, base: md.base, tier: cur.tier,
+      carvable: carved, yapaOnly: described.filter((d) => !carved.includes(d)), extras: cur.extras ?? [], sizes,
+      provenance: { file: MD_SOURCE.file, sha256: MD_SOURCE.sha256, lines: SIZES.map((s) => md.sizes[s].line) },
+      review: NUTRITION_REVIEW[cur.id]!, notes: cur.notes ?? [],
+    };
+  });
+  return { dishes, inconsistencies };
+}
+
+const BUILT = build();
+export const NUTRITION_DISHES: readonly CatalogDish[] = BUILT.dishes;
+export const NUTRITION_INCONSISTENCIES: readonly Inconsistency[] = BUILT.inconsistencies;
+export const dishById = (id: string): CatalogDish | undefined => NUTRITION_DISHES.find((d) => d.id === id);
+/** Versión del catálogo: cambia con cualquier cambio de datos o de curación. Se guarda en cada plato registrado. */
+export const NUTRITION_CATALOG_VERSION = `nut-1+${MD_SOURCE.sha256.slice(0, 8)}`;

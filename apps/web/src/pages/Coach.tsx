@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, newKey, type CoachProposal, type CoachReply, type HelpResource, type MemoryCandidate } from "../api";
-import { HelpResources } from "../components";
+import { HelpResources, PlateCard, PlateHintView } from "../components";
 import { useCoach } from "../hooks";
 import { Choice, ErrorBox, Loading } from "../ui";
 
 type Item =
-  | { id: string; role: "user" | "coach"; text: string }
+  | { id: string; role: "user" | "coach"; text: string; plateCard?: import("../api").PlateCardT | null; plateHint?: import("../api").PlateHint | null }
   | { id: string; role: "safety"; text: string; resources: HelpResource[]; disclaimer: string | null };
 
 let seq = 0; const uid = () => `l${++seq}`;
@@ -49,7 +49,7 @@ export default function CoachPage() {
     onMutate: (text) => { setSendError(null); setItems((l) => [...(l ?? []), { id: uid(), role: "user", text }]); setDraft(""); },
     onSuccess: (r) => {
       if (r.kind === "reply") {
-        setItems((l) => [...(l ?? []), { id: uid(), role: "coach", text: r.text }]);
+        setItems((l) => [...(l ?? []), { id: uid(), role: "coach", text: r.text, plateCard: r.plateCard, plateHint: r.plateHint }]);
         if (r.proposal) setProposals([r.proposal]);
         setCandidates(r.memoryCandidates);
       } else {
@@ -119,7 +119,13 @@ export default function CoachPage() {
         {(items ?? []).map((m) => m.role === "safety" ? (
           <div key={m.id} className="bubble safety"><p>{m.text}</p><p className="hint">Este mensaje no se guarda en tu conversación.</p>
             <HelpResources resources={m.resources} disclaimer={m.disclaimer} /></div>
-        ) : <div key={m.id} className={`bubble ${m.role}`}>{m.text}</div>)}
+        ) : (
+          <div key={m.id} className="coach-turn">
+            <div className={`bubble ${m.role}`}>{m.text}</div>
+            {m.role === "coach" && m.plateCard && <PlateCard card={m.plateCard} />}
+            {m.role === "coach" && m.plateHint && <PlateHintView hint={m.plateHint} />}
+          </div>
+        ))}
         {send.isPending && <p role="status" className="hint">El coach está escribiendo…</p>}
         <div ref={endRef} />
       </div>

@@ -78,3 +78,14 @@ textarea { font: inherit; width: 100%; min-height: 84px; padding: 12px; border-r
 textarea:focus-visible { outline: 3px solid var(--selva); outline-offset: 2px; }
 details.panel { border: 1px solid var(--linea); border-radius: var(--radius); padding: 4px 14px; margin: 14px 0; background: var(--superficie); }
 details.panel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+
+/* Constructor de plato */
+.dish-list { list-style: none; padding: 0; display: grid; gap: 8px; margin: 14px 0; }
+.dish-btn { width: 100%; justify-content: flex-start; text-align: left; min-height: 56px; }
+.ctl { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--linea); }
+.ctl:first-of-type { border-top: 0; } .ctl .row { align-items: center; }
+.coach-turn { display: flex; flex-direction: column; gap: 8px; }
+
+/* Navegación en pantallas estrechas: cinco enlaces deben caber sin cortar «Salir». */
+.nav { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
+@media (max-width: 440px) { .topbar { padding-left: 12px; padding-right: 12px; } .nav a { padding: 10px 7px; font-size: 16px; } .logo { font-size: 24px; } }

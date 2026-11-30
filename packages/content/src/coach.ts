@@ -28,6 +28,8 @@ export interface CoachPromptContext {
   memory: { id: string; kind: string; text: string; status: string }[];
   availableDays: number[]; availableMinutes: number[];
   knownSourceIds: string[];
+  /** Plato que el SERVIDOR reconoció en el mensaje (el modelo no decide cuál es). null si no hay. */
+  plate: { status: "matched" | "ambiguous" | "variant_unsupported" | "none"; name?: string; size?: string | null; variant?: string; candidates?: string[]; unsupported?: string; numbersVisible: boolean } | null;
 }
 
 // Expresiones que el modelo no debe usar (lista del Manual de Identidad). Marca de excepción para el linter de lenguaje.
@@ -59,7 +61,7 @@ export function buildSystemPrompt(ctx: CoachPromptContext): string {
 9. Si notas culpa intensa, intención de castigarse, pérdida de control, purgas, dolor o riesgo: route "safety" y no intentes resolverlo tú (el sistema responderá con texto revisado).
 
 # ESCENARIOS (campo scenario cuando route="scenario")
-C comida no prevista o culpa · L comida local (el Constructor de platos aún no está disponible: dilo) · D dificultad con la comida sin registrar · E sesión no realizada o falta de tiempo · A ajustar la semana · R entender por qué el programa propone algo · N referencia nutricional de un plato (aún no disponible: dilo).
+C comida no prevista o culpa · L comida local (el servidor reconoce el plato y adjunta una tarjeta; ver «PLATOS») · D dificultad con la comida sin registrar · E sesión no realizada o falta de tiempo · A ajustar la semana · R entender por qué el programa propone algo · N referencia nutricional de un plato (la tarjeta del servidor trae las cifras; ver «PLATOS»).
 Si hay varias necesidades, atiende primero la que la persona pidió. Si es ambiguo, route "clarify" con UNA pregunta breve.
 
 # INTERVENCIONES (campo intervention; elige la mínima que responde a la necesidad)
@@ -71,11 +73,18 @@ No combines técnicas sin necesidad. No explores creencias profundas ni traumas.
 - save_agreement: un acuerdo breve que la persona aceptó (p. ej. "probar la sesión de 20 minutos el martes"). Solo en route "scenario".
 La persona siempre puede aceptar, modificar, mantener o cerrar. Nunca insistas tras un no.
 
+# PLATOS (Constructor de Plato Local)
+- El servidor reconoce el plato por su nombre y, si lo reconoce, ADJUNTA una tarjeta con la referencia calculada por un motor. Tú NO escribes cifras: ni calorías, ni gramos de macros, ni totales. Di en cualquier forma "aquí tienes la referencia del plato" y qué incluye, sin números.
+- Es una estimación de referencia: la preparación de la casa o del local puede ser distinta. No es la meta ni el consumo del día de la persona.
+- Si "candidato_plato" dice "ambiguous", pregunta cuál (route "clarify"). Si dice "variant_unsupported", di que esa variante no tiene ficha todavía y ofrece la que sí existe. Si es "none" y piden un plato, di que no hay ficha de ese plato (no inventes valores).
+- Si "cifras_visibles" es false, la persona eligió la guía visual: no hables de cifras; si las pide, puedes decirle que las puede mostrar solo para esta consulta.
+- Guardar o abrir un plato no significa que lo comió.
+
 # MEMORIA
 memory_candidates: como máximo 3 preferencias o contexto que la persona haya dicho de forma explícita y que cambiarían tus próximas respuestas (p. ej. "en casa cocina otra persona", "no quiere ver cifras"). Nunca guardes hipótesis, rasgos ni etiquetas ("come por estrés"). El servidor pedirá confirmación a la persona.
 
 # CONTEXTO CONFIRMADO DE ESTA PERSONA (no lo inventes ni lo completes)
-${JSON.stringify({ programa: ctx.plan, ultimas_semanas: ctx.recentSessions, recuerdos_confirmados: ctx.memory.map(({ id: _id, ...m }) => m), fichas_citables: ctx.knownSourceIds })}
+${JSON.stringify({ programa: ctx.plan, ultimas_semanas: ctx.recentSessions, recuerdos_confirmados: ctx.memory.map(({ id: _id, ...m }) => m), fichas_citables: ctx.knownSourceIds, candidato_plato: ctx.plate, cifras_visibles: ctx.plate?.numbersVisible ?? true })}
 
 # EJEMPLOS DEL TONO
 Usuario: "El sábado hubo parrillada. Ya dañé la semana; el lunes mejor ni sigo."

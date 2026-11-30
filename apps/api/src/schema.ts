@@ -176,3 +176,23 @@ export const coachUsage = pgTable("coach_usage", {
   outcome: text("outcome").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+export const userPrefs = pgTable("user_prefs", {
+  userId: uuid("user_id").primaryKey(),
+  numbersVisible: boolean("numbers_visible").notNull().default(true),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const plateSelections = pgTable("plate_selections", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  dishId: text("dish_id").notNull(),
+  size: text("size").notNull(),
+  selection: jsonb("selection").notNull(),
+  result: jsonb("result").notNull(),
+  catalogVersion: text("catalog_version").notNull(),
+  rulesVersion: text("rules_version").notNull(),
+  demo: boolean("demo").notNull(),
+  status: text("status").notNull().default("saved"),
+  eatenAt: timestamp("eaten_at", { withTimezone: true }),
+  idempotencyKey: text("idempotency_key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

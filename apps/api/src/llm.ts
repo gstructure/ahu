@@ -64,6 +64,8 @@ export function createDemoProvider(): LlmProvider {
       let out: Record<string, unknown>;
       if (/martes y jueves|solo puedo dos|dos d[ií]as/.test(last))
         out = { ...base, route: "scenario", scenario: "A", intervention: "PRA", user_intent: "decidir", visible_text: "Puedo proponerte dos sesiones por semana, manteniendo la duración actual. ¿Lo dejamos así?", proposed_action: { type: "change_availability", daysPerWeek: 2, reason: "Solo puede dos días la próxima semana" } };
+      else if (/(encebollado|seco de|ceviche|bol[oó]n|tigrillo|guatita|hornado|churrasco|menestra|encocado|cazuela)/.test(last))
+        out = { ...base, route: "scenario", scenario: /calor[ií]as/.test(last) ? "N" : "L", intervention: "EDU", user_intent: "entender", visible_text: "Aquí tienes la referencia de ese plato y lo que incluye. Puedes abrirlo en el Constructor y ajustarlo a lo que comiste." };
       else if (/\bcocina\b/.test(last))
         out = { ...base, route: "scenario", scenario: "D", intervention: "PRA", visible_text: "Podemos trabajar con la comida que ya preparan, sin pesarla ni pedir un menú aparte.", memory_candidates: [{ kind: "context", text: "En casa cocina otra persona" }] };
       else if (/calor[ií]as/.test(last))

@@ -11,7 +11,8 @@
     "start": "node dist/server.mjs",
     "build": "node build.mjs",
     "coach:eval": "tsx scripts/coach-eval.ts",
-    "check:pilot": "tsx scripts/check-pilot.ts"
+    "check:pilot": "tsx scripts/check-pilot.ts",
+    "review:nutrition": "tsx scripts/review-nutrition.ts"
   },
   "dependencies": {
     "@ahu/content": "workspace:*",

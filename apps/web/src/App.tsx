@@ -11,6 +11,7 @@ import Proposal from "./pages/Proposal";
 import SessionPage from "./pages/Session";
 import History from "./pages/History";
 import CoachPage from "./pages/Coach";
+import Food from "./pages/Food";
 
 function Shell() {
   const meta = useMeta();
@@ -23,6 +24,7 @@ function Shell() {
         <a className="logo" href="/" aria-label="Ahú, inicio">ahú</a>
         <nav className="nav" aria-label="Principal">
           <NavLink to="/" end>Hoy</NavLink>
+          <NavLink to="/comida">Comida</NavLink>
           <NavLink to="/coach">Coach</NavLink>
           <NavLink to="/historial">Historial</NavLink>
           <a href="#salir" onClick={(e) => { e.preventDefault(); tokenStore.clear(); qc.clear(); nav("/entrar"); }}>Salir</a>
@@ -54,6 +56,7 @@ export default function App() {
         <Route path="/evaluacion" element={<AssessmentPage />} />
         <Route path="/propuesta" element={<Proposal />} />
         <Route path="/sesion" element={<SessionPage />} />
+        <Route path="/comida" element={<Food />} />
         <Route path="/coach" element={<CoachPage />} />
         <Route path="/historial" element={<History />} />
       </Route>

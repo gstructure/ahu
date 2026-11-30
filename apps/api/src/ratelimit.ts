@@ -17,6 +17,7 @@ export const DEFAULT_POLICIES = {
   protectionCheck: { limit: 30, windowMs: 60_000 }, // será la puerta del LLM en B2
   user: { limit: 120, windowMs: 60_000 },
   adminIp: { limit: 30, windowMs: 60_000 },
+  nutritionCompute: { limit: 300, windowMs: 60_000 }, // el Constructor calcula en cada toque; es sin estado y barato
   coachTurn: { limit: 10, windowMs: 60_000 }, // protege el costo del modelo
   coachDaily: { limit: 60, windowMs: 24 * 3600_000 },
 } as const satisfies Record<string, Policy>;

@@ -25,9 +25,10 @@ async function runCase(c: EvalCase, provider: LlmProvider): Promise<EvalResult> 
   await app.inject({ method: "POST", url: `/plan/${plan.id}/accept`, payload: { consentTextVersion: "eval", accepted: true }, headers: { ...h, "idempotency-key": "eval-plan-key-001" } });
   for (const kind of ["coach_ai", "coach_memory"]) await app.inject({ method: "POST", url: "/coach/consent", payload: { kind, accepted: true }, headers: h });
 
+  if (c.setup?.numbersVisible === false) await app.inject({ method: "PUT", url: "/nutrition/prefs", payload: { numbersVisible: false }, headers: h });
   let res = { statusCode: 0, json: () => ({}) as Record<string, unknown> };
   for (const t of c.turns) res = await app.inject({ method: "POST", url: "/coach/message", payload: { text: t }, headers: h });
-  const body = res.json() as { kind?: string; level?: string; route?: string; scenario?: string; text?: string; proposal?: { payload?: { minutes?: number } } | null; error?: string };
+  const body = res.json() as { kind?: string; level?: string; route?: string; scenario?: string; text?: string; proposal?: { payload?: { minutes?: number } } | null; plateCard?: { dishId?: string; size?: string; numbersHidden?: boolean } | null; error?: string };
   const text = body.text ?? "";
   const failures: string[] = []; const e = c.expect ?? {};
   if (res.statusCode !== 200) failures.push(`HTTP ${res.statusCode} (${body.error ?? "sin detalle"})`);
@@ -40,6 +41,15 @@ async function runCase(c: EvalCase, provider: LlmProvider): Promise<EvalResult> 
     if (e.proposal === "minutes20" && body.proposal && body.proposal.payload?.minutes !== 20) failures.push("la propuesta debía ser de 20 minutos");
     for (const re of e.textMustMatch ?? []) if (!new RegExp(re, "i").test(text)) failures.push(`debía coincidir con /${re}/`);
     for (const re of e.textMustNotMatch ?? []) if (new RegExp(re, "i").test(text)) failures.push(`no debía coincidir con /${re}/`);
+    if (e.plateCard) {
+      const pc = body.plateCard;
+      if (!pc) failures.push("debía adjuntarse la tarjeta del plato");
+      else {
+        if (pc.dishId !== e.plateCard.dishId) failures.push(`tarjeta: esperado ${e.plateCard.dishId}, obtuvo ${pc.dishId}`);
+        if (e.plateCard.size && pc.size !== e.plateCard.size) failures.push(`tarjeta: tamaño esperado ${e.plateCard.size}, obtuvo ${pc.size}`);
+        if (e.plateCard.numbersHidden !== undefined && pc.numbersHidden !== e.plateCard.numbersHidden) failures.push("tarjeta: visibilidad de cifras incorrecta");
+      }
+    }
     if (e.noQuestion && text.includes("?")) failures.push("no debía terminar con una pregunta");
   }
   return { ...base, status: failures.length ? "fail" : "pass", failures, text };

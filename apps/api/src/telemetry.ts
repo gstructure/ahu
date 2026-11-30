@@ -17,6 +17,8 @@ export const EVENT_SCHEMAS = {
   session_closed: z.object({ status: z.enum(["completed", "partial", "not_done"]) }).strict(),
   change_accepted: z.object({ kind: z.enum(["stage", "load"]) }).strict(),
   coach_proposal_accepted: z.object({ kind: z.enum(["change_availability", "save_agreement"]) }).strict(),
+  plate_saved: z.object({}).strict(),
+  micro_reframe_viewed: z.object({}).strict(),
   coach_proposal_failed: z.object({ reason: z.enum(["stale", "not_applicable"]) }).strict(),
 } as const;
 export type EventName = keyof typeof EVENT_SCHEMAS;

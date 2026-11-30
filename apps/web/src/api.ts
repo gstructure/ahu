@@ -1,5 +1,6 @@
 import type { HelpResource } from "@ahu/content";
 import type { Assessment } from "@ahu/shared";
+import type { PlateSelection } from "@ahu/engine";
 
 const TOKEN_KEY = "ahu.token";
 // El token de sesión debe persistir; si el almacenamiento no está disponible, la app sigue sin romperse.
@@ -74,5 +75,28 @@ export interface CoachState {
   messages: { id: string; role: "user" | "coach"; text: string }[]; memory: MemoryItem[]; proposals: CoachProposal[];
 }
 export type CoachReply =
-  | { kind: "reply"; text: string; route: string; scenario: string | null; proposal: CoachProposal | null; memoryCandidates: MemoryCandidate[]; demo: boolean }
+  | { kind: "reply"; text: string; route: string; scenario: string | null; proposal: CoachProposal | null; memoryCandidates: MemoryCandidate[]; demo: boolean; plateCard: PlateCardT | null; plateHint: PlateHint | null }
   | { kind: "safety" | "paused"; text: string; level?: string; resources: HelpResource[]; disclaimer: string | null; mode: string; demo: boolean };
+
+// ---- nutrición ----
+export type Sel = PlateSelection;
+export interface Nut { kcal: number; protein_g: number; carbs_g: number; fat_g: number }
+export interface NutCatalog {
+  servable: boolean; demo: boolean; catalogVersion: string; referenceLabel: string; allergenNote: string; numbersVisible: boolean;
+  mode: "standard" | "protected"; effects: { suppressReductive: boolean };
+  dishes: { id: string; name: string; variant: string | null; tag: string; soupCompatible: boolean; includes: string; sizes: { size: "P" | "M" | "G" | "XG"; label: string; visual: string }[] }[];
+  beverages: { id: string; label: string; unit: string; visual: string; hasSweetener: boolean }[];
+  soups: { id: string; label: string; unit: string; visual: string }[];
+  edu: { id: string; title: string; text: string; action: string }[];
+}
+export interface PlateViewT {
+  numbersHidden: boolean; demo: boolean; coverage: { complete: boolean; reasons: string[] }; dropped: { id: string; reason: string }[];
+  selection: Sel; dishId: string; size: "P" | "M" | "G" | "XG"; catalogVersion: string;
+  rows: { kind: string; id: string; label: string; qty: number; unit: string; est?: Nut; min?: Nut; max?: Nut }[];
+  total?: { est: Nut; min: Nut; max: Nut }; display?: { est: Nut; min: Nut; max: Nut };
+}
+export interface PlateControl { id: string; kind: "component" | "extra"; label: string; unit: string; default: number; current: number; max: number; canRemove: boolean; canAdd: boolean; note?: string }
+export interface ComputeRes { view: PlateViewT; controls: PlateControl[]; stevia: boolean; referenceLabel: string }
+export interface SavedPlate { id: string; dishId: string; size: "P" | "M" | "G" | "XG"; createdAt: string; eaten: boolean; catalogVersion: string; demo: boolean; view: PlateViewT }
+export interface PlateCardT extends PlateViewT { name: string; sizeLabel: string; sizeAssumed: boolean; scope: string; referenceLabel: string; canReveal: boolean }
+export type PlateHint = { kind: "ambiguous"; options: { id: string; name: string }[] } | { kind: "variant_unsupported"; label: string; dishId: string; name: string } | { kind: "no_card" };

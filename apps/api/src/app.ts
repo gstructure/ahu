@@ -7,6 +7,7 @@ import { schema, type Db } from "./db.ts";
 import { currentStages, registerSessionRoutes } from "./sessions.ts";
 import { adminAllowed, registerProtectionRoutes } from "./protection.ts";
 import { registerCoachRoutes } from "./coach.ts";
+import { registerNutritionRoutes } from "./nutrition.ts";
 import type { LlmProvider } from "./llm.ts";
 import { planOutcome, track } from "./telemetry.ts";
 import { newToken, sha, stable } from "./util.ts";
@@ -100,7 +101,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       const uid = await requireUser(req);
       if (!uid) return reply.code(401).send({ error: "UNAUTHENTICATED" });
       req.userId = uid;
-      const v = await check("user", uid, policies.user, false);
+      // El cálculo del Constructor tiene su propio límite (más holgado); el resto, el general por usuario.
+      const v = path === "/nutrition/compute" ? await check("nutrition_compute", uid, policies.nutritionCompute, false) : await check("user", uid, policies.user, false);
       if (v && !v.allowed) return tooMany(reply, v);
       if (path === "/coach/message") { // protege el costo del modelo: por minuto y por día; si el contador falla, el coach no responde
       for (const [scope, pol] of [["coach_turn", policies.coachTurn], ["coach_daily", policies.coachDaily]] as const) {
@@ -243,6 +245,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
     registerSessionRoutes(app, { db, now });
     registerProtectionRoutes(app, { db, now });
+  registerNutritionRoutes(app, { db, now, allowDemo: deps.allowDemo === true });
   registerCoachRoutes(app, { db, now, llm: deps.llm ?? null, allowDemo: deps.allowDemo === true, log });
 
     app.get("/consent-text", async () => ({ version: CONSENT_TEXT_VERSION, pendingLegalReview: true }));

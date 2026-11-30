@@ -75,6 +75,9 @@ importers:
       '@ahu/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@ahu/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
       '@ahu/shared':
         specifier: workspace:*
         version: link:../../packages/shared

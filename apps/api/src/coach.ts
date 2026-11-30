@@ -5,10 +5,12 @@ import {
   COACH_CONSENT, COACH_INTRO, COACH_PROMPT_VERSION, DISCLAIMER, HELP_RESOURCES, buildSystemPrompt, resourcesFor, safetyText,
   type CoachPromptContext,
 } from "@ahu/content";
-import { RULES_VERSION, guardTurn, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
+import { RULES_VERSION, guardTurn, matchDish, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
+import { NUTRITION_DISHES } from "@ahu/content";
 import { AssessmentSchema, type Assessment, type CoachAction, type CoachTurn } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import type { LlmMessage, LlmProvider } from "./llm.ts";
+import { getNumbersVisible, plateCard } from "./nutrition.ts";
 import { applyRisk, getProtection, markAmbiguous } from "./protection.ts";
 import { currentStages } from "./sessions.ts";
 import { planOutcome, track } from "./telemetry.ts";
@@ -57,7 +59,7 @@ async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean): 
       plan: { daysPerWeek: days, minutes, place: data.place ?? null, whoCooks: data.whoCooks ?? null, hasAcceptedPlan: !!plan },
       recentSessions: { windowDays: 14, completed: count("completed"), partial: count("partial"), notDone: count("not_done"), external: count("external") },
       memory: mem.map((m) => ({ id: m.id, kind: m.kind, text: m.text, status: m.status })),
-      availableDays: [2, 3], availableMinutes: [20, 30], knownSourceIds: sources,
+      availableDays: [2, 3], availableMinutes: [20, 30], knownSourceIds: sources, plate: null,
     },
     guard: { currentDays: (days as 2 | 3 | null) ?? null, currentMinutes: (minutes as 20 | 30 | null) ?? null, knownSourceIds: sources },
   };
@@ -142,6 +144,14 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
     // 4) Contexto mínimo + historial reciente (solo conversaciones guardadas con consentimiento)
     const memoryOn = await hasConsent(db, uid, "coach_memory");
     const ctx = await buildContext(db, uid, now(), memoryOn);
+    // El SERVIDOR reconoce el plato (alias, sin tildes); el modelo solo recibe el resultado y redacta sin cifras.
+    const match = matchDish(text);
+    const nameOf = (id: string) => NUTRITION_DISHES.find((d) => d.id === id)?.name ?? id;
+    const numbersVisible = await getNumbersVisible(db, uid);
+    ctx.prompt.plate = match.status === "none" ? { status: "none", numbersVisible }
+      : match.status === "matched" ? { status: "matched", name: nameOf(match.dishId), size: match.size, ...(match.assumption ? { variant: match.assumption } : {}), numbersVisible }
+      : match.status === "ambiguous" ? { status: "ambiguous", candidates: match.candidates.map(nameOf), numbersVisible }
+      : { status: "variant_unsupported", name: nameOf(match.dishId), unsupported: match.label, numbersVisible };
     const system = buildSystemPrompt(ctx.prompt);
     const rows = await db.select().from(coachMessages).where(eq(coachMessages.userId, uid)).orderBy(desc(coachMessages.createdAt)).limit(HISTORY_ROWS);
     const hist = rows.reverse(); while (hist[0]?.role === "coach") hist.shift();
@@ -193,9 +203,16 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
       { userId: uid, role: "coach", text: turn.visible_text, route: turn.route, scenario: turn.scenario, createdAt: new Date(t.getTime() + 1) },
     ]);
     const existing = (await db.select({ text: memoryItems.text }).from(memoryItems).where(eq(memoryItems.userId, uid))).map((m) => m.text);
+    // Escenarios L/N: tarjeta del plato calculada por el motor (cifras solo si son visibles y no hay D10). Sin ficha: nada inventado (NUT14).
+    const wantsPlate = turn.route === "scenario" && (turn.scenario === "L" || turn.scenario === "N");
+    const card = wantsPlate && match.status === "matched" ? await plateCard(db, uid, match.dishId, match.size) : null;
+    const plateHint = wantsPlate && match.status === "ambiguous" ? { kind: "ambiguous", options: match.candidates.map((id) => ({ id, name: nameOf(id) })) }
+      : wantsPlate && match.status === "variant_unsupported" ? { kind: "variant_unsupported", label: match.label, dishId: match.dishId, name: nameOf(match.dishId) }
+      : wantsPlate && match.status === "none" ? { kind: "no_card" } : null;
     return {
       kind: "reply", route: turn.route, scenario: turn.scenario, intervention: turn.intervention, text: turn.visible_text,
       proposal, memoryCandidates: sanitizeMemoryCandidates(turn.memory_candidates, existing), sourceIds: turn.source_ids, mode: "standard", demo,
+      plateCard: card, plateHint,
     };
   });
 

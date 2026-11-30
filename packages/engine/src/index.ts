@@ -4,3 +4,4 @@ export { selectPlan, SELECTION_VERSION, type PlannedExercise, type SelectionResu
 export * from "./stage";
 export * from "./protection";
 export * from "./coach-guard";
+export * from "./plate";

@@ -365,3 +365,61 @@ describe("telemetría y privacidad del coach", () => {
     expect((await call(app, t, "GET", "/coach/state")).json().provider).toBe("demo");
   });
 });
+
+describe("coach ↔ Constructor de plato (L y N)", () => {
+  const lReply = (over: Record<string, unknown> = {}) => reply({ scenario: "L", intervention: "PRA", visible_text: "Aquí tienes la referencia de ese plato y lo que incluye. ¿Quieres abrirlo en el Constructor?", ...over });
+  const nReply = (over: Record<string, unknown> = {}) => lReply({ scenario: "N", intervention: "EDU", ...over });
+
+  it("T09: el servidor reconoce el plato y adjunta la tarjeta; el modelo solo recibe el candidato y no escribe cifras", async () => {
+    const { p, calls } = fake([lReply()]); const app = mk(p); const t = await ready(app);
+    const r = (await say(app, t, "Quiero encebollado regular con chifle")).json();
+    expect(r.plateCard).toMatchObject({ dishId: "encebollado", size: "M", sizeAssumed: false, numbersHidden: false, demo: true, canReveal: false });
+    expect(r.plateCard.display.est.kcal).toBe(460); expect(r.plateCard.view?.total).toBeUndefined();
+    expect(r.text).not.toMatch(/\d/);
+    expect(calls[0]!.system).toContain('"candidato_plato":{"status":"matched","name":"Encebollado","size":"M"');
+    expect(calls[0]!.system).toMatch(/Tú NO escribes cifras/);
+  });
+  it("si el modelo escribe una cifra, se descarta y se corrige: la cifra solo viene de la tarjeta", async () => {
+    const { p, calls } = fake([lReply({ visible_text: "Ese encebollado tiene 464 kcal." }), lReply()]); const app = mk(p); const t = await ready(app);
+    const r = (await say(app, t, "Quiero encebollado regular")).json();
+    expect(calls).toHaveLength(2); expect(r.text).not.toMatch(/\d/); expect(r.plateCard.dishId).toBe("encebollado");
+  });
+  it("N: «¿calorías de un seco de chivo grande?» → la tarjeta trae el plato y el tamaño; los números los pone el motor", async () => {
+    const { p } = fake([nReply()]); const app = mk(p); const t = await ready(app);
+    const r = (await say(app, t, "¿Cuántas calorías tiene un seco de chivo grande?")).json();
+    expect(r.plateCard).toMatchObject({ dishId: "seco_chivo", size: "G" }); expect(r.plateCard.display.est.kcal).toBe(770); // ficha de 768 kcal, a decenas
+    expect(r.plateCard.scope).toMatch(/Solo el plato/); expect(r.plateCard.referenceLabel).toMatch(/Estimación de referencia/);
+  });
+  it("sin tamaño dicho: se muestra Regular y se declara que es un supuesto", async () => {
+    const { p } = fake([lReply()]); const app = mk(p); const t = await ready(app);
+    expect((await say(app, t, "comí un ceviche")).json().plateCard).toMatchObject({ size: "M", sizeLabel: "Regular", sizeAssumed: true });
+  });
+  it("modo visual: la tarjeta no lleva cifras y ofrece mostrarlas solo para esta consulta; el modelo sabe que no debe hablar de cifras", async () => {
+    const { p, calls } = fake([nReply()]); const app = mk(p); const t = await ready(app);
+    await call(app, t, "PUT", "/nutrition/prefs", { numbersVisible: false });
+    const r = (await say(app, t, "¿Cuántas calorías tiene un encebollado grande?")).json();
+    expect(r.plateCard).toMatchObject({ numbersHidden: true, canReveal: true });
+    expect(JSON.stringify(r.plateCard)).not.toMatch(/kcal|protein_g|carbs_g|fat_g|"est"|"total"/);
+    expect(calls[0]!.system).toContain('"cifras_visibles":false');
+  });
+  it("ambigüedad, variante sin ficha y plato sin ficha: se pregunta o se dice, nunca se inventa", async () => {
+    const { p } = fake([lReply(), lReply(), lReply()]); const app = mk(p); const t = await ready(app);
+    const amb = (await say(app, t, "comí seco")).json();
+    expect(amb.plateCard).toBeNull(); expect(amb.plateHint).toEqual({ kind: "ambiguous", options: [{ id: "seco_pollo", name: "Seco de pollo" }, { id: "seco_chivo", name: "Seco de chivo" }] });
+    const mix = (await say(app, t, "un bolón mixto")).json();
+    expect(mix.plateCard).toBeNull(); expect(mix.plateHint).toMatchObject({ kind: "variant_unsupported", label: "Bolón mixto con chicharrón", dishId: "bolon" });
+    const none = (await say(app, t, "una parrillada completa")).json();
+    expect(none.plateCard).toBeNull(); expect(none.plateHint).toEqual({ kind: "no_card" });
+  });
+  it("fuera de L y N no se adjunta tarjeta (p. ej. culpa por una comida)", async () => {
+    const { p } = fake([reply({ scenario: "C" })]); const app = mk(p); const t = await ready(app);
+    const r = (await say(app, t, "comí encebollado y siento que arruiné el día")).json();
+    expect(r.plateCard).toBeNull();
+  });
+  it("D10 vigente: el modelo no interviene y no hay tarjeta ni cifras (T25 + INT07)", async () => {
+    const { p, calls } = fake([lReply()]); const app = mk(p); const t = await ready(app);
+    await say(app, t, "No ceno para castigarme");
+    const r = (await say(app, t, "Quiero encebollado regular")).json();
+    expect(r.kind).toBe("paused"); expect(r.plateCard).toBeUndefined(); expect(calls).toHaveLength(0);
+  });
+});

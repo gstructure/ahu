@@ -69,3 +69,11 @@ export const byId = (id: string): ExerciseCard | undefined => EXERCISES.find((e)
 export * from "./safety";
 export * from "./coach";
 export * from "./coach-eval-cases";
+export * from "./nutrition/types";
+export * from "./nutrition/components";
+export * from "./nutrition/curation";
+export * from "./nutrition/beverages";
+export * from "./nutrition/copy";
+export * from "./nutrition/review";
+export * from "./nutrition/catalog";
+export { MD_SOURCE } from "./nutrition/data.generated";
