@@ -44,13 +44,15 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     return s?.userId ?? null;
   }
   app.addHook("preHandler", async (req, reply) => {
-    if (req.url.startsWith("/auth/") || req.url === "/health") return;
+    if (req.url.startsWith("/auth/") || req.url === "/health" || req.url === "/meta") return;
     const uid = await requireUser(req);
     if (!uid) return reply.code(401).send({ error: "UNAUTHENTICATED" });
     req.userId = uid;
   });
 
   app.get("/health", async () => ({ ok: true }));
+  // Público: la web muestra un aviso visible cuando las fichas son de demostración.
+  app.get("/meta", async () => ({ demoContent: deps.allowDemo === true }));
 
   // --- acceso por invitación (magic link). Respuesta uniforme: no revela quién está invitado ---
   app.post("/auth/request-link", async (req, reply) => {

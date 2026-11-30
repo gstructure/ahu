@@ -72,7 +72,7 @@ export async function computeProgression(db: Db, uid: string) {
       repRange: [dose.repMin, dose.repMax], plannedSets: dose.sets, availableLoads: available.get(id) ?? [],
     });
     const stageDecision = decideStageGate(stageExposures, stage, card.doses.A0.repMin);
-    return { exerciseId: id, stage, dose, load: loadDecision, stageGate: stageDecision };
+    return { exerciseId: id, stage, dose, load: loadDecision, loadUnit: loadExposures.at(-1)?.unit ?? null, stageGate: stageDecision };
   });
 }
 
@@ -213,7 +213,8 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
         payload = { from: cur.stage, to: "A1" };
       } else {
         if (cur.load.action !== "propose" || cur.load.to !== body.data.to) return reply.code(409).send({ error: "STALE_PROPOSAL", code: cur.load.code });
-        const unit = ((await tx.select().from(setLogs).where(and(eq(setLogs.userId, uid), eq(setLogs.exerciseId, cur.exerciseId))).orderBy(desc(setLogs.id)).limit(1))[0]?.unit) ?? "total";
+        const unit = cur.loadUnit; // la unidad sale de las exposiciones que originaron la propuesta (determinista)
+        if (!unit) return reply.code(409).send({ error: "STALE_PROPOSAL", code: cur.load.code });
         payload = { from: cur.load.from, to: cur.load.to, unit };
       }
       const [row] = await tx.insert(acceptedChanges).values({ userId: uid, exerciseId: cur.exerciseId, kind: body.data.kind, payload, idempotencyKey: key }).returning();

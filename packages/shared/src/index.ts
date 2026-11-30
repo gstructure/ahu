@@ -33,6 +33,7 @@ export const AssessmentSchema = z.object({
   equipment: z.array(Equipment).default([]),                             // Q11
   daysPerWeek: z.union([z.literal(2), z.literal(3)]).optional(),         // Q12
   minutes: z.union([z.literal(20), z.literal(30)]).optional(),           // 15 y 45 sin ficha
+  whoCooks: z.enum(["me", "other", "shared", "buy_out"]).optional(),     // contexto del onboarding (no cambia el plan de fuerza)
   excludedExerciseIds: z.array(z.string()).default([]),                  // Q14 (preferencia ≠ seguridad)
 });
 export type Assessment = z.infer<typeof AssessmentSchema>;

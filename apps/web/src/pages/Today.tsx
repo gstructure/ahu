@@ -1,0 +1,77 @@
+import { Link } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, newKey } from "../api";
+import { heldNotice } from "../copy";
+import { useCurrentSession, usePlan, useProgression } from "../hooks";
+import { ErrorBox, Loading } from "../ui";
+import { useRef, useState } from "react";
+
+export default function Today() {
+  const plan = usePlan();
+  const current = useCurrentSession();
+  const accepted = plan.data?.status === "accepted";
+  const prog = useProgression(accepted);
+  const qc = useQueryClient();
+  const keys = useRef<Record<string, string>>({});
+  // "Mantener" descarta la propuesta en esta visita; el servidor no cambia nada sin aceptación.
+  const [kept, setKept] = useState<Set<string>>(new Set());
+  const keep = (k: string) => setKept((s) => new Set(s).add(k));
+
+  const accept = useMutation({
+    mutationFn: (v: { exerciseId: string; body: object; k: string }) =>
+      api(`/progression/${v.exerciseId}/accept`, { method: "POST", body: v.body, idempotencyKey: (keys.current[v.k] ??= newKey()) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["progression"] }); },
+  });
+
+  if (plan.isLoading || current.isLoading) return <main className="shell"><Loading /></main>;
+  if (plan.error || current.error) return <main className="shell"><ErrorBox error={plan.error ?? current.error} onRetry={() => { plan.refetch(); current.refetch(); }} /></main>;
+
+  const p = plan.data;
+  const open = current.data;
+  const proposals = (prog.data ?? []).filter((i) => (i.load.action === "propose" && !kept.has(`l-${i.exerciseId}`)) || (i.stageGate.action === "propose" && !kept.has(`s-${i.exerciseId}`)));
+
+  let title = "Preparemos tu entrenamiento";
+  let body = "Unas preguntas cortas nos ayudan a elegir ejercicios que encajen contigo. Hasta entonces no te mostramos un plan: sería inventarlo.";
+  let cta: { to: string; label: string } = { to: "/evaluacion", label: "Preparar mi entrenamiento" };
+  let notice: ReturnType<typeof heldNotice> | null = null;
+
+  if (p?.status === "proposed") { title = "Tu propuesta está lista"; body = "Revísala con calma. Nada cambia hasta que la aceptes."; cta = { to: "/propuesta", label: "Revisar propuesta" }; }
+  else if (p && (p.status === "held" || p.status === "not_covered")) { notice = heldNotice(p.selection); title = notice.title; body = notice.body; cta = { to: "/evaluacion", label: "Corregir mis respuestas" }; }
+  else if (accepted && open) { title = "Tu sesión sigue abierta"; body = "Puedes retomarla donde la dejaste."; cta = { to: "/sesion", label: "Retomar sesión" }; }
+  else if (accepted) { title = "Hoy toca cuerpo completo"; body = "Si te apetece, empieza. Si hoy no se puede, también cuenta decidirlo."; cta = { to: "/sesion", label: "Empezar sesión" }; }
+
+  return (
+    <main className="shell">
+      <p className="label">Hoy</p>
+      <h1>{title}</h1>
+      <p>{body}</p>
+      {notice?.urgent ? null : <Link className="btn primary" to={cta.to}>{cta.label}</Link>}
+
+      {proposals.map((it) => (
+        <section key={it.exerciseId} className="card soft" aria-label={`Propuesta para ${it.exerciseId}`}>
+          {it.stageGate.action === "propose" && !kept.has(`s-${it.exerciseId}`) && (
+            <>
+              <h3>¿Quieres aumentar un poco la demanda?</h3>
+              <p>Llevas varias sesiones con buen control. Podemos pasar este ejercicio a dos series. Mantenerlo como está también es una buena decisión.</p>
+              <div className="row">
+                <button className="btn select" onClick={() => accept.mutate({ exerciseId: it.exerciseId, k: `stage-${it.exerciseId}`, body: { kind: "stage", wantsMoreDemand: true } })}>Sí, aumentar</button>
+                <button className="btn ghost" onClick={() => keep(`s-${it.exerciseId}`)}>Mantener</button>
+              </div>
+            </>
+          )}
+          {it.load.action === "propose" && !kept.has(`l-${it.exerciseId}`) && (
+            <>
+              <h3>Un incremento pequeño de carga</h3>
+              <p>Podrías pasar de {it.load.from} a {it.load.to} (+{Math.round((it.load.pct ?? 0) * 1000) / 10} %). Tú decides.</p>
+              <div className="row">
+                <button className="btn select" onClick={() => accept.mutate({ exerciseId: it.exerciseId, k: `load-${it.exerciseId}-${it.load.to}`, body: { kind: "load", to: it.load.to } })}>Aceptar</button>
+                <button className="btn ghost" onClick={() => keep(`l-${it.exerciseId}`)}>Mantener</button>
+              </div>
+            </>
+          )}
+        </section>
+      ))}
+      {accept.isError && <ErrorBox error={accept.error} />}
+    </main>
+  );
+}
