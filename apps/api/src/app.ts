@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AssessmentSchema, type Assessment } from "@ahu/shared";
 import { RULES_VERSION, selectPlan } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
+import { currentStages, registerSessionRoutes } from "./sessions.ts";
 
 const { users, invitations, loginTokens, authSessions, assessments, plans, planAcceptances, consents } = schema;
 
@@ -111,7 +112,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     const a = await latestAssessment(req.userId!);
     if (!a) return reply.code(409).send({ error: "ASSESSMENT_REQUIRED" });
     const data: Assessment = AssessmentSchema.parse(a.data);
-    const sel = selectPlan(data, { allowDemo: deps.allowDemo === true });
+    const sel = selectPlan(data, { allowDemo: deps.allowDemo === true, stageByExercise: await currentStages(db, req.userId!) });
     const status = sel.status === "proposed" ? "proposed" : sel.status === "held" ? "held" : "not_covered";
     // Una propuesta abierta anterior queda reemplazada.
     await db.update(plans).set({ status: "superseded" })
@@ -155,6 +156,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       return reply.code(200).send({ ...acc, replayed: false });
     });
   });
+
+  registerSessionRoutes(app, { db, now });
 
   app.get("/consent-text", async () => ({ version: CONSENT_TEXT_VERSION, pendingLegalReview: true }));
 

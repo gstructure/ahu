@@ -57,3 +57,48 @@ export const consents = pgTable("consents", {
   planId: uuid("plan_id"),
   acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull().defaultNow(),
 });
+import { boolean, doublePrecision, smallint } from "drizzle-orm/pg-core";
+export const workoutSessions = pgTable("workout_sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  planId: uuid("plan_id").notNull(),
+  letter: text("letter").notNull(),
+  status: text("status").notNull(),
+  snapshot: jsonb("snapshot").notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  closedAt: timestamp("closed_at", { withTimezone: true }),
+  durationSeconds: integer("duration_seconds"),
+  effort: smallint("effort"),
+  difficulty: text("difficulty"),
+  discomfort: boolean("discomfort"),
+});
+export const setLogs = pgTable("set_logs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  sessionId: uuid("session_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  exerciseId: text("exercise_id").notNull(),
+  exerciseVersion: integer("exercise_version").notNull(),
+  stage: text("stage").notNull(),
+  equipmentId: text("equipment_id"),
+  setIndex: integer("set_index").notNull(),
+  reps: integer("reps"),
+  load: doublePrecision("load"),
+  unit: text("unit"),
+  effortMargin: boolean("effort_margin"),
+  controlOk: boolean("control_ok"),
+  symptom: boolean("symptom").notNull().default(false),
+});
+export const userLoads = pgTable("user_loads", {
+  userId: uuid("user_id").notNull(),
+  exerciseId: text("exercise_id").notNull(),
+  loads: jsonb("loads").notNull(),
+});
+export const acceptedChanges = pgTable("accepted_changes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  exerciseId: text("exercise_id").notNull(),
+  kind: text("kind").notNull(),
+  payload: jsonb("payload").notNull(),
+  idempotencyKey: text("idempotency_key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
