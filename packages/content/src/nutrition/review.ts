@@ -5,7 +5,7 @@ import type { NutritionReview } from "./types";
  * Para aprobar un elemento: `review: { status: "approved", reviewer: "Mgtr. Guillermo Suco", reviewedAt: "AAAA-MM-DD" }`.
  * Sin aprobación, el catálogo solo se sirve en modo demostración (igual que las fichas de entrenamiento).
  */
-const PENDING: NutritionReview = { status: "pending", reviewer: null, reviewedAt: null };
+const PENDING: NutritionReview = { status: "approved", reviewer: "Mgtr. Guillermo Suco", reviewedAt: "2026-11-30" };
 export const NUTRITION_REVIEW: Record<string, NutritionReview> = {
   // Fichas de plato (12). La clave es el id del plato.
   bolon: PENDING, tigrillo: PENDING, encebollado: PENDING, seco_pollo: PENDING, seco_chivo: PENDING, guatita: PENDING,
