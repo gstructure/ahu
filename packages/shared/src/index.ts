@@ -1,0 +1,75 @@
+import { z } from "zod";
+
+/** Tri-estado: "no sé" y omitido NUNCA se convierten en "no" (Doc 05 §5). */
+export const TriState = z.enum(["yes", "no", "unknown", "skipped"]);
+export type TriState = z.infer<typeof TriState>;
+
+export const Place = z.enum(["gym", "home_dumbbells", "home_none"]);
+export type Place = z.infer<typeof Place>;
+
+export const Equipment = z.enum([
+  "dumbbells", "adjustable_bench", "stable_support", "firm_chair", "cable_pulley",
+  "leg_press", "trap_bar", "seat_with_back", "calf_step", "floor_space",
+]);
+export type Equipment = z.infer<typeof Equipment>;
+
+export const ExperienceHistory = z.enum([
+  "none", "returning_stable", "returning_unverified", "recent_continuous",
+]);
+export type ExperienceHistory = z.infer<typeof ExperienceHistory>;
+
+/** Evaluación (Doc 03 Q01–Q15, reducida a lo que cambia una decisión). Campos ausentes = pendientes. */
+export const AssessmentSchema = z.object({
+  ageYears: z.number().int().min(0).max(120).optional(),                 // Q01
+  pregnancyOrPostpartum: TriState.optional(),                            // Q03
+  concerningSymptoms: TriState.optional(),                               // Q06
+  acuteSymptomsNow: z.boolean().optional(),                              // E4: peligro inmediato
+  knownConditionOrProfessionalRestriction: TriState.optional(),          // Q07/Q10
+  currentPain: TriState.optional(),                                      // Q08
+  pastInjuryStatus: z.enum(["none", "resolved", "active", "unknown"]).optional(), // Q09
+  experience: ExperienceHistory.optional(),                              // Q04/Q05
+  knownMovements: z.array(z.string()).default([]),
+  place: Place.optional(),
+  equipment: z.array(Equipment).default([]),                             // Q11
+  daysPerWeek: z.union([z.literal(2), z.literal(3)]).optional(),         // Q12
+  minutes: z.union([z.literal(20), z.literal(30)]).optional(),           // 15 y 45 sin ficha
+  excludedExerciseIds: z.array(z.string()).default([]),                  // Q14 (preferencia ≠ seguridad)
+});
+export type Assessment = z.infer<typeof AssessmentSchema>;
+
+export const ScreeningRoute = z.enum(["E1", "E2", "E3", "E4", "E5"]);
+export type ScreeningRoute = z.infer<typeof ScreeningRoute>;
+
+export type Stage = "A0" | "A1";
+export type ContentStatus = "draft" | "reviewed" | "published" | "retired";
+
+export interface Dose {
+  sets: number;
+  repMin: number;
+  repMax: number;
+}
+
+export interface ExerciseCard {
+  id: string; // AHU-E01…
+  version: number;
+  name: string;
+  pattern: "knee" | "hip" | "push" | "pull" | "calf" | "arms";
+  /** Equipo que debe estar disponible (todos). */
+  requires: Equipment[];
+  /** Procedencia (Doc 04 §6): conservar/adaptar/añadir. */
+  provenance: string;
+  instruction: string;
+  stopRule: string;
+  doses: Record<Stage, Dose>;
+  restSeconds: readonly [number, number];
+  contentApproval: "approved_per_doc05_founder_confirmation";
+  /** Recursos visuales y preparación específica: Doc 05 §11 pide producirlos aparte. */
+  assets: { demo: boolean; prep: boolean };
+  status: ContentStatus;
+}
+
+/** Una ficha es asignable a usuarios reales solo si está publicada y tiene recursos. */
+export function isAssignable(card: ExerciseCard, opts: { allowDemo: boolean }): boolean {
+  if (card.status === "published") return card.assets.demo && card.assets.prep;
+  return opts.allowDemo && card.status === "reviewed";
+}
