@@ -1,0 +1,11 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ahu
+      POSTGRES_PASSWORD: ahu_dev_only
+      POSTGRES_DB: ahu
+    ports: ["5432:5432"]
+    volumes: ["ahu_pg:/var/lib/postgresql/data"]
+volumes:
+  ahu_pg:
