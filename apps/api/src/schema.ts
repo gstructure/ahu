@@ -8,6 +8,8 @@ export const users = pgTable("users", {
 export const invitations = pgTable("invitations", {
   email: text("email").primaryKey(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  cohort: text("cohort"),
+  invitedAt: timestamp("invited_at", { withTimezone: true }).notNull().defaultNow(),
 });
 export const loginTokens = pgTable("login_tokens", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -266,4 +268,15 @@ export const goalRevisions = pgTable("goal_revisions", {
   achievedCount: integer("achieved_count").notNull().default(0),
   idempotencyKey: text("idempotency_key").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const issueReports = pgTable("issue_reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  category: text("category").notNull(),
+  screen: text("screen").notNull(),
+  canContact: boolean("can_contact").notNull().default(false),
+  status: text("status").notNull().default("open"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  closedAt: timestamp("closed_at", { withTimezone: true }),
 });

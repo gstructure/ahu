@@ -11,6 +11,7 @@ import { registerNutritionRoutes } from "./nutrition.ts";
 import { registerWeeklyRoutes } from "./weekly.ts";
 import { registerOfferRoutes } from "./offer.ts";
 import { registerGoalRoutes } from "./goal.ts";
+import { registerCohortRoutes } from "./cohort.ts";
 import type { LlmProvider } from "./llm.ts";
 import { planOutcome, track } from "./telemetry.ts";
 import { newToken, sha, stable } from "./util.ts";
@@ -254,6 +255,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerWeeklyRoutes(app, { db, now, allowDemo: deps.allowDemo === true, reviewAnyDay: deps.reviewAnyDay === true, log });
   registerOfferRoutes(app, { db, now });
   registerGoalRoutes(app, { db, now });
+  registerCohortRoutes(app, { db, now });
   registerCoachRoutes(app, { db, now, llm: deps.llm ?? null, allowDemo: deps.allowDemo === true, log });
 
     app.get("/consent-text", async () => ({ version: CONSENT_TEXT_VERSION, pendingLegalReview: false }));

@@ -65,7 +65,7 @@ describe("bundle de producción", () => {
   it("aplicó las migraciones empaquetadas y un segundo arranque no las reaplica", async () => {
     await stop(); // el socket da a PGlite un solo cliente a la vez: se inspecciona con la app detenida
     const names = async () => (await pgl.query<{ name: string }>("select name from schema_migrations order by name")).rows.map((x) => x.name);
-    const expected = ["0001_init.sql", "0002_sessions.sql", "0003_protection_telemetry.sql", "0004_rate_limits.sql", "0005_coach.sql", "0006_nutrition.sql", "0007_weekly.sql", "0008_goals.sql"];
+    const expected = ["0001_init.sql", "0002_sessions.sql", "0003_protection_telemetry.sql", "0004_rate_limits.sql", "0005_coach.sql", "0006_nutrition.sql", "0007_weekly.sql", "0008_goals.sql", "0009_cohort.sql"];
     expect(await names()).toEqual(expected);
     const before = (await pgl.query<{ applied_at: string }>("select applied_at from schema_migrations order by name")).rows.map((x) => String(x.applied_at));
     await pgl.query("insert into invitations(email) values ('ana@correo.co')");
