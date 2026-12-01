@@ -14,6 +14,8 @@ Monorepo pnpm/TypeScript. Plan de arquitectura aprobado: ver `docs/PLAN.md`.
 - **Revisión dominical (B4)**: revisión de siete días con cobertura honesta, «Desde tu inicio» (línea base y check-ins), medidas opcionales, Perfil y oferta ilustrativa. Ver `docs/REVISION_SEMANAL.md`.
 - **Gol SMART con hitos (B4.1)**: meta elegida por la persona con pisos de seguridad, hitos con fechas como rango y recálculo tipo GPS, sin rojo ni fracaso. Ver `docs/GOAL_SMART.md`.
 - **Alfa privado, parte A (B5)**: panel `/admin` (invitar y revocar, cohorte, métricas con denominador, reportes sin texto libre, protecciones) y «Reportar un problema» en Perfil. Ver `docs/ALFA_PRIVADO.md`.
+- **Infraestructura y CI (B5, parte B)**: `infra/` (AWS CDK: red, RDS, ECS, balanceador HTTPS, Route 53, SES, WAF, alarmas) y `.github/workflows/` (CI y despliegue manual). **Sin desplegar.** Ver `docs/DESPLIEGUE_AWS.md`.
+- **Vista previa en Amplify**: la web con el servidor real corriendo dentro del navegador (datos de demostración locales). Ver `docs/VISTA_PREVIA_AMPLIFY.md`.
 - Pendiente: IaC y despliegue (nada está desplegado), construcción real de la imagen en CI.
 
 ## Comandos

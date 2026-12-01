@@ -1,0 +1,21 @@
+# AWS Amplify Hosting: publica la VISTA PREVIA de Ahú (la web con el servidor corriendo dentro del navegador).
+# No hay servidor, base de datos ni correo reales: los datos viven solo en el navegador de quien la abre.
+# La versión de verdad (servidor + base + correo) se despliega con docs/DESPLIEGUE_AWS.md.
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm install 22 && nvm use 22
+        - npm install -g pnpm@10.0.0
+        - pnpm install --frozen-lockfile --filter "@ahu/web..." --filter "@ahu/api..."
+    build:
+      commands:
+        - pnpm --filter @ahu/web build:preview
+  artifacts:
+    baseDirectory: apps/web/dist-preview
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/.pnpm-store/**

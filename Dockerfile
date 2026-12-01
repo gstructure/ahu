@@ -7,13 +7,18 @@ FROM node:22-slim AS build
 RUN corepack enable
 WORKDIR /repo
 COPY . .
-RUN pnpm install --frozen-lockfile
+# Solo lo que la app necesita (sin las herramientas de infraestructura).
+RUN pnpm install --frozen-lockfile --filter "@ahu/api..." --filter "@ahu/web..."
 RUN pnpm build:all
 
 # ---- Ejecución: solo el bundle, las migraciones y la web compilada (sin node_modules) ----
 FROM node:22-slim
 ENV NODE_ENV=production
 WORKDIR /app
+# Paquete de certificados de RDS: la app valida el TLS hacia la base (AHU_DB_SSL=verify). NODE_EXTRA_CA_CERTS suma estos
+# certificados a los de siempre, así SES y Bedrock siguen funcionando.
+ADD --chown=node:node --chmod=644 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /app/rds-ca.pem
+ENV NODE_EXTRA_CA_CERTS=/app/rds-ca.pem
 # dist/ contiene server.mjs, migrations/ y web/ (ver apps/api/build.mjs)
 COPY --from=build --chown=node:node /repo/apps/api/dist/ ./
 USER node

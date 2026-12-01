@@ -1,3 +1,4 @@
+import { PREVIEW, previewFetch } from "@ahu-preview";
 import type { HelpResource } from "@ahu/content";
 import type { Assessment } from "@ahu/shared";
 import type { PlateSelection } from "@ahu/engine";
@@ -26,7 +27,8 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
   try {
     const init: RequestInit = { method: opts.method ?? "GET", headers };
     if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
-    res = await fetch(`/api${path}`, init);
+    // Vista previa (Amplify): el servidor real corre dentro del navegador. En producción este puente no hace nada.
+    res = PREVIEW && previewFetch ? await previewFetch(`/api${path}`, init) : await fetch(`/api${path}`, init);
   } catch {
     throw new ApiError(0, "NETWORK");
   }

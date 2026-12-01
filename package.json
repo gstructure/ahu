@@ -23,7 +23,9 @@
     "e2e:bundle": "pnpm build:all && node apps/api/scripts/e2e-bundle.mjs",
     "coach:eval": "pnpm --filter @ahu/api coach:eval",
     "check:pilot": "pnpm --filter @ahu/api check:pilot",
-    "review:nutrition": "pnpm --filter @ahu/api review:nutrition"
+    "review:nutrition": "pnpm --filter @ahu/api review:nutrition",
+    "build:preview": "pnpm --filter @ahu/web build:preview",
+    "e2e:preview": "node apps/web/e2e/preview.mjs"
   },
   "devDependencies": {
     "typescript": "5.6.3"

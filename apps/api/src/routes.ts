@@ -1,0 +1,134 @@
+import type { FastifyInstance } from "fastify";
+import { and, desc, eq } from "drizzle-orm";
+import { z } from "zod";
+import { AssessmentSchema, type Assessment } from "@ahu/shared";
+import { RULES_VERSION, selectPlan } from "@ahu/engine";
+import { schema, type Db } from "./db.ts";
+import { currentStages, registerSessionRoutes } from "./sessions.ts";
+import { registerProtectionRoutes } from "./protection.ts";
+import { registerCoachRoutes } from "./coach.ts";
+import { registerNutritionRoutes } from "./nutrition.ts";
+import { registerWeeklyRoutes } from "./weekly.ts";
+import { registerOfferRoutes } from "./offer.ts";
+import { registerGoalRoutes } from "./goal.ts";
+import { registerCohortRoutes } from "./cohort.ts";
+import type { LlmProvider } from "./llm.ts";
+import { planOutcome, track } from "./telemetry.ts";
+import { sha, stable } from "./util.ts";
+
+const { assessments, plans, planAcceptances, consents } = schema;
+
+declare module "fastify" { interface FastifyRequest { userId?: string } }
+
+export const CONSENT_TEXT_VERSION = "aviso-1.0"; // aprobado por Mgtr. Guillermo Suco el 2026-12-01; revisión jurídica favorable confirmada por el responsable (Doc 03 §9)
+
+export interface AppRoutesDeps {
+  db: Db; now: () => Date; allowDemo?: boolean; reviewAnyDay?: boolean; llm?: LlmProvider | null;
+  log: (event: string, data?: Record<string, string | number>) => void;
+}
+
+/**
+ * Las rutas de producto (evaluación, plan, sesiones, coach, nutrición, revisión, metas, oferta…), SEPARADAS de la autenticación,
+ * los límites de peticiones y las cabeceras (que viven en app.ts). Así la misma lógica corre en el servidor y en la vista previa
+ * del navegador (apps/web/src/preview), sin duplicarla.
+ */
+export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): void {
+  const { db, now, log } = deps;
+    // --- evaluación: borrador recuperable; nueva versión solo si algo cambió ---
+    async function latestAssessment(uid: string) {
+      const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+      return a;
+    }
+
+    app.get("/assessment", async (req) => {
+      const a = await latestAssessment(req.userId!);
+      return a ? { version: a.version, data: a.data } : { version: 0, data: {} };
+    });
+
+    app.put("/assessment", async (req, reply) => {
+      const parsed = AssessmentSchema.partial().safeParse(req.body);
+      if (!parsed.success) return reply.code(400).send({ error: "INVALID_ASSESSMENT", issues: parsed.error.issues });
+      const prev = await latestAssessment(req.userId!);
+      const merged = { ...(prev?.data as object | undefined), ...parsed.data };
+      const hash = sha(stable(merged));
+      if (prev && prev.hash === hash) return { version: prev.version, data: prev.data, changed: false };
+      const [row] = await db.insert(assessments)
+        .values({ userId: req.userId!, version: (prev?.version ?? 0) + 1, data: merged, hash }).returning();
+      if (row!.version === 1) await track(db, req.userId!, "assessment_started", {}, "assessment_started");
+      const m = merged as Partial<Assessment>;
+      if (m.ageYears && m.place && m.whoCooks && m.daysPerWeek && m.minutes) await track(db, req.userId!, "onboarding_completed", {}, "onboarding_completed");
+      return { version: row!.version, data: row!.data, changed: true };
+    });
+
+    // --- propuesta: el motor decide; el servidor solo guarda el resultado con su versión ---
+    app.post("/plan/propose", async (req, reply) => {
+      const a = await latestAssessment(req.userId!);
+      if (!a) return reply.code(409).send({ error: "ASSESSMENT_REQUIRED" });
+      const data: Assessment = AssessmentSchema.parse(a.data);
+      const sel = selectPlan(data, { allowDemo: deps.allowDemo === true, stageByExercise: await currentStages(db, req.userId!) });
+      const status = sel.status === "proposed" ? "proposed" : sel.status === "held" ? "held" : "not_covered";
+      // Una propuesta abierta anterior queda reemplazada.
+      await db.update(plans).set({ status: "superseded", supersededAt: now() })
+        .where(and(eq(plans.userId, req.userId!), eq(plans.status, "proposed")));
+      const [p] = await db.insert(plans).values({
+        userId: req.userId!, assessmentId: a.id, assessmentHash: a.hash, status,
+        route: sel.screening.route, selection: sel, rulesVersion: RULES_VERSION,
+      }).returning();
+      await track(db, req.userId!, "plan_proposed", { outcome: planOutcome(status, sel.screening.route) }, `plan_proposed:${p!.id}`);
+      return reply.code(201).send(p);
+    });
+
+    app.get("/plan", async (req) => {
+      const [p] = await db.select().from(plans).where(eq(plans.userId, req.userId!)).orderBy(desc(plans.createdAt)).limit(1);
+      return p ?? null;
+    });
+
+    // --- aceptación: idempotente, revalida la base, requiere consentimiento explícito ---
+    app.post<{ Params: { id: string } }>("/plan/:id/accept", async (req, reply) => {
+      const key = req.headers["idempotency-key"];
+      if (typeof key !== "string" || key.length < 8) return reply.code(400).send({ error: "IDEMPOTENCY_KEY_REQUIRED" });
+      const body = z.object({ consentTextVersion: z.string(), accepted: z.literal(true) }).safeParse(req.body);
+      if (!body.success) return reply.code(400).send({ error: "EXPLICIT_CONSENT_REQUIRED" });
+      const uid = req.userId!;
+
+      return db.transaction(async (tx) => {
+        const [prior] = await tx.select().from(planAcceptances)
+          .where(and(eq(planAcceptances.userId, uid), eq(planAcceptances.idempotencyKey, key))).limit(1);
+        if (prior) {
+          const [p] = await tx.select().from(plans).where(eq(plans.id, prior.planId)).limit(1);
+          return reply.code(200).send({ ...p, replayed: true });
+        }
+        const [plan] = await tx.select().from(plans).where(and(eq(plans.id, req.params.id), eq(plans.userId, uid))).limit(1);
+        if (!plan) return reply.code(404).send({ error: "NOT_FOUND" }); // también para planes de otro usuario (INT10)
+        if (plan.status !== "proposed") return reply.code(409).send({ error: "NOT_ACCEPTABLE", status: plan.status }); // E2/E3 no se desbloquean (INT14)
+        const [cur] = await tx.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+        if (!cur || cur.hash !== plan.assessmentHash) return reply.code(409).send({ error: "STALE_PROPOSAL" }); // INT06
+        await tx.update(plans).set({ status: "superseded", supersededAt: now() }).where(and(eq(plans.userId, uid), eq(plans.status, "accepted")));
+        const [acc] = await tx.update(plans).set({ status: "accepted", acceptedAt: now() }).where(eq(plans.id, plan.id)).returning();
+        await tx.insert(planAcceptances).values({ userId: uid, planId: plan.id, idempotencyKey: key });
+        await tx.insert(consents).values({ userId: uid, kind: "participation", textVersion: body.data.consentTextVersion, planId: plan.id });
+        await track(tx as unknown as Db, uid, "plan_accepted", {}, `plan_accepted:${plan.id}`);
+        return reply.code(200).send({ ...acc, replayed: false });
+      });
+    });
+
+    registerSessionRoutes(app, { db, now });
+    registerProtectionRoutes(app, { db, now });
+  registerNutritionRoutes(app, { db, now, allowDemo: deps.allowDemo === true });
+  registerWeeklyRoutes(app, { db, now, allowDemo: deps.allowDemo === true, reviewAnyDay: deps.reviewAnyDay === true, log });
+  registerOfferRoutes(app, { db, now });
+  registerGoalRoutes(app, { db, now });
+  registerCohortRoutes(app, { db, now });
+  registerCoachRoutes(app, { db, now, llm: deps.llm ?? null, allowDemo: deps.allowDemo === true, log });
+
+    app.get("/consent-text", async () => ({ version: CONSENT_TEXT_VERSION, pendingLegalReview: false }));
+
+    app.setErrorHandler((err, _req, reply) => {
+      if (err instanceof z.ZodError) return reply.code(400).send({ error: "INVALID_INPUT", issues: err.issues });
+      const status = (err as { statusCode?: number }).statusCode;
+      if (typeof status === "number" && status >= 400 && status < 500) // cuerpo demasiado grande, JSON mal formado…
+        return reply.code(status).send({ error: status === 413 ? "PAYLOAD_TOO_LARGE" : "BAD_REQUEST" });
+      log("unhandled_error", { error: err instanceof Error ? err.name : "unknown" });
+      return reply.code(500).send({ error: "INTERNAL" }); // sin filtrar detalles
+    });
+}

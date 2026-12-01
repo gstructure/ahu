@@ -1,4 +1,5 @@
 import { NavLink, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { PREVIEW, resetPreview } from "@ahu-preview";
 import { tokenStore } from "./api";
 import { useAssessment, useMeta } from "./hooks";
 import { Loading } from "./ui";
@@ -16,10 +17,22 @@ import Perfil from "./pages/Perfil";
 import PlanOffer from "./pages/Plan";
 import Admin from "./pages/Admin";
 
+/** Solo en la vista previa de Amplify: aclara que no hay servidor y permite empezar de cero. */
+function PreviewBanner() {
+  if (!PREVIEW) return null;
+  const reset = async () => { if (!confirm("Esto borra la persona de demostración y todo lo que hiciste en este navegador. ¿Empezar de cero?")) return; await resetPreview?.(); location.assign(location.pathname); };
+  return (
+    <div className="banner" role="note" data-testid="preview-banner">
+      Vista previa: todo corre en tu navegador y no se envía a ningún servidor. <button className="btn ghost" style={{ minHeight: 32, padding: "0 10px", marginLeft: 6 }} onClick={() => void reset()}>Empezar de cero</button>
+    </div>
+  );
+}
+
 function Shell() {
   const meta = useMeta();
   return (
     <div className="app">
+      <PreviewBanner />
       {meta.data?.demoContent && <div className="banner" role="note">Datos de demostración: las fichas aún no tienen recursos visuales revisados.</div>}
       <header className="topbar">
         <a className="logo" href="/" aria-label="Ahú, inicio">ahú</a>

@@ -24,6 +24,7 @@ const env = (pgPort: number, port: number): NodeJS.ProcessEnv => ({
   AHU_APP_URL: "https://app.ahu.example", AHU_MAIL_FROM: "acceso@ahu.example", AWS_REGION: "us-east-1",
   AHU_ADMIN_KEY: "clave-de-administracion-123", AHU_TRUST_PROXY: "1",
   AHU_DB_POOL_MAX: "1", // pglite-socket atiende una conexión a la vez
+  AHU_DB_SSL: "off", // en producción el valor por defecto es verify; este Postgres de prueba no habla TLS
   AWS_EC2_METADATA_DISABLED: "true", // el cliente de SES falla rápido en vez de buscar credenciales en la red
 });
 

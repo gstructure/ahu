@@ -47,11 +47,12 @@ export async function createTestDb(): Promise<Db> {
   return drizzle(client, { schema }) as unknown as Db;
 }
 
-export async function createPgDb(url: string, opts: { poolMax?: number } = {}): Promise<Db> {
+export async function createPgDb(url: string, opts: { poolMax?: number; ssl?: "verify" | "require" | "off" } = {}): Promise<Db> {
   const { default: pg } = await import("pg");
   const { drizzle } = await import("drizzle-orm/node-postgres");
   // El tamaño del pool importa con varias tareas: máx. por tarea × tareas debe caber en las conexiones de RDS.
-  const pool = new pg.Pool({ connectionString: url, max: opts.poolMax ?? 10 });
+  const ssl = opts.ssl === "verify" ? { rejectUnauthorized: true } : opts.ssl === "require" ? { rejectUnauthorized: false } : false;
+  const pool = new pg.Pool({ connectionString: url, max: opts.poolMax ?? 10, ssl });
   // Una conexión dedicada con bloqueo asesor: si arrancan varias tareas a la vez, migra una sola.
   const c = await pool.connect();
   try {

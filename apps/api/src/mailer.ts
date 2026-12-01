@@ -31,12 +31,14 @@ export function buildLoginEmail(appUrl: string, token: string, ttlMinutes = 15) 
   return { subject, text, html, link };
 }
 
-export function createSesMailer(opts: { client: SesLike | SESv2Client; from: string; appUrl: string }): Mailer {
+/** `configurationSetName` (opcional) envía rebotes y quejas a SNS para que el responsable los vea. */
+export function createSesMailer(opts: { client: SesLike | SESv2Client; from: string; appUrl: string; configurationSetName?: string }): Mailer {
   return {
     async sendLoginLink(email, token) {
       const { subject, text, html } = buildLoginEmail(opts.appUrl, token);
       await opts.client.send(new SendEmailCommand({
         FromEmailAddress: opts.from,
+        ...(opts.configurationSetName ? { ConfigurationSetName: opts.configurationSetName } : {}),
         Destination: { ToAddresses: [email] },
         Content: { Simple: { Subject: { Data: subject, Charset: "UTF-8" }, Body: { Text: { Data: text, Charset: "UTF-8" }, Html: { Data: html, Charset: "UTF-8" } } } },
       }));

@@ -1,5 +1,7 @@
 # Despliegue del Alfa en AWS — guía y lo que falta
 
+> **Guía paso a paso y lista de cosas creadas:** `docs/DESPLIEGUE_AWS.md`. La infraestructura está en `infra/` (AWS CDK) y el CI en `.github/workflows/`. Este documento conserva el detalle de variables y decisiones.
+
 > Estado: **nada está desplegado** y no hay infraestructura como código. Este documento describe qué necesita la
 > imagen para correr y qué pasos manuales quedan en la cuenta de AWS. Los textos legales y de seguridad siguen
 > pendientes de revisión (ver `docs/PLAN.md`); no se debe invitar a usuarios reales antes de eso.
@@ -131,9 +133,9 @@ El cálculo del Constructor tiene un límite propio de 300 peticiones por minuto
 
 ## 8. Qué NO está hecho
 
-- Infraestructura como código (VPC, RDS, ECS, ALB, IAM, Secrets Manager, alarmas).
-- Construcción de la imagen en CI y su publicación en ECR.
-- Rebotes/quejas de SES, WAF, retención de logs, alarmas, copias de seguridad.
+- Aplicar la infraestructura (ya está escrita en `infra/`, **sin desplegar**; ver `docs/DESPLIEGUE_AWS.md`).
+- Primera construcción real de la imagen (ocurre en el CI de GitHub; aquí no había Docker activo).
+- Salir del sandbox de SES (manual) y confirmar la suscripción de avisos (manual).
 - Confirmado por el responsable el 2026-12-01: revisión jurídica favorable del aviso y de la política de datos (dada por un abogado; no hay documento en el repositorio) y procedimiento D10 (`docs/PILOTO_RESPONSABLE.md`).
 - Aprobación de los textos de seguridad por el responsable (ver `docs/REVISION_TEXTOS_SEGURIDAD.md`; `pnpm check:pilot` falla mientras falte).
 - Ejecución de `pnpm coach:eval` contra Bedrock y revisión humana de las respuestas.

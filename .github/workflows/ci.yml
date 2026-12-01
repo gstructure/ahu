@@ -1,0 +1,82 @@
+name: Verificación (CI)
+
+# Corre en cada pull request y en cada cambio de main. No toca AWS y no despliega nada.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Pruebas, lenguaje y recorrido completo
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Tipos
+        run: pnpm typecheck
+      - name: Lenguaje (manual de identidad)
+        run: pnpm lint:lang
+      - name: Pruebas
+        run: pnpm test
+      - name: Navegador (Playwright)
+        # Los recorridos usan `require("playwright")`: se instala aparte (igual que en el entorno de desarrollo) y se deja visible a Node.
+        run: |
+          npm install -g playwright@1.63.0
+          playwright install --with-deps chromium
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+      - name: Recorrido completo contra el paquete de producción
+        run: pnpm e2e:bundle
+      - name: Lista previa al piloto
+        run: pnpm --filter @ahu/api exec tsx scripts/check-pilot.ts
+      - name: Vista previa de Amplify (el servidor real dentro del navegador)
+        run: |
+          pnpm build:preview
+          pnpm e2e:preview
+
+  infraestructura:
+    name: Infraestructura (se genera sin credenciales)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generar las plantillas de CloudFormation
+        working-directory: infra
+        env:
+          AHU_AZS: us-east-1a,us-east-1b
+        run: npx cdk synth --quiet
+
+  imagen:
+    name: La imagen de Docker se construye
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Construir (sin publicar)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: ahu:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
