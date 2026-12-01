@@ -15,7 +15,7 @@ export const DEFAULT_POLICIES = {
   requestLinkIp: { limit: 20, windowMs: 15 * 60_000 },
   verifyIp: { limit: 10, windowMs: 15 * 60_000 }, // frena adivinar enlaces
   protectionCheck: { limit: 30, windowMs: 60_000 }, // será la puerta del LLM en B2
-  user: { limit: 120, windowMs: 60_000 },
+  user: { limit: 240, windowMs: 60_000 }, // Hoy lanza varias consultas (plan, sesión, progresión, revisión, medidas, oferta)
   adminIp: { limit: 30, windowMs: 60_000 },
   nutritionCompute: { limit: 300, windowMs: 60_000 }, // el Constructor calcula en cada toque; es sin estado y barato
   coachTurn: { limit: 10, windowMs: 60_000 }, // protege el costo del modelo

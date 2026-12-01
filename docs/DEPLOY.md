@@ -111,7 +111,7 @@ Política IAM de la tarea (Converse usa el permiso `bedrock:InvokeModel`):
 El catálogo nutricional se sirve **solo si el revisor aprobó todo** (`packages/content/src/nutrition/review.ts`) o si `AHU_ALLOW_DEMO=1`
 (prohibido en producción). Hoy nada está aprobado: **en producción el Constructor responde «aún no tiene fichas revisadas»**, igual que
 las fichas de entrenamiento sin recursos. Es intencional; se ve en `pnpm check:pilot`. Datos y hallazgos: `docs/REVISION_NUTRICION.md`.
-El cálculo del Constructor tiene un límite propio de 300 peticiones por minuto y usuario (el resto, 120).
+El cálculo del Constructor tiene un límite propio de 300 peticiones por minuto y usuario (el resto, 240).
 
 ## 8. Qué NO está hecho
 

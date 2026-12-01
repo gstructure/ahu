@@ -1,5 +1,4 @@
-import { NavLink, Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { NavLink, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { tokenStore } from "./api";
 import { useAssessment, useMeta } from "./hooks";
 import { Loading } from "./ui";
@@ -12,11 +11,12 @@ import SessionPage from "./pages/Session";
 import History from "./pages/History";
 import CoachPage from "./pages/Coach";
 import Food from "./pages/Food";
+import Revision from "./pages/Revision";
+import Perfil from "./pages/Perfil";
+import PlanOffer from "./pages/Plan";
 
 function Shell() {
   const meta = useMeta();
-  const nav = useNavigate();
-  const qc = useQueryClient();
   return (
     <div className="app">
       {meta.data?.demoContent && <div className="banner" role="note">Datos de demostración: las fichas aún no tienen recursos visuales revisados.</div>}
@@ -27,7 +27,7 @@ function Shell() {
           <NavLink to="/comida">Comida</NavLink>
           <NavLink to="/coach">Coach</NavLink>
           <NavLink to="/historial">Historial</NavLink>
-          <a href="#salir" onClick={(e) => { e.preventDefault(); tokenStore.clear(); qc.clear(); nav("/entrar"); }}>Salir</a>
+          <NavLink to="/perfil">Perfil</NavLink>
         </nav>
       </header>
       <Outlet />
@@ -59,6 +59,9 @@ export default function App() {
         <Route path="/comida" element={<Food />} />
         <Route path="/coach" element={<CoachPage />} />
         <Route path="/historial" element={<History />} />
+        <Route path="/revision" element={<Revision />} />
+        <Route path="/perfil" element={<Perfil />} />
+        <Route path="/plan" element={<PlanOffer />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

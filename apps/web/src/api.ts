@@ -100,3 +100,27 @@ export interface ComputeRes { view: PlateViewT; controls: PlateControl[]; stevia
 export interface SavedPlate { id: string; dishId: string; size: "P" | "M" | "G" | "XG"; createdAt: string; eaten: boolean; catalogVersion: string; demo: boolean; view: PlateViewT }
 export interface PlateCardT extends PlateViewT { name: string; sizeLabel: string; sizeAssumed: boolean; scope: string; referenceLabel: string; canReveal: boolean }
 export type PlateHint = { kind: "ambiguous"; options: { id: string; name: string }[] } | { kind: "variant_unsupported"; label: string; dishId: string; name: string } | { kind: "no_card" };
+
+// ---- revisión semanal, medidas, oferta ----
+import type { WeekSummary } from "@ahu/engine";
+export type { WeekSummary };
+export interface BodyMeasure { takenOn: string; weightKg: number | null; waistCm: number | null }
+export interface BodyDelta { weightKg: number | null; waistCm: number | null }
+export type ProgressRes = { available: false } | {
+  available: true; numbersVisible: boolean; hasBaseline: boolean; checkinCount: number;
+  baseline: BodyMeasure | null; latest: BodyMeasure | null; sinceStart: BodyDelta | null; sinceLast: BodyDelta | null;
+  weekNumber: number | null; scenario: string | null; feedback: string | null;
+  history: { id: string; kind: "baseline" | "checkin"; takenOn: string; weightKg: number | null; waistCm: number | null }[];
+  consistency: { sessionsDone: number; sessionsPlanned: number | null; platesSaved: number };
+};
+export interface ReviewRes {
+  id: string; weekStart: string; periodStart: string; periodEnd: string; short: boolean; summary: WeekSummary; feedback: string | null;
+  progress: unknown; answers: { weekend: string; next: string }; completedAt: string;
+}
+export interface WeeklyWindow { state: "not_yet" | "open" | "pending_overdue" | "done"; weekStart: string | null; periodStart: string | null; periodEnd: string | null; short: boolean; observedDays: number }
+export interface WeeklyCurrent {
+  window: WeeklyWindow; protected: boolean; agreements: { id: string; text: string; status: string }[];
+  measures: { available: boolean; numbersVisible: boolean };
+  summary: WeekSummary | null; review: ReviewRes | null; progress: ProgressRes | null;
+}
+export type OfferRes = { eligible: false } | { eligible: true; origin: "A" | "B"; price: { usd: number; hypothesis: boolean }; auto: boolean; outcome: "interest" | "dismissed" | null };

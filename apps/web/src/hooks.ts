@@ -20,3 +20,13 @@ export function useSaveAssessment() {
     onSuccess: (res) => { qc.setQueryData(["assessment"], res); },
   });
 }
+
+export const useWeekly = () => useQuery({ queryKey: ["weekly"], queryFn: () => api<import("./api").WeeklyCurrent>("/weekly/current") });
+export const useWeeklyHistory = () => useQuery({ queryKey: ["weekly-history"], queryFn: () => api<import("./api").ReviewRes[]>("/weekly/history") });
+export const useProgress = () => useQuery({ queryKey: ["progress"], queryFn: () => api<import("./api").ProgressRes>("/progress") });
+export const useOffer = () => useQuery({ queryKey: ["offer"], queryFn: () => api<import("./api").OfferRes>("/offer") });
+/** Tras guardar medidas o cerrar una revisión se refrescan las vistas que dependen de ellas. */
+export function useRefreshWeekly() {
+  const qc = useQueryClient();
+  return () => { for (const k of ["weekly", "weekly-history", "progress", "offer", "plan", "assessment"]) qc.invalidateQueries({ queryKey: [k] }); };
+}

@@ -9,6 +9,7 @@ const LINK = process.env.AHU_DEV_LINK_FILE ?? "/tmp/ahu-dev-link.txt";
 const SHOTS = process.env.SHOTS ?? "/tmp/ahu-shots";
 mkdirSync(SHOTS, { recursive: true });
 const results = [];
+process.on("exit", () => { if (typeof throttled !== "undefined" && throttled.length) console.log("429 en:", throttled.slice(0, 5).join(" ")); });
 const ok = (name, cond, extra = "") => { results.push([name, !!cond]); console.log(`${cond ? "✓" : "✗"} ${name}${extra ? " — " + extra : ""}`); };
 
 const browser = await chromium.launch();
@@ -17,6 +18,8 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+const throttled = [];
+page.on("response", (r) => { if (r.status() === 429) throttled.push(r.url().replace(/^.*\/api/, "")); });
 const choose = (t) => page.locator("label.choice", { hasText: t }).first().click();
 const shot = (n) => page.screenshot({ path: `${SHOTS}/${n}.png` });
 /** Un solo elemento rosa por pantalla: cuenta botones con el color de acción. */
@@ -223,6 +226,67 @@ await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor();
 ok("coach → Constructor: abre el plato y el tamaño reconocidos", await page.getByRole("radio", { name: /Grande/ }).isChecked());
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 
+// ---------- B4: oferta ilustrativa, «Desde tu inicio», revisión dominical y Perfil ----------
+await page.getByTestId("offer-card").waitFor();
+ok("oferta: aparece una sola vez tras el primer plato y su micro-frase, sin competir con el rosa", (await pinkCount()) === 1);
+await page.getByRole("link", { name: "Conocer el plan" }).click();
+const priceText = await page.getByTestId("offer-price").innerText();
+ok("oferta: precio propuesto, prueba de concepto y sin cobro", /USD 14,99\/mes/.test(priceText) && /no se realizará ningún cobro/.test(priceText));
+ok("oferta: no pide tarjeta ni anuncia prueba gratis", (await page.locator("input[type=text], input[type=tel], input[autocomplete^=cc]").count()) === 0 && !/prueba gratis|gratuita/i.test(await page.locator("body").innerText()));
+ok("oferta: un solo rosa", (await pinkCount()) === 1);
+await shot("21-oferta");
+await page.getByRole("button", { name: "Seguir con el Alfa" }).click();
+await page.getByRole("heading", { name: "Gracias." }).waitFor();
+await page.getByRole("link", { name: "Volver a Hoy" }).click();
+await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+ok("oferta: rechazarla no la vuelve a mostrar (tampoco al recargar)", (await page.getByTestId("offer-card").count()) === 0);
+await page.reload(); await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+ok("oferta: sigue sin mostrarse tras recargar", (await page.getByTestId("offer-card").count()) === 0);
+
+await page.getByLabel("Guardar mi punto de partida").first().waitFor().catch(() => undefined);
+await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c").fill("90");
+await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
+await page.getByTestId("progress-card").waitFor();
+ok("punto de partida: se guarda con peso y cintura opcional", await page.getByTestId("progress-card").getByText("Inicio: 92,8 kg").isVisible());
+await shot("22-hoy-desde-tu-inicio");
+
+const reviewMode = (await page.getByTestId("review-card").count()) > 0;
+if (reviewMode) {
+  await page.getByRole("link", { name: "Revisar mi semana" }).click();
+  await page.getByText("Veamos la semana completa, incluido el fin de semana.").waitFor();
+  ok("revisión: periodo inicial corto y sin días «malos» (los huecos son «sin dato»)", await page.getByText("solo vemos los días que llevas").isVisible() && await page.getByText(/no es un día «malo»/).isVisible());
+  ok("revisión: guardar un plato no es comerlo", await page.getByText("Guardar un plato no es lo mismo que haberlo comido").isVisible());
+  ok("revisión: un solo rosa (Cerrar mi semana)", (await pinkCount()) === 1);
+  ok("revisión: sin promedio de ingesta ni calorías", !/kcal|promedio/i.test(await page.locator("main").innerText()));
+  await shot("23-revision");
+  await choose("Cambió");
+  await page.locator("#rv-w").fill("92,0"); await page.locator("#rv-c").fill("89");
+  await choose("Mantener todo igual");
+  await page.getByRole("button", { name: "Cerrar mi semana" }).click();
+  await page.getByTestId("review-feedback").waitFor();
+  const fb = await page.getByTestId("review-feedback").innerText();
+  ok("revisión: el coach responde con hechos (escenario A) y sin tono de fracaso", /se nota en tus medidas/.test(fb) && /-0,8 kg/.test(fb) && !/fall|mal |culp|fracas/i.test(fb), fb.slice(0, 80));
+  await shot("24-revision-cierre");
+  await page.getByRole("link", { name: "Volver a Hoy" }).click();
+  await page.waitForFunction(() => /Hoy: 92 kg/.test(document.querySelector('[data-testid="progress-card"]')?.textContent ?? ""));
+  const pc = await page.getByTestId("progress-card").innerText();
+  ok("Hoy: «Inicio → Hoy» con delta de peso y de cintura desde el inicio", /Inicio: 92,8 kg → Hoy: 92 kg \(-0,8 kg\)/.test(pc) && /Cintura: -1 cm/.test(pc), pc.replace(/\n/g, " | "));
+  ok("Hoy: la revisión cerrada ya no se ofrece de nuevo", (await page.getByTestId("review-card").count()) === 0);
+} else {
+  await page.goto(BASE + "/revision");
+  await page.getByRole("heading", { name: "Tu revisión se abre el domingo." }).waitFor();
+  ok("revisión: fuera del domingo se explica cuándo se abre y no se puede cerrar", true);
+  await page.getByRole("link", { name: "Volver a Hoy" }).click();
+}
+
+await page.getByRole("link", { name: "Perfil", exact: true }).click();
+await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+ok("Perfil: medidas, estimación opcional y «Salir»", await page.getByRole("button", { name: "Salir" }).isVisible() && await page.getByRole("button", { name: "Ver estimación" }).isVisible());
+ok("Perfil: un solo rosa o ninguno (las acciones son secundarias)", (await pinkCount()) <= 1);
+ok("navegación: los enlaces caben en 390 px (con Perfil)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
+await shot("25-perfil");
+await page.getByRole("link", { name: "Hoy", exact: true }).click();
+
 // D10: la tarjeta aparece, persiste y no bloquea el entrenamiento
 const token = await page.evaluate(() => localStorage.getItem("ahu.token"));
 const check = (text) => page.evaluate(async ([t, text]) => (await fetch("/api/protection/check", { method: "POST", headers: { authorization: "Bearer " + t, "content-type": "application/json" }, body: JSON.stringify({ text }) })).json(), [token, text]);
@@ -267,6 +331,7 @@ await shot("15-coach-acompanamiento");
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
 await shot("11-hoy-apoyo");
+ok("D10: Hoy no muestra «Desde tu inicio» ni oferta", (await page.getByTestId("progress-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
 
 // Modo oscuro conserva un solo rosa
 await page.emulateMedia({ colorScheme: "dark" });
@@ -275,6 +340,7 @@ await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
 ok("oscuro: un solo rosa en Hoy", (await pinkCount()) === 1);
 await shot("09-hoy-oscuro");
 
+ok("ninguna petición fue limitada (429)", throttled.length === 0, throttled.slice(0, 3).join(" "));
 ok("sin errores de consola", errors.length === 0, errors.slice(0, 2).join(" | "));
 await browser.close();
 const failed = results.filter(([, p]) => !p).length;

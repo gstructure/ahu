@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
-import { useCurrentSession, usePlan, useProgression, useProtection } from "../hooks";
+import { useCurrentSession, usePlan, useProgress, useProgression, useProtection, useWeekly } from "../hooks";
+import { OfferCard, ProgressCard } from "../weekly-ui";
 import { HelpResources } from "../components";
 import { ErrorBox, Loading } from "../ui";
 import { DISCLAIMER, resourcesFor } from "@ahu/content";
@@ -14,6 +15,8 @@ export default function Today() {
   const accepted = plan.data?.status === "accepted";
   const prog = useProgression(accepted);
   const protection = useProtection();
+  const weekly = useWeekly();
+  const progress = useProgress();
   const qc = useQueryClient();
   const keys = useRef<Record<string, string>>({});
   // "Mantener" descarta la propuesta en esta visita; el servidor no cambia nada sin aceptación.
@@ -55,6 +58,16 @@ export default function Today() {
       <p>{body}</p>
       {notice?.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className="btn primary" to={cta.to}>{cta.label}</Link>}
       <p style={{ marginTop: 12 }} className="row"><Link className="btn ghost" to="/comida">Armar un plato</Link><Link className="btn ghost" to="/coach">Hablar con el coach</Link></p>
+
+      {(weekly.data?.window.state === "open" || weekly.data?.window.state === "pending_overdue") && (
+        <section className="card soft" aria-label="Tu revisión" data-testid="review-card">
+          <h3>Tu semana está lista para revisar</h3>
+          <p>Un vistazo a la semana completa, con calma. Puedes hacerla ahora o más tarde.</p>
+          <Link className="btn select" to="/revision">Revisar mi semana</Link>
+        </section>
+      )}
+      <ProgressCard progress={progress.data} />
+      <OfferCard />
 
       {protection.data && protection.data.mode !== "standard" && (
         <section className="card clay" aria-label="Acompañamiento" style={{ marginTop: 18 }}>

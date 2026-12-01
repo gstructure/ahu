@@ -89,3 +89,15 @@ details.panel summary { min-height: 44px; display: flex; align-items: center; cu
 /* Navegación en pantallas estrechas: cinco enlaces deben caber sin cortar «Salir». */
 .nav { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
 @media (max-width: 440px) { .topbar { padding-left: 12px; padding-right: 12px; } .nav a { padding: 10px 7px; font-size: 16px; } .logo { font-size: 24px; } }
+
+/* Revisión, medidas, oferta: mismo sistema (sin rojo, un solo rosa por pantalla). */
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 10px 0; }
+.day { border: 1px solid var(--linea); border-radius: 10px; padding: 6px 2px; text-align: center; font-size: 13px; background: var(--superficie); min-height: 64px; }
+.day b { display: block; font-family: var(--font-data); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-2); font-weight: 400; }
+.day.known { background: var(--selva-suave); border-color: transparent; }
+.stat { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--linea); } .stat:first-of-type { border-top: 0; }
+.stat span:last-child { font-family: var(--font-data); text-align: right; }
+.bar { height: 10px; border-radius: 6px; background: var(--selva-suave); overflow: hidden; margin: 8px 0; }
+.bar > i { display: block; height: 100%; background: var(--selva); border-radius: 6px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; } .field label { font-weight: 700; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
