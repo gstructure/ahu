@@ -3,19 +3,20 @@ import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MEASURES_COPY } from "@ahu/content";
 import { api, tokenStore } from "../api";
-import { useOffer, useProgress, useRefreshWeekly } from "../hooks";
+import { useGoal, useOffer, useProgress, useRefreshWeekly } from "../hooks";
+import { GoalCard, GoalSetup, RetireGoal } from "../goal-ui";
 import { ErrorBox, Loading } from "../ui";
 import { MeasureForm, ProgressCard, fmtCm, fmtDay, fmtKg, parseNum } from "../weekly-ui";
 
 export default function Perfil() {
   const nav = useNavigate(); const qc = useQueryClient(); const refresh = useRefreshWeekly();
-  const progress = useProgress(); const offer = useOffer();
+  const progress = useProgress(); const offer = useOffer(); const goal = useGoal();
   const available = progress.data?.available === true;
   const profile = useQuery({ queryKey: ["body-profile"], queryFn: () => api<{ sex: "male" | "female" | "undisclosed" | null; heightCm: number | null }>("/body/profile"), enabled: available });
   const [height, setHeight] = useState("");
   const saveProfile = useMutation({
     mutationFn: (b: object) => api("/body/profile", { method: "PUT", body: b }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["body-profile"] }); qc.removeQueries({ queryKey: ["body-estimate"] }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["body-profile"] }); qc.invalidateQueries({ queryKey: ["goal"] }); qc.removeQueries({ queryKey: ["body-estimate"] }); },
   });
   const [wantEstimate, setWantEstimate] = useState(false);
   const estimate = useQuery({ queryKey: ["body-estimate"], queryFn: () => api<{ estimate: number | null }>("/body/estimate"), enabled: available && wantEstimate && progress.data?.available === true && progress.data.numbersVisible });
@@ -31,6 +32,7 @@ export default function Perfil() {
       {p.available && (
         <>
           <ProgressCard progress={p} compact={false} />
+          {goal.data?.available === true && (goal.data.goal ? <><GoalCard goal={goal.data.goal} numbersVisible={goal.data.numbersVisible} compact={false} /><RetireGoal /></> : <GoalSetup info={goal.data} />)}
           {p.hasBaseline && (
             <section className="card" aria-label="Medidas de la semana">
               <h3>{MEASURES_COPY.checkinTitle}</h3>

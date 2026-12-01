@@ -23,7 +23,7 @@ warnings.push(`Nutrición: ${demoComps} componentes con valores del archivo delt
 
 // 4b) Revisión dominical, «Desde tu inicio», medidas y oferta (B4): textos y parámetros los aprueba el responsable.
 const weeklyPending = pendingWeeklyReview();
-if (weeklyPending.length) problems.push(`Textos de revisión semanal, medidas y oferta sin aprobar (${weeklyPending.length}): ${weeklyPending.join(", ")}`);
+if (weeklyPending.length) problems.push(`Textos de revisión semanal, medidas, oferta y meta sin aprobar (${weeklyPending.length}): ${weeklyPending.join(", ")}`);
 warnings.push("Medidas: la estimación Navy es aproximada (error de varios puntos) y no fue validada para la población ecuatoriana; el precio de la oferta (USD 14,99/mes) es una hipótesis comercial sin cobro.");
 
 // 5) Responsable del piloto (D10): debe existir un procedimiento real.

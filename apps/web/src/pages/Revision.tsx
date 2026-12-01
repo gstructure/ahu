@@ -3,11 +3,13 @@ import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { MEASURES_COPY, REVIEW_COPY } from "@ahu/content";
 import { api, newKey, type ReviewRes } from "../api";
-import { useRefreshWeekly, useWeekly } from "../hooks";
+import { useGoal, useRefreshWeekly, useWeekly } from "../hooks";
+import { GoalCard } from "../goal-ui";
 import { Choice, ErrorBox, Loading } from "../ui";
 import { OfferCard, SummaryBlock, fmtDay, parseNum } from "../weekly-ui";
 
 function Done({ r }: { r: ReviewRes }) {
+  const goal = useGoal();
   return (
     <>
       <p className="label">Tu semana</p>
@@ -15,13 +17,14 @@ function Done({ r }: { r: ReviewRes }) {
       {r.short && <p className="hint">{REVIEW_COPY.shortPeriod}</p>}
       <section className="card"><SummaryBlock s={r.summary} /></section>
       {r.feedback && <section className="card soft" data-testid="review-feedback"><p>{r.feedback}</p></section>}
+      {goal.data?.available === true && goal.data.goal && <GoalCard goal={goal.data.goal} numbersVisible={goal.data.numbersVisible} />}
       <p>{REVIEW_COPY.closing}</p>
     </>
   );
 }
 
 export default function Revision() {
-  const weekly = useWeekly(); const refresh = useRefreshWeekly();
+  const weekly = useWeekly(); const refresh = useRefreshWeekly(); const goal = useGoal();
   const key = useRef(newKey());
   const [weekend, setWeekend] = useState<"same" | "changed" | "skip" | "">("");
   const [next, setNext] = useState<"keep_all" | "change_plan" | "skip" | "">("");
@@ -81,6 +84,7 @@ export default function Revision() {
           <p className="hint">Se mantienen igual salvo que tú los cambies desde el coach.</p>
         </section>
       )}
+      {goal.data?.available === true && goal.data.goal && <GoalCard goal={goal.data.goal} numbersVisible={goal.data.numbersVisible} />}
       {d.measures.available && (
         <section className="card soft" aria-label="Medidas">
           <h3>{baselineMode ? MEASURES_COPY.baselineTitle : MEASURES_COPY.checkinTitle}</h3>

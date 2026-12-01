@@ -28,5 +28,7 @@ export const useOffer = () => useQuery({ queryKey: ["offer"], queryFn: () => api
 /** Tras guardar medidas o cerrar una revisión se refrescan las vistas que dependen de ellas. */
 export function useRefreshWeekly() {
   const qc = useQueryClient();
-  return () => { for (const k of ["weekly", "weekly-history", "progress", "offer", "plan", "assessment"]) qc.invalidateQueries({ queryKey: [k] }); };
+  return () => { for (const k of ["weekly", "weekly-history", "progress", "offer", "plan", "assessment", "goal"]) qc.invalidateQueries({ queryKey: [k] }); };
 }
+
+export const useGoal = () => useQuery({ queryKey: ["goal"], queryFn: () => api<import("./api").GoalRes>("/goal") });

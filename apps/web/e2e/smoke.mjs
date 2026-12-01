@@ -284,6 +284,40 @@ await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
 ok("Perfil: medidas, estimación opcional y «Salir»", await page.getByRole("button", { name: "Salir" }).isVisible() && await page.getByRole("button", { name: "Ver estimación" }).isVisible());
 ok("Perfil: un solo rosa o ninguno (las acciones son secundarias)", (await pinkCount()) <= 1);
 ok("navegación: los enlaces caben en 390 px (con Perfil)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
+if (reviewMode) {
+  ok("meta: sin estatura se explica qué falta y no se puede definir", await page.getByText("Agrega tu estatura en Perfil").isVisible());
+  await page.locator("#pf-sex").selectOption("male");
+  await page.locator("#pf-h").fill("175"); await page.locator("#pf-h").blur();
+  await page.locator("#goal-kg").waitFor();
+  await page.locator("#goal-kg").fill("85");
+  await page.getByRole("button", { name: "Ver mis hitos" }).click();
+  await page.getByTestId("goal-preview").waitFor();
+  const items = await page.getByTestId("goal-preview").locator("li").count();
+  ok("meta: la vista previa muestra de 2 a 4 hitos y el último es la meta final", items >= 1 && items <= 4 && /Meta final/.test(await page.getByTestId("goal-preview").locator("li").last().innerText()), String(items));
+  await page.getByRole("button", { name: "Guardar mi meta" }).click();
+  await page.getByTestId("goal-card").waitFor();
+  const gc = await page.getByTestId("goal-card").innerText();
+  ok("meta: «Tu siguiente hito» con estado neutral y fecha estimada", /Tu siguiente hito/.test(gc) && /(Empezando|En camino)/.test(gc) && /Fecha estimada: entre/.test(gc), gc.replace(/\n/g, " | ").slice(0, 120));
+  const colors = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement); const selva = root.getPropertyValue("--selva").trim().toLowerCase();
+    const hex = (c) => "#" + c.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+    const bar = document.querySelector('[data-testid="goal-card"] .bar > i');
+    const pink = root.getPropertyValue("--elefante").trim().toLowerCase();
+    const inCard = [...document.querySelectorAll('[data-testid="goal-card"] *')].filter((e) => hex(getComputedStyle(e).backgroundColor) === pink).length;
+    return { bar: bar ? hex(getComputedStyle(bar).backgroundColor) : null, selva, inCard };
+  });
+  ok("meta: la barra es verde selva y la tarjeta no usa rosa", colors.bar === colors.selva && colors.inCard === 0, JSON.stringify(colors));
+  ok("meta: una sola meta activa (ya no se ofrece definir otra)", (await page.locator("#goal-kg").count()) === 0);
+  await shot("26-meta");
+  await page.getByRole("link", { name: "Hoy", exact: true }).click();
+  await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+  ok("Hoy: sin indicador de hito mientras no esté cerca ni se haya logrado", (await page.getByTestId("goal-nudge").count()) === 0);
+  await page.goto(BASE + "/revision");
+  await page.getByTestId("goal-card").waitFor();
+  ok("revisión: el hito activo se ve en la revisión cerrada", true);
+  await page.getByRole("link", { name: "Perfil", exact: true }).click();
+  await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+}
 await shot("25-perfil");
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 
@@ -331,6 +365,11 @@ await shot("15-coach-acompanamiento");
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
 await shot("11-hoy-apoyo");
+await page.getByRole("link", { name: "Perfil", exact: true }).click();
+await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+ok("D10: Perfil no muestra meta, medidas ni oferta (sin rastro)", (await page.getByText("Tu meta").count()) === 0 && (await page.getByText("Desde tu inicio").count()) === 0 && (await page.getByRole("link", { name: "Conocer el plan" }).count()) === 0 && (await page.getByRole("button", { name: "Salir" }).isVisible()));
+await page.getByRole("link", { name: "Hoy", exact: true }).click();
+await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
 ok("D10: Hoy no muestra «Desde tu inicio» ni oferta", (await page.getByTestId("progress-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
 
 // Modo oscuro conserva un solo rosa

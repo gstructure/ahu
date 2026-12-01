@@ -9,7 +9,7 @@ export type FeedbackScenario = "start" | "A" | "B" | "C" | "pace";
 export interface WeeklyReviewItem { status: "pending" | "approved"; reviewer: string | null; reviewedAt: string | null }
 const PENDING: WeeklyReviewItem = { status: "pending", reviewer: null, reviewedAt: null };
 export const WEEKLY_REVIEW: Record<string, WeeklyReviewItem> = {
-  review_texts: PENDING, progress_feedback: PENDING, measures_texts: PENDING, offer_copy: PENDING,
+  review_texts: PENDING, progress_feedback: PENDING, measures_texts: PENDING, offer_copy: PENDING, goal_copy: PENDING,
 };
 export const pendingWeeklyReview = (): string[] => Object.entries(WEEKLY_REVIEW).filter(([, r]) => r.status !== "approved").map(([k]) => k);
 
@@ -95,3 +95,57 @@ export function progressFeedback(s: FeedbackScenario, f: FeedbackFacts): string 
       return "Tus medidas cambiaron bastante entre estos dos registros. Un ritmo tranquilo se sostiene mejor: no hace falta acelerar ni comer menos. Si algo de esto te preocupa, puedes hablarlo con el coach o con un profesional de salud.";
   }
 }
+
+/** Gol SMART con hitos (B4.1). Estados neutrales; las fechas son estimaciones que se ajustan con los datos, no promesas. */
+export const GOAL_COPY = {
+  title: "Tu meta",
+  intro: "Tú eliges la meta. Los hitos son puntos de control cada 6 a 8 semanas; las fechas son estimaciones que se ajustan con tus datos, no una promesa.",
+  needs: {
+    baseline: "Primero guarda tu punto de partida.",
+    first_review: "Cuando cierres tu primera revisión semanal podrás definir una meta.",
+    height: "Agrega tu estatura en Perfil: la usamos para mantener tu meta en un rango saludable.",
+    age: "Esta función es para personas mayores de 18 años.",
+  },
+  inputWeight: "Peso objetivo (kg)",
+  inputBf: "O un % de grasa objetivo",
+  inputBf0: "Tu % de grasa de partida (opcional)",
+  bfHint: "Si no lo conoces, déjalo vacío: la meta se define por peso.",
+  preview: "Ver mis hitos",
+  save: "Guardar mi meta",
+  retire: "Quitar mi meta",
+  clamp: {
+    bf_floor: "Ajustamos tu meta al nivel mínimo saludable de grasa corporal.",
+    bmi_floor: "Ajustamos tu meta para mantenerla dentro de un rango saludable de peso.",
+    horizon: "Para no prometer más de lo razonable, esta meta es un primer tramo de hasta 12 meses; después se puede definir otro.",
+  },
+  horizonToo: "Además, es un primer tramo de hasta 12 meses.",
+  blocks: {
+    need_weight: "Primero necesitamos tu punto de partida.",
+    need_height: "Falta tu estatura (Perfil).",
+    not_a_loss_goal: "Esta función es para metas de bajar de peso; la meta debe ser menor que tu peso actual.",
+    already_low: "Con tus datos, una meta de bajar de peso no sería saludable. Mantener lo que ya haces es una buena decisión.",
+    under_age: "Esta función es para personas mayores de 18 años.",
+    missing_age: "Falta tu edad en la evaluación.",
+    bad_target: "No pudimos calcular esa meta con los datos actuales.",
+  },
+  milestone: (i: number, final: boolean) => (final ? "Meta final" : `Hito ${i}`),
+  nextTitle: "Tu siguiente hito",
+  status: { starting: "Empezando", on_track: "En camino", ahead: "Adelantado", slower: "Un poco más lento que lo previsto" },
+  slowerNote: "Las semanas lentas son normales: la fecha se ajusta con tus datos, nada se da por perdido.",
+  projection: (a: string, b: string) => `Fecha estimada: entre ${a} y ${b}.`,
+  planned: (d: string) => `Previsto para ${d}`,
+  achieved: (d: string) => `Logrado el ${d}`,
+  bfLabel: (n: number) => `≈ ${n} % de grasa (referencia derivada)`,
+  adjust: {
+    title: "¿Ajustamos el plan?",
+    body: "Llevas varias semanas más lentas que lo previsto. Puedes ajustar la fecha, tomar una semana de mantenimiento o seguir igual.",
+    replan: "Ajustar la fecha",
+    maintenance: "Una semana de mantenimiento",
+    keep: "Seguir igual",
+  },
+  fast: "Tu peso cambió bastante rápido. No hace falta acelerar: la fecha no se adelanta.",
+  reached: "Llegaste a tu meta. Puedes mantener lo que ya funciona y, si quieres, definir otra.",
+  near: (i: number, final: boolean) => `Estás cerca de ${final ? "tu meta final" : `tu hito ${i}`}.`,
+  justReached: (i: number, final: boolean) => `Lograste ${final ? "tu meta final" : `el hito ${i}`}.`,
+  hiddenNumbers: "En modo visual no mostramos cifras; las fechas y la barra sí.",
+} as const;

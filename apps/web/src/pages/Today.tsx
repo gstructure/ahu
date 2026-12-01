@@ -4,6 +4,7 @@ import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
 import { useCurrentSession, usePlan, useProgress, useProgression, useProtection, useWeekly } from "../hooks";
 import { OfferCard, ProgressCard } from "../weekly-ui";
+import { GoalNudge } from "../goal-ui";
 import { HelpResources } from "../components";
 import { ErrorBox, Loading } from "../ui";
 import { DISCLAIMER, resourcesFor } from "@ahu/content";
@@ -67,6 +68,7 @@ export default function Today() {
         </section>
       )}
       <ProgressCard progress={progress.data} />
+      <GoalNudge />
       <OfferCard />
 
       {protection.data && protection.data.mode !== "standard" && (

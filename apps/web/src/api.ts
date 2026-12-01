@@ -124,3 +124,19 @@ export interface WeeklyCurrent {
   summary: WeekSummary | null; review: ReviewRes | null; progress: ProgressRes | null;
 }
 export type OfferRes = { eligible: false } | { eligible: true; origin: "A" | "B"; price: { usd: number; hypothesis: boolean }; auto: boolean; outcome: "interest" | "dismissed" | null };
+
+// ---- Gol SMART ----
+export interface GoalMilestoneV { index: number; plannedDate: string; targetKg: number | null; bodyFatPct: number | null; isFinal: boolean; achievedOn: string | null }
+export type GoalStatus = "starting" | "on_track" | "ahead" | "slower";
+export interface GoalViewT {
+  startKg: number | null; targetKg: number | null; smoothedKg: number | null; checkins: number; milestones: GoalMilestoneV[];
+  next: { index: number; targetKg: number | null; plannedDate: string; progress: number; status: GoalStatus; bodyFatPct: number | null; isFinal: boolean } | null;
+  projection: { earliest: string; latest: string; weeks: number; ratePct: number } | null;
+  offerAdjust: boolean; fast: boolean; reached: boolean; nearNext: boolean;
+}
+export type GoalRes = { available: false } | { available: true; numbersVisible: boolean; needs: ("baseline" | "first_review" | "height" | "age")[]; goal: GoalViewT | null; bodyFatKnown?: boolean };
+export type GoalPreview = { ok: false; reason: string } | {
+  ok: true; clamped: { reason: "bf_floor" | "bmi_floor" | "horizon"; alsoHorizon: boolean; requestedKg: number | null } | null;
+  targetKg: number | null; weeks: number; endDate: string; ratePct: number;
+  milestones: { index: number; plannedDate: string; isFinal: boolean; targetKg: number | null; bodyFatPct: number | null }[];
+};
