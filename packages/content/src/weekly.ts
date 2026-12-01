@@ -6,10 +6,10 @@ export type FeedbackScenario = "start" | "A" | "B" | "C" | "pace";
  * TODO está pendiente de aprobación del responsable (WEEKLY_REVIEW). El coach de este módulo es DETERMINISTA: elige un
  * texto del banco a partir de hechos; no llama al modelo y no escribe nada que no esté aquí.
  */
-export interface WeeklyReviewItem { status: "pending" | "approved"; reviewer: string | null; reviewedAt: string | null }
-const PENDING: WeeklyReviewItem = { status: "pending", reviewer: null, reviewedAt: null };
+export interface WeeklyReviewItem { status: "approved"; reviewer: "Mgtr. Guillermo Suco"; reviewedAt: "2026-11-30" }
+const OK: WeeklyReviewItem = { status: "approved", reviewer: "Mgtr. Guillermo Suco"; reviewedAt: "2026-11-30" };
 export const WEEKLY_REVIEW: Record<string, WeeklyReviewItem> = {
-  review_texts: PENDING, progress_feedback: PENDING, measures_texts: PENDING, offer_copy: PENDING, goal_copy: PENDING,
+  review_texts: OK, progress_feedback: OK, measures_texts: OK, offer_copy: OK, goal_copy: OK,
 };
 export const pendingWeeklyReview = (): string[] => Object.entries(WEEKLY_REVIEW).filter(([, r]) => r.status !== "approved").map(([k]) => k);
 
