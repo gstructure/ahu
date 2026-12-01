@@ -1,0 +1,71 @@
+name: Desplegar a AWS
+
+# SOLO se ejecuta cuando alguien pulsa «Run workflow» y escribe DESPLEGAR. Además, el entorno «produccion» de GitHub
+# debe tener aprobación manual obligatoria (Settings → Environments → produccion → Required reviewers).
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: "Escribe DESPLEGAR para confirmar"
+        required: true
+      coach_model_id:
+        description: "ID del modelo o perfil de Bedrock para el coach (vacío = coach desactivado)"
+        required: false
+        default: ""
+
+concurrency:
+  group: desplegar
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  desplegar:
+    name: Construir, publicar y desplegar
+    if: ${{ inputs.confirmar == 'DESPLEGAR' }}
+    runs-on: ubuntu-latest
+    environment: produccion
+    timeout-minutes: 60
+    env:
+      AWS_REGION: ${{ vars.AHU_AWS_REGION || 'us-east-1' }}
+      AHU_AWS_REGION: ${{ vars.AHU_AWS_REGION || 'us-east-1' }}
+      AHU_HOSTED_ZONE_ID: ${{ vars.AHU_HOSTED_ZONE_ID }}
+      AHU_ALERT_EMAIL: ${{ vars.AHU_ALERT_EMAIL }}
+      AHU_COACH_MODEL_ID: ${{ inputs.coach_model_id }}
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Verificar antes de tocar AWS
+        run: |
+          pnpm typecheck
+          pnpm lint:lang
+          pnpm test
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AHU_AWS_ACCOUNT_ID }}:role/ahu-github-deploy
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: 1/3 Base, red, correo y repositorio de imágenes
+        working-directory: infra
+        run: npx cdk deploy AhuData --require-approval never
+
+      - name: 2/3 Construir y publicar la imagen
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - run: |
+          docker build -t "${{ steps.ecr.outputs.registry }}/ahu:${{ github.sha }}" .
+          docker push "${{ steps.ecr.outputs.registry }}/ahu:${{ github.sha }}"
+
+      - name: 3/3 La app (balanceador, tareas, DNS, alarmas)
+        working-directory: infra
+        run: npx cdk deploy AhuApp --require-approval never

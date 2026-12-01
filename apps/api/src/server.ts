@@ -12,10 +12,10 @@ import { createSesMailer } from "./mailer.ts";
 
 // Arranque de producción. Falla rápido si falta configuración (el mensaje nombra variables, nunca valores).
 const cfg = loadConfig(process.env);
-const db = await createPgDb(cfg.databaseUrl, { poolMax: cfg.dbPoolMax });
+const db = await createPgDb(cfg.databaseUrl, { poolMax: cfg.dbPoolMax, ssl: cfg.dbSsl });
 
 // Credenciales: las del rol de la tarea (sin llaves en el código ni en variables).
-const mailer = createSesMailer({ client: new SESv2Client({ region: cfg.awsRegion }), from: cfg.mailFrom, appUrl: cfg.appUrl });
+const mailer = createSesMailer({ client: new SESv2Client({ region: cfg.awsRegion }), from: cfg.mailFrom, appUrl: cfg.appUrl, ...(cfg.sesConfigSet ? { configurationSetName: cfg.sesConfigSet } : {}) });
 
 // Coach: Claude en Amazon Bedrock (credenciales del rol de la tarea). Sin AHU_COACH_MODEL_ID queda deshabilitado.
 // En modo demo (prohibido en producción) y sin modelo configurado, se usa el proveedor guionado, que la interfaz declara.

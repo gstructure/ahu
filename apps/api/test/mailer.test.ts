@@ -34,6 +34,13 @@ describe("correo de acceso", () => {
     expect(input.Content?.Simple?.Body?.Text?.Data).toContain("https://app.ahu.example/entrar?token=TOKEN123456");
     expect(input.Content?.Simple?.Body?.Html?.Charset).toBe("UTF-8");
     expect(input.Content?.Simple?.Subject?.Data).not.toContain("TOKEN123456");
+    expect(input.ConfigurationSetName).toBeUndefined(); // sin conjunto configurado no se envía el campo
+  });
+  it("con conjunto de configuración, los rebotes y quejas van a SNS (el responsable los ve)", async () => {
+    const sent: SendEmailCommand[] = [];
+    const m = createSesMailer({ client: { async send(c: SendEmailCommand) { sent.push(c); return {}; } }, from: "acceso@ahu.example", appUrl: "https://app.ahu.example", configurationSetName: "ahu-correo" });
+    await m.sendLoginLink("ana@correo.co", "TOKEN123456");
+    expect(sent[0]!.input.ConfigurationSetName).toBe("ahu-correo");
   });
 });
 
@@ -67,6 +74,22 @@ describe("un fallo de envío no revela quién está invitado", () => {
 describe("configuración de arranque", () => {
   const ok = { DATABASE_URL: "postgres://x", AHU_APP_URL: "https://app.ahu.example", AHU_MAIL_FROM: "acceso@ahu.example", AWS_REGION: "us-east-1" };
   it("válida", () => expect(loadConfig({ ...ok, NODE_ENV: "production", AHU_ADMIN_KEY: "una-clave-bien-larga-123" })).toMatchObject({ production: true, port: 3001, allowDemo: false }));
+  it("la base puede venir en partes (ECS las inyecta desde Secrets Manager); la contraseña se codifica", () => {
+    const { DATABASE_URL: _omit, ...rest } = ok; void _omit;
+    const c = loadConfig({ ...rest, DB_HOST: "db.internal", DB_NAME: "ahu", DB_USER: "ahu", DB_PASSWORD: "p@ss/w:rd?#" });
+    expect(c.databaseUrl).toBe("postgres://ahu:p%40ss%2Fw%3Ard%3F%23@db.internal:5432/ahu");
+    expect(() => loadConfig({ ...rest, DB_HOST: "db.internal" })).toThrow(/DB_NAME|DATABASE_URL/);
+  });
+  it("TLS hacia la base: verify por defecto en producción, off en desarrollo, y se puede fijar", () => {
+    expect(loadConfig({ ...ok, NODE_ENV: "production" }).dbSsl).toBe("verify");
+    expect(loadConfig(ok).dbSsl).toBe("off");
+    expect(loadConfig({ ...ok, AHU_DB_SSL: "require" }).dbSsl).toBe("require");
+    expect(() => loadConfig({ ...ok, AHU_DB_SSL: "maybe" })).toThrow(/AHU_DB_SSL/);
+  });
+  it("el conjunto de configuración de SES es opcional", () => {
+    expect(loadConfig(ok).sesConfigSet).toBeUndefined();
+    expect(loadConfig({ ...ok, AHU_SES_CONFIG_SET: "ahu-correo" }).sesConfigSet).toBe("ahu-correo");
+  });
   it("falta una variable: falla y nombra la variable, no su valor", () => {
     expect(() => loadConfig({ ...ok, AHU_MAIL_FROM: undefined })).toThrow(/AHU_MAIL_FROM/);
     expect(() => loadConfig({ ...ok, DATABASE_URL: "" })).toThrow(/DATABASE_URL/);
