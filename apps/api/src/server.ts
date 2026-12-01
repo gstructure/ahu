@@ -25,7 +25,7 @@ const llm = cfg.coachModelId
 
 // La API vive bajo /api y la web se sirve desde el mismo origen (sin CORS).
 const app = buildApp({
-  db, mailer, llm, prefix: "/api", allowDemo: cfg.allowDemo, trustProxy: cfg.trustProxy,
+  db, mailer, llm, prefix: "/api", allowDemo: cfg.allowDemo, reviewAnyDay: cfg.reviewAnyDay, trustProxy: cfg.trustProxy,
   ...(cfg.adminKey ? { adminKey: cfg.adminKey } : {}),
 });
 

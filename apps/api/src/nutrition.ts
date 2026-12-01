@@ -12,6 +12,7 @@ import {
 import { schema, type Db } from "./db.ts";
 import { getProtection } from "./protection.ts";
 import { track } from "./telemetry.ts";
+import { refreshOffer } from "./offer.ts";
 
 const { userPrefs, plateSelections } = schema;
 
@@ -127,7 +128,7 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
       userId: uid, dishId: r.dishId, size: r.size, selection: r.selection, result: r, catalogVersion: r.catalogVersion, rulesVersion: r.rulesVersion, demo: r.demo, idempotencyKey: key, createdAt: now(),
     }).returning();
     // Bajo protección no se emiten eventos comerciales ni de elegibilidad (D10).
-    if (!effects.suppressPaywall) await track(db, uid, "plate_saved", {}, `plate_saved:first`);
+    if (!effects.suppressPaywall) { await track(db, uid, "plate_saved", {}, `plate_saved:first`); await refreshOffer(db, uid, now()); }
     return reply.code(201).send({ id: row!.id, replayed: false, view: present(r, numbersVisible, effects), micro: micro(r, effects) });
   });
 
@@ -160,7 +161,7 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
   app.post("/nutrition/microcopy-viewed", async (req) => {
     const { key } = z.object({ key: z.string().max(40) }).parse(req.body);
     const { effects } = await ctx(req.userId!);
-    if (!effects.suppressPaywall) await track(db, req.userId!, "micro_reframe_viewed", {}, "micro_reframe_viewed:first");
+    if (!effects.suppressPaywall) { await track(db, req.userId!, "micro_reframe_viewed", {}, "micro_reframe_viewed:first"); await refreshOffer(db, req.userId!, now()); }
     return { ok: true, key };
   });
 }

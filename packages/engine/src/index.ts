@@ -5,3 +5,5 @@ export * from "./stage";
 export * from "./protection";
 export * from "./coach-guard";
 export * from "./plate";
+export * from "./weekly";
+export * from "./progress";

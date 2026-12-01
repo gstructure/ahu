@@ -8,6 +8,8 @@ import { currentStages, registerSessionRoutes } from "./sessions.ts";
 import { adminAllowed, registerProtectionRoutes } from "./protection.ts";
 import { registerCoachRoutes } from "./coach.ts";
 import { registerNutritionRoutes } from "./nutrition.ts";
+import { registerWeeklyRoutes } from "./weekly.ts";
+import { registerOfferRoutes } from "./offer.ts";
 import type { LlmProvider } from "./llm.ts";
 import { planOutcome, track } from "./telemetry.ts";
 import { newToken, sha, stable } from "./util.ts";
@@ -23,6 +25,8 @@ export interface AppDeps {
   adminKey?: string;
   /** Solo desarrollo/demo: permite fichas "reviewed" sin recursos visuales. Nunca en producción. */
   allowDemo?: boolean;
+  /** Solo demostración: trata hoy como domingo para poder recorrer la revisión. */
+  reviewAnyDay?: boolean;
   now?: () => Date;
   /** Prefijo de las rutas de la API (en producción "/api", para servir la web en el mismo origen). */
   prefix?: string;
@@ -199,7 +203,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       const sel = selectPlan(data, { allowDemo: deps.allowDemo === true, stageByExercise: await currentStages(db, req.userId!) });
       const status = sel.status === "proposed" ? "proposed" : sel.status === "held" ? "held" : "not_covered";
       // Una propuesta abierta anterior queda reemplazada.
-      await db.update(plans).set({ status: "superseded" })
+      await db.update(plans).set({ status: "superseded", supersededAt: now() })
         .where(and(eq(plans.userId, req.userId!), eq(plans.status, "proposed")));
       const [p] = await db.insert(plans).values({
         userId: req.userId!, assessmentId: a.id, assessmentHash: a.hash, status,
@@ -234,7 +238,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
         if (plan.status !== "proposed") return reply.code(409).send({ error: "NOT_ACCEPTABLE", status: plan.status }); // E2/E3 no se desbloquean (INT14)
         const [cur] = await tx.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
         if (!cur || cur.hash !== plan.assessmentHash) return reply.code(409).send({ error: "STALE_PROPOSAL" }); // INT06
-        await tx.update(plans).set({ status: "superseded" }).where(and(eq(plans.userId, uid), eq(plans.status, "accepted")));
+        await tx.update(plans).set({ status: "superseded", supersededAt: now() }).where(and(eq(plans.userId, uid), eq(plans.status, "accepted")));
         const [acc] = await tx.update(plans).set({ status: "accepted", acceptedAt: now() }).where(eq(plans.id, plan.id)).returning();
         await tx.insert(planAcceptances).values({ userId: uid, planId: plan.id, idempotencyKey: key });
         await tx.insert(consents).values({ userId: uid, kind: "participation", textVersion: body.data.consentTextVersion, planId: plan.id });
@@ -246,6 +250,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     registerSessionRoutes(app, { db, now });
     registerProtectionRoutes(app, { db, now });
   registerNutritionRoutes(app, { db, now, allowDemo: deps.allowDemo === true });
+  registerWeeklyRoutes(app, { db, now, allowDemo: deps.allowDemo === true, reviewAnyDay: deps.reviewAnyDay === true, log });
+  registerOfferRoutes(app, { db, now });
   registerCoachRoutes(app, { db, now, llm: deps.llm ?? null, allowDemo: deps.allowDemo === true, log });
 
     app.get("/consent-text", async () => ({ version: CONSENT_TEXT_VERSION, pendingLegalReview: true }));

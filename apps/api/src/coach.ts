@@ -66,7 +66,7 @@ async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean): 
 }
 
 /** Aplica un cambio de disponibilidad: valida contra el catálogo (selectPlan) ANTES de escribir; si no hay variante publicada, no cambia nada. */
-async function applyAvailability(tx: Db, deps: CoachDeps, uid: string, proposalId: string, action: Extract<CoachAction, { type: "change_availability" }>) {
+export async function applyAvailability(tx: Db, deps: Pick<CoachDeps, "allowDemo" | "now">, uid: string, proposalId: string, action: Extract<CoachAction, { type: "change_availability" }>) {
   const [prev] = await tx.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
   if (!prev) return { ok: false as const, reason: "not_applicable" as const };
   const merged = { ...(prev.data as object), ...(action.daysPerWeek ? { daysPerWeek: action.daysPerWeek } : {}), ...(action.minutes ? { minutes: action.minutes } : {}) };
@@ -74,7 +74,7 @@ async function applyAvailability(tx: Db, deps: CoachDeps, uid: string, proposalI
   if (sel.status !== "proposed") return { ok: false as const, reason: "not_applicable" as const };
   const hash = sha(stable(merged));
   const [asm] = await tx.insert(assessments).values({ userId: uid, version: prev.version + 1, data: merged, hash }).returning();
-  await tx.update(plans).set({ status: "superseded" }).where(and(eq(plans.userId, uid), inArray(plans.status, ["accepted", "proposed"])));
+  await tx.update(plans).set({ status: "superseded", supersededAt: deps.now() }).where(and(eq(plans.userId, uid), inArray(plans.status, ["accepted", "proposed"])));
   const [plan] = await tx.insert(plans).values({
     userId: uid, assessmentId: asm!.id, assessmentHash: hash, status: "accepted", acceptedAt: deps.now(),
     route: sel.screening.route, selection: sel, rulesVersion: RULES_VERSION,

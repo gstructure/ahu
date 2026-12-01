@@ -19,6 +19,11 @@ export const EVENT_SCHEMAS = {
   coach_proposal_accepted: z.object({ kind: z.enum(["change_availability", "save_agreement"]) }).strict(),
   plate_saved: z.object({}).strict(),
   micro_reframe_viewed: z.object({}).strict(),
+  review_completed: z.object({ short: z.boolean() }).strict(),
+  offer_eligible: z.object({ origin: z.enum(["A", "B"]) }).strict(),
+  offer_viewed: z.object({}).strict(),
+  offer_interest_clicked: z.object({}).strict(),
+  offer_dismissed: z.object({ reason: z.enum(["price", "not_now", "unclear", "other"]).optional() }).strict(),
   coach_proposal_failed: z.object({ reason: z.enum(["stale", "not_applicable"]) }).strict(),
 } as const;
 export type EventName = keyof typeof EVENT_SCHEMAS;

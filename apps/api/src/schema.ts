@@ -41,6 +41,7 @@ export const plans = pgTable("plans", {
   rulesVersion: text("rules_version").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  supersededAt: timestamp("superseded_at", { withTimezone: true }),
 });
 export const planAcceptances = pgTable("plan_acceptances", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -58,7 +59,7 @@ export const consents = pgTable("consents", {
   acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull().defaultNow(),
   withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
 });
-import { boolean, doublePrecision, smallint } from "drizzle-orm/pg-core";
+import { boolean, date, doublePrecision, numeric, smallint } from "drizzle-orm/pg-core";
 export const workoutSessions = pgTable("workout_sessions", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id").notNull(),
@@ -195,4 +196,44 @@ export const plateSelections = pgTable("plate_selections", {
   eatenAt: timestamp("eaten_at", { withTimezone: true }),
   idempotencyKey: text("idempotency_key").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const weeklyReviews = pgTable("weekly_reviews", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  weekStart: date("week_start").notNull(),
+  periodStart: date("period_start").notNull(),
+  periodEnd: date("period_end").notNull(),
+  short: boolean("short").notNull(),
+  snapshot: jsonb("snapshot").notNull(),
+  answers: jsonb("answers").notNull(),
+  idempotencyKey: text("idempotency_key").notNull(),
+  completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const bodyProfile = pgTable("body_profile", {
+  userId: uuid("user_id").primaryKey(),
+  sex: text("sex"),
+  heightCm: numeric("height_cm", { precision: 5, scale: 1 }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const bodyMeasures = pgTable("body_measures", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  kind: text("kind").notNull(),
+  takenOn: date("taken_on").notNull(),
+  weekStart: date("week_start"),
+  weightKg: numeric("weight_kg", { precision: 5, scale: 1 }),
+  waistCm: numeric("waist_cm", { precision: 5, scale: 1 }),
+  neckCm: numeric("neck_cm", { precision: 5, scale: 1 }),
+  hipCm: numeric("hip_cm", { precision: 5, scale: 1 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const offerState = pgTable("offer_state", {
+  userId: uuid("user_id").primaryKey(),
+  origin: text("origin").notNull(),
+  eligibleAt: timestamp("eligible_at", { withTimezone: true }).notNull(),
+  shownAt: timestamp("shown_at", { withTimezone: true }),
+  outcome: text("outcome"),
+  reason: text("reason"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
