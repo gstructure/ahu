@@ -28,9 +28,9 @@ warnings.push("Medidas: la estimación Navy es aproximada (error de varios punto
 
 // 5) Responsable del piloto (D10): debe existir un procedimiento real.
 if (!PILOT_OWNER.email) problems.push("Falta el responsable del piloto.");
-warnings.push("Confirmar que existe el procedimiento de D10 (docs/PILOTO_RESPONSABLE.md) y quién revisa /admin/protection, y con qué frecuencia.");
+// Procedimiento D10 confirmado por el responsable el 2026-12-01 (docs/PILOTO_RESPONSABLE.md).
 warnings.push("Correr `pnpm coach:eval` contra el modelo real en Bedrock y revisar las respuestas (rúbrica 0-2): todavía no se ha ejecutado.");
-warnings.push("Aviso de riesgos y política de privacidad: revisión jurídica ecuatoriana pendiente (docs/DEPLOY.md §6).");
+// Aviso de riesgos y política de datos: revisión jurídica favorable, confirmada por el responsable el 2026-12-01 (sin documento en el repositorio).
 
 console.log("Verificación previa al piloto\n");
 for (const p of problems) console.log(`✗ ${p}`);

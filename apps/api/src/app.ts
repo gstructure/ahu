@@ -43,7 +43,7 @@ export interface AppDeps {
 
 const LOGIN_TTL_MS = 15 * 60_000;
 const SESSION_TTL_MS = 30 * 24 * 3600_000;
-const CONSENT_TEXT_VERSION = "aviso-1.0"; // aprobado por Mgtr. Guillermo Suco el 2026-12-01; falta el visto bueno jurídico ecuatoriano (Doc 03 §9)
+const CONSENT_TEXT_VERSION = "aviso-1.0"; // aprobado por Mgtr. Guillermo Suco el 2026-12-01; revisión jurídica favorable confirmada por el responsable (Doc 03 §9)
 
 
 declare module "fastify" { interface FastifyRequest { userId?: string } }
@@ -256,7 +256,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerGoalRoutes(app, { db, now });
   registerCoachRoutes(app, { db, now, llm: deps.llm ?? null, allowDemo: deps.allowDemo === true, log });
 
-    app.get("/consent-text", async () => ({ version: CONSENT_TEXT_VERSION, pendingLegalReview: true }));
+    app.get("/consent-text", async () => ({ version: CONSENT_TEXT_VERSION, pendingLegalReview: false }));
 
     app.setErrorHandler((err, _req, reply) => {
       if (err instanceof z.ZodError) return reply.code(400).send({ error: "INVALID_INPUT", issues: err.issues });

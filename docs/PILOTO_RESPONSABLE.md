@@ -1,4 +1,6 @@
-# Responsable del piloto y procedimiento D10 (borrador para que lo adoptes)
+# Responsable del piloto y procedimiento D10
+
+> **Adoptado y confirmado por el responsable (Mgtr. Guillermo Suco) el 2026-12-01.**
 
 > Documento interno. Contiene un teléfono personal: si el repositorio no es privado, retíralo antes de compartirlo.
 

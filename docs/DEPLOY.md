@@ -118,7 +118,7 @@ El cálculo del Constructor tiene un límite propio de 300 peticiones por minuto
 - Infraestructura como código (VPC, RDS, ECS, ALB, IAM, Secrets Manager, alarmas).
 - Construcción de la imagen en CI y su publicación en ECR.
 - Rebotes/quejas de SES, WAF, retención de logs, alarmas, copias de seguridad.
-- Revisión legal del aviso y de la política de privacidad; responsable humano y procedimiento de incidentes (D10).
+- Confirmado por el responsable el 2026-12-01: revisión jurídica favorable del aviso y de la política de datos (dada por un abogado; no hay documento en el repositorio) y procedimiento D10 (`docs/PILOTO_RESPONSABLE.md`).
 - Aprobación de los textos de seguridad por el responsable (ver `docs/REVISION_TEXTOS_SEGURIDAD.md`; `pnpm check:pilot` falla mientras falte).
 - Ejecución de `pnpm coach:eval` contra Bedrock y revisión humana de las respuestas.
-- Revisión jurídica ecuatoriana de los consentimientos del coach (aprobados por el responsable el 2026-12-01 como versión 1.0; falta el visto bueno legal).
+- Consentimientos del coach aprobados por el responsable el 2026-12-01 (versión 1.0), con revisión jurídica favorable confirmada por él.
