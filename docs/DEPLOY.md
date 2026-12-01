@@ -35,7 +35,7 @@ AHU_MAIL_FROM=Ahú <acceso@ahu.app>
 - **Un solo origen:** `ahu.app` (sin `www`) redirige con 301 a `https://www.ahu.app`. La sesión vive en el navegador por origen; si la gente entra por dos hosts, parece que «se cerró la sesión».
 - **HSTS** en el balanceador o en CloudFront; `AHU_TRUST_PROXY=1` con un ALB, `2` con CloudFront + ALB.
 - **Panel del responsable:** `https://www.ahu.app/admin`.
-- **DNS:** falta definir quién lo administra (Route 53 u otro registrador); de eso depende cómo se verifican SES y el certificado.
+- **DNS: Route 53** (confirmado por el responsable). Con la zona `ahu.app` en Route 53, SES crea los registros DKIM con un clic y ACM valida el certificado por DNS; el apex y `www` apuntan al balanceador (o a CloudFront) con registros alias. Conviene añadir también los registros SPF y DMARC desde la misma zona.
 
 ## 2. Variables de entorno
 
