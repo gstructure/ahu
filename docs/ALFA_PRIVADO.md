@@ -2,7 +2,7 @@
 
 ## Entrar al panel
 1. Define la clave de administración (`AHU_ADMIN_KEY`, mínimo 16 caracteres) en el entorno donde corre la app. Sin clave, el panel no existe (responde 404).
-2. Abre `https://<tu-dirección>/admin`, escribe la clave y pulsa **Entrar**. La clave solo vive en esa pantalla: al cerrar la pestaña se olvida. No la compartas por chat.
+2. Abre `https://www.ahu.app/admin`, escribe la clave y pulsa **Entrar**. La clave solo vive en esa pantalla: al cerrar la pestaña se olvida. No la compartas por chat.
 
 ## Invitar a la cohorte
 - En **Invitar personas** escribe los correos (separados por coma o espacio) y, si quieres, una etiqueta de cohorte (por ejemplo `alfa-1`). Pulsa **Invitar**. Repetir un correo no duplica nada.

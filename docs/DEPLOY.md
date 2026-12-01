@@ -21,6 +21,22 @@ docker build -t ahu:local .
 
 Más adelante la web puede moverse a S3 + CloudFront sin tocar la API.
 
+## 1b. Dominio: www.ahu.app
+
+Valores para producción:
+
+```
+AHU_APP_URL=https://www.ahu.app
+AHU_MAIL_FROM=Ahú <acceso@ahu.app>
+```
+
+- **Correo (SES):** verifica el dominio **`ahu.app`** completo (no solo `www`) como identidad, con DKIM, SPF y DMARC. Así el remitente `acceso@ahu.app` pasa las validaciones de los proveedores de correo.
+- **Certificado TLS (ACM):** para `www.ahu.app` y también para `ahu.app`.
+- **Un solo origen:** `ahu.app` (sin `www`) redirige con 301 a `https://www.ahu.app`. La sesión vive en el navegador por origen; si la gente entra por dos hosts, parece que «se cerró la sesión».
+- **HSTS** en el balanceador o en CloudFront; `AHU_TRUST_PROXY=1` con un ALB, `2` con CloudFront + ALB.
+- **Panel del responsable:** `https://www.ahu.app/admin`.
+- **DNS:** falta definir quién lo administra (Route 53 u otro registrador); de eso depende cómo se verifican SES y el certificado.
+
 ## 2. Variables de entorno
 
 | Variable | Obligatoria | Descripción |
