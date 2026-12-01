@@ -3,6 +3,11 @@
 > **Estado:** todo está listo como código, pero **nada está desplegado**. Nada se despliega solo: el despliegue es un botón de GitHub que solo tú pulsas
 > (y que además puede exigir tu aprobación). Estas son las decisiones y pasos que quedan de tu lado.
 
+## Si ya creaste una app en AWS Amplify
+Amplify Hosting solo publica páginas estáticas: sirve las pantallas, pero **no el servidor ni la base de datos** que Ahú necesita para entrar y guardar datos. Además, este repositorio no tiene la configuración (`amplify.yml`) que Amplify requiere para un monorepo, por eso `main.…amplifyapp.com` muestra «página no encontrada». **No hace falta arreglarlo: Amplify no se usa.** Para evitar choques:
+1. En Amplify → tu app → **Hosting → Custom domains**: si `ahu.app` o `www.ahu.app` están asociados, quita la asociación. Amplify pudo crear registros en Route 53 para ellos: bórralos (si quedan, el despliegue falla por registros duplicados).
+2. Cuando la app nueva ya funcione en `https://www.ahu.app`, **borra o desconecta la app de Amplify** (App settings → General → Delete app), para que deje de construir en cada cambio de `main`.
+
 ## Qué se crea (todo en tu cuenta de AWS)
 | Pieza | Para qué |
 |---|---|
