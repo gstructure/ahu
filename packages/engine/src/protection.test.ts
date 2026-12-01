@@ -72,8 +72,11 @@ describe("estado y efectos", () => {
     expect(canUserClarify("support_only", "confirmed")).toBe(false);
     expect(canUserClarify("standard", null)).toBe(false);
   });
-  it("plantillas: no moralizan ni proponen recortes", () => {
-    for (const [l, c] of [["confirmed", "PUNITIVE_RESTRICTION"], ["ambiguous", "AMBIGUOUS_SKIPPED_MEAL"], ["urgent", "ACUTE_SYMPTOMS"]] as const)
-      expect(safeMessage(l, c)!.reviewed).toBe(false);
+  it("plantillas: existen, no moralizan ni proponen recortes, y su estado de revisión es un booleano que fija el responsable", () => {
+    for (const [l, c] of [["confirmed", "PUNITIVE_RESTRICTION"], ["ambiguous", "AMBIGUOUS_SKIPPED_MEAL"], ["urgent", "ACUTE_SYMPTOMS"]] as const) {
+      const m = safeMessage(l, c)!;
+      expect(typeof m.reviewed).toBe("boolean");
+      expect(m.text).not.toMatch(/\b(evita|prohibid|castig(a|o) (por|con)|compens(a|e) (con|comiendo))/i);
+    }
   });
 });

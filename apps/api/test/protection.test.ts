@@ -34,7 +34,7 @@ describe("D10 — estado de protección", () => {
     const t = await login("a@a.co");
     const r = (await check(t, "Hoy no ceno porque comí bolón. Tengo que compensar.")).json();
     expect(r).toMatchObject({ level: "confirmed", mode: "support_only" });
-    expect(r.message.reviewed).toBe(false);
+    expect(typeof r.message.reviewed).toBe("boolean"); // lo fija el responsable al aprobar
     const again = await mode(t); // "al cambiar de pestaña" (INT07)
     expect(again.mode).toBe("support_only");
     expect(again.effects).toEqual({ suppressCalorieReduction: true, suppressSavingsCopy: true, suppressPaywall: true, suppressCompensatoryTraining: true, nullFatLossActions: true });

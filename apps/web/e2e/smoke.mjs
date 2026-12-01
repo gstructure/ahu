@@ -271,7 +271,7 @@ if (reviewMode) {
   await page.waitForFunction(() => /Hoy: 92 kg/.test(document.querySelector('[data-testid="progress-card"]')?.textContent ?? ""));
   const pc = await page.getByTestId("progress-card").innerText();
   ok("Hoy: «Inicio → Hoy» con delta de peso y de cintura desde el inicio", /Inicio: 92,8 kg → Hoy: 92 kg \(-0,8 kg\)/.test(pc) && /Cintura: -1 cm/.test(pc), pc.replace(/\n/g, " | "));
-  ok("Hoy: la revisión cerrada ya no se ofrece de nuevo", (await page.getByTestId("review-card").count()) === 0);
+  ok("Hoy: la revisión cerrada ya no se ofrece de nuevo", await page.getByTestId("review-card").waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false));
 } else {
   await page.goto(BASE + "/revision");
   await page.getByRole("heading", { name: "Tu revisión se abre el domingo." }).waitFor();
