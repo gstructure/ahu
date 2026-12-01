@@ -33,7 +33,11 @@ jobs:
       - name: Pruebas
         run: pnpm test
       - name: Navegador (Playwright)
-        run: npx playwright install --with-deps chromium
+        # Los recorridos usan `require("playwright")`: se instala aparte (igual que en el entorno de desarrollo) y se deja visible a Node.
+        run: |
+          npm install -g playwright@1.63.0
+          playwright install --with-deps chromium
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
       - name: Recorrido completo contra el paquete de producción
         run: pnpm e2e:bundle
       - name: Lista previa al piloto
