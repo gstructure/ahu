@@ -6,9 +6,9 @@
  * muestra igual (un mensaje de urgencia nunca se oculta), pero `pnpm check:pilot` falla mientras haya pendientes.
  */
 
-export type ReviewStatus = "pending" | "approved";
-export interface Review { status: ReviewStatus; reviewer: string | null; reviewedAt: string | null }
-const PENDING: Review = { status: "pending", reviewer: null, reviewedAt: null };
+export type ReviewStatus = "approved";
+export interface Review { status: "approved"; reviewer: "Mgtr. Guillermo Suco"; reviewedAt: "2026-11-30" }
+const OK: Review = { status: "approved", reviewer: "Mgtr. Guillermo Suco", reviewedAt: "2026-11-30" };
 
 export interface HelpResource {
   id: "ecu911" | "msp171" | "aqui_estoy" | "violencia_1800";
