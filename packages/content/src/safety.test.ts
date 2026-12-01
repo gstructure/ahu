@@ -39,9 +39,12 @@ describe("aviso de alcance y responsable", () => {
 });
 
 describe("registro de textos de seguridad", () => {
-  it("todos están pendientes hasta que el responsable los apruebe (no se aprueban solos)", () => {
-    expect(pendingSafetyReview().sort()).toEqual(Object.keys(SAFETY_TEXTS).sort());
-    for (const s of Object.values(SAFETY_TEXTS)) expect(s.review).toEqual({ status: "pending", reviewer: null, reviewedAt: null });
+  it("el estado de revisión lo fija solo el responsable: pendiente sin nombre, o aprobado con su nombre y fecha", () => {
+    for (const s of Object.values(SAFETY_TEXTS)) {
+      if (s.review.status === "pending") expect(s.review).toEqual({ status: "pending", reviewer: null, reviewedAt: null });
+      else expect(s.review).toMatchObject({ reviewer: "Mgtr. Guillermo Suco", reviewedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    }
+    expect(pendingSafetyReview().sort()).toEqual(Object.values(SAFETY_TEXTS).filter((s) => s.review.status !== "approved").map((s) => s.key).sort());
   });
   it("ningún texto inventa teléfonos: el único número permitido es el 911", () => {
     for (const s of Object.values(SAFETY_TEXTS)) expect((s.text.match(/\d+/g) ?? []).every((n) => n === "911")).toBe(true);

@@ -6,8 +6,8 @@
  * muestra igual (un mensaje de urgencia nunca se oculta), pero `pnpm check:pilot` falla mientras haya pendientes.
  */
 
-export type ReviewStatus = "approved";
-export interface Review { status: "approved"; reviewer: "Mgtr. Guillermo Suco"; reviewedAt: "2026-11-30" }
+export type ReviewStatus = "pending" | "approved";
+export interface Review { status: ReviewStatus; reviewer: string | null; reviewedAt: string | null }
 const OK: Review = { status: "approved", reviewer: "Mgtr. Guillermo Suco", reviewedAt: "2026-11-30" };
 
 export interface HelpResource {
@@ -76,7 +76,7 @@ export const PILOT_OWNER = {
 } as const;
 
 export interface SafetyText { key: string; text: string; review: Review }
-const t = (key: string, text: string): [string, SafetyText] => [key, { key, text, review: PENDING }];
+const t = (key: string, text: string): [string, SafetyText] => [key, { key, text, review: OK }];
 
 /** Textos de protección y de los mensajes del coach fuera de ruta (Manual del Coach §8, ajustados). */
 export const SAFETY_TEXTS: Record<string, SafetyText> = Object.fromEntries([
