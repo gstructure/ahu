@@ -38,6 +38,10 @@ jobs:
         run: pnpm e2e:bundle
       - name: Lista previa al piloto
         run: pnpm --filter @ahu/api exec tsx scripts/check-pilot.ts
+      - name: Vista previa de Amplify (el servidor real dentro del navegador)
+        run: |
+          pnpm build:preview
+          pnpm e2e:preview
 
   infraestructura:
     name: Infraestructura (se genera sin credenciales)

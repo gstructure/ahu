@@ -17,7 +17,8 @@ export function useSaveAssessment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (patch: Partial<Assessment>) => api<AssessmentRes>("/assessment", { method: "PUT", body: patch }),
-    onSuccess: (res) => { qc.setQueryData(["assessment"], res); },
+    // Las respuestas de salud deciden qué se ofrece (medidas, meta, oferta): se refrescan al cambiarlas.
+    onSuccess: (res) => { qc.setQueryData(["assessment"], res); for (const k of ["progress", "goal", "weekly", "offer"]) qc.invalidateQueries({ queryKey: [k] }); },
   });
 }
 
