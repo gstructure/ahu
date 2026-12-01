@@ -9,7 +9,8 @@ import {
 import { schema, type Db } from "./db.ts";
 import { applyAvailability } from "./coach.ts";
 import { getProtection } from "./protection.ts";
-import { getNumbersVisible } from "./nutrition.ts";
+import { bodyGate } from "./gate.ts";
+import { syncGoal } from "./goal.ts";
 import { refreshOffer } from "./offer.ts";
 import { track } from "./telemetry.ts";
 
@@ -37,17 +38,10 @@ export async function collectSummary(db: Db, uid: string, periodStart: string, p
   });
 }
 
-/** Las medidas y su comparación solo existen en modo estándar y sin embarazo/posparto (o sin responder). Bajo D10 no hay rastro. */
-export async function bodyGate(db: Db, uid: string): Promise<{ allowed: boolean; numbersVisible: boolean; pregnancyOk: boolean }> {
-  const [prot, numbersVisible] = [await getProtection(db, uid), await getNumbersVisible(db, uid)];
-  const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
-  const pregnancyOk = (a?.data as { pregnancyOrPostpartum?: string } | undefined)?.pregnancyOrPostpartum === "no";
-  return { allowed: prot.mode === "standard" && pregnancyOk, numbersVisible, pregnancyOk };
-}
-
 const toMeasure = (r: typeof bodyMeasures.$inferSelect): Measure => ({ takenOn: r.takenOn, weightKg: num(r.weightKg), waistCm: num(r.waistCm) });
 
 /** «Desde tu inicio». `consistency` viene del resumen del periodo que se está mostrando. */
+export { bodyGate };
 export async function progressFor(db: Db, uid: string, summary: WeekSummary, numbersVisible: boolean) {
   const rows = await db.select().from(bodyMeasures).where(eq(bodyMeasures.userId, uid)).orderBy(asc(bodyMeasures.takenOn));
   const base = rows.find((r) => r.kind === "baseline");
@@ -155,7 +149,7 @@ export function registerWeeklyRoutes(app: FastifyInstance, deps: Deps) {
         if ((win.state !== "open" && win.state !== "pending_overdue") || win.weekStart !== body.weekStart) throw new HttpError(409, "NOT_AVAILABLE");
         if (body.next === "change_plan" && !(body.availability?.daysPerWeek || body.availability?.minutes)) throw new HttpError(400, "AVAILABILITY_REQUIRED");
         // Medidas (opcionales; sin permiso del modo estándar se ignoran sin dejar rastro).
-        if (body.measure && gate.allowed) await saveMeasure(tx, uid, body.measure.kind, body.measure.values, today());
+        if (body.measure && gate.allowed) { await saveMeasure(tx, uid, body.measure.kind, body.measure.values, today()); await syncGoal(tx, uid, now()); }
         // El resumen se calcula ANTES de cambiar el plan: la semana que se cierra conserva el plan que estuvo vigente.
         const summary = await collectSummary(tx, uid, win.periodStart!, win.periodEnd!);
         const progress = gate.allowed ? await progressFor(tx, uid, summary, true) : null;
@@ -207,6 +201,7 @@ export function registerWeeklyRoutes(app: FastifyInstance, deps: Deps) {
   app.post("/body/checkin", async (req, reply) => wrap(reply, async () => {
     const uid = req.userId!; await guard(uid);
     await saveMeasure(db, uid, "checkin", MeasureBody.parse(req.body), today());
+    await syncGoal(db, uid, now());
     const gate = await bodyGate(db, uid); const t = today();
     return progressFor(db, uid, await collectSummary(db, uid, weekStartOf(t), t), gate.numbersVisible);
   }));

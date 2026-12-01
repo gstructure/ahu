@@ -237,3 +237,33 @@ export const offerState = pgTable("offer_state", {
   reason: text("reason"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const goals = pgTable("goals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  metric: text("metric").notNull(),
+  status: text("status").notNull().default("active"),
+  startDate: date("start_date").notNull(),
+  startKg: numeric("start_kg", { precision: 5, scale: 1 }).notNull(),
+  targetKg: numeric("target_kg", { precision: 5, scale: 1 }).notNull(),
+  bodyFatPct0: numeric("body_fat_pct0", { precision: 4, scale: 1 }),
+  sex: text("sex"),
+  heightCm: numeric("height_cm", { precision: 5, scale: 1 }),
+  plan: jsonb("plan").notNull(),
+  rulesVersion: text("rules_version").notNull(),
+  reachedCount: integer("reached_count").notNull().default(0),
+  idempotencyKey: text("idempotency_key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  retiredAt: timestamp("retired_at", { withTimezone: true }),
+});
+export const goalRevisions = pgTable("goal_revisions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  goalId: uuid("goal_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  kind: text("kind").notNull(),
+  fromDate: date("from_date").notNull(),
+  fromKg: numeric("from_kg", { precision: 5, scale: 1 }),
+  achievedCount: integer("achieved_count").notNull().default(0),
+  idempotencyKey: text("idempotency_key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

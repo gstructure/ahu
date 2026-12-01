@@ -19,6 +19,8 @@ export const EVENT_SCHEMAS = {
   coach_proposal_accepted: z.object({ kind: z.enum(["change_availability", "save_agreement"]) }).strict(),
   plate_saved: z.object({}).strict(),
   micro_reframe_viewed: z.object({}).strict(),
+  goal_created: z.object({ metric: z.enum(["weight"]) }).strict(),
+  milestone_reached: z.object({ index: z.number().int().min(1).max(9) }).strict(),
   review_completed: z.object({ short: z.boolean() }).strict(),
   offer_eligible: z.object({ origin: z.enum(["A", "B"]) }).strict(),
   offer_viewed: z.object({}).strict(),
