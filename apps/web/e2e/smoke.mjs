@@ -17,7 +17,8 @@ const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, de
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
-page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+let expect404 = false; // el panel responde 404 a una clave equivocada a propósito (no revela que existe)
+page.on("console", (m) => { if (m.type() === "error" && !(expect404 && /404/.test(m.text()))) errors.push(m.text()); });
 const throttled = [];
 page.on("response", (r) => { if (r.status() === 429) throttled.push(r.url().replace(/^.*\/api/, "")); });
 const choose = (t) => page.locator("label.choice", { hasText: t }).first().click();
@@ -318,6 +319,13 @@ if (reviewMode) {
   await page.getByRole("link", { name: "Perfil", exact: true }).click();
   await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
 }
+await page.getByRole("button", { name: "Reportar un problema" }).click();
+ok("reporte: solo opciones cerradas (no hay campo de texto libre)", (await page.locator('section[aria-label="Reportar un problema"] textarea, section[aria-label="Reportar un problema"] input[type=text]').count()) === 0);
+await choose("Me sentí incómodo/a con algo");
+await page.locator("#rp-scr").selectOption("coach");
+await page.getByRole("button", { name: "Enviar reporte" }).click();
+await page.getByTestId("report-done").waitFor();
+ok("reporte: «incómodo/a» devuelve la ayuda inmediata con enlaces tel:", (await page.getByTestId("report-done").locator('a[href="tel:171"]').count()) === 1 && (await page.getByTestId("report-done").locator('a[href="tel:911"]').count()) === 1);
 await shot("25-perfil");
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 
@@ -371,6 +379,30 @@ ok("D10: Perfil no muestra meta, medidas ni oferta (sin rastro)", (await page.ge
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
 ok("D10: Hoy no muestra «Desde tu inicio» ni oferta", (await page.getByTestId("progress-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
+
+// Panel del responsable (/admin): clave en pantalla, invitar, métricas con denominador, reportes
+const ADMIN_KEY = process.env.AHU_ADMIN_KEY;
+if (ADMIN_KEY) {
+  await page.goto(BASE + "/admin");
+  expect404 = true;
+  await page.locator("#ad-key").fill("clave-equivocada-123"); await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByText("No pudimos entrar").waitFor(); await page.waitForTimeout(300); expect404 = false;
+  ok("panel: una clave equivocada no entra", (await page.getByTestId("admin-panel").count()) === 0);
+  await page.locator("#ad-key").fill(ADMIN_KEY); await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByTestId("admin-panel").waitFor();
+  ok("panel: un solo rosa (Invitar)", (await pinkCount()) === 1);
+  await page.locator("#ad-emails").fill("nueva@ahu.test, otra@ahu.test"); await page.locator("#ad-cohort").fill("alfa-1");
+  await page.getByRole("button", { name: "Invitar", exact: true }).click();
+  await page.getByText(/Invitaciones nuevas: 2/).waitFor();
+  ok("panel: invitar personas y verlas en la cohorte", await page.getByText("nueva@ahu.test").waitFor({ timeout: 5000 }).then(() => true, () => false));
+  const txt = await page.getByTestId("admin-panel").innerText();
+  ok("panel: métricas con numerador «de» denominador y aviso de que no miden eficacia", /Entraron\s*\d+ de \d+/.test(txt) && /no miden eficacia clínica/.test(txt));
+  ok("panel: el reporte llega sin texto libre", /Me sentí incómodo\/a con algo · Coach/.test(txt));
+  await page.getByRole("button", { name: "Cerrar", exact: true }).first().click();
+  await page.getByText("Reporte cerrado.").waitFor();
+  ok("panel: se puede cerrar un reporte", true);
+  await shot("27-panel");
+} else ok("panel: omitido (sin AHU_ADMIN_KEY en este entorno)", true);
 
 // Modo oscuro conserva un solo rosa
 await page.emulateMedia({ colorScheme: "dark" });

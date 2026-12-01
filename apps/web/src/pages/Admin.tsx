@@ -1,0 +1,99 @@
+import { useState } from "react";
+import { CATEGORY_LABEL, SCREEN_LABEL } from "../support-ui";
+
+/** Panel del responsable del piloto. La clave se escribe aquí y vive solo en memoria (no se guarda en el navegador). */
+async function adminApi<T>(key: string, path: string, method = "GET", body?: unknown): Promise<T> {
+  const res = await fetch(`/api${path}`, { method, headers: { "x-admin-key": key, ...(body ? { "content-type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  if (!res.ok) throw new Error(String(res.status));
+  return (await res.json()) as T;
+}
+interface Ratio { numerator: number; denominator: number; definition: string }
+const pct = (r: Ratio) => (r.denominator === 0 ? "—" : `${Math.round((r.numerator / r.denominator) * 100)} %`);
+const day = (s: string | null) => (s ? new Date(s).toLocaleDateString("es-EC", { day: "numeric", month: "short" }) : "—");
+interface Overview { email: string; cohort: string | null; invitedAt: string; entered: boolean; lastActivity: string | null; steps: Record<string, boolean> | null }
+interface Report { id: string; category: keyof typeof CATEGORY_LABEL; screen: keyof typeof SCREEN_LABEL; status: string; createdAt: string; contact?: string }
+interface Prot { userId: string; mode: string; reasonCode: string | null; since: string }
+type Alfa = Record<string, unknown> & { label: string; invited: number; offer: Record<string, Ratio | Record<string, number>> };
+
+const METRICS: [string, string][] = [["entered", "Entraron"], ["onboarding", "Onboarding completo"], ["planAccepted", "Plan aceptado"], ["activation", "Primera sesión"], ["firstPlateSaved", "Primer plato guardado"], ["weeklyReview", "Revisión cerrada"], ["returnNextWeek", "Retorno la semana siguiente"], ["goals", "Meta definida"], ["coachHealth7d", "Coach: respuestas correctas (7 días)"]];
+
+export default function Admin() {
+  const [key, setKey] = useState(""); const [authed, setAuthed] = useState(false); const [err, setErr] = useState("");
+  const [alfa, setAlfa] = useState<Alfa | null>(null); const [rows, setRows] = useState<Overview[]>([]); const [reports, setReports] = useState<Report[]>([]); const [prot, setProt] = useState<Prot[]>([]);
+  const [emails, setEmails] = useState(""); const [cohort, setCohort] = useState(""); const [msg, setMsg] = useState("");
+
+  const load = async (k: string) => {
+    try {
+      const [a, o, r, p] = await Promise.all([adminApi<Alfa>(k, "/admin/alfa"), adminApi<Overview[]>(k, "/admin/overview"), adminApi<Report[]>(k, "/admin/reports?status=open"), adminApi<Prot[]>(k, "/admin/protection")]);
+      setAlfa(a); setRows(o); setReports(r); setProt(p); setAuthed(true); setErr("");
+    } catch { setAuthed(false); setErr("No pudimos entrar. Revisa la clave."); }
+  };
+  const act = async (fn: () => Promise<unknown>, ok: string) => { try { const r = await fn(); setMsg(typeof r === "string" ? r : ok); await load(key); } catch { setMsg("No se pudo completar la acción."); } };
+
+  if (!authed) {
+    return (
+      <main className="shell">
+        <p className="label">Responsable del piloto</p><h1>Panel del Alfa</h1>
+        <form onSubmit={(e) => { e.preventDefault(); void load(key); }}>
+          <div className="field"><label htmlFor="ad-key">Clave de administración</label><input id="ad-key" type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} /></div>
+          <button className="btn primary" type="submit" disabled={!key}>Entrar</button>
+          {err && <p className="status" role="alert">{err}</p>}
+        </form>
+      </main>
+    );
+  }
+  const emailList = emails.split(/[\s,;]+/).filter(Boolean);
+  return (
+    <main className="shell" data-testid="admin-panel">
+      <p className="label">Responsable del piloto</p><h1>Panel del Alfa</h1>
+      {alfa && <p className="hint">{alfa.label}</p>}
+      {msg && <p className="status" role="status">{msg}</p>}
+
+      <section className="card" aria-label="Métricas"><h3>Métricas (numerador de denominador)</h3>
+        {alfa && METRICS.map(([k, label]) => { const r = alfa[k] as Ratio; return <div key={k} className="stat" title={r.definition}><span>{label}</span><span>{r.numerator} de {r.denominator} · {pct(r)}</span></div>; })}
+        {alfa && (() => { const o = alfa.offer as Record<string, Ratio>; return (<>
+          <div className="stat"><span>Oferta elegible</span><span>{o.eligible!.numerator} de {o.eligible!.denominator}</span></div>
+          <div className="stat"><span>La vieron</span><span>{o.viewed!.numerator} de {o.viewed!.denominator}</span></div>
+          <div className="stat"><span>Interés declarado</span><span>{o.interested!.numerator} de {o.interested!.denominator}</span></div></>); })()}
+        <p className="hint">Pasa el cursor por cada fila para ver la definición. Un clic de interés no es un pago.</p>
+      </section>
+
+      <section className="card" aria-label="Invitar"><h3>Invitar personas</h3>
+        <div className="field"><label htmlFor="ad-emails">Correos (separados por coma o espacio)</label><textarea id="ad-emails" value={emails} onChange={(e) => setEmails(e.target.value)} /></div>
+        <div className="field"><label htmlFor="ad-cohort">Etiqueta de cohorte (opcional)</label><input id="ad-cohort" value={cohort} maxLength={30} onChange={(e) => setCohort(e.target.value)} /></div>
+        <button className="btn primary" disabled={emailList.length === 0} onClick={() => act(async () => { const r = await adminApi<{ added: number; alreadyInvited: number }>(key, "/admin/invitations", "POST", { emails: emailList, ...(cohort ? { cohort } : {}) }); setEmails(""); return `Invitaciones nuevas: ${r.added}. Ya estaban: ${r.alreadyInvited}.`; }, "Listo.")}>Invitar</button>
+      </section>
+
+      <section className="card" aria-label="Cohorte"><h3>Cohorte ({rows.length})</h3>
+        {rows.length === 0 && <p className="hint">Aún no hay personas invitadas.</p>}
+        {rows.map((r) => (
+          <div key={r.email} className="stat" style={{ flexDirection: "column", gap: 4 }}>
+            <span><strong>{r.email}</strong> {r.cohort ? `· ${r.cohort}` : ""} · {r.entered ? `entró · última actividad ${day(r.lastActivity)}` : `invitada ${day(r.invitedAt)}`}</span>
+            {r.steps && <span className="hint">{Object.entries(r.steps).map(([k, v]) => `${v ? "✓" : "·"} ${k}`).join("  ")}</span>}
+            <button className="btn ghost" style={{ minHeight: 36 }} onClick={() => { if (confirm(`¿Revocar el acceso de ${r.email}? No se borran sus datos.`)) void act(() => adminApi(key, `/admin/invitations/${encodeURIComponent(r.email)}`, "DELETE"), "Acceso revocado."); }}>Revocar acceso</button>
+          </div>
+        ))}
+      </section>
+
+      <section className="card" aria-label="Reportes"><h3>Reportes abiertos ({reports.length})</h3>
+        {reports.length === 0 && <p className="hint">Sin reportes abiertos.</p>}
+        {reports.map((r) => (
+          <div key={r.id} className="stat" style={{ flexDirection: "column", gap: 4 }}>
+            <span><strong>{CATEGORY_LABEL[r.category]}</strong> · {SCREEN_LABEL[r.screen]} · {day(r.createdAt)} {r.contact ? `· puedes escribir a ${r.contact}` : "· sin contacto"}</span>
+            <button className="btn ghost" style={{ minHeight: 36 }} onClick={() => void act(() => adminApi(key, `/admin/reports/${r.id}/close`, "POST"), "Reporte cerrado.")}>Cerrar</button>
+          </div>
+        ))}
+      </section>
+
+      <section className="card" aria-label="Protecciones"><h3>Personas en acompañamiento ({prot.length})</h3>
+        {prot.length === 0 && <p className="hint">Nadie está en modo de acompañamiento.</p>}
+        {prot.map((p) => (
+          <div key={p.userId} className="stat" style={{ flexDirection: "column", gap: 4 }}>
+            <span>{p.userId.slice(0, 8)} · {p.mode} · desde {day(p.since)}</span>
+            <button className="btn ghost" style={{ minHeight: 36 }} onClick={() => { if (confirm("Resuelve solo tras revisar la situación con la persona. ¿Continuar?")) void act(() => adminApi(key, `/admin/protection/${p.userId}/resolve`, "POST"), "Resuelto."); }}>Resolver tras revisar</button>
+          </div>
+        ))}
+      </section>
+    </main>
+  );
+}

@@ -6,6 +6,7 @@ import { api, tokenStore } from "../api";
 import { useGoal, useOffer, useProgress, useRefreshWeekly } from "../hooks";
 import { GoalCard, GoalSetup, RetireGoal } from "../goal-ui";
 import { ErrorBox, Loading } from "../ui";
+import { ReportProblem } from "../support-ui";
 import { MeasureForm, ProgressCard, fmtCm, fmtDay, fmtKg, parseNum } from "../weekly-ui";
 
 export default function Perfil() {
@@ -73,6 +74,7 @@ export default function Perfil() {
         </>
       )}
       {offer.data?.eligible && <section className="card"><h3>El plan</h3><Link className="btn select" to="/plan">Conocer el plan</Link></section>}
+      <ReportProblem />
       <p style={{ marginTop: 18 }}><button className="btn ghost" onClick={() => { tokenStore.clear(); qc.clear(); nav("/entrar"); }}>Salir</button></p>
     </main>
   );

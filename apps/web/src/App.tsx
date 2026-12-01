@@ -14,6 +14,7 @@ import Food from "./pages/Food";
 import Revision from "./pages/Revision";
 import Perfil from "./pages/Perfil";
 import PlanOffer from "./pages/Plan";
+import Admin from "./pages/Admin";
 
 function Shell() {
   const meta = useMeta();
@@ -50,6 +51,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/entrar" element={<Login />} />
+      <Route path="/admin" element={<Admin />} />
       <Route element={<Guard needOnboarded={false} />}><Route path="/onboarding" element={<Onboarding />} /></Route>
       <Route element={<Guard />}>
         <Route path="/" element={<Today />} />

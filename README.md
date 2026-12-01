@@ -13,6 +13,7 @@ Monorepo pnpm/TypeScript. Plan de arquitectura aprobado: ver `docs/PLAN.md`.
 - **Nutrición (B3)**: Constructor de Plato (12 platos × 4 tamaños, bebidas, sopa + segundo), cálculo determinista desde cantidades finales, modo visual persistente, D10 sin cifras, coach ↔ Constructor. Datos **de demostración** con citas por valor del proveedor (JSON auditado v2, no aprobado): ver `docs/REVISION_NUTRICION.md` (hay hallazgos que requieren tu decisión).
 - **Revisión dominical (B4)**: revisión de siete días con cobertura honesta, «Desde tu inicio» (línea base y check-ins), medidas opcionales, Perfil y oferta ilustrativa. Ver `docs/REVISION_SEMANAL.md`.
 - **Gol SMART con hitos (B4.1)**: meta elegida por la persona con pisos de seguridad, hitos con fechas como rango y recálculo tipo GPS, sin rojo ni fracaso. Ver `docs/GOAL_SMART.md`.
+- **Alfa privado, parte A (B5)**: panel `/admin` (invitar y revocar, cohorte, métricas con denominador, reportes sin texto libre, protecciones) y «Reportar un problema» en Perfil. Ver `docs/ALFA_PRIVADO.md`.
 - Pendiente: IaC y despliegue (nada está desplegado), construcción real de la imagen en CI.
 
 ## Comandos

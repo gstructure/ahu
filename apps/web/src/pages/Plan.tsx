@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { OFFER } from "@ahu/content";
-import { api } from "../api";
+import { api, type OfferRes } from "../api";
 import { useOffer, useRefreshWeekly } from "../hooks";
 import { Choice, ErrorBox, Loading } from "../ui";
 
 /** Oferta ilustrativa (Doc 01 §12): hipótesis de precio, sin cobro, sin tarjeta, sin prueba gratis. */
 export default function PlanOffer() {
-  const offer = useOffer(); const refresh = useRefreshWeekly();
+  const offer = useOffer(); const refresh = useRefreshWeekly(); const qc = useQueryClient();
+  /** La tarjeta automática es de una sola exposición: se retira de inmediato de la memoria, sin esperar al servidor. */
+  const hideAuto = (outcome?: "interest" | "dismissed") => qc.setQueryData<OfferRes>(["offer"], (o) => (o?.eligible ? { ...o, auto: false, ...(outcome ? { outcome } : {}) } : o));
   const [reason, setReason] = useState(""); const [done, setDone] = useState<"" | "interest" | "dismissed">("");
   const viewed = useRef(false);
-  useEffect(() => { if (offer.data?.eligible && !viewed.current) { viewed.current = true; api("/offer/viewed", { method: "POST" }).catch(() => undefined); } }, [offer.data]);
-  const interest = useMutation({ mutationFn: () => api("/offer/interest", { method: "POST" }), onSuccess: () => { setDone("interest"); refresh(); } });
-  const dismiss = useMutation({ mutationFn: () => api("/offer/dismiss", { method: "POST", body: reason ? { reason } : {} }), onSuccess: () => { setDone("dismissed"); refresh(); } });
+  useEffect(() => { if (offer.data?.eligible && !viewed.current) { viewed.current = true; api("/offer/viewed", { method: "POST" }).catch(() => undefined); hideAuto(); } }, [offer.data]);
+  const interest = useMutation({ mutationFn: () => api("/offer/interest", { method: "POST" }), onSuccess: () => { setDone("interest"); hideAuto("interest"); refresh(); } });
+  const dismiss = useMutation({ mutationFn: () => api("/offer/dismiss", { method: "POST", body: reason ? { reason } : {} }), onSuccess: () => { setDone("dismissed"); hideAuto("dismissed"); refresh(); } });
   if (offer.isLoading) return <main className="shell"><Loading /></main>;
   if (offer.error) return <main className="shell"><ErrorBox error={offer.error} onRetry={() => offer.refetch()} /></main>;
   if (!offer.data?.eligible) return <Navigate to="/" replace />;
