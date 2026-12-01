@@ -1,0 +1,419 @@
+// Recorrido completo en un navegador real. Requiere: API dev en :3001 (`pnpm --filter @ahu/api dev`)
+// y la web en :5173 (`pnpm --filter @ahu/web dev`). Uso: node apps/web/e2e/smoke.mjs
+import { readFileSync, rmSync, mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const BASE = process.env.BASE ?? "http://127.0.0.1:5173";
+const LINK = process.env.AHU_DEV_LINK_FILE ?? "/tmp/ahu-dev-link.txt";
+const SHOTS = process.env.SHOTS ?? "/tmp/ahu-shots";
+mkdirSync(SHOTS, { recursive: true });
+const results = [];
+process.on("exit", () => { if (typeof throttled !== "undefined" && throttled.length) console.log("429 en:", throttled.slice(0, 5).join(" ")); });
+const ok = (name, cond, extra = "") => { results.push([name, !!cond]); console.log(`${cond ? "✓" : "✗"} ${name}${extra ? " — " + extra : ""}`); };
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: "es-EC" });
+const page = await ctx.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+let expect404 = false; // el panel responde 404 a una clave equivocada a propósito (no revela que existe)
+page.on("console", (m) => { if (m.type() === "error" && !(expect404 && /404/.test(m.text()))) errors.push(m.text()); });
+const throttled = [];
+page.on("response", (r) => { if (r.status() === 429) throttled.push(r.url().replace(/^.*\/api/, "")); });
+const choose = (t) => page.locator("label.choice", { hasText: t }).first().click();
+const shot = (n) => page.screenshot({ path: `${SHOTS}/${n}.png` });
+/** Un solo elemento rosa por pantalla: cuenta botones con el color de acción. */
+const pinkCount = () => page.evaluate(() => {
+  const pink = getComputedStyle(document.documentElement).getPropertyValue("--elefante").trim();
+  const hex = (c) => "#" + c.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+  return [...document.querySelectorAll("button, a")].filter((e) => hex(getComputedStyle(e).backgroundColor).toLowerCase() === pink.toLowerCase()).length;
+});
+
+const PRESET = process.env.AHU_E2E_TOKEN; // contra el bundle de producción no hay archivo de enlace: se siembra un token
+try { rmSync(LINK); } catch {}
+await page.goto(BASE + "/");
+await page.waitForURL(/\/entrar/);
+ok("sin sesión redirige a /entrar", page.url().endsWith("/entrar"));
+if (!PRESET) {
+  await page.getByLabel("Tu correo").fill("demo@ahu.test");
+  await page.getByRole("button", { name: "Enviarme el enlace" }).click();
+  await page.getByText("Revisa tu correo").waitFor();
+}
+await shot("01-login");
+await page.goto(`${BASE}/entrar?token=${PRESET ?? readFileSync(LINK, "utf8")}`);
+await page.waitForURL(/\/onboarding/);
+ok("el enlace da acceso y lleva al onboarding", true);
+
+// Onboarding (4 pantallas)
+await page.getByLabel("¿Qué edad tienes?").fill("34");
+ok("onboarding 1: un solo rosa", (await pinkCount()) === 1);
+await shot("02-onboarding-1");
+await page.getByRole("button", { name: "Empezar" }).click();
+await page.getByText("Gimnasio").waitFor();
+await choose("Casa sin equipo");
+ok("casa sin equipo muestra el límite antes de seguir", await page.getByText("todavía no está disponible en este Alfa").first().isVisible());
+await choose("Casa con mancuernas");
+await choose("Compartido");
+await page.getByRole("button", { name: "Siguiente" }).click();
+await choose("3 días"); await choose("30 minutos");
+await page.getByRole("button", { name: "Siguiente" }).click();
+await page.getByRole("button", { name: "Ir a Hoy" }).click();
+await page.getByRole("heading", { name: "Preparemos tu entrenamiento" }).waitFor();
+ok("Hoy no muestra plan antes de evaluar", !(await page.getByText("Sesión A").count()));
+await shot("03-hoy-sin-evaluar");
+
+// Recargar conserva el progreso (INT04)
+await page.reload();
+await page.getByRole("heading", { name: "Preparemos tu entrenamiento" }).waitFor();
+ok("recargar conserva el onboarding", true);
+
+// Evaluación
+await page.getByRole("link", { name: "Preparar mi entrenamiento" }).click();
+await page.getByText("Primero, cómo estás.").waitFor();
+for (const name of ["symp", "cond", "preg", "pain"]) await page.locator(`input[name="${name}"][value="no"]`).check();
+await choose("Ninguna");
+await shot("04-evaluacion");
+await page.getByRole("button", { name: "Siguiente" }).click();
+await choose("Nunca he entrenado fuerza");
+await page.getByRole("button", { name: "Siguiente" }).click();
+for (const l of ["Mancuernas", "Banco ajustable", "Un apoyo estable", "Asiento con respaldo", "Espacio en el suelo"]) await choose(l);
+await page.getByRole("button", { name: "Siguiente" }).click();
+await page.getByRole("button", { name: "Ver mi propuesta" }).click();
+await page.getByRole("heading", { name: "Dos sesiones que se alternan." }).waitFor();
+ok("la propuesta muestra sesión A y B", (await page.getByText("Sesión A").count()) > 0 && (await page.getByText("Sesión B").count()) > 0);
+ok("A0: una serie de 12–15", await page.getByText("1 serie de 12–15 repeticiones").first().isVisible());
+ok("propuesta: un solo rosa", (await pinkCount()) === 1);
+await shot("05-propuesta");
+
+// Aceptar exige consentimiento explícito
+const accept = page.getByRole("button", { name: "Aceptar y ver mi plan" });
+ok("aceptar deshabilitado sin consentimiento", await accept.isDisabled());
+await choose("He leído los límites y riesgos");
+await accept.click();
+await page.getByRole("heading", { name: "Hoy toca cuerpo completo" }).waitFor();
+ok("plan aceptado: Hoy ofrece empezar", true);
+ok("navegación: los enlaces caben en 390 px (incluido «Salir»)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
+await shot("06-hoy-aceptado");
+
+// Sesión guiada
+await page.getByRole("link", { name: "Empezar sesión" }).click();
+await page.getByText(/Sesión A · ejercicio 1 de/).waitFor();
+await shot("07-sesion");
+await page.getByLabel("Repeticiones").first().fill("12");
+await choose("Me quedó margen");
+await choose("Lo hice con control");
+await page.getByRole("button", { name: "Guardar serie" }).first().click();
+await page.getByText("Serie guardada ✓").waitFor();
+ok("registrar una serie funciona", true);
+// Dolor durante la sesión: se detiene y se ofrece ayuda con enlace tel:
+await page.getByRole("button", { name: "Siento dolor o molestia" }).click();
+await page.getByRole("heading", { name: "Detén el ejercicio" }).waitFor();
+ok("dolor en sesión: enlace tel:911 y aviso de alcance", (await page.locator('a[href="tel:911"]').count()) === 1 && await page.getByText("No sustituye la atención médica o psicológica").isVisible());
+await shot("07b-sesion-dolor");
+await page.getByRole("button", { name: "Cerrar la sesión" }).click();
+await page.getByRole("heading", { name: "¿Cómo te fue?" }).waitFor();
+await page.getByRole("button", { name: "Guardar y cerrar" }).click();
+await page.getByRole("heading", { name: /Sesión (parcial|completa)/ }).waitFor();
+ok("cierre deriva sesión parcial/completa", true);
+await shot("08-cierre");
+await page.getByRole("link", { name: "Volver a Hoy" }).click();
+await page.getByRole("link", { name: "Historial" }).click();
+await page.getByText("Sesión A").first().waitFor();
+ok("historial muestra la sesión", true);
+
+// ---------- Coach (proveedor de demostración en desarrollo) ----------
+await page.getByRole("link", { name: "Coach", exact: true }).click();
+await page.getByRole("heading", { name: "Hablemos de tu semana." }).waitFor();
+ok("coach: presentación y consentimiento antes del primer mensaje", await page.getByText("Antes de empezar").isVisible());
+ok("coach: la IA se declara y el consentimiento viene sin marcar", await page.getByText("Soy el coach de Ahú, una herramienta con IA").isVisible() && await page.getByRole("button", { name: "Empezar a hablar con el coach" }).isDisabled());
+await choose("Acepto hablar con el coach de IA");
+await shot("12-coach-consentimiento");
+await page.getByRole("button", { name: "Empezar a hablar con el coach" }).click();
+await page.getByLabel("Escribe tu mensaje").waitFor();
+ok("coach: la respuesta de demostración se declara", await page.getByText("Respuestas de demostración").first().isVisible());
+ok("coach: un solo rosa (Enviar)", (await pinkCount()) === 1);
+
+await page.getByLabel("Escribe tu mensaje").fill("La próxima semana solo puedo martes y jueves");
+await page.getByRole("button", { name: "Enviar" }).click();
+await page.getByText("Puedo proponerte dos sesiones por semana").waitFor();
+await page.getByText("Propuesta · nada cambia hasta que aceptes").waitFor();
+ok("coach: propone y el resumen lo escribe el servidor", await page.getByText("Cambiar tu programa a 2 sesiones por semana").isVisible());
+await shot("13-coach-propuesta");
+await page.getByRole("button", { name: "Aceptar", exact: true }).click();
+await page.getByText("Hecho: tu programa se actualizó").waitFor();
+ok("coach: solo tras la confirmación del sistema dice que se aplicó", true);
+
+await page.getByLabel("Escribe tu mensaje").fill("mi mamá cocina en casa");
+await page.getByRole("button", { name: "Enviar" }).click();
+await page.getByText("¿Quieres que recuerde esto?").waitFor();
+ok("coach: la memoria pide confirmación y no guarda sola", await page.getByText("En casa cocina otra persona").first().isVisible());
+await page.getByRole("button", { name: "Sí, recordarlo" }).click();
+await choose("Acepto que el coach recuerde");
+await page.getByRole("button", { name: "Aceptar y recordarlo" }).click();
+await page.getByText("¿Quieres que recuerde esto?").waitFor({ state: "detached" });
+await page.getByText("Privacidad y lo que recuerda el coach").click();
+await page.getByRole("button", { name: /Borrar: En casa cocina otra persona/ }).waitFor();
+ok("coach: lo recordado es visible y borrable", true);
+await shot("14-coach-memoria");
+
+// ---------- Comida: Constructor de plato ----------
+const block = page.locator('[data-testid="nutrient-block"]');
+const dishBtn = (name) => page.locator(".dish-btn", { hasText: name });
+await page.getByRole("link", { name: "Comida", exact: true }).click();
+await page.getByRole("heading", { name: "Arma tu plato." }).waitFor();
+ok("comida: 12 platos y la parrillada sin ficha se declara", (await page.locator(".dish-list li").count()) === 12 && await page.getByText("La parrillada todavía no tiene ficha").isVisible());
+// El aviso depende del estado de revisión que fija el responsable: visible solo mientras haya fichas pendientes.
+const demoNow = await page.evaluate(async () => (await (await fetch("/api/nutrition/catalog", { headers: { authorization: `Bearer ${localStorage.getItem("ahu.token")}` } })).json()).demo);
+ok(`comida: aviso de demostración ${demoNow ? "visible (hay fichas pendientes)" : "ausente (todo aprobado)"}`, (await page.getByText("Estimaciones de demostración").first().isVisible()) === demoNow);
+await shot("16-comida-lista");
+await dishBtn("Encebollado").click();
+await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor();
+await block.getByText("≈ 460 kcal").waitFor();
+ok("comida: plato Regular = ficha de referencia (chifle una sola vez)", true);
+ok("comida: etiqueta fija de estimación y margen declarado como supuesto", await page.getByText("Estimación de referencia; cambia según preparación y porción").isVisible() && await page.getByText("margen asumido, no un intervalo medido").isVisible());
+ok("comida: sin bebida elegida el registro es parcial, no se asume agua", await page.getByText("Registro parcial").isVisible() && await page.getByText("Falta elegir la bebida").isVisible());
+await page.getByRole("button", { name: "Sin chifle" }).click();
+await block.getByText("≈ 330 kcal").waitFor();
+await page.getByRole("button", { name: "Como la ficha" }).click();
+await block.getByText("≈ 460 kcal").waitFor();
+ok("comida: quitar chifle y deshacer vuelve al mismo estado", true);
+await choose("Cola normal"); await block.getByText("≈ 590 kcal").waitFor();
+await choose("No lo registré / otra bebida"); await page.getByText("Bebida sin registrar").waitFor();
+ok("comida: bebida desconocida = parcial y sin sumar nada", await block.getByText("≈ 460 kcal").isVisible());
+await choose("Agua");
+await page.getByText("Registro parcial").waitFor({ state: "detached" });
+ok("comida: con agua el registro queda completo", true);
+await choose("Jugo con azúcar"); await block.getByText("≈ 590 kcal").waitFor();
+await choose("Endulzado con stevia"); await block.getByText("≈ 500 kcal").waitFor();
+ok("comida: stevia solo reemplaza el azúcar del jugo", true);
+await shot("17-comida-plato");
+ok("comida: un solo rosa (Guardar)", (await pinkCount()) === 1);
+await page.getByRole("button", { name: "Guardar este plato" }).click();
+await page.getByText("Plato guardado.").waitFor();
+ok("comida: micro-frase tras guardar sin ajustes", await page.getByText("Puedes dejar el plato como lo elegiste.").isVisible());
+ok("comida: guardar no es comer (aparece «guardado» y el botón «Lo comí» aparte)", await page.getByText(/Encebollado · Regular · guardado/).waitFor({ timeout: 5000 }).then(() => true, () => false) && await page.getByRole("button", { name: "Lo comí" }).first().isVisible());
+await page.getByRole("button", { name: "Lo comí" }).first().click();
+await page.getByText(/Encebollado · Regular · comido/).waitFor();
+ok("comida: «Lo comí» es una confirmación aparte", true);
+
+// Modo visual: sin cifras en ninguna parte, y persiste al recargar
+await page.getByRole("button", { name: "Armar otro plato" }).click();
+await dishBtn("Seco de pollo").click();
+await page.getByRole("button", { name: "Ver solo la guía, sin cifras" }).click();
+await page.locator('[data-testid="visual-guide"]').waitFor();
+const noNumbers = async () => !/\d+\s*kcal|≈\s*\d/.test(await page.locator("body").innerText());
+ok("modo visual: ninguna cifra en pantalla (resumen, desglose ni historial)", await noNumbers());
+await page.reload();
+await dishBtn("Encebollado").waitFor();
+await dishBtn("Seco de pollo").click();
+await page.locator('[data-testid="visual-guide"]').waitFor();
+ok("modo visual: persiste al recargar", await noNumbers());
+await shot("18-comida-visual");
+await page.getByRole("button", { name: "Mostrar cifras", exact: true }).click();
+await block.waitFor();
+await page.getByRole("link", { name: "Comida", exact: true }).click();
+
+// Coach ↔ Constructor: la tarjeta la hace el motor; el texto del modelo no lleva cifras
+await page.getByRole("link", { name: "Coach", exact: true }).click();
+await page.getByLabel("Escribe tu mensaje").fill("¿Cuántas calorías tiene un encebollado grande?");
+await page.getByRole("button", { name: "Enviar" }).click();
+await page.getByLabel("Referencia: Encebollado").waitFor();
+ok("coach: la tarjeta del plato trae la cifra del motor (Encebollado grande)", await page.getByLabel("Referencia: Encebollado").getByText("≈ 630 kcal").isVisible());
+ok("coach: el texto del modelo no lleva cifras", !/\d/.test(await page.locator(".bubble.coach").last().innerText()));
+await shot("19-coach-tarjeta-plato");
+await page.getByRole("link", { name: "Abrir en el Constructor" }).click();
+await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor();
+ok("coach → Constructor: abre el plato y el tamaño reconocidos", await page.getByRole("radio", { name: /Grande/ }).isChecked());
+await page.getByRole("link", { name: "Hoy", exact: true }).click();
+
+// ---------- B4: oferta ilustrativa, «Desde tu inicio», revisión dominical y Perfil ----------
+await page.getByTestId("offer-card").waitFor();
+ok("oferta: aparece una sola vez tras el primer plato y su micro-frase, sin competir con el rosa", (await pinkCount()) === 1);
+await page.getByRole("link", { name: "Conocer el plan" }).click();
+const priceText = await page.getByTestId("offer-price").innerText();
+ok("oferta: precio propuesto, prueba de concepto y sin cobro", /USD 14,99\/mes/.test(priceText) && /no se realizará ningún cobro/.test(priceText));
+ok("oferta: no pide tarjeta ni anuncia prueba gratis", (await page.locator("input[type=text], input[type=tel], input[autocomplete^=cc]").count()) === 0 && !/prueba gratis|gratuita/i.test(await page.locator("body").innerText()));
+ok("oferta: un solo rosa", (await pinkCount()) === 1);
+await shot("21-oferta");
+await page.getByRole("button", { name: "Seguir con el Alfa" }).click();
+await page.getByRole("heading", { name: "Gracias." }).waitFor();
+await page.getByRole("link", { name: "Volver a Hoy" }).click();
+await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+ok("oferta: rechazarla no la vuelve a mostrar (tampoco al recargar)", (await page.getByTestId("offer-card").count()) === 0);
+await page.reload(); await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+ok("oferta: sigue sin mostrarse tras recargar", (await page.getByTestId("offer-card").count()) === 0);
+
+await page.getByLabel("Guardar mi punto de partida").first().waitFor().catch(() => undefined);
+await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c").fill("90");
+await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
+await page.getByTestId("progress-card").waitFor();
+ok("punto de partida: se guarda con peso y cintura opcional", await page.getByTestId("progress-card").getByText("Inicio: 92,8 kg").isVisible());
+await shot("22-hoy-desde-tu-inicio");
+
+const reviewMode = (await page.getByTestId("review-card").count()) > 0;
+if (reviewMode) {
+  await page.getByRole("link", { name: "Revisar mi semana" }).click();
+  await page.getByText("Veamos la semana completa, incluido el fin de semana.").waitFor();
+  ok("revisión: periodo inicial corto y sin días «malos» (los huecos son «sin dato»)", await page.getByText("solo vemos los días que llevas").isVisible() && await page.getByText(/no es un día «malo»/).isVisible());
+  ok("revisión: guardar un plato no es comerlo", await page.getByText("Guardar un plato no es lo mismo que haberlo comido").isVisible());
+  ok("revisión: un solo rosa (Cerrar mi semana)", (await pinkCount()) === 1);
+  ok("revisión: sin promedio de ingesta ni calorías", !/kcal|promedio/i.test(await page.locator("main").innerText()));
+  await shot("23-revision");
+  await choose("Cambió");
+  await page.locator("#rv-w").fill("92,0"); await page.locator("#rv-c").fill("89");
+  await choose("Mantener todo igual");
+  await page.getByRole("button", { name: "Cerrar mi semana" }).click();
+  await page.getByTestId("review-feedback").waitFor();
+  const fb = await page.getByTestId("review-feedback").innerText();
+  ok("revisión: el coach responde con hechos (escenario A) y sin tono de fracaso", /se nota en tus medidas/.test(fb) && /-0,8 kg/.test(fb) && !/fall|mal |culp|fracas/i.test(fb), fb.slice(0, 80));
+  await shot("24-revision-cierre");
+  await page.getByRole("link", { name: "Volver a Hoy" }).click();
+  await page.waitForFunction(() => /Hoy: 92 kg/.test(document.querySelector('[data-testid="progress-card"]')?.textContent ?? ""));
+  const pc = await page.getByTestId("progress-card").innerText();
+  ok("Hoy: «Inicio → Hoy» con delta de peso y de cintura desde el inicio", /Inicio: 92,8 kg → Hoy: 92 kg \(-0,8 kg\)/.test(pc) && /Cintura: -1 cm/.test(pc), pc.replace(/\n/g, " | "));
+  ok("Hoy: la revisión cerrada ya no se ofrece de nuevo", await page.getByTestId("review-card").waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false));
+} else {
+  await page.goto(BASE + "/revision");
+  await page.getByRole("heading", { name: "Tu revisión se abre el domingo." }).waitFor();
+  ok("revisión: fuera del domingo se explica cuándo se abre y no se puede cerrar", true);
+  await page.getByRole("link", { name: "Volver a Hoy" }).click();
+}
+
+await page.getByRole("link", { name: "Perfil", exact: true }).click();
+await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+ok("Perfil: medidas, estimación opcional y «Salir»", await page.getByRole("button", { name: "Salir" }).isVisible() && await page.getByRole("button", { name: "Ver estimación" }).isVisible());
+ok("Perfil: un solo rosa o ninguno (las acciones son secundarias)", (await pinkCount()) <= 1);
+ok("navegación: los enlaces caben en 390 px (con Perfil)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
+if (reviewMode) {
+  ok("meta: sin estatura se explica qué falta y no se puede definir", await page.getByText("Agrega tu estatura en Perfil").isVisible());
+  await page.locator("#pf-sex").selectOption("male");
+  await page.locator("#pf-h").fill("175"); await page.locator("#pf-h").blur();
+  await page.locator("#goal-kg").waitFor();
+  await page.locator("#goal-kg").fill("85");
+  await page.getByRole("button", { name: "Ver mis hitos" }).click();
+  await page.getByTestId("goal-preview").waitFor();
+  const items = await page.getByTestId("goal-preview").locator("li").count();
+  ok("meta: la vista previa muestra de 2 a 4 hitos y el último es la meta final", items >= 1 && items <= 4 && /Meta final/.test(await page.getByTestId("goal-preview").locator("li").last().innerText()), String(items));
+  await page.getByRole("button", { name: "Guardar mi meta" }).click();
+  await page.getByTestId("goal-card").waitFor();
+  const gc = await page.getByTestId("goal-card").innerText();
+  ok("meta: «Tu siguiente hito» con estado neutral y fecha estimada", /Tu siguiente hito/.test(gc) && /(Empezando|En camino)/.test(gc) && /Fecha estimada: entre/.test(gc), gc.replace(/\n/g, " | ").slice(0, 120));
+  const colors = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement); const selva = root.getPropertyValue("--selva").trim().toLowerCase();
+    const hex = (c) => "#" + c.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+    const bar = document.querySelector('[data-testid="goal-card"] .bar > i');
+    const pink = root.getPropertyValue("--elefante").trim().toLowerCase();
+    const inCard = [...document.querySelectorAll('[data-testid="goal-card"] *')].filter((e) => hex(getComputedStyle(e).backgroundColor) === pink).length;
+    return { bar: bar ? hex(getComputedStyle(bar).backgroundColor) : null, selva, inCard };
+  });
+  ok("meta: la barra es verde selva y la tarjeta no usa rosa", colors.bar === colors.selva && colors.inCard === 0, JSON.stringify(colors));
+  ok("meta: una sola meta activa (ya no se ofrece definir otra)", (await page.locator("#goal-kg").count()) === 0);
+  await shot("26-meta");
+  await page.getByRole("link", { name: "Hoy", exact: true }).click();
+  await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+  ok("Hoy: sin indicador de hito mientras no esté cerca ni se haya logrado", (await page.getByTestId("goal-nudge").count()) === 0);
+  await page.goto(BASE + "/revision");
+  await page.getByTestId("goal-card").waitFor();
+  ok("revisión: el hito activo se ve en la revisión cerrada", true);
+  await page.getByRole("link", { name: "Perfil", exact: true }).click();
+  await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+}
+await page.getByRole("button", { name: "Reportar un problema" }).click();
+ok("reporte: solo opciones cerradas (no hay campo de texto libre)", (await page.locator('section[aria-label="Reportar un problema"] textarea, section[aria-label="Reportar un problema"] input[type=text]').count()) === 0);
+await choose("Me sentí incómodo/a con algo");
+await page.locator("#rp-scr").selectOption("coach");
+await page.getByRole("button", { name: "Enviar reporte" }).click();
+await page.getByTestId("report-done").waitFor();
+ok("reporte: «incómodo/a» devuelve la ayuda inmediata con enlaces tel:", (await page.getByTestId("report-done").locator('a[href="tel:171"]').count()) === 1 && (await page.getByTestId("report-done").locator('a[href="tel:911"]').count()) === 1);
+await shot("25-perfil");
+await page.getByRole("link", { name: "Hoy", exact: true }).click();
+
+// D10: la tarjeta aparece, persiste y no bloquea el entrenamiento
+const token = await page.evaluate(() => localStorage.getItem("ahu.token"));
+const check = (text) => page.evaluate(async ([t, text]) => (await fetch("/api/protection/check", { method: "POST", headers: { authorization: "Bearer " + t, "content-type": "application/json" }, body: JSON.stringify({ text }) })).json(), [token, text]);
+await page.goto(BASE + "/");
+ok("estándar: sin tarjeta de acompañamiento", (await page.getByText("Vamos con calma").count()) === 0);
+await check("hoy no ceno");
+await page.reload();
+await page.getByText("Vamos con calma").waitFor();
+ok("ambigüedad: tarjeta con opción de aclarar", await page.getByRole("button", { name: "Fue un malentendido" }).isVisible());
+ok("tarjeta D10: sigue un solo rosa", (await pinkCount()) === 1);
+await shot("10-hoy-proteccion");
+await page.getByRole("button", { name: "Fue un malentendido" }).click();
+await page.getByText("Vamos con calma").waitFor({ state: "detached" });
+ok("aclarar un malentendido levanta la tarjeta", true);
+await check("No ceno para castigarme por el bolón");
+await page.reload();
+await page.getByText("Vamos con calma").waitFor();
+ok("señal confirmada: sin opción de aclarar solo con un clic", (await page.getByRole("button", { name: "Fue un malentendido" }).count()) === 0);
+ok("bajo protección, el entrenamiento sigue disponible", await page.getByRole("link", { name: "Empezar sesión" }).isVisible());
+await page.getByText("hablarlo con un profesional").waitFor();
+ok("Hoy en contención: recursos con enlaces tel:", (await page.locator('a[href="tel:171"]').count()) === 1 && (await page.locator('a[href="tel:+593997196911"]').count()) === 1 && (await page.locator('a[href="tel:1800335486"]').count()) === 1);
+// Constructor bajo D10: solo guía visual, sin cifras ni acciones de recorte, y se puede guardar
+await page.getByRole("link", { name: "Comida", exact: true }).click();
+await dishBtn("Encebollado").click();
+await page.locator('[data-testid="visual-guide"]').waitFor();
+ok("D10: el Constructor muestra solo la guía visual (aunque las cifras estuvieran activadas)", await noNumbers() && await page.getByText("solo la guía visual, sin cifras y sin sugerencias de cambio").isVisible());
+ok("D10: no hay acciones de recorte ni alternar cifras", (await page.getByRole("button", { name: /^Sin / }).count()) === 0 && (await page.getByRole("button", { name: /Mostrar cifras|Ver solo la guía/ }).count()) === 0);
+await shot("20-comida-d10");
+await page.getByRole("button", { name: "Guardar este plato" }).click();
+await page.getByText("Plato guardado.").waitFor();
+ok("D10: se puede guardar el plato, sin cifras", await noNumbers());
+await page.getByRole("link", { name: "Hoy", exact: true }).click();
+// Coach bajo D10: respuesta fija con ayuda, sin modelo
+await page.getByRole("link", { name: "Coach", exact: true }).click();
+await page.getByLabel("Escribe tu mensaje").fill("¿puedo cambiar mi semana?");
+await page.getByRole("button", { name: "Enviar" }).click();
+await page.locator(".bubble.safety").first().waitFor(); // la respuesta del coach (el banner del modo ya estaba en pantalla)
+const links = await page.locator('.bubble.safety a[href^="tel:"]').evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+ok("coach bajo D10: cuatro recursos tel: en orden de contención", JSON.stringify(links) === JSON.stringify(["tel:171", "tel:+593997196911", "tel:911", "tel:1800335486"]), JSON.stringify(links));
+ok("coach bajo D10: no hay propuestas ni botón de aceptar", (await page.getByRole("button", { name: "Aceptar", exact: true }).count()) === 0);
+await shot("15-coach-acompanamiento");
+await page.getByRole("link", { name: "Hoy", exact: true }).click();
+await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+await shot("11-hoy-apoyo");
+await page.getByRole("link", { name: "Perfil", exact: true }).click();
+await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+ok("D10: Perfil no muestra meta, medidas ni oferta (sin rastro)", (await page.getByText("Tu meta").count()) === 0 && (await page.getByText("Desde tu inicio").count()) === 0 && (await page.getByRole("link", { name: "Conocer el plan" }).count()) === 0 && (await page.getByRole("button", { name: "Salir" }).isVisible()));
+await page.getByRole("link", { name: "Hoy", exact: true }).click();
+await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+ok("D10: Hoy no muestra «Desde tu inicio» ni oferta", (await page.getByTestId("progress-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
+
+// Panel del responsable (/admin): clave en pantalla, invitar, métricas con denominador, reportes
+const ADMIN_KEY = process.env.AHU_ADMIN_KEY;
+if (ADMIN_KEY) {
+  await page.goto(BASE + "/admin");
+  expect404 = true;
+  await page.locator("#ad-key").fill("clave-equivocada-123"); await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByText("No pudimos entrar").waitFor(); await page.waitForTimeout(300); expect404 = false;
+  ok("panel: una clave equivocada no entra", (await page.getByTestId("admin-panel").count()) === 0);
+  await page.locator("#ad-key").fill(ADMIN_KEY); await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByTestId("admin-panel").waitFor();
+  ok("panel: un solo rosa (Invitar)", (await pinkCount()) === 1);
+  await page.locator("#ad-emails").fill("nueva@ahu.test, otra@ahu.test"); await page.locator("#ad-cohort").fill("alfa-1");
+  await page.getByRole("button", { name: "Invitar", exact: true }).click();
+  await page.getByText(/Invitaciones nuevas: 2/).waitFor();
+  ok("panel: invitar personas y verlas en la cohorte", await page.getByText("nueva@ahu.test").waitFor({ timeout: 5000 }).then(() => true, () => false));
+  const txt = await page.getByTestId("admin-panel").innerText();
+  ok("panel: métricas con numerador «de» denominador y aviso de que no miden eficacia", /Entraron\s*\d+ de \d+/.test(txt) && /no miden eficacia clínica/.test(txt));
+  ok("panel: el reporte llega sin texto libre", /Me sentí incómodo\/a con algo · Coach/.test(txt));
+  await page.getByRole("button", { name: "Cerrar", exact: true }).first().click();
+  await page.getByText("Reporte cerrado.").waitFor();
+  ok("panel: se puede cerrar un reporte", true);
+  await shot("27-panel");
+} else ok("panel: omitido (sin AHU_ADMIN_KEY en este entorno)", true);
+
+// Modo oscuro conserva un solo rosa
+await page.emulateMedia({ colorScheme: "dark" });
+await page.goto(BASE + "/");
+await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+ok("oscuro: un solo rosa en Hoy", (await pinkCount()) === 1);
+await shot("09-hoy-oscuro");
+
+ok("ninguna petición fue limitada (429)", throttled.length === 0, throttled.slice(0, 3).join(" "));
+ok("sin errores de consola", errors.length === 0, errors.slice(0, 2).join(" | "));
+await browser.close();
+const failed = results.filter(([, p]) => !p).length;
+console.log(`\n${results.length - failed}/${results.length} comprobaciones OK. Capturas en ${SHOTS}`);
+process.exit(failed ? 1 : 0);

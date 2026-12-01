@@ -1,0 +1,31 @@
+{
+  "name": "ahu",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Ah\u00fa Alfa \u2014 monorepo (B1: entrenamiento funcional)",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm --filter @ahu/web build && pnpm --filter @ahu/api build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint:lang": "node tools/lint-language.mjs",
+    "db:up": "docker compose up -d db",
+    "dev:api": "pnpm --filter @ahu/api dev",
+    "dev:web": "pnpm --filter @ahu/web dev",
+    "e2e": "node apps/web/e2e/smoke.mjs",
+    "build:web": "pnpm --filter @ahu/web build",
+    "build:api": "pnpm --filter @ahu/api build",
+    "build:all": "pnpm --filter @ahu/web build && pnpm --filter @ahu/api build",
+    "docker:build": "docker build -t ahu:local .",
+    "e2e:bundle": "pnpm build:all && node apps/api/scripts/e2e-bundle.mjs",
+    "coach:eval": "pnpm --filter @ahu/api coach:eval",
+    "check:pilot": "pnpm --filter @ahu/api check:pilot",
+    "review:nutrition": "pnpm --filter @ahu/api review:nutrition"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3"
+  }
+}

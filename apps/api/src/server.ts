@@ -1,0 +1,55 @@
+import { existsSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { BedrockRuntimeClient } from "@aws-sdk/client-bedrock-runtime";
+import { SESv2Client } from "@aws-sdk/client-sesv2";
+import fastifyStatic from "@fastify/static";
+import { buildApp } from "./app.ts";
+import { loadConfig } from "./config.ts";
+import { closePgDb, createPgDb } from "./db.ts";
+import { createBedrockProvider, createDemoProvider } from "./llm.ts";
+import { createSesMailer } from "./mailer.ts";
+
+// Arranque de producción. Falla rápido si falta configuración (el mensaje nombra variables, nunca valores).
+const cfg = loadConfig(process.env);
+const db = await createPgDb(cfg.databaseUrl, { poolMax: cfg.dbPoolMax });
+
+// Credenciales: las del rol de la tarea (sin llaves en el código ni en variables).
+const mailer = createSesMailer({ client: new SESv2Client({ region: cfg.awsRegion }), from: cfg.mailFrom, appUrl: cfg.appUrl });
+
+// Coach: Claude en Amazon Bedrock (credenciales del rol de la tarea). Sin AHU_COACH_MODEL_ID queda deshabilitado.
+// En modo demo (prohibido en producción) y sin modelo configurado, se usa el proveedor guionado, que la interfaz declara.
+const llm = cfg.coachModelId
+  ? createBedrockProvider({ client: new BedrockRuntimeClient({ region: cfg.bedrockRegion }), modelId: cfg.coachModelId })
+  : cfg.allowDemo ? createDemoProvider() : null;
+
+// La API vive bajo /api y la web se sirve desde el mismo origen (sin CORS).
+const app = buildApp({
+  db, mailer, llm, prefix: "/api", allowDemo: cfg.allowDemo, reviewAnyDay: cfg.reviewAnyDay, trustProxy: cfg.trustProxy,
+  ...(cfg.adminKey ? { adminKey: cfg.adminKey } : {}),
+});
+
+const here = dirname(fileURLToPath(import.meta.url));
+const webDist = resolve(cfg.webDist ?? join(here, "web"));
+const hasWeb = existsSync(join(webDist, "index.html"));
+if (hasWeb) {
+  await app.register(fastifyStatic, {
+    root: webDist,
+    cacheControl: false, // si no, el plugin pisa el Cache-Control de abajo
+    // Archivos con hash: inmutables. index.html: siempre revalidar (para que un despliegue nuevo se vea).
+    setHeaders: (res, path) => res.setHeader("cache-control", path.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache"),
+  });
+}
+app.setNotFoundHandler((req, reply) => {
+  const isApi = req.url === "/api" || req.url.startsWith("/api/");
+  if (hasWeb && req.method === "GET" && !isApi) return reply.sendFile("index.html"); // rutas de la SPA (recargar en /propuesta, etc.)
+  return reply.code(404).send({ error: "NOT_FOUND" });
+});
+
+await app.listen({ port: cfg.port, host: "0.0.0.0" });
+console.log(JSON.stringify({ level: "info", event: "listening", port: cfg.port, web: hasWeb, demo: cfg.allowDemo }));
+
+for (const sig of ["SIGTERM", "SIGINT"] as const) {
+  // Cierre ordenado: dejar de aceptar, terminar lo en curso y cerrar el pool (ECS envía SIGTERM en cada despliegue).
+  process.on(sig, () => { app.close().then(() => closePgDb(db)).catch(() => undefined).finally(() => process.exit(0)); });
+}

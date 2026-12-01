@@ -1,0 +1,34 @@
+import { MODIFIER_CITATIONS } from "./audit.generated";
+import type { Component } from "./types";
+
+/**
+ * Componentes de referencia. Valores del archivo «ahu_nutricion_delta_v1.json»; las citas por valor vienen del JSON auditado v2
+ * (audit.generated.ts; citas del proveedor, no aprobación) y, para el chifle, derivados de la fila 52 de la base (39 g → 202 kcal).
+ * Se importan solo cifras y medidas caseras: las notas del archivo usan lenguaje que el manual de identidad prohíbe.
+ */
+const DELTA = "ahu_nutricion_delta_v1.json";
+const c = (id: string, label: string, unit: string, k: number, p: number, ch: number, f: number, marginPct: number, yapaMax: number, ref: string, source: Component["source"] = "delta-v1"): Component =>
+  ({ id, label, unit, perUnit: { kcal: k, protein_g: p, carbs_g: ch, fat_g: f }, marginPct, source, sourceRef: ref, yapaMax });
+
+const MODIFIER_OF: Record<string, string> = {
+  arroz: "mod_arroz_100g", maduro: "mod_maduro_frito_60g", patacon: "mod_patacones_75g", aguacate: "mod_aguacate_40g", huevo: "mod_huevo_frito_60g",
+  huevoduro: "mod_huevo_duro_55g", queso: "mod_queso_fresco_30g", menestra: "mod_menestra_80g", pan: "mod_pan_agua_55g", albacora: "mod_albacora_60g",
+};
+export const COMPONENTS: Record<string, Component> = Object.fromEntries([
+  c("arroz", "arroz", "½ taza (100 g)", 127, 2.7, 28, 0.5, 10, 2, `${DELTA}: mod_arroz_100g`),
+  c("maduro", "maduro frito", "½ unidad, 3 tajadas (60 g)", 150, 0.8, 22, 6.5, 12, 2, `${DELTA}: mod_maduro_frito_60g`),
+  // El archivo da 3 unidades (75 g): se divide entre 3 para la unidad.
+  c("patacon", "patacón", "1 unidad (25 g)", 64, 0.5, 25 / 3, 9.5 / 3, 12, 3, `${DELTA}: mod_patacones_75g ÷ 3`),
+  c("aguacate", "aguacate", "¼ de unidad (40 g)", 71, 0.8, 3.4, 6, 10, 1, `${DELTA}: mod_aguacate_40g`),
+  c("huevo", "huevo frito", "1 unidad", 104, 6.3, 0.6, 8.5, 10, 2, `${DELTA}: mod_huevo_frito_60g`),
+  c("huevoduro", "huevo duro", "1 unidad (55 g)", 73, 6.3, 0.6, 5, 8, 2, `${DELTA}: mod_huevo_duro_55g`),
+  c("queso", "queso fresco", "1 tajada (30 g)", 84, 5.5, 1, 6.5, 12, 1, `${DELTA}: mod_queso_fresco_30g`),
+  c("menestra", "menestra", "½ cucharón (80 g)", 101, 5.2, 14.5, 2.5, 12, 2, `${DELTA}: mod_menestra_80g`),
+  c("pan", "pan", "1 unidad (55 g)", 171, 4.8, 30, 3.5, 10, 1, `${DELTA}: mod_pan_agua_55g`),
+  c("albacora", "albacora", "1 porción extra (60 g cocida)", 73, 15.6, 0, 1.2, 8, 2, `${DELTA}: mod_albacora_60g`),
+  // Derivado de la base: fila 52 «Chifles de plátano verde», 39 g = 202 kcal, 0,8 P, 22,1 C, 12,3 G → por 25 g.
+  c("chifle", "chifle", "1 puñado (25 g)", (202 * 25) / 39, (0.8 * 25) / 39, (22.1 * 25) / 39, (12.3 * 25) / 39, 12, 1, "base_datos_nutricional_ecuador.md: fila 52 (39 g) × 25/39", "md-derived"),
+].map((x) => { const m = MODIFIER_OF[x.id]; const citation = m ? MODIFIER_CITATIONS[m] : undefined; return [x.id, citation ? { ...x, citation } : x]; }));
+
+/** Orden en que se intenta separar un componente de la ficha (ver catalog.ts). */
+export const CARVE_ORDER = ["chifle", "pan", "huevo", "huevoduro", "queso", "aguacate", "maduro", "patacon", "menestra", "arroz"] as const;

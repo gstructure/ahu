@@ -1,0 +1,167 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { buildApp, type Mailer } from "../src/app.ts";
+import { createTestDb, schema, type Db } from "../src/db.ts";
+
+const COMPLETE = {
+  ageYears: 34, pregnancyOrPostpartum: "no", concerningSymptoms: "no",
+  knownConditionOrProfessionalRestriction: "no", currentPain: "no", pastInjuryStatus: "none",
+  experience: "none", place: "home_dumbbells",
+  equipment: ["dumbbells", "adjustable_bench", "stable_support", "seat_with_back", "floor_space"],
+  daysPerWeek: 3, minutes: 30,
+};
+const DAY = 86_400_000;
+let db: Db; let sent: Record<string, string>; let clock: Date; let app: ReturnType<typeof buildApp>;
+
+const call = (t: string, method: "GET" | "POST" | "PUT", url: string, payload?: unknown, headers: Record<string, string> = {}) =>
+  app.inject({ method, url, payload: payload as object, headers: { authorization: `Bearer ${t}`, ...headers } });
+const advance = (days: number) => { clock = new Date(clock.getTime() + days * DAY); };
+
+async function login(email: string) {
+  await db.insert(schema.invitations).values({ email }).onConflictDoNothing();
+  await app.inject({ method: "POST", url: "/auth/request-link", payload: { email } });
+  return (await app.inject({ method: "POST", url: "/auth/verify", payload: { token: sent[email] } })).json().token as string;
+}
+async function withAcceptedPlan(email = "a@a.co") {
+  const t = await login(email);
+  await call(t, "PUT", "/assessment", COMPLETE);
+  const p = (await call(t, "POST", "/plan/propose")).json();
+  await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
+  return t;
+}
+/** Sesión parcial que solo registra AHU-E01 (si está en la sesión). */
+async function runSession(t: string, sets: object[]) {
+  const s = (await call(t, "POST", "/sessions")).json();
+  for (const body of sets) {
+    const r = await call(t, "PUT", `/sessions/${s.id}/sets`, body);
+    expect(r.statusCode).toBe(200);
+  }
+  const c = await call(t, "POST", `/sessions/${s.id}/close`, { durationSeconds: 1500, exercisesCompleted: 1 });
+  expect(c.statusCode).toBe(200);
+  return s;
+}
+const goodA0 = { exerciseId: "AHU-E01", setIndex: 0, reps: 12, effortMargin: true, controlOk: true };
+
+beforeEach(async () => {
+  db = await createTestDb(); sent = {}; clock = new Date("2026-12-01T12:00:00Z");
+  const mailer: Mailer = { async sendLoginLink(e, t) { sent[e] = t; } };
+  app = buildApp({ db, mailer, allowDemo: true, now: () => clock });
+});
+
+describe("inicio de sesión de entrenamiento", () => {
+  it("sin plan aceptado no hay sesión", async () => {
+    const t = await login("a@a.co");
+    expect((await call(t, "POST", "/sessions")).statusCode).toBe(409);
+  });
+  it("INT04: iniciar dos veces no duplica; recupera la sesión en curso", async () => {
+    const t = await withAcceptedPlan();
+    const s1 = (await call(t, "POST", "/sessions")).json();
+    const s2 = (await call(t, "POST", "/sessions")).json();
+    expect(s2.id).toBe(s1.id); expect(s2.replayed).toBe(true);
+    expect((await call(t, "GET", "/sessions/current")).json().id).toBe(s1.id);
+  });
+  it("A/B alternan según sesiones realmente realizadas; saltar no crea deuda", async () => {
+    const t = await withAcceptedPlan();
+    const s1 = await runSession(t, [goodA0]); expect(s1.letter).toBe("A");
+    const s2 = (await call(t, "POST", "/sessions")).json(); expect(s2.letter).toBe("B");
+    // cierre sin hacer nada => no realizada; la siguiente sigue siendo B
+    await call(t, "POST", `/sessions/${s2.id}/close`, { durationSeconds: 5, exercisesCompleted: 0 });
+    expect((await call(t, "POST", "/sessions")).json().letter).toBe("B");
+  });
+});
+
+describe("registro y cierre", () => {
+  it("carga sin unidad se rechaza (10 kg por mancuerna ≠ 10 kg totales)", async () => {
+    const t = await withAcceptedPlan(); const s = (await call(t, "POST", "/sessions")).json();
+    expect((await call(t, "PUT", `/sessions/${s.id}/sets`, { exerciseId: "AHU-E01", setIndex: 0, load: 10 })).statusCode).toBe(400);
+  });
+  it("ejercicio fuera de la sesión se rechaza", async () => {
+    const t = await withAcceptedPlan(); const s = (await call(t, "POST", "/sessions")).json();
+    expect((await call(t, "PUT", `/sessions/${s.id}/sets`, { exerciseId: "AHU-E11", setIndex: 0 })).statusCode).toBe(400);
+  });
+  it("síntoma: detener y marcar molestia; el cierre pide revisión", async () => {
+    const t = await withAcceptedPlan(); const s = (await call(t, "POST", "/sessions")).json();
+    const r = await call(t, "PUT", `/sessions/${s.id}/sets`, { exerciseId: "AHU-E01", setIndex: 0, symptom: true });
+    expect(r.json()).toMatchObject({ stop: true, code: "SYMPTOM_STOP" });
+    const c = await call(t, "POST", `/sessions/${s.id}/close`, { durationSeconds: 60, exercisesCompleted: 1 });
+    expect(c.json()).toMatchObject({ discomfort: true, followUp: "REVIEW_DISCOMFORT" });
+  });
+  it("el servidor deriva el estado: completa / parcial / no realizada", async () => {
+    const t = await withAcceptedPlan();
+    const s = (await call(t, "POST", "/sessions")).json();
+    const total = s.snapshot.exercises.length;
+    expect((await call(t, "POST", `/sessions/${s.id}/close`, { durationSeconds: 100, exercisesCompleted: total + 1 })).statusCode).toBe(400);
+    const c = await call(t, "POST", `/sessions/${s.id}/close`, { durationSeconds: 1800, exercisesCompleted: total });
+    expect(c.json().status).toBe("completed");
+    expect((await call(t, "POST", `/sessions/${s.id}/close`, { durationSeconds: 1, exercisesCompleted: 0 })).json().replayed).toBe(true); // reintento seguro
+  });
+  it("sesión cerrada no admite más series; actividad externa es un estado distinto", async () => {
+    const t = await withAcceptedPlan(); const s = await runSession(t, [goodA0]);
+    expect((await call(t, "PUT", `/sessions/${s.id}/sets`, goodA0)).statusCode).toBe(409);
+    expect((await call(t, "POST", "/sessions/external", {})).json().status).toBe("external");
+  });
+  it("INT10: otro usuario no puede registrar ni cerrar la sesión de A", async () => {
+    const a = await withAcceptedPlan("a@a.co"); const b = await login("b@b.co");
+    const s = (await call(a, "POST", "/sessions")).json();
+    expect((await call(b, "PUT", `/sessions/${s.id}/sets`, goodA0)).statusCode).toBe(404);
+    expect((await call(b, "POST", `/sessions/${s.id}/close`, { durationSeconds: 1, exercisesCompleted: 0 })).statusCode).toBe(404);
+    expect((await call(b, "GET", "/sessions")).json()).toEqual([]);
+  });
+});
+
+describe("progresión con registros reales", () => {
+  async function fourExposures(t: string, over: object = {}) {
+    // E01 aparece en A y B; cuatro sesiones espaciadas ≥ 15 días en total.
+    for (let i = 0; i < 4; i++) { await runSession(t, [{ ...goodA0, ...over }]); advance(5); }
+  }
+  const prog = async (t: string) => ((await call(t, "GET", "/progression")).json() as any[]).find((p) => p.exerciseId === "AHU-E01");
+
+  it("INT02: el paso del tiempo sin datos suficientes no cambia la etapa", async () => {
+    const t = await withAcceptedPlan();
+    await fourExposures(t, { effortMargin: null });
+    expect((await prog(t)).stageGate.code).toBe("INSUFFICIENT_DATA");
+    expect((await call(t, "POST", "/progression/AHU-E01/accept", { kind: "stage", wantsMoreDemand: true }, { "idempotency-key": "stage-key-001" })).statusCode).toBe(409);
+  });
+
+  it("A0→A1 se propone, requiere aceptación, es idempotente y no altera sesiones ya iniciadas", async () => {
+    const t = await withAcceptedPlan();
+    await fourExposures(t);
+    expect((await prog(t)).stageGate.code).toBe("PROPOSE_A1");
+    expect((await prog(t)).stage).toBe("A0"); // propuesta ≠ cambio
+    const open = (await call(t, "POST", "/sessions")).json(); // snapshot A0 ya congelado
+    const h = { "idempotency-key": "stage-key-002" };
+    const a1 = await call(t, "POST", "/progression/AHU-E01/accept", { kind: "stage", wantsMoreDemand: true }, h);
+    const a2 = await call(t, "POST", "/progression/AHU-E01/accept", { kind: "stage", wantsMoreDemand: true }, h);
+    expect(a1.json().replayed).toBe(false); expect(a2.json().replayed).toBe(true);
+    expect(await db.select().from(schema.acceptedChanges)).toHaveLength(1);
+    expect((await prog(t)).stage).toBe("A1");
+    const still = (await call(t, "GET", "/sessions/current")).json();
+    expect(still.snapshot.exercises.find((e: any) => e.id === "AHU-E01").stage).toBe("A0"); // snapshot inmutable
+    await call(t, "POST", `/sessions/${open.id}/close`, { durationSeconds: 10, exercisesCompleted: 0 });
+    const next = (await call(t, "POST", "/sessions")).json();
+    expect(next.snapshot.exercises.find((e: any) => e.id === "AHU-E01")).toMatchObject({ stage: "A1", dose: { sets: 2, repMin: 10, repMax: 12 } });
+  });
+
+  it("P-CARGA: dos exposiciones al tope proponen +5 %; salto distinto o inexistente no se acepta", async () => {
+    const t = await withAcceptedPlan();
+    await fourExposures(t);
+    await call(t, "POST", "/progression/AHU-E01/accept", { kind: "stage", wantsMoreDemand: true }, { "idempotency-key": "stage-key-003" });
+    await call(t, "PUT", "/loads/AHU-E01", { loads: [8, 10, 10.5, 12] });
+    const top = (i: number) => ({ exerciseId: "AHU-E01", setIndex: i, reps: 12, load: 10, unit: "per_dumbbell", equipmentId: "mancuernas", effortMargin: true, controlOk: true });
+    await runSession(t, [top(0), top(1)]); advance(2);
+    expect((await prog(t)).load.action).toBe("hold"); // una sola exposición no basta
+    await runSession(t, [top(0), top(1)]);
+    const p = await prog(t);
+    expect(p.load).toMatchObject({ code: "PROPOSE_INCREASE", from: 10, to: 10.5 });
+    expect((await call(t, "POST", "/progression/AHU-E01/accept", { kind: "load", to: 12 }, { "idempotency-key": "load-key-0001" })).statusCode).toBe(409);
+    const ok = await call(t, "POST", "/progression/AHU-E01/accept", { kind: "load", to: 10.5 }, { "idempotency-key": "load-key-0002" });
+    expect(ok.statusCode).toBe(200); expect(ok.json().payload).toMatchObject({ to: 10.5, unit: "per_dumbbell" });
+    const next = (await call(t, "POST", "/sessions")).json();
+    expect(next.snapshot.exercises.find((e: any) => e.id === "AHU-E01").targetLoad).toEqual({ load: 10.5, unit: "per_dumbbell" });
+  });
+
+  it("INT15: sin carga/repeticiones registradas no se inventa progresión de carga", async () => {
+    const t = await withAcceptedPlan();
+    await fourExposures(t);
+    expect((await prog(t)).load.action).toBe("hold");
+  });
+});

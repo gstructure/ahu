@@ -1,0 +1,228 @@
+import type { FastifyInstance } from "fastify";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
+import { byId } from "@ahu/content";
+import { decideLoadProgression, decideStageGate, type Exposure, type StageExposure } from "@ahu/engine";
+import type { Stage } from "@ahu/shared";
+import { schema, type Db } from "./db.ts";
+import { track } from "./telemetry.ts";
+
+const { plans, workoutSessions, setLogs, userLoads, acceptedChanges } = schema;
+
+interface SnapEx { id: string; version: number; name: string; stage: Stage; dose: { sets: number; repMin: number; repMax: number }; restSeconds: readonly [number, number]; targetLoad?: { load: number; unit: string } }
+interface Snapshot { exercises: SnapEx[]; plannedMinutes?: number }
+
+const UnitEnum = z.enum(["per_dumbbell", "total", "machine_selector"]);
+
+/** Etapa vigente por movimiento: la última aceptada; A0 si nunca cambió. */
+export async function currentStages(db: Db, uid: string): Promise<Record<string, Stage>> {
+  const rows = await db.select().from(acceptedChanges)
+    .where(and(eq(acceptedChanges.userId, uid), eq(acceptedChanges.kind, "stage"))).orderBy(asc(acceptedChanges.createdAt));
+  const out: Record<string, Stage> = {};
+  for (const r of rows) out[r.exerciseId] = (r.payload as { to: Stage }).to;
+  return out;
+}
+async function currentLoadTargets(db: Db, uid: string) {
+  const rows = await db.select().from(acceptedChanges)
+    .where(and(eq(acceptedChanges.userId, uid), eq(acceptedChanges.kind, "load"))).orderBy(asc(acceptedChanges.createdAt));
+  const out: Record<string, { load: number; unit: string }> = {};
+  for (const r of rows) { const p = r.payload as { to: number; unit: string }; out[r.exerciseId] = { load: p.to, unit: p.unit }; }
+  return out;
+}
+
+const triAll = (v: (boolean | null)[]): boolean | undefined =>
+  v.length === 0 || v.some((x) => x === null) ? undefined : v.every((x) => x === true) ? true : false;
+
+/** Calcula decisiones de progresión por ejercicio a partir de registros reales. Solo propone; nunca aplica. */
+export async function computeProgression(db: Db, uid: string) {
+  const [plan] = await db.select().from(plans).where(and(eq(plans.userId, uid), eq(plans.status, "accepted"))).limit(1);
+  if (!plan) return [];
+  const sel = plan.selection as { sessions: Record<"A" | "B", { id: string }[]> };
+  const ids = [...new Set([...sel.sessions.A, ...sel.sessions.B].map((e) => e.id))];
+  const stages = await currentStages(db, uid);
+  const closed = await db.select().from(workoutSessions)
+    .where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial"])));
+  const closedAt = new Map(closed.map((s) => [s.id, s.closedAt!]));
+  const logs = closed.length ? await db.select().from(setLogs).where(and(eq(setLogs.userId, uid), inArray(setLogs.sessionId, closed.map((s) => s.id)))).orderBy(asc(setLogs.setIndex)) : [];
+  const loadRows = await db.select().from(userLoads).where(eq(userLoads.userId, uid));
+  const available = new Map(loadRows.map((r) => [r.exerciseId, (r.loads as number[]).slice().sort((a, b) => a - b)]));
+
+  return ids.map((id) => {
+    const card = byId(id)!;
+    const stage = stages[id] ?? "A0";
+    const dose = card.doses[stage];
+    const groups = new Map<string, typeof logs>();
+    for (const l of logs.filter((x) => x.exerciseId === id)) groups.set(l.sessionId, [...(groups.get(l.sessionId) ?? []), l]);
+
+    const stageExposures: StageExposure[] = [];
+    const loadExposures: (Exposure & { at: Date })[] = [];
+    for (const [sid, g] of groups) {
+      const at = closedAt.get(sid)!;
+      const first = g[0]!;
+      const hadMargin = triAll(g.map((x) => x.effortMargin)); const control = triAll(g.map((x) => x.controlOk));
+      stageExposures.push({ exerciseId: id, exerciseVersion: first.exerciseVersion, stage: first.stage as Stage, at,
+        reps: g.map((x) => x.reps), hadMargin, controlReported: control, symptom: g.some((x) => x.symptom) });
+      if (g.every((x) => x.reps !== null && x.load !== null && x.unit !== null)) {
+        loadExposures.push({ at, exerciseId: id, exerciseVersion: first.exerciseVersion, stage: first.stage as Stage,
+          equipmentId: first.equipmentId ?? "default", load: first.load!, unit: first.unit as Exposure["unit"],
+          reps: g.map((x) => x.reps!), hadMargin, controlReported: control, symptomsPending: g.some((x) => x.symptom) });
+      }
+    }
+    loadExposures.sort((a, b) => a.at.getTime() - b.at.getTime());
+    const loadDecision = decideLoadProgression(loadExposures, {
+      repRange: [dose.repMin, dose.repMax], plannedSets: dose.sets, availableLoads: available.get(id) ?? [],
+    });
+    const stageDecision = decideStageGate(stageExposures, stage, card.doses.A0.repMin);
+    return { exerciseId: id, stage, dose, load: loadDecision, loadUnit: loadExposures.at(-1)?.unit ?? null, stageGate: stageDecision };
+  });
+}
+
+export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now: () => Date }) {
+  const { db, now } = deps;
+
+  async function buildSnapshot(uid: string, plan: typeof plans.$inferSelect, letter: "A" | "B"): Promise<Snapshot> {
+    const planned = (plan.selection as { sessions: Record<"A" | "B", { id: string }[]> }).sessions[letter];
+    const stages = await currentStages(db, uid); const targets = await currentLoadTargets(db, uid);
+    return { exercises: planned.map(({ id }) => {
+      const c = byId(id)!; const stage = stages[id] ?? "A0";
+      return { id, version: c.version, name: c.name, stage, dose: c.doses[stage], restSeconds: c.restSeconds, ...(targets[id] ? { targetLoad: targets[id] } : {}) };
+    }) };
+  }
+
+  app.post("/sessions", async (req, reply) => {
+    const uid = req.userId!;
+    const [open] = await db.select().from(workoutSessions).where(and(eq(workoutSessions.userId, uid), eq(workoutSessions.status, "in_progress"))).limit(1);
+    if (open) return reply.code(200).send({ ...open, replayed: true }); // iniciar dos veces no duplica
+    const [plan] = await db.select().from(plans).where(and(eq(plans.userId, uid), eq(plans.status, "accepted"))).limit(1);
+    if (!plan) return reply.code(409).send({ error: "NO_ACCEPTED_PLAN" });
+    // La secuencia A/B avanza con sesiones realmente realizadas (completas o parciales); no hay "deuda".
+    const done = await db.select({ id: workoutSessions.id }).from(workoutSessions)
+      .where(and(eq(workoutSessions.userId, uid), eq(workoutSessions.planId, plan.id), inArray(workoutSessions.status, ["completed", "partial"])));
+    const letter: "A" | "B" = done.length % 2 === 0 ? "A" : "B";
+    const snapshot = await buildSnapshot(uid, plan, letter);
+    try {
+      const [s] = await db.insert(workoutSessions).values({ userId: uid, planId: plan.id, letter, status: "in_progress", snapshot, startedAt: now() }).returning();
+      await track(db, uid, "session_started", { letter }, `session_started:${s!.id}`);
+      return reply.code(201).send({ ...s, replayed: false });
+    } catch {
+      const [again] = await db.select().from(workoutSessions).where(and(eq(workoutSessions.userId, uid), eq(workoutSessions.status, "in_progress"))).limit(1);
+      if (again) return reply.code(200).send({ ...again, replayed: true });
+      throw new Error("session insert failed");
+    }
+  });
+
+  app.get("/sessions/current", async (req) => {
+    const [s] = await db.select().from(workoutSessions).where(and(eq(workoutSessions.userId, req.userId!), eq(workoutSessions.status, "in_progress"))).limit(1);
+    if (!s) return null;
+    const sets = await db.select().from(setLogs).where(and(eq(setLogs.sessionId, s.id), eq(setLogs.userId, req.userId!)));
+    return { ...s, sets };
+  });
+
+  app.get("/sessions", async (req) =>
+    db.select().from(workoutSessions).where(eq(workoutSessions.userId, req.userId!)).orderBy(desc(workoutSessions.startedAt)).limit(100));
+
+  const SetBody = z.object({
+    exerciseId: z.string(), setIndex: z.number().int().min(0).max(9),
+    reps: z.number().int().min(0).max(200).nullable().optional(),
+    load: z.number().min(0).max(1000).nullable().optional(), unit: UnitEnum.nullable().optional(),
+    equipmentId: z.string().max(40).nullable().optional(),
+    effortMargin: z.boolean().nullable().optional(), controlOk: z.boolean().nullable().optional(),
+    symptom: z.boolean().optional(),
+  }).refine((b) => (b.load == null) === (b.unit == null), { message: "carga y unidad van juntas (10 kg por mancuerna ≠ 10 kg totales)" });
+
+  app.put<{ Params: { id: string } }>("/sessions/:id/sets", async (req, reply) => {
+    const uid = req.userId!;
+    const [s] = await db.select().from(workoutSessions).where(and(eq(workoutSessions.id, req.params.id), eq(workoutSessions.userId, uid))).limit(1);
+    if (!s) return reply.code(404).send({ error: "NOT_FOUND" });
+    if (s.status !== "in_progress") return reply.code(409).send({ error: "SESSION_CLOSED" });
+    const b = SetBody.parse(req.body);
+    const ex = (s.snapshot as Snapshot).exercises.find((e) => e.id === b.exerciseId);
+    if (!ex) return reply.code(400).send({ error: "EXERCISE_NOT_IN_SESSION" });
+    const values = { sessionId: s.id, userId: uid, exerciseId: ex.id, exerciseVersion: ex.version, stage: ex.stage, setIndex: b.setIndex,
+      equipmentId: b.equipmentId ?? null, reps: b.reps ?? null, load: b.load ?? null, unit: b.unit ?? null,
+      effortMargin: b.effortMargin ?? null, controlOk: b.controlOk ?? null, symptom: b.symptom ?? false };
+    await db.insert(setLogs).values(values).onConflictDoUpdate({ target: [setLogs.sessionId, setLogs.exerciseId, setLogs.setIndex], set: values });
+    if (b.symptom) {
+      await db.update(workoutSessions).set({ discomfort: true }).where(eq(workoutSessions.id, s.id));
+      // Dolor/síntoma: detener y aplicar ruta; sin regresión como tratamiento (Doc 04 §6).
+      return { ok: true, stop: true, code: "SYMPTOM_STOP" };
+    }
+    return { ok: true, stop: false };
+  });
+
+  const CloseBody = z.object({
+    durationSeconds: z.number().int().min(0).max(6 * 3600),
+    exercisesCompleted: z.number().int().min(0).max(20),
+    effort: z.number().int().min(1).max(10).optional(),
+    difficulty: z.enum(["easy", "adequate", "hard"]).optional(),
+    discomfort: z.boolean().optional(),
+  });
+  app.post<{ Params: { id: string } }>("/sessions/:id/close", async (req, reply) => {
+    const uid = req.userId!;
+    const [s] = await db.select().from(workoutSessions).where(and(eq(workoutSessions.id, req.params.id), eq(workoutSessions.userId, uid))).limit(1);
+    if (!s) return reply.code(404).send({ error: "NOT_FOUND" });
+    if (s.status !== "in_progress") return reply.code(200).send({ ...s, replayed: true }); // reintento seguro
+    const b = CloseBody.parse(req.body);
+    const total = (s.snapshot as Snapshot).exercises.length;
+    if (b.exercisesCompleted > total) return reply.code(400).send({ error: "TOO_MANY_EXERCISES" });
+    // El servidor deriva el estado: saltar todo no completa una sesión.
+    const status = b.exercisesCompleted === 0 ? "not_done" : b.exercisesCompleted === total ? "completed" : "partial";
+    const [closed] = await db.update(workoutSessions).set({
+      status, closedAt: now(), durationSeconds: b.durationSeconds, effort: b.effort ?? null, difficulty: b.difficulty ?? null,
+      discomfort: (b.discomfort ?? false) || s.discomfort === true,
+    }).where(eq(workoutSessions.id, s.id)).returning();
+    await track(db, uid, "session_closed", { status }, `session_closed:${s.id}`);
+    return reply.code(200).send({ ...closed, replayed: false, followUp: closed!.discomfort ? "REVIEW_DISCOMFORT" : null });
+  });
+
+  // Actividad realizada fuera de la app: estado propio, distinto de "no realizada" y sin avanzar A/B.
+  app.post("/sessions/external", async (req, reply) => {
+    const uid = req.userId!;
+    const [plan] = await db.select().from(plans).where(and(eq(plans.userId, uid), eq(plans.status, "accepted"))).limit(1);
+    if (!plan) return reply.code(409).send({ error: "NO_ACCEPTED_PLAN" });
+    const [s] = await db.insert(workoutSessions).values({ userId: uid, planId: plan.id, letter: "A", status: "external",
+      snapshot: { exercises: [] }, startedAt: now(), closedAt: now() }).returning();
+    return reply.code(201).send(s);
+  });
+
+  app.put<{ Params: { exerciseId: string } }>("/loads/:exerciseId", async (req, reply) => {
+    if (!byId(req.params.exerciseId)) return reply.code(404).send({ error: "NOT_FOUND" });
+    const { loads } = z.object({ loads: z.array(z.number().positive().max(1000)).max(60) }).parse(req.body);
+    await db.insert(userLoads).values({ userId: req.userId!, exerciseId: req.params.exerciseId, loads })
+      .onConflictDoUpdate({ target: [userLoads.userId, userLoads.exerciseId], set: { loads } });
+    return { ok: true };
+  });
+
+  app.get("/progression", async (req) => computeProgression(db, req.userId!));
+
+  // Aceptar un cambio propuesto: se recalcula en el momento (si la base cambió, no se aplica) y es idempotente.
+  const AcceptBody = z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("stage"), wantsMoreDemand: z.literal(true) }),
+    z.object({ kind: z.literal("load"), to: z.number().positive() }),
+  ]);
+  app.post<{ Params: { exerciseId: string } }>("/progression/:exerciseId/accept", async (req, reply) => {
+    const uid = req.userId!; const key = req.headers["idempotency-key"];
+    if (typeof key !== "string" || key.length < 8) return reply.code(400).send({ error: "IDEMPOTENCY_KEY_REQUIRED" });
+    const body = AcceptBody.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "INVALID_INPUT" });
+    return db.transaction(async (tx) => {
+      const [prior] = await tx.select().from(acceptedChanges).where(and(eq(acceptedChanges.userId, uid), eq(acceptedChanges.idempotencyKey, key))).limit(1);
+      if (prior) return reply.code(200).send({ ...prior, replayed: true });
+      const cur = (await computeProgression(tx as unknown as Db, uid)).find((p) => p.exerciseId === req.params.exerciseId);
+      if (!cur) return reply.code(404).send({ error: "NOT_FOUND" });
+      let payload: unknown;
+      if (body.data.kind === "stage") {
+        if (cur.stageGate.action !== "propose") return reply.code(409).send({ error: "NOT_PROPOSED", code: cur.stageGate.code });
+        payload = { from: cur.stage, to: "A1" };
+      } else {
+        if (cur.load.action !== "propose" || cur.load.to !== body.data.to) return reply.code(409).send({ error: "STALE_PROPOSAL", code: cur.load.code });
+        const unit = cur.loadUnit; // la unidad sale de las exposiciones que originaron la propuesta (determinista)
+        if (!unit) return reply.code(409).send({ error: "STALE_PROPOSAL", code: cur.load.code });
+        payload = { from: cur.load.from, to: cur.load.to, unit };
+      }
+      const [row] = await tx.insert(acceptedChanges).values({ userId: uid, exerciseId: cur.exerciseId, kind: body.data.kind, payload, idempotencyKey: key }).returning();
+      await track(tx as unknown as Db, uid, "change_accepted", { kind: body.data.kind }, `change:${row!.id}`);
+      return reply.code(200).send({ ...row, replayed: false });
+    });
+  });
+}

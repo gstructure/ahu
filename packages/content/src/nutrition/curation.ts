@@ -1,0 +1,56 @@
+import type { SizeCode } from "./types";
+
+/**
+ * Curación MANUAL a partir de la descripción de cada fila de la base («1 taza arroz», «2 patacones»…).
+ * Las cantidades están en la unidad del componente (ver components.ts). Las interpretaciones dudosas se anotan en `notes`.
+ * Esto es lo que el revisor debe confirmar; el catálogo decide después cuáles componentes se pueden separar sin
+ * incoherencias (catalog.ts). Parrillada no existe en la base: el lugar 12 lo ocupa el Churrasco (id 32), rotulado con su nombre.
+ */
+export interface DishCuration {
+  id: string; mdId: number; name: string; variant?: string; tag: string;
+  aliases: string[];
+  /** Variantes reconocidas por alias que NO tienen ficha propia: se pide aclarar, no se improvisa. */
+  unsupportedVariants?: { alias: string; label: string }[];
+  /** Solo los secos, la guatita y el arroz con menestra admiten «sopa + segundo» (Doc 01 §9). */
+  soupCompatible: boolean;
+  /** Margen asumido según el tipo de plato (regla del archivo delta). */
+  tier: { marginPct: number; basis: "listed" | "inferred"; label: string };
+  qty: Partial<Record<string, Record<SizeCode, number>>>;
+  /** Extras que se ofrecen aunque el plato no los incluya (Doc 01: Extra albacora). */
+  extras?: { component: string; max: number }[];
+  notes?: string[];
+}
+const q = (p: number, m: number, g: number, xg: number): Record<SizeCode, number> => ({ P: p, M: m, G: g, XG: xg });
+const TRAD = { marginPct: 12, basis: "listed" as const, label: "Plato típico preparado (12 %)" };
+const TRAD_INF = { marginPct: 12, basis: "inferred" as const, label: "Plato típico preparado (12 %, inferido)" };
+
+export const DISH_CURATION: readonly DishCuration[] = [
+  { id: "bolon", mdId: 1, name: "Bolón de queso", variant: "De queso. El mixto con chicharrón necesita su propia ficha.", tag: "Desayuno",
+    aliases: ["bolon", "bolon de verde", "bolon de queso", "bolon con queso"], unsupportedVariants: [{ alias: "mixto", label: "Bolón mixto con chicharrón" }, { alias: "chicharron", label: "Bolón mixto con chicharrón" }],
+    soupCompatible: false, tier: TRAD, qty: {}, extras: [{ component: "huevoduro", max: 2 }] },
+  { id: "tigrillo", mdId: 2, name: "Tigrillo", tag: "Desayuno", aliases: ["tigrillo", "tigrillo de verde"], soupCompatible: false, tier: TRAD,
+    qty: { huevo: q(0.75, 1, 1, 2), queso: q(0, 0, 1, 0) }, notes: ["Pequeña: «1 huevo pequeño» ≈ 0,75 de un huevo frito (interpretación)."] },
+  { id: "encebollado", mdId: 3, name: "Encebollado", tag: "Desayuno", aliases: ["encebollado", "encebollado de albacora"], soupCompatible: false, tier: TRAD,
+    qty: { chifle: q(0.5, 1, 1, 1), pan: q(0, 0, 0, 1) }, extras: [{ component: "albacora", max: 2 }], notes: ["Grande y Extra grande añaden canguil (sin datos propios): queda dentro del resto del plato."] },
+  { id: "seco_pollo", mdId: 25, name: "Seco de pollo", tag: "Almuerzo", aliases: ["seco de pollo", "seco pollo"], soupCompatible: true, tier: TRAD,
+    qty: { arroz: q(1, 2, 3, 4), maduro: q(0.67, 1, 2, 2), aguacate: q(0, 1, 1, 0) }, notes: ["«2 tajadas de maduro» ≈ 0,67 de ½ maduro; «maduro» sin cantidad (Extra grande) = 1 maduro entero (interpretación)."] },
+  { id: "seco_chivo", mdId: 26, name: "Seco de chivo", tag: "Almuerzo", aliases: ["seco de chivo", "seco chivo", "chivo"], soupCompatible: true, tier: TRAD,
+    qty: { arroz: q(1, 2, 3, 4), maduro: q(0.67, 1, 2, 2), aguacate: q(0, 0, 0, 1) } },
+  { id: "guatita", mdId: 27, name: "Guatita", tag: "Almuerzo", aliases: ["guatita", "guatita con arroz"], soupCompatible: true, tier: TRAD,
+    qty: { arroz: q(1, 2, 3, 4), maduro: q(0.67, 1, 2, 2), aguacate: q(0, 1, 1, 0), huevoduro: q(0, 0, 0, 1) } },
+  { id: "menestra", mdId: 28, name: "Arroz con menestra y carne asada", tag: "Almuerzo", aliases: ["arroz con menestra", "menestra", "menestra con carne", "arroz con menestra y carne", "menestra y carne asada"], soupCompatible: true, tier: TRAD,
+    qty: { arroz: q(1, 2, 3, 4), menestra: q(1, 1.5, 2, 2.5), patacon: q(1, 2, 3, 4) }, notes: ["«½ taza de menestra» se toma como 1 unidad de ½ cucharón (equivalencia a confirmar)."] },
+  { id: "ceviche", mdId: 29, name: "Ceviche de camarón", tag: "Almuerzo · fin de semana", aliases: ["ceviche", "ceviche de camaron"], soupCompatible: false, tier: TRAD,
+    qty: { chifle: q(0, 1, 1, 1), arroz: q(0, 0, 1, 2) }, notes: ["El canguil no tiene datos propios: queda dentro del resto del plato."] },
+  { id: "encocado", mdId: 30, name: "Encocado de pescado", variant: "De pescado. El de camarón necesita su propia ficha.", tag: "Almuerzo", aliases: ["encocado", "encocado de pescado"],
+    unsupportedVariants: [{ alias: "camaron", label: "Encocado de camarón" }], soupCompatible: false, tier: TRAD_INF,
+    qty: { arroz: q(1, 2, 3, 4), patacon: q(1, 2, 3, 4) } },
+  { id: "cazuela", mdId: 38, name: "Cazuela de pescado o mariscos", variant: "Referencia: masa de verde con maní y albacora o camarón.", tag: "Almuerzo", aliases: ["cazuela", "cazuela de pescado", "cazuela de mariscos"], soupCompatible: false, tier: TRAD,
+    qty: { arroz: q(0, 1, 2, 3), patacon: q(0, 0, 1, 0), chifle: q(0, 0, 0, 1) } },
+  { id: "hornado", mdId: 33, name: "Hornado", tag: "Fin de semana", aliases: ["hornado", "hornado de chancho"], soupCompatible: false,
+    tier: { marginPct: 15, basis: "listed", label: "Fritura/horno de alta variación (15 %)" },
+    qty: { aguacate: q(0, 1, 1, 0), maduro: q(0, 0, 1, 1) }, notes: ["«maduro» sin cantidad = ½ maduro (interpretación). Mote y llapingachos no tienen datos propios: quedan dentro del resto del plato."] },
+  { id: "churrasco", mdId: 32, name: "Churrasco", variant: "Carne asada con arroz, papas fritas, huevo y aguacate. Ocupa el lugar de la parrillada, que no está en los datos.", tag: "Fin de semana",
+    aliases: ["churrasco", "carne asada con arroz", "carnes asadas"], soupCompatible: false, tier: TRAD_INF,
+    qty: { arroz: q(1, 2, 3, 4), huevo: q(1, 1, 1, 2), aguacate: q(0, 1, 0, 0), maduro: q(0, 0, 1, 1) }, notes: ["«maduro» sin cantidad = ½ maduro (interpretación). Las papas fritas no tienen datos propios: quedan dentro del resto del plato."] },
+];
