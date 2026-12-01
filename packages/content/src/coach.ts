@@ -8,15 +8,15 @@ export const COACH_PROMPT_VERSION = "coach-prompt-1";
 export const COACH_INTRO =
   "Soy el coach de Ahú, una herramienta con IA. Puedo ayudarte a entender tu programa, adaptarlo a tu semana y revisar lo que te está costando. Tú decides qué cambios aplicar.";
 
-/** Texto de consentimiento para hablar con el coach (borrador; revisión legal y de privacidad pendiente). */
+/** Texto de consentimiento para hablar con el coach. Aprobado por Mgtr. Guillermo Suco, 2026-12-01 (la revisión jurídica ecuatoriana sigue como advertencia en `pnpm check:pilot`). */
 export const COACH_CONSENT = {
   coach_ai: {
-    version: "coach-ai-0.1-borrador",
+    version: "coach-ai-1.0",
     text: "Para responderte, el coach envía tus mensajes y un resumen mínimo de tu programa a un servicio de IA (Amazon Bedrock, en AWS). No enviamos tus respuestas de salud. Guardamos la conversación 30 días para poder continuarla y puedes borrarla cuando quieras. El coach es una IA: puede equivocarse y no sustituye a un profesional.",
     label: "Acepto hablar con el coach de IA en estas condiciones.",
   },
   coach_memory: {
-    version: "coach-memory-0.1-borrador",
+    version: "coach-memory-1.0",
     text: "Si quieres, el coach puede recordar preferencias y acuerdos que tú confirmes (por ejemplo, “en casa cocina otra persona”). Verás todo lo que recuerda, puedes corregirlo o borrarlo en cualquier momento, y nunca guardará nada sin que lo confirmes.",
     label: "Acepto que el coach recuerde lo que yo confirme.",
   },

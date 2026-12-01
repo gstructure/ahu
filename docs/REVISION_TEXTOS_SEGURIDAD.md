@@ -8,7 +8,7 @@ La fuente de verdad de los textos es `packages/content/src/safety.ts`; los recur
 1. Lee cada texto de la sección 1 y cámbialo en `safety.ts` si hace falta.
 2. Para aprobarlo, edita su `review` en `SAFETY_TEXTS`:
    `review: { status: "approved", reviewer: "Mgtr. Guillermo Suco", reviewedAt: "AAAA-MM-DD" }`
-3. Corre `pnpm check:pilot`: falla mientras quede algún texto pendiente o un consentimiento en borrador.
+3. Corre `pnpm check:pilot`: falla mientras quede algún texto pendiente o un consentimiento en borrador. Los consentimientos del coach están aprobados (versiones `coach-ai-1.0` y `coach-memory-1.0`).
 
 Un mensaje de urgencia **se muestra siempre**, aprobado o no: la aprobación no es un interruptor de seguridad, es el registro de que un profesional lo revisó.
 

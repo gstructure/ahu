@@ -121,4 +121,4 @@ El cálculo del Constructor tiene un límite propio de 300 peticiones por minuto
 - Revisión legal del aviso y de la política de privacidad; responsable humano y procedimiento de incidentes (D10).
 - Aprobación de los textos de seguridad por el responsable (ver `docs/REVISION_TEXTOS_SEGURIDAD.md`; `pnpm check:pilot` falla mientras falte).
 - Ejecución de `pnpm coach:eval` contra Bedrock y revisión humana de las respuestas.
-- Revisión legal de los textos de consentimiento del coach (borrador).
+- Revisión jurídica ecuatoriana de los consentimientos del coach (aprobados por el responsable el 2026-12-01 como versión 1.0; falta el visto bueno legal).
