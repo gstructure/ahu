@@ -43,7 +43,7 @@ export interface AppDeps {
 
 const LOGIN_TTL_MS = 15 * 60_000;
 const SESSION_TTL_MS = 30 * 24 * 3600_000;
-const CONSENT_TEXT_VERSION = "aviso-0.1-borrador"; // texto pendiente de revisión legal (Doc 03 §9)
+const CONSENT_TEXT_VERSION = "aviso-1.0"; // aprobado por Mgtr. Guillermo Suco el 2026-12-01; falta el visto bueno jurídico ecuatoriano (Doc 03 §9)
 
 
 declare module "fastify" { interface FastifyRequest { userId?: string } }

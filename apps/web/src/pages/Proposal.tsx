@@ -34,7 +34,7 @@ export default function Proposal() {
   const [consent, setConsent] = useState(false); // nunca preseleccionada
   const key = useRef(newKey()); // misma intención => misma clave => un solo cambio
   const accept = useMutation({
-    mutationFn: (p: Plan) => api<Plan>(`/plan/${p.id}/accept`, { method: "POST", idempotencyKey: key.current, body: { consentTextVersion: "aviso-0.1-borrador", accepted: true } }),
+    mutationFn: (p: Plan) => api<Plan>(`/plan/${p.id}/accept`, { method: "POST", idempotencyKey: key.current, body: { consentTextVersion: "aviso-1.0", accepted: true } }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["plan"] }); nav("/", { replace: true }); },
   });
   const repropose = useMutation({ mutationFn: () => api<Plan>("/plan/propose", { method: "POST" }), onSuccess: (p) => { qc.setQueryData(["plan"], p); key.current = newKey(); } });
