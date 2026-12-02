@@ -1,0 +1,51 @@
+{
+  "version": "55.0.0",
+  "files": {
+    "aaa3242b6a81e81df13f1db217bcf6e251a7171a6796e0a3f65cc3f0ea88bfc8": {
+      "displayName": "Relay/Code",
+      "source": {
+        "path": "asset.aaa3242b6a81e81df13f1db217bcf6e251a7171a6796e0a3f65cc3f0ea88bfc8",
+        "packaging": "zip"
+      },
+      "destinations": {
+        "111111111111-us-east-1-ae775594": {
+          "bucketName": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "objectKey": "aaa3242b6a81e81df13f1db217bcf6e251a7171a6796e0a3f65cc3f0ea88bfc8.zip",
+          "region": "us-east-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::111111111111:role/cdk-hnb659fds-file-publishing-role-111111111111-us-east-1"
+        }
+      }
+    },
+    "2819175352ad1ce0dae768e83fc328fb70fb5f10b4a8ff0ccbcb791f02b0716d": {
+      "displayName": "LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8a/Code",
+      "source": {
+        "path": "asset.2819175352ad1ce0dae768e83fc328fb70fb5f10b4a8ff0ccbcb791f02b0716d",
+        "packaging": "zip"
+      },
+      "destinations": {
+        "111111111111-us-east-1-b889f19d": {
+          "bucketName": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "objectKey": "2819175352ad1ce0dae768e83fc328fb70fb5f10b4a8ff0ccbcb791f02b0716d.zip",
+          "region": "us-east-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::111111111111:role/cdk-hnb659fds-file-publishing-role-111111111111-us-east-1"
+        }
+      }
+    },
+    "bfce32711dc07a03643236c45eec4ba94211972360405f04ca6f31767ba38681": {
+      "displayName": "AhuCoachRelay Template",
+      "source": {
+        "path": "AhuCoachRelay.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "111111111111-us-east-1-d293f655": {
+          "bucketName": "cdk-hnb659fds-assets-111111111111-us-east-1",
+          "objectKey": "bfce32711dc07a03643236c45eec4ba94211972360405f04ca6f31767ba38681.json",
+          "region": "us-east-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::111111111111:role/cdk-hnb659fds-file-publishing-role-111111111111-us-east-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

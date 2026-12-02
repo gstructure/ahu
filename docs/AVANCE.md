@@ -130,3 +130,7 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 2. Cierra una sesión, espera/usa otro día y vuelve: en **Progreso** aparece «Tus regresos».
 3. En **Hoy** toca **Revisar mi semana**, recórrela y ciérrala: al final aparece la encuesta de precio; llena una o dos respuestas y toca **Enviar**.
 4. En `/admin` (con tu clave) mira «Encuesta de precio (medianas)».
+
+## Coach real en la vista previa
+**Qué cambió.** El código para usar el modelo real (Bedrock) en la vista previa ya está: una función de AWS que recibe la llamada al modelo y responde, sin claves en Amplify. **No está activo hasta que la despliegues** (pasos en `docs/COACH_VISTA_PREVIA.md`). Mientras tanto la vista previa sigue con el coach de muestra.
+**Para probarlo después del despliegue.** Vista previa → **Empezar de cero** → arma tu plan → pestaña Coach → acepta el aviso → escribe «¿Cuántas calorías debo comer al día?»: el coach responde con el modelo real (sin la nota «Coach de muestra») y la franja de arriba dice que tus mensajes al coach se envían a un servicio de IA.

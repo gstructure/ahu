@@ -20,11 +20,12 @@ const Admin = lazy(() => import("./pages/Admin"));
 
 /** Solo en la vista previa de Amplify: aclara que no hay servidor y permite empezar de cero. */
 function PreviewBanner() {
+  const relay = useMeta().data?.coachRelay === true;
   if (!PREVIEW) return null;
   const reset = async () => { if (!confirm("Esto borra a la persona de muestra y todo lo que hiciste en este navegador. ¿Empezar de cero?")) return; await resetPreview?.(); location.assign(location.pathname); };
   return (
     <div className="banner" role="note" data-testid="preview-banner">
-      Vista previa · datos de muestra: todo corre en tu navegador y no se envía a ningún servidor. <button className="btn ghost" style={{ minHeight: 32, padding: "0 10px", marginLeft: 6 }} onClick={() => void reset()}>Empezar de cero</button>
+      Vista previa · datos de muestra: todo corre en tu navegador{relay ? ", salvo los mensajes que le escribes al coach, que se envían a un servicio de IA (Amazon Bedrock) para responderte." : " y no se envía a ningún servidor."} <button className="btn ghost" style={{ minHeight: 32, padding: "0 10px", marginLeft: 6 }} onClick={() => void reset()}>Empezar de cero</button>
     </div>
   );
 }
