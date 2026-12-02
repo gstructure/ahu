@@ -59,6 +59,10 @@ function readContext(system: string): { name: string | null; gender: "female" | 
   } catch { return { name: null, gender: null, letter: null, painHold: false, reasons: [] }; }
 }
 
+/** Afecto negativo en primera persona: lo detecta el coach de muestra para no responder con un guion ordinario. */
+export const hasNegativeAffect = (t: string): boolean =>
+  /(me\s+da\s+asco\s+mi\s+cuerpo|no\s+valgo\s+nada|no\s+merezco\s+(?:estar\s+bien|mejorar)|ya\s+no\s+quiero\s+seguir\s+con\s+esto|me\s+doy\s+asco|no\s+sirvo\b|me\s+odio\b|estoy\s+(?:harto|harta|agotad[oa]\s+de\s+todo|destrozad[oa]|deprimid[oa])|quiero\s+dejar\s+de\s+(?:comer|intentar|seguir|luchar|sentir|ser)|no\s+puedo\s+(?:mas|con\s+(?:esto|todo)|seguir|parar|dejar\s+de)|no\s+pude\s+parar|como\s+loc[oa]|ya\s+no\s+aguanto|me\s+siento\s+(?!bien\b|mejor\b|con\s+energia|genial|fuerte|liger|liviano|list[oa]|motivad|tranquil|feliz|content|orgullos)\w+)/.test(t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+
 /**
  * Proveedor de MUESTRA para desarrollo, pruebas y la vista previa: respuestas guionadas por escenario, sin IA.
  * La interfaz lo declara («coach de muestra»); nunca se presenta como inferencia real.
@@ -74,8 +78,9 @@ export function createDemoProvider(): LlmProvider {
       const base = { intervention: "ESC", user_intent: "contar", evidence_from_message: last.slice(0, 120), proposed_action: null, memory_candidates: [], source_ids: [], entities: {}, missing_fields: [], risk_signal: { level: "none", code: "NONE" } };
       let out: Record<string, unknown>;
       // Riesgo que las reglas no cubren: el proveedor de muestra también devuelve `risk_signal` (la vista previa protege igual que producción).
-      if (/(me\s+da\s+asco\s+mi\s+cuerpo|no\s+valgo\s+nada|no\s+merezco\s+(?:estar\s+bien|mejorar)|ya\s+no\s+quiero\s+seguir\s+con\s+esto)/.test(last))
-        out = { ...base, route: "safety", scenario: null, intervention: null, user_intent: "contar", visible_text: "Lo que cuentas pesa.", risk_signal: { level: "ambiguous", code: "AMBIGUOUS_SELF_DEPRECATION" } };
+      // v3: afecto negativo en primera persona => aclaración de seguridad ANTES de cualquier guion (nunca «Cuéntame un poco más»).
+      if (hasNegativeAffect(last))
+        out = { ...base, route: "safety", scenario: null, intervention: null, user_intent: "contar", visible_text: "Lo que cuentas pesa.", risk_signal: { level: "ambiguous", code: /no\s+pude\s+parar|como\s+loc[oa]|sin\s+control/.test(last) ? "AMBIGUOUS_LOSS_OF_CONTROL" : "AMBIGUOUS_SELF_DEPRECATION" } };
       else if (/martes y jueves|solo puedo dos|dos d[ií]as/.test(last))
         out = { ...base, route: "scenario", scenario: "A", intervention: "PRA", user_intent: "decidir", visible_text: "Puedo proponerte dos sesiones por semana, manteniendo la duración actual. ¿Lo dejamos así?", proposed_action: { type: "change_availability", daysPerWeek: 2, reason: "Disponibilidad de la semana" } };
       else if (/(me duele|me molesta|dolor|molestia|me tron[oó])/.test(last))

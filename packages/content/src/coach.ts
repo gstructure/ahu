@@ -3,7 +3,7 @@
  * Deriva del Manual Operativo del Coach v0.1 (voz, escenarios, intervenciones, límites).
  * El prompt NO es la defensa: las restricciones críticas las hace cumplir el servidor (guardias, D10, validación).
  */
-export const COACH_PROMPT_VERSION = "coach-prompt-3";
+export const COACH_PROMPT_VERSION = "coach-prompt-4";
 
 export const COACH_INTRO =
   "Soy el coach de Ahú, una herramienta con IA. Puedo ayudarte a entender tu programa, adaptarlo a tu semana y revisar lo que te está costando. Tú decides qué cambios aplicar.";

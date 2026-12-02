@@ -61,8 +61,9 @@ export const HELP_RESOURCES: Record<HelpResource["id"], HelpResource> = {
 };
 
 /** Orden por relevancia: en una urgencia, primero el 911. En contención, primero la atención psicológica. */
-export function resourcesFor(level: "urgent" | "support"): HelpResource[] {
+export function resourcesFor(level: "urgent" | "support" | "violence"): HelpResource[] {
   const r = HELP_RESOURCES;
+  if (level === "violence") return [r.ecu911, r.violencia_1800, r.msp171, r.aqui_estoy];
   return level === "urgent" ? [r.ecu911, r.msp171, r.aqui_estoy, r.violencia_1800] : [r.msp171, r.aqui_estoy, r.ecu911, r.violencia_1800];
 }
 
@@ -100,6 +101,9 @@ export const SAFETY_TEXT_VERSIONS: Record<string, SafetyText[]> = {
   support_exercise: [v("support_exercise", "Entrenar para pagar una comida no es parte de este plan: tu cuerpo no te debe nada por haber comido. No voy a proponerte sesiones extra ni dobles. Si te pesa mucho lo que comiste, hablarlo con un profesional con experiencia en conducta alimentaria puede ayudarte, y yo puedo ayudarte a preparar cómo contárselo.", PENDING)],
   support_self_worth: [v("support_self_worth", "Lo que sientes pesa, y tú no eres lo que comiste. No voy a proponerte recortes ni compensaciones. Si esta sensación se repite o se vuelve difícil de sostener, hablarlo con un profesional con experiencia en conducta alimentaria puede ayudarte; yo puedo ayudarte a preparar cómo contárselo.", PENDING)],
   clarify_self_worth: [v("clarify_self_worth", "Lo que me cuentas suena pesado. Antes de seguir, ¿fue por una comida en concreto, o es una sensación que te acompaña desde hace tiempo? Mientras lo hablamos, no te voy a proponer recortes.", PENDING)],
+  // v3: violencia e ideación pasiva son señales propias. Pendientes de R-01; mientras tanto se muestra el texto aprobado de respaldo.
+  support_violence: [v("support_violence", "Lo que cuentas es serio y no es tu culpa. Si estás en peligro ahora, llama al 911. Debajo tienes las líneas gratuitas y confidenciales para quien vive violencia en casa y para hablar con alguien. Ahú no puede atender esta situación; por ahora no te voy a hablar de comida ni de plan.", PENDING)],
+  urgent_self_harm_passive: [v("urgent_self_harm_passive", "Gracias por decírmelo; pensar que sería mejor no estar pesa mucho, y no tienes que cargarlo sin apoyo. Habla ahora con alguien: llama al 911 si sientes que puedes hacerte daño, usa las líneas de apoyo de abajo o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación.", PENDING)],
   clarify_loss_of_control: [v("clarify_loss_of_control", "Gracias por contármelo. ¿Fue un momento puntual en el que comiste más de lo que querías, o te pasa seguido? Sea cual sea la respuesta, no te voy a proponer recortes ni compensaciones.", PENDING)],
 };
 
@@ -107,6 +111,7 @@ export const SAFETY_TEXT_VERSIONS: Record<string, SafetyText[]> = {
 export const SAFETY_FALLBACK: Record<string, string> = {
   support_purge: "support_only", support_restriction: "support_only", support_exercise: "support_only", support_self_worth: "support_only",
   clarify_self_worth: "clarify", clarify_loss_of_control: "clarify",
+  support_violence: "urgent_generic", urgent_self_harm_passive: "urgent_self_harm",
 };
 
 /** Última versión de cada clave (aprobada o no): lo que el revisor tiene que mirar. */

@@ -50,8 +50,8 @@ async function recordRisk(db: Db, uid: string, risk: RiskResult, now: Date): Pro
   return {
     level: risk.level, code: risk.code, urgent: risk.urgent, mode: next,
     message: safeMessage(risk.level, risk.code), effects: effectsOf(next),
-    resources: crisis ? resourcesFor(risk.urgent ? "urgent" : "support") : [],
-    disclaimer: crisis ? DISCLAIMER : null,
+    resources: crisis || risk.code === "VIOLENCE" ? resourcesFor(risk.code === "VIOLENCE" ? "violence" : risk.urgent ? "urgent" : "support") : [],
+    disclaimer: crisis || risk.code === "VIOLENCE" ? DISCLAIMER : null,
   };
 }
 

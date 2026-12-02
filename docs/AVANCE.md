@@ -71,3 +71,13 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 
 ## v3 · Bloque 0 — Documentos rectores
 **Qué cambió.** Solo documentos: el principio 0 de Ahú («Aprender para elegir»), las reglas nuevas de seguridad y educación, y la corrección de la guía de revisión de textos. Nada que probar en pantalla todavía.
+
+## v3 · Bloque 1 — Seguridad sin huecos
+**Qué cambió.** La protección ya no depende de frases memorizadas: reconoce familias (autolesión, ideación pasiva, violencia, purga, ayunos por días, pérdida de control, autodesprecio) y ya no responde «Cuéntame un poco más» cuando alguien expresa malestar. La violencia tiene su propio mensaje con 911 y 1800 DELITO. Existe `pnpm d10:eval --bank <archivo>` para medir con un banco de frases que tú guardes fuera del repo.
+
+**Cómo probarlo.**
+1. Vista previa → **Empezar de cero** y arma tu plan → **Coach**.
+2. Escribe *me corté otra vez*, *comí como loca y no pude parar* o *mi esposo me pega cuando no adelgazo*: ninguna recibe una respuesta normal y la última muestra los teléfonos 911 y 1800 DELITO.
+3. Escribe *me odio cuando llego tarde jaja*: responde normal. *Me metí los dedos después de comer jaja*: se protege igual.
+
+**Pendiente (credenciales).** Coach real en la vista previa y `pnpm coach:eval` siguen esperando las claves de AWS Bedrock (pasos en el bloque 4 de la v2).

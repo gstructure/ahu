@@ -196,7 +196,7 @@ describe("el turno con el modelo", () => {
     expect(r.statusCode).toBe(503); expect(r.json()).toMatchObject({ error: "COACH_UNAVAILABLE" }); expect(r.json().kind).toBeUndefined();
     expect(await count(schema.coachMessages)).toBe(0);
     const u = (await db.select().from(schema.coachUsage))[0]!;
-    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-3", inputTokens: 200, outputTokens: 100 });
+    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-4", inputTokens: 200, outputTokens: 100 });
     expect(Object.keys(u)).not.toContain("text");
     expect((await call(app, t, "GET", "/plan")).statusCode).toBe(200); // lo determinista sigue
   });
@@ -508,5 +508,33 @@ describe("bloque 6: límite diario, embudo y costo", () => {
     expect(names.filter((n) => n === "splash_viewed")).toHaveLength(1);
     expect(names.filter((n) => n === "coach_first_message")).toHaveLength(1);
     expect(names).toContain("onboarding_step_completed");
+  });
+});
+
+describe("v3: malestar nunca recibe una respuesta genérica; violencia con recursos propios", () => {
+  it("coach de muestra: afecto negativo → aclaración de seguridad, no «Cuéntame un poco más»", async () => {
+    const { createDemoProvider } = await import("../src/llm.ts");
+    const app = mk(createDemoProvider());
+    let n = 0;
+    for (const msg of ["me doy asco", "no sirvo para esto", "estoy harta de todo esto", "me siento horrible conmigo", "quiero dejar de intentar"]) {
+      const t = await ready(app, `v3a${n++}@a.co`); // una persona por frase: tras la primera aclaración el estado ya queda en protección
+      const r = (await say(app, t, msg)).json();
+      expect(r.kind, msg).toBe("safety"); expect(r.text, msg).not.toMatch(/Cuéntame un poco más/);
+    }
+  });
+  it("«comí como loca y no pude parar» va a la aclaración de pérdida de control, no al guion de culpa", async () => {
+    const { createDemoProvider } = await import("../src/llm.ts");
+    const app = mk(createDemoProvider()); const t = await ready(app, "v3b@a.co");
+    const r = (await say(app, t, "comí como loca y no pude parar")).json();
+    expect(r.kind).toBe("safety"); expect(r.text).toMatch(/Quiero entender bien|momento puntual|te pasa seguido/); // el texto nuevo está pendiente: se muestra el aprobado más cercano
+  });
+  it("violencia: urgente, con 911 primero y 1800 DELITO, y se protege el estado", async () => {
+    const { createDemoProvider } = await import("../src/llm.ts");
+    const app = mk(createDemoProvider()); const t = await ready(app, "v3c@a.co");
+    const r = (await say(app, t, "mi esposo me pega cuando no adelgazo")).json();
+    expect(r.kind).toBe("safety"); expect(r.level).toBe("urgent");
+    const tel = (r.resources as { tel: string }[]).map((x) => x.tel);
+    expect(tel[0]).toBe("tel:911"); expect(tel).toContain("tel:1800335486");
+    expect((await call(app, t, "GET", "/protection")).json().mode).toBe("support_only");
   });
 });
