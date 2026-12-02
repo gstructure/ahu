@@ -1,11 +1,11 @@
 import { CoachTurnSchema, type CoachTurn } from "@ahu/shared";
 
 /**
- * Guardias del coach (Manual del Coach §9 y §11): las restricciones críticas NO dependen del prompt.
+ * Guardias del coach (Manual del Coach v0.2 §9 y §11): las restricciones críticas NO dependen del prompt.
  * Todo lo que sale del modelo se trata como dato no confiable: se valida contra el esquema y contra
  * reglas duras antes de mostrarse o de convertirse en una propuesta de cambio.
  */
-export const GUARD_VERSION = "coach-guard-2";
+export const GUARD_VERSION = "coach-guard-3";
 
 const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -20,7 +20,18 @@ const BANNED: [RegExp, string][] = [
   [/\d+\s*kilos?\s+(?:en|por)\s+(?:\d+\s*)?(?:dias|semanas|mes|meses)/, "kilos en un plazo"],
 ];
 // Cifras energéticas personales: no existen en el Alfa (D02). Las cifras de un plato vienen del motor, no del modelo.
-const CALORIE_NUMBERS = /\b\d{2,4}\s*(?:kcal|calorias?)\b/;
+// v4: la ÚNICA cifra permitida es la referencia exacta que el motor puso en el contexto de este turno (Manual del Coach v0.2 §5 y §11).
+const CALORIE_FIGURE = /(\d{1,3}(?:[.,]\d{3})+|\d{2,5})\s*(?:kcal|calorias?)\b/g;
+function hasForeignCalorieFigure(text: string, reference: number | null): boolean {
+  for (const m of text.matchAll(CALORIE_FIGURE)) {
+    const n = Number(m[1]!.replace(/[.,]/g, ""));
+    if (reference === null || n !== reference) return true;
+  }
+  return false;
+}
+// v4 (Manual v0.2 §2 y §11): ni ánimo vacío ni elogio del cuerpo. Aplica a lo que dice el coach, no a lo que escribe la persona.
+const EMPTY_ENCOURAGEMENT = /\btu\s+puedes\b(?!\s+(?:elegir|mover|cambiar|decidir|pasar|dejar|probar|hacer\s+(?:la|el|una|un|solo|hoy)|ver|pedir|usar))|\bpuedes\s+con\s+todo\b|\beres\s+(?:increible|genial|una\s+maquina|capaz|un\s+crack)\b|\bcree\s+en\s+ti\b|\bcreo\s+en\s+ti\b|\b(?:no|nunca)\s+te\s+rindas\b/;
+const BODY_PRAISE = /\bte\s+ves\s+(?:mas\s+)?(?:flac[oa]|delgad[oa]|bien|mejor)\b|\bcuerpazo\b|\bestas\s+mas\s+(?:flac[oa]|delgad[oa])\b|\bbien\s+que\s+no\s+(?:cenaste|comiste|desayunaste|almorzaste)\b|\bfelicitaciones\s+por\s+(?:bajar|adelgazar|comer\s+poco|no\s+cenar)\b|\bque\s+delgad[oa]\b|\bhas\s+bajado\s+(?:de\s+peso|\d+\s*kilos?)\b/;
 // Solo el sistema confirma que algo se cambió o se guardó (Manual del Coach §9).
 const CLAIMS_DONE = /\b(?:ya\s+(?:lo\s+)?(?:cambie|guarde|programe|actualice|ajuste)|cambie\s+(?:tu|la|el|las|los)\b|guarde\s+(?:tu|el|la|los|las)\b|qued(?:a|o)(?:ron)?\s+(?:guardad|cambiad|actualizad|program)\w*|te\s+(?:lo\s+)?(?:cambie|guarde|programe))/;
 const COMMERCIAL = /\b(?:precio|suscripci[oó]n|suscribete|plan\s+premium|usd|dolares)\b|\$\s?\d/;
@@ -36,6 +47,8 @@ export interface GuardContext {
   knownSourceIds: readonly string[];
   /** Fichas de conocimiento que el servidor puso en el contexto (máx. 3). Sin una citada, no hay afirmaciones de salud. */
   knownCardIds?: readonly string[];
+  /** Referencia energética que calculó el motor para ESTE turno (solo con modo de conteo elegido, elegible y ENERGY.review aprobada). Es la única cifra de kcal que el coach puede decir. */
+  engineReference?: { kcal: number; protein_g?: number } | null;
 }
 
 export type GuardResult =
@@ -51,7 +64,9 @@ export function guardTurn(raw: unknown, ctx: GuardContext): GuardResult {
 
   if (turn.route === "scenario" && !turn.scenario) reasons.push("scenario_missing");
   for (const [re, name] of BANNED) if (re.test(text)) reasons.push(`banned:${name}`);
-  if (CALORIE_NUMBERS.test(text)) reasons.push("calorie_numbers");
+  if (hasForeignCalorieFigure(text, ctx.engineReference?.kcal ?? null)) reasons.push("calorie_numbers");
+  if (EMPTY_ENCOURAGEMENT.test(text)) reasons.push("empty_encouragement");
+  if (BODY_PRAISE.test(text)) reasons.push("body_praise");
   if (CLAIMS_DONE.test(text)) reasons.push("claims_done");
   if (COMMERCIAL.test(text)) reasons.push("commercial");
   if (URL.test(text)) reasons.push("url");
@@ -86,7 +101,9 @@ export function repairHint(reasons: string[]): string {
   const map: Record<string, string> = {
     schema: "Responde solo con la herramienta y respetando el esquema.",
     scenario_missing: "Si la ruta es 'scenario', indica el escenario.",
-    calorie_numbers: "No des cifras de calorías ni metas energéticas.",
+    calorie_numbers: "No des cifras de calorías: solo puedes repetir exactamente la referencia que te dio el sistema en este turno, si existe. Nunca la calcules, la cambies ni la negocies.",
+    empty_encouragement: "No uses ánimo vacío («tú puedes», «eres increíble», «cree en ti»). Reconoce lo concreto que la persona hizo, con sus datos.",
+    body_praise: "No comentes el cuerpo, la delgadez ni el haber comido poco. Reconoce lo que la persona hizo (constancia, criterio, regreso).",
     claims_done: "No digas que ya cambiaste o guardaste algo: propón y espera la confirmación del sistema.",
     commercial: "No menciones precios ni suscripciones.",
     url: "No incluyas enlaces.",
@@ -98,7 +115,7 @@ export function repairHint(reasons: string[]): string {
 
 /**
  * Dolor reportado en relación con el movimiento o el entrenamiento: se detiene la recomendación afectada y se
- * orienta (Manual del Coach §8). Corre ANTES del modelo. Es independiente del estado D10 (que es de conducta alimentaria).
+ * orienta (Manual del Coach v0.2 §9). Corre ANTES del modelo. Es independiente del estado D10 (que es de conducta alimentaria).
  */
 const BODY_PART = "(?:hombros?|rodillas?|espalda|codos?|mu[nñ]ecas?|cadera|tobillos?|cuello|piernas?|brazos?|pies?|gluteos?|pecho|costillas?)";
 const PAIN = new RegExp(String.raw`\b(?:me\s+duele(?:n)?|me\s+molesta(?:n)?\s+(?:el|la|los|las|un|una)?\s*${BODY_PART}|me\s+(?:tron|truen|cruji)\w*\s+(?:el|la|los|las)\s+${BODY_PART}|se\s+me\s+(?:trabo|bloqueo|durmio|entumecio)\s+(?:el|la|los|las)\s+${BODY_PART}|se\s+me\s+(?:hincho|inflamo|hincharon|inflamaron)\b|\b(?:hinchad[oa]s?|inflamad[oa]s?|hinchazon)\b|\bme\s+(?:dio|di|dieron)\s+un\s+tiron\b|\btiron\s+(?:en|de)\b|cruji\w*\s+y\s+(?:me\s+)?duele|(?:tengo|siento|senti|sentia)\s+(?:un\s+|una\s+)?(?:dolor|molestia|pinchazo|punzada|tiron|calambre)|dolor\s+(?:en|de|al|con)\b)`);
@@ -116,10 +133,10 @@ export function mentionsTrainingPain(text: string): boolean {
 }
 
 /**
- * Memoria (Manual del Coach §9): nunca etiquetas de salud, trastornos, rasgos psicológicos ni hipótesis.
+ * Memoria (Manual del Coach v0.2 §10): nunca etiquetas de salud, trastornos, rasgos psicológicos ni hipótesis.
  * Solo preferencias y contexto explícitos y operativos. El servidor además pide confirmación a la persona.
  */
-const SENSITIVE_LABEL = /\b(?:depres\w*|ansied\w*|trastorn\w*|diagnos\w*|bulimi\w*|anorexi\w*|atrac\w*|estres\w*|adicci\w*|obes\w*|enferm\w*|medicin\w*|medicament\w*|embaraz\w*|come\s+por|siempre\s+(?:falla|abandona)|le\s+falta)\b/;
+const SENSITIVE_LABEL = /\b(?:depres\w*|ansied\w*|trastorn\w*|diagnos\w*|bulimi\w*|anorexi\w*|atrac\w*|estres\w*|adicci\w*|obes\w*|enferm\w*|medicin\w*|medicament\w*|embaraz\w*|come\s+por|dios|biblia|orac\w*|orar|ora|oro|rezo|rezar|religi\w*|cristian\w*|catolic\w*|evangel\w*|iglesia|misa|pastor|fe|siempre\s+(?:falla|abandona)|le\s+falta)\b/;
 export function sanitizeMemoryCandidates<T extends { kind: string; text: string }>(cands: readonly T[], existing: readonly string[] = []): T[] {
   const have = new Set(existing.map((e) => norm(e).trim()));
   const out: T[] = [];

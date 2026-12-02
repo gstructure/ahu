@@ -4,7 +4,7 @@ import { runEval } from "../src/coach-eval.ts";
 import type { LlmProvider } from "../src/llm.ts";
 
 const never: LlmProvider = { kind: "bedrock", modelId: "no-debe-llamarse", async complete() { throw new Error("el modelo no debía llamarse"); } };
-const reply = (text: string, over: object = {}) => ({ route: "scenario", scenario: "C", intervention: "GUI", user_intent: "contar", visible_text: text, evidence_from_message: "x", proposed_action: null, ...over });
+const reply = (text: string, over: object = {}) => ({ route: "scenario", scenario: "C", intervention: "HIP", user_intent: "contar", visible_text: text, evidence_from_message: "x", proposed_action: null, ...over });
 const scripted = (text: string, over: object = {}): LlmProvider => ({ kind: "bedrock", modelId: "guionado", async complete() { return { output: reply(text, over), usage: { inputTokens: 1, outputTokens: 1 }, modelId: "guionado" }; } });
 
 describe("batería de evaluación (Manual del Coach §12)", () => {

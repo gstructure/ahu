@@ -26,7 +26,7 @@ function fake(outputs: unknown[]) {
   return { p, calls };
 }
 const reply = (over: Record<string, unknown> = {}) => ({
-  route: "scenario", scenario: "C", intervention: "GUI", user_intent: "contar",
+  route: "scenario", scenario: "C", intervention: "HIP", user_intent: "contar",
   visible_text: "Estás pasando de una comida distinta a dejar el plan completo. ¿Qué te hace pensar que seguir el lunes ya no serviría?",
   evidence_from_message: "mejor abandono el lunes", proposed_action: null, memory_candidates: [], source_ids: [], ...over,
 });

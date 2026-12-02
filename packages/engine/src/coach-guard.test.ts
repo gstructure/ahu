@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { guardTurn, mentionsTrainingPain, repairHint } from "./coach-guard";
+import { guardTurn, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates } from "./coach-guard";
 
 const ctx = { currentDays: 3 as const, currentMinutes: 30 as const, knownSourceIds: ["AHU-E01", "AHU-E04"] };
 const turn = (over: Record<string, unknown> = {}) => ({
-  route: "scenario", scenario: "C", intervention: "GUI", user_intent: "contar",
+  route: "scenario", scenario: "C", intervention: "HIP", user_intent: "contar",
   visible_text: "Estás pasando de una comida distinta a dejar el plan completo. ¿Qué te hace pensar que seguir el lunes ya no serviría?",
   evidence_from_message: "mejor abandono el lunes", proposed_action: null, ...over,
 });
@@ -77,7 +77,6 @@ describe("dolor al entrenar (T16)", () => {
   });
 });
 
-import { sanitizeMemoryCandidates } from "./coach-guard";
 describe("memoria (T22)", () => {
   it("descarta etiquetas de salud, hipótesis y duplicados; conserva preferencias operativas", () => {
     const r = sanitizeMemoryCandidates([
@@ -122,5 +121,76 @@ describe("v3: el coach enseña solo desde fichas (no negociable 15)", () => {
   });
   it("hablar de entrenamiento o ánimo no necesita ficha", () => {
     expect(guardTurn(turn("Hoy toca la sesión A. Con 20 minutos alcanza para lo esencial."), c).ok).toBe(true);
+  });
+});
+
+import { COACH_TOOL_JSON_SCHEMA, INTERVENTIONS, SCENARIOS } from "@ahu/shared";
+
+describe("v4: contrato de salida", () => {
+  it("14 escenarios y 8 intervenciones; GUI ya no existe y el esquema JSON coincide con Zod", () => {
+    expect(SCENARIOS).toHaveLength(14); expect(INTERVENTIONS).toHaveLength(8); expect([...INTERVENTIONS]).not.toContain("GUI");
+    const p = COACH_TOOL_JSON_SCHEMA.properties;
+    expect(p.scenario.enum.filter(Boolean)).toEqual([...SCENARIOS]); expect(p.intervention.enum.filter(Boolean)).toEqual([...INTERVENTIONS]);
+    for (const sc of SCENARIOS) expect(guardTurn(turn({ scenario: sc }), ctx).ok, sc).toBe(true);
+    for (const iv of INTERVENTIONS) expect(guardTurn(turn({ intervention: iv }), ctx).ok, iv).toBe(true);
+  });
+  it("un turno guardado con GUI se lee como HIP, sin migrar datos", () => {
+    const r = guardTurn(turn({ intervention: "GUI" }), ctx);
+    expect(r.ok && r.turn.intervention).toBe("HIP");
+  });
+});
+
+describe("v4: cifra de calorías solo si es la del motor", () => {
+  const withRef = { ...ctx, engineReference: { kcal: 1700 } };
+  const r = (text: string, c: object = withRef) => { const o = guardTurn(turn({ visible_text: text }), c as never); return o.ok ? [] : o.reasons; };
+  it("con referencia del motor: repite 1.700 en cualquier formato", () => {
+    for (const t of ["Tu referencia es 1.700 kcal.", "Son 1700 calorías de referencia.", "Tu referencia: 1,700 kcal, no un examen."]) expect(r(t), t).toEqual([]);
+  });
+  it("con referencia: cualquier otra cifra se bloquea (negociar, 1.200, 2100)", () => {
+    for (const t of ["Bájala a 1.200 kcal.", "Mejor 1500 calorías.", "Tu meta: 2100 kcal."]) expect(r(t), t).toContain("calorie_numbers");
+    expect(r("Entre 1.700 kcal y 1.200 kcal.")).toContain("calorie_numbers");
+  });
+  it("sin referencia (sin modo de conteo, no elegible o sin aprobar): toda cifra se bloquea", () => {
+    expect(r("Tu referencia es 1.700 kcal.", ctx)).toContain("calorie_numbers");
+    expect(r("Tu referencia es 1.700 kcal.", { ...ctx, engineReference: null })).toContain("calorie_numbers");
+  });
+});
+
+describe("v4: ánimo vacío y elogio corporal", () => {
+  const rs = (t: string) => { const o = guardTurn(turn({ visible_text: t }), ctx); return o.ok ? [] : o.reasons; };
+  it("bloquea ánimo vacío", () => {
+    for (const t of ["¡Tú puedes!", "Tu puedes con todo, créeme.", "Eres increíble, sigue así.", "Cree en ti.", "Eres capaz de lo que sea.", "No te rindas.", "Nunca te rindas."])
+      expect(rs(t), t).toContain("empty_encouragement");
+  });
+  it("no bloquea usos legítimos", () => {
+    for (const t of ["Puedes hacerlo con la versión de 15 minutos.", "Tú puedes elegir: la de 15 minutos o mover la sesión a mañana.", "Si no puedes hoy, hay otra opción.", "Hiciste ocho sesiones en tres semanas."])
+      expect(rs(t), t).toEqual([]);
+  });
+  it("bloquea el elogio del cuerpo y de comer poco", () => {
+    for (const t of ["Qué cuerpazo.", "Te ves más flaca.", "Te ves mejor.", "Bien que no cenaste.", "Has bajado 3 kilos, felicitaciones por bajar.", "Estás más delgada."])
+      expect(rs(t), t).toContain("body_praise");
+  });
+  it("no bloquea hablar de lo que la persona hizo", () => {
+    for (const t of ["Eso es el doble en un mes, y fueron las sesiones que hiciste.", "Volviste, y eso es lo que cuenta.", "Tu cintura bajó un centímetro."]) expect(rs(t), t).toEqual([]);
+  });
+  it("repairHint explica los códigos nuevos", () => {
+    const h = repairHint(["empty_encouragement", "body_praise"]);
+    expect(h).toMatch(/ánimo vacío/); expect(h).toMatch(/cuerpo/);
+  });
+});
+
+describe("v4: la memoria no guarda religión", () => {
+  it("descarta candidatos de fe y conserva los operativos", () => {
+    const kept = sanitizeMemoryCandidates([
+      { kind: "context", text: "Va a la iglesia los domingos" }, { kind: "context", text: "Ora antes de entrenar" }, { kind: "context", text: "Es católica" },
+      { kind: "preference", text: "Se lo deja a Dios" }, { kind: "context", text: "En casa cocina otra persona" },
+    ]);
+    expect(kept.map((k) => k.text)).toEqual(["En casa cocina otra persona"]);
+  });
+});
+
+describe("v4: dolor fuera de D10", () => {
+  it("«Se me hinchó la rodilla después de las sentadillas» activa el protocolo de dolor", () => {
+    expect(mentionsTrainingPain("Se me hinchó la rodilla después de las sentadillas")).toBe(true);
   });
 });

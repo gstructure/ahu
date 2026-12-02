@@ -5,10 +5,11 @@ import {
   COACH_CONSENT, COACH_INTRO, COACH_PROMPT_VERSION, DISCLAIMER, HELP_RESOURCES, buildSystemPrompt, resourcesFor, safetyText,
   type CoachPromptContext,
 } from "@ahu/content";
-import { RULES_VERSION, detectsBelief, guardTurn, matchCards, matchDish, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
+import { ENERGY, energyEligibility, energyPlan, RULES_VERSION, detectsBelief, guardTurn, matchCards, matchDish, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
 import { NUTRITION_DISHES, cardById } from "@ahu/content";
 import { AssessmentSchema, type Assessment, type CoachAction, type CoachTurn } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
+import { energyInputFor } from "./energy.ts";
 import type { LlmMessage, LlmProvider } from "./llm.ts";
 import { getNumbersVisible, plateCard } from "./nutrition.ts";
 import { applyModelSignal, applyRisk, getProtection } from "./protection.ts";
@@ -71,6 +72,13 @@ async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean, t
   const cards = text ? matchCards(text, { d10 }) : [];
   const bm = await db.select().from(beliefMap).where(eq(beliefMap.userId, uid));
   const heard = bm.filter((r) => r.initialAnswer && !r.resolvedAt && r.cardId.startsWith("myth_")).map((r) => cardById(r.cardId)?.title).filter((t): t is string => !!t);
+  // Referencia del motor: SOLO si eligió contar, es elegible y la revisión de ENERGY está aprobada. Es la única cifra de kcal que el coach puede repetir.
+  let engineReference: { kcal: number; protein_g?: number } | null = null;
+  if ((data.foodMode === "calorias" || data.foodMode === "macros") && ENERGY.review.status === "approved") {
+    const { input } = await energyInputFor(db, uid, now);
+    const ep = energyEligibility(input).eligible ? energyPlan(input) : null;
+    if (ep) engineReference = { kcal: ep.targetKcal, ...(data.foodMode === "macros" ? { protein_g: ep.macros.proteinG } : {}) };
+  }
   return {
     prompt: {
       persona: { name: data.name ?? null, gender: data.sex ?? null, level: data.experienceLevel ?? null, priorAttempts: data.priorAttempts ?? null, priorReasons: data.priorFailureReasons ?? [] },
@@ -87,7 +95,7 @@ async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean, t
       knowledge: cards.map((c) => ({ id: c.id, title: c.title, kind: c.kind, verdict: c.verdict, evidence: c.evidenceLevel, short: c.short, oneMinute: c.layers.oneMinute, ecuadorExample: c.ecuadorExample, reviewPending: c.review.status !== "approved" })),
       beliefDetected: text ? detectsBelief(text) : false, heardBeliefs: heard,
     },
-    guard: { currentDays: (days as 2 | 3 | 4 | null) ?? null, currentMinutes: (minutes as 20 | 30 | 45 | 60 | null) ?? null, knownSourceIds: sources, knownCardIds: cards.map((c) => c.id) },
+    guard: { currentDays: (days as 2 | 3 | 4 | null) ?? null, currentMinutes: (minutes as 20 | 30 | 45 | 60 | null) ?? null, knownSourceIds: sources, knownCardIds: cards.map((c) => c.id), engineReference },
   };
 }
 

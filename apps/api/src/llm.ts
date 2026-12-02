@@ -98,7 +98,7 @@ export function createDemoProvider(): LlmProvider {
       else if (/(encebollado|seco de|ceviche|bol[oó]n|tigrillo|guatita|hornado|churrasco|menestra|encocado|cazuela|parrillada|almuerzo)/.test(last))
         out = { ...base, route: "scenario", scenario: /calor[ií]as/.test(last) ? "N" : "L", intervention: "EDU", user_intent: "entender", visible_text: "Aquí tienes la referencia de ese plato y lo que incluye. Puedes abrirlo en el Constructor para ajustar el tamaño. Es una referencia, no una meta." };
       else if (/(com[ií] (?:de m[aá]s|mucho|como)|me pas[eé]|ya (?:me )?(?:da[nñ])|culpa|arruin)/.test(last))
-        out = { ...base, route: "scenario", scenario: "C", intervention: "GUI", visible_text: `Una comida no es la semana${who}. Lo que pasó, pasó; lo que sigue depende de tu próxima decisión, no de esta. ¿Qué te gustaría que fuera distinto en la próxima comida?` };
+        out = { ...base, route: "scenario", scenario: "C", intervention: "HIP", visible_text: `Una comida no es la semana${who}. Lo que pasó, pasó; lo que sigue depende de tu próxima decisión, no de esta. ¿Qué te gustaría que fuera distinto en la próxima comida?` };
       else if (/\bcocina\b/.test(last))
         out = { ...base, route: "scenario", scenario: "D", intervention: "PRA", visible_text: "Podemos trabajar con la comida que ya preparan, sin pesarla ni pedir un menú aparte.", memory_candidates: [{ kind: "context", text: "En casa cocina otra persona", status: "confirmed" }] };
       else if (/calor[ií]as/.test(last))

@@ -1,10 +1,11 @@
 import { z } from "zod";
 
 /**
- * Contrato de salida del coach (Manual del Coach §11, Doc 01 §5).
+ * Contrato de salida del coach (Manual del Coach v0.2 §11, docs/MANUAL_COACH.md).
  * El modelo SOLO produce esta estructura; el servidor la valida y decide qué se muestra y qué se ejecuta.
  */
-export const Scenario = z.enum(["C", "L", "D", "E", "A", "R", "N"]);
+export const SCENARIOS = ["C", "L", "D", "E", "A", "R", "N", "P", "Q", "S", "V", "X", "W", "K"] as const;
+export const Scenario = z.enum(SCENARIOS);
 export type Scenario = z.infer<typeof Scenario>;
 
 export const CoachAction = z.discriminatedUnion("type", [
@@ -28,10 +29,15 @@ export const RISK_SIGNAL_CODES = [
 export const RiskSignalSchema = z.object({ level: RiskLevelSchema, code: z.enum(RISK_SIGNAL_CODES) });
 export type RiskSignal = z.infer<typeof RiskSignalSchema>;
 
+/** Intervenciones (Manual del Coach v0.2 §4). GUI (v0.1) pasa a llamarse HIP: los turnos viejos se leen como HIP, sin migrar datos. */
+export const INTERVENTIONS = ["EDU", "PRA", "HIP", "REG", "PAS", "ENS", "ESC", "CEL"] as const;
+export const InterventionSchema = z.preprocess((v) => (v === "GUI" ? "HIP" : v), z.enum(INTERVENTIONS));
+export type Intervention = (typeof INTERVENTIONS)[number];
+
 export const CoachTurnSchema = z.object({
   route: z.enum(["scenario", "clarify", "out_of_scope", "safety"]),
   scenario: Scenario.nullable(),
-  intervention: z.enum(["EDU", "PRA", "GUI", "REG", "ENS", "ESC"]).nullable(),
+  intervention: InterventionSchema.nullable(),
   user_intent: z.enum(["entender", "decidir", "explorar", "contar", "corregir", "rechazar", "cerrar"]),
   visible_text: z.string().min(1).max(1200),
   entities: z.record(z.string().max(40), z.string().max(80)).default({}),
@@ -51,8 +57,8 @@ export const COACH_TOOL_JSON_SCHEMA = {
   required: ["route", "scenario", "intervention", "user_intent", "visible_text", "evidence_from_message", "proposed_action"],
   properties: {
     route: { type: "string", enum: ["scenario", "clarify", "out_of_scope", "safety"] },
-    scenario: { type: ["string", "null"], enum: ["C", "L", "D", "E", "A", "R", "N", null] },
-    intervention: { type: ["string", "null"], enum: ["EDU", "PRA", "GUI", "REG", "ENS", "ESC", null] },
+    scenario: { type: ["string", "null"], enum: [...SCENARIOS, null] },
+    intervention: { type: ["string", "null"], enum: [...INTERVENTIONS, null] },
     user_intent: { type: "string", enum: ["entender", "decidir", "explorar", "contar", "corregir", "rechazar", "cerrar"] },
     visible_text: { type: "string", maxLength: 1200, description: "Lo único que verá la persona. Español ecuatoriano, 2-5 frases." },
     entities: { type: "object", additionalProperties: { type: "string", maxLength: 80 } },
