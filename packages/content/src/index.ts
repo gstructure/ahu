@@ -159,6 +159,7 @@ export const byId = (id: string): ExerciseCard | undefined => EXERCISES.find((e)
 export * from "./safety";
 export * from "./coach";
 export * from "./coach-eval-cases";
+export * from "./coach-moments";
 export * from "./nutrition/types";
 export * from "./nutrition/components";
 export * from "./nutrition/curation";

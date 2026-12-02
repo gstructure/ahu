@@ -155,3 +155,11 @@
 - **Choque entre v3 y manual resuelto a favor del manual:** «ya no quiero seguir con esto» (el plan) es el escenario Q y ya no activa la aclaración del coach de muestra; «no quiero seguir con nada / viviendo así» es autolesión pasiva urgente en el motor de protección (`SELF_HARM_PASSIVE`). Pruebas en ambos sentidos.
 - **Coach de muestra:** guiones mínimos para P, Q, S, V, X, W y K con los textos del manual. Sin datos inventados (el manual cita «ocho sesiones, cintura bajó…» como ejemplo con datos reales; el guion de muestra no los sabe, así que no los dice). Conserva la regla de afecto negativo de la v3.
 - **Linter de lenguaje:** las citas del manual con «todavía/aún» dentro de las instrucciones del modelo se aíslan en constantes con `lint-lang-ignore` (no son texto para la persona).
+
+## v4 · Bloque 3 — Cuando el coach habla primero
+- **Un solo momento al día, elegido por el motor:** `selectCoachMoment` (prioridad: regreso, lunes, complicación del día, «Un minuto con tu coach»). Sin modelo: es predecible, barato y no puede decir algo fuera de guion. Ruta nueva `GET /coach-moment`; `/knowledge/moment` sigue existiendo para la tarjeta.
+- **Banco revisable** (`packages/content/src/coach-moments.ts`): variantes por momento, `pending` hasta que R-01 las apruebe. La variante la fija una semilla `usuario|día`, así que el texto es estable durante el día. Listado en `docs/REVISION_CONOCIMIENTO.md`.
+- **Bajo D10:** `foodLinked` oculta toda variante que hable de comida; el «Un minuto» (aprendizaje) no se ofrece. Quedan lunes, regreso y complicación en sus versiones neutras.
+- **Regresos y lunes:** `returnToday` (hueco ≥ 3 días, cuenta el regreso de hoy) y `mondayAfterQuietWeekend` ahora corren en el servidor; Hoy ya no calcula el lunes ni lo pasa a `coachLine`.
+- **Solo al abrir la app:** nada es notificación push. Los textos no hablan de ausencia, rachas ni nostalgia; el linter agrega patrones («te extrañamos», «N días sin…», «perdiste tu racha», «hace mucho que no…»).
+- **Momentos «revisión» y «piedra»:** tienen banco, pero se muestran dentro de su pantalla (Revisión del domingo y Tu base) y no en Hoy, para no apilar dos momentos.

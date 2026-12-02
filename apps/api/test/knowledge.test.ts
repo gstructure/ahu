@@ -109,3 +109,27 @@ describe("«Un minuto con tu coach» (API)", () => {
     expect((await call(t, "GET", "/knowledge/moment")).json().moment).toMatchObject({ reason: "yesterday", card: { id: "myth_arroz" } });
   });
 });
+
+describe("Momentos del coach (/coach-moment)", () => {
+  it("sin nada previo sale «Un minuto» con la ficha; con un día complicado hoy sale ese momento y no otro", async () => {
+    const t = await ready("cm1@a.co");
+    const a = (await call(t, "GET", "/coach-moment")).json().moment;
+    expect(a.id).toBe("minuto"); expect(a.text).toContain("«"); expect(a.card.id).toBe("dec_comida");
+    await call(t, "POST", "/life-events", { type: "tarde" });
+    const b = (await call(t, "GET", "/coach-moment")).json().moment;
+    expect(b.id).toBe("complicacion"); expect(b.card).toBeUndefined(); expect(b.text.length).toBeGreaterThan(10);
+    expect((await call(t, "GET", "/coach-moment")).json().moment.text).toBe(b.text); // estable en el día
+  });
+  it("ningún texto habla de ausencia, rachas ni nostalgia", async () => {
+    const t = await ready("cm2@a.co");
+    await call(t, "POST", "/life-events", { type: "sin_ganas" });
+    const txt = (await call(t, "GET", "/coach-moment")).json().moment.text as string;
+    expect(txt).not.toMatch(/racha|te extra|d[ií]as sin|ausen/i);
+  });
+  it("bajo D10 solo salen momentos sin vínculo con comida: el aprendizaje no se ofrece", async () => {
+    const t = await ready("cm3@a.co");
+    await call(t, "POST", "/protection/check", { text: "me provoqué el vómito después de cenar" });
+    const m = (await call(t, "GET", "/coach-moment")).json().moment;
+    expect(m === null || m.id !== "minuto").toBe(true);
+  });
+});

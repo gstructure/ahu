@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
-import { useAssessment, useCurrentSession, useEnergyToday, useFlags, useHistory, useMoment, usePlates, usePlan, useProgression, useProtection, useWeekly } from "../hooks";
+import { useAssessment, useCoachMoment, useCurrentSession, useEnergyToday, useFlags, useHistory, useMoment, usePlates, usePlan, useProgression, useProtection, useWeekly } from "../hooks";
 import { OfferCard } from "../weekly-ui";
 import { GoalNudge } from "../goal-ui";
 import { HelpResources } from "../components";
@@ -11,7 +11,6 @@ import { DISCLAIMER, byId, resourcesFor } from "@ahu/content";
 import { coachLine, dayLabel, localDay, saludo, weekStart } from "../voice";
 import { useEffect, useRef, useState } from "react";
 import { KnowledgeCard } from "./Aprender";
-import { mondayAfterQuietWeekend } from "@ahu/engine";
 
 export default function Today() {
   const plan = usePlan();
@@ -22,6 +21,7 @@ export default function Today() {
   const assessment = useAssessment();
   const weekly = useWeekly();
   const historyQ = useHistory(); const flags = useFlags(); const energy = useEnergyToday(); const platesQ = usePlates();
+  const moment = useCoachMoment().data?.moment ?? null;
   const qc = useQueryClient();
   const keys = useRef<Record<string, string>>({});
   // "Mantener" descarta la propuesta en esta visita; el servidor no cambia nada sin aceptación.
@@ -68,7 +68,6 @@ export default function Today() {
   const doneCount = history.filter((s) => s.status === "completed" || s.status === "partial").length;
   const nextLetter: "A" | "B" = open ? open.letter : doneCount % 2 === 0 ? "A" : "B";
   const todaySession = planned?.[nextLetter] ?? [];
-  const mondayQuiet = mondayAfterQuietWeekend(localDay(now), history.filter((s) => s.status === "completed" || s.status === "partial" || s.status === "external").map((s) => localDay(new Date(s.startedAt))), (platesQ.data ?? []).map((x) => localDay(new Date(x.createdAt))));
   const wk = weekStart(now);
   const thisWeek = history.filter((s) => (s.status === "completed" || s.status === "partial" || s.status === "external") && localDay(new Date(s.startedAt)) >= wk).length;
   const target = assessment.data?.data.daysPerWeek ?? p?.selection?.calendarPattern?.length ?? 2;
@@ -82,10 +81,10 @@ export default function Today() {
         <>
           <section className="card clay coach-hoy" aria-label="Tu coach" data-testid="coach-hoy">
             <p className="label">Tu coach</p>
-            <p style={{ marginTop: 0 }}>{coachLine({ name, now, sessions: history, nextLetter, hasOpen: !!open, mondayQuiet })}</p>
+            <p style={{ marginTop: 0 }} data-testid="coach-linea">{moment && moment.id !== "minuto" ? moment.text : coachLine({ name, now, sessions: history, nextLetter, hasOpen: !!open })}</p>
             <Link className="coach-box" to="/coach?desde=hoy">¿Cómo llegas hoy? <span>Cuéntaselo a tu coach</span></Link>
           </section>
-          <MomentCard />
+          {moment?.id === "minuto" && <MomentCard intro={moment.text} />}
           {energy.data?.active && (
             <section className="card soft" aria-label="Tu referencia de hoy" data-testid="energia-hoy">
               <p className="label">Tu referencia de hoy</p>
@@ -186,7 +185,7 @@ export default function Today() {
 }
 
 /** «Un minuto con tu coach»: un solo momento de aprendizaje al día, saltable. La tarjeta se queda mientras la miras, aunque ya cuente como hecha. */
-function MomentCard() {
+function MomentCard({ intro }: { intro: string }) {
   const q = useMoment(); const qc = useQueryClient();
   const [card, setCard] = useState<import("../api").KnowledgeCardView | null>(null); const [skipped, setSkipped] = useState(false);
   useEffect(() => { if (q.data?.moment && !card) setCard(q.data.moment.card); }, [q.data, card]);
@@ -195,6 +194,7 @@ function MomentCard() {
   return (
     <section aria-label="Un minuto con tu coach" data-testid="momento">
       <p className="label">Un minuto con tu coach</p>
+      <p className="hint" style={{ marginTop: 0 }}>{intro}</p>
       <KnowledgeCard card={card} compact />
       <button className="btn ghost" style={{ marginBottom: 12 }} onClick={() => skip.mutate(card.id)}>Saltar por hoy</button>
     </section>
@@ -205,8 +205,8 @@ const LIFE: [string, string][] = [["tarde", "Salí tarde"], ["sin_gym", "No hay 
 type LifeAction = { type: string; kind: string; to: string; cta: string; line: string; countsAsDay: boolean; alt?: { cta: string; line: string } };
 /** «Se me complicó el día»: una salida de un toque, sin culpa. */
 function LifeEvents() {
-  const [action, setAction] = useState<LifeAction | null>(null); const [rest, setRest] = useState(false);
-  const pick = useMutation({ mutationFn: (type: string) => api<{ action: LifeAction }>("/life-events", { method: "POST", body: { type } }), onSuccess: (r) => { setAction(r.action); setRest(false); } });
+  const qc = useQueryClient(); const [action, setAction] = useState<LifeAction | null>(null); const [rest, setRest] = useState(false);
+  const pick = useMutation({ mutationFn: (type: string) => api<{ action: LifeAction }>("/life-events", { method: "POST", body: { type } }), onSuccess: (r) => { setAction(r.action); setRest(false); qc.invalidateQueries({ queryKey: ["coach-moment"] }); } });
   return (
     <section className="card" aria-label="Se me complicó el día" data-testid="se-complico">
       <p className="label">Se me complicó el día</p>

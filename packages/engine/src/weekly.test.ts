@@ -140,3 +140,29 @@ describe("«Tus regresos» (sin rachas)", () => {
     expect(mondayAfterQuietWeekend("2026-12-08", [], [])).toBe(false); // no es lunes
   });
 });
+
+import { returnToday } from "./weekly";
+import { selectCoachMoment } from "./knowledge";
+describe("v4: regreso de hoy y selección de un solo momento", () => {
+  it("regreso: tras 3 días vacíos, con o sin sesión hoy; sin rachas ni ausencia", () => {
+    expect(returnToday("2026-12-04", ["2026-11-30"])).toEqual({ returned: true, n: 1 }); // abre la app sin sesión
+    expect(returnToday("2026-12-04", ["2026-11-30", "2026-12-04"])).toEqual({ returned: true, n: 1 }); // hizo sesión hoy: mismo número
+    expect(returnToday("2026-12-02", ["2026-11-30"]).returned).toBe(false); // 1 día vacío
+    expect(returnToday("2026-12-04", []).returned).toBe(false); // persona nueva
+    expect(returnToday("2026-12-10", ["2026-11-30", "2026-12-04"]).n).toBe(2);
+  });
+  const base = { returned: false, mondayQuiet: false, lifeEventToday: false, learning: { cardId: "dec_comida", reason: "curriculum" as const }, d10: false };
+  it("prioridad: regreso, lunes, complicación y luego «Un minuto»; nunca más de uno", () => {
+    expect(selectCoachMoment({ ...base, returned: true, mondayQuiet: true, lifeEventToday: true })!.id).toBe("regreso");
+    expect(selectCoachMoment({ ...base, mondayQuiet: true, lifeEventToday: true })!.id).toBe("lunes");
+    expect(selectCoachMoment({ ...base, lifeEventToday: true })!.id).toBe("complicacion");
+    expect(selectCoachMoment(base)).toEqual({ id: "minuto", cardId: "dec_comida", reason: "curriculum" });
+    expect(selectCoachMoment({ ...base, learning: null })).toBeNull();
+  });
+  it("bajo D10 se suprime «Un minuto»; regreso, lunes y complicación se mantienen", () => {
+    expect(selectCoachMoment({ ...base, d10: true })).toBeNull();
+    expect(selectCoachMoment({ ...base, d10: true, returned: true })!.id).toBe("regreso");
+    expect(selectCoachMoment({ ...base, d10: true, mondayQuiet: true })!.id).toBe("lunes");
+    expect(selectCoachMoment({ ...base, d10: true, lifeEventToday: true })!.id).toBe("complicacion");
+  });
+});

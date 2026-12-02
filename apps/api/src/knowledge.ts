@@ -1,8 +1,8 @@
 import type { FastifyInstance } from "fastify";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { KNOWLEDGE_CARDS, cardById } from "@ahu/content";
-import { cardVisible, dailyMoment, localDay, optionsFor, recommend, startStage, type KnowledgeProfile } from "@ahu/engine";
+import { KNOWLEDGE_CARDS, cardById, momentText } from "@ahu/content";
+import { cardVisible, dailyMoment, localDay, mondayAfterQuietWeekend, optionsFor, recommend, returnToday, selectCoachMoment, startStage, type KnowledgeProfile } from "@ahu/engine";
 import { AssessmentSchema, type Assessment, type KnowledgeCard } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { getProtection } from "./protection.ts";
@@ -82,9 +82,9 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: { db: Db; no
   };
 
 
-  /** «Un minuto con tu coach»: UN momento de aprendizaje al día, elegido por el motor (ver `dailyMoment`). */
-  app.get("/knowledge/moment", async (req) => {
-    const uid = req.userId!; const t = now(); const today = localDay(t); const yday = localDay(new Date(t.getTime() - 86_400_000));
+  /** Calcula el momento de aprendizaje de hoy (determinista) con todo lo que lo alimenta. */
+  async function learning(uid: string) {
+    const t = now(); const today = localDay(t); const yday = localDay(new Date(t.getTime() - 86_400_000));
     const { profile } = await knowledgeProfile(db, uid, await energy(uid));
     const rows = await db.select().from(beliefMap).where(eq(beliefMap.userId, uid));
     const day = (d: Date | null) => (d ? localDay(d) : null);
@@ -97,9 +97,41 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: { db: Db; no
       today, week: weekOfBase(plan?.acceptedAt ?? null, t), profile, state,
       yesterday: { dishIds: plates.map((p) => p.dish), hadJuice: plates.some((p) => (p.sel as { beverage?: { status?: string; id?: string } }).beverage?.id === "jugo"), hadSymptom: sets.some((s) => s.symptom === true && ySessions.includes(s.sid)) },
     });
+    return { m, rows, profile };
+  }
+
+  /** «Un minuto con tu coach»: UN momento de aprendizaje al día, elegido por el motor (ver `dailyMoment`). */
+  app.get("/knowledge/moment", async (req) => {
+    const { m, rows, profile } = await learning(req.userId!);
     if (!m) return { moment: null };
     const c = cardById(m.cardId)!;
     return { moment: { reason: m.reason, card: present(c, profile, rows.find((r) => r.cardId === c.id)) } };
+  });
+
+  /**
+   * Los momentos en que el coach habla primero (manual v0.2 §7): UNO al día, por prioridad (regreso, lunes, complicación, «Un minuto»),
+   * con el texto del banco revisable. Bajo D10 solo salen los neutros. Sin modelo: es determinista.
+   */
+  app.get("/coach-moment", async (req) => {
+    const uid = req.userId!; const t = now(); const today = localDay(t);
+    const { m, rows, profile } = await learning(uid);
+    const d10 = (await getProtection(db, uid)).mode !== "standard";
+    const sess = await db.select({ at: workoutSessions.startedAt, status: workoutSessions.status }).from(workoutSessions).where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial", "external"])));
+    const days = sess.map((x) => localDay(x.at));
+    const plateDays = (await db.select({ at: plateSelections.createdAt }).from(plateSelections).where(eq(plateSelections.userId, uid))).map((p) => localDay(p.at));
+    const ret = returnToday(today, days);
+    const evs = await db.select({ at: schema.events.createdAt }).from(schema.events).where(and(eq(schema.events.userId, uid), eq(schema.events.name, "life_event")));
+    const sel = selectCoachMoment({ returned: ret.returned, mondayQuiet: mondayAfterQuietWeekend(today, days, plateDays), lifeEventToday: evs.some((e) => localDay(e.at) === today), learning: m, d10 });
+    if (!sel) return { moment: null };
+    const closed = await db.select({ id: workoutSessions.id }).from(workoutSessions).where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial"])));
+    const letter = closed.length % 2 === 0 ? "A" : "B";
+    const seed = `${uid}|${today}`;
+    if (sel.id === "minuto") {
+      const c = cardById(sel.cardId!)!;
+      return { moment: { id: "minuto", reason: sel.reason, text: momentText("minuto", { seed, d10, vars: { title: c.title } }), card: present(c, profile, rows.find((r) => r.cardId === c.id)) } };
+    }
+    const vars = sel.id === "regreso" ? { n: ret.n } : sel.id === "lunes" ? { letter } : {};
+    return { moment: { id: sel.id, text: momentText(sel.id, { seed, d10, vars }) } };
   });
   app.post("/knowledge/moment/skip", async (req, reply) => {
     const uid = req.userId!; const b = z.object({ cardId: z.string() }).strict().safeParse(req.body);
