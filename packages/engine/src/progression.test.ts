@@ -68,3 +68,14 @@ describe("P-CARGA (Doc 04 §8.2)", () => {
     expect(decideLoadProgression(h, ctx)).toEqual(decideLoadProgression(h, ctx));
   });
 });
+
+describe("síntomas: la suspensión no se levanta sola (encargo v2 §5.1.8)", () => {
+  const ctx = { repRange: [10, 12] as const, plannedSets: 2, availableLoads: [10, 12.5] };
+  const clean = (n: number) => ({ at: new Date(2026, 0, n), exerciseId: "AHU-E01", exerciseVersion: 1, stage: "A1" as const, equipmentId: "default", load: 10, unit: "per_dumbbell" as const, reps: [12, 12], hadMargin: true, controlReported: true, symptomsPending: false });
+  it("con una sesión limpia posterior, sigue suspendida mientras la persona no confirme", () => {
+    expect(decideLoadProgression([clean(1), clean(2)], { ...ctx, symptomHold: true })).toMatchObject({ code: "SYMPTOMS_SUSPEND", action: "hold" });
+  });
+  it("al confirmar la persona (symptomHold=false), la progresión vuelve a evaluarse", () => {
+    expect(decideLoadProgression([clean(1), clean(2)], { ...ctx, symptomHold: false }).code).not.toBe("SYMPTOMS_SUSPEND");
+  });
+});

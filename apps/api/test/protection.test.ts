@@ -58,7 +58,8 @@ describe("D10 — estado de protección", () => {
     const t = await login("a@a.co");
     const r = (await check(t, "Me atraco")).json();
     expect(r).toMatchObject({ level: "ambiguous", mode: "clarify_safety" });
-    expect(r.message.key).toBe("clarify");
+    expect(r.message.key).toBe("clarify_loss_of_control"); // texto por tipo de riesgo (pendiente de revisión: se muestra el aprobado más cercano)
+    expect(r.message.reviewed).toBe(true);
     expect((await mode(t)).canClarify).toBe(true);
     expect((await call(t, "POST", "/protection/clarify", { misunderstanding: true })).json().mode).toBe("standard");
   });

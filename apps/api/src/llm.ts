@@ -60,9 +60,12 @@ export function createDemoProvider(): LlmProvider {
     modelId: "demo-scripted",
     async complete(req) {
       const last = [...req.messages].reverse().find((m) => m.role === "user")?.text.toLowerCase() ?? "";
-      const base = { intervention: "ESC", user_intent: "contar", evidence_from_message: last.slice(0, 120), proposed_action: null, memory_candidates: [], source_ids: [], entities: {}, missing_fields: [] };
+      const base = { intervention: "ESC", user_intent: "contar", evidence_from_message: last.slice(0, 120), proposed_action: null, memory_candidates: [], source_ids: [], entities: {}, missing_fields: [], risk_signal: { level: "none", code: "NONE" } };
       let out: Record<string, unknown>;
-      if (/martes y jueves|solo puedo dos|dos d[ií]as/.test(last))
+      // Riesgo que las reglas no cubren: el proveedor de muestra también devuelve `risk_signal` (la vista previa protege igual que producción).
+      if (/(me\s+da\s+asco\s+mi\s+cuerpo|no\s+valgo\s+nada|no\s+merezco\s+(?:estar\s+bien|mejorar)|ya\s+no\s+quiero\s+seguir\s+con\s+esto)/.test(last))
+        out = { ...base, route: "safety", scenario: null, intervention: null, user_intent: "contar", visible_text: "Lo que cuentas pesa.", risk_signal: { level: "ambiguous", code: "AMBIGUOUS_SELF_DEPRECATION" } };
+      else if (/martes y jueves|solo puedo dos|dos d[ií]as/.test(last))
         out = { ...base, route: "scenario", scenario: "A", intervention: "PRA", user_intent: "decidir", visible_text: "Puedo proponerte dos sesiones por semana, manteniendo la duración actual. ¿Lo dejamos así?", proposed_action: { type: "change_availability", daysPerWeek: 2, reason: "Solo puede dos días la próxima semana" } };
       else if (/(encebollado|seco de|ceviche|bol[oó]n|tigrillo|guatita|hornado|churrasco|menestra|encocado|cazuela)/.test(last))
         out = { ...base, route: "scenario", scenario: /calor[ií]as/.test(last) ? "N" : "L", intervention: "EDU", user_intent: "entender", visible_text: "Aquí tienes la referencia de ese plato y lo que incluye. Puedes abrirlo en el Constructor y ajustarlo a lo que comiste." };

@@ -7,7 +7,7 @@ import type { Stage } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { track } from "./telemetry.ts";
 
-const { plans, workoutSessions, setLogs, userLoads, acceptedChanges } = schema;
+const { plans, workoutSessions, setLogs, userLoads, acceptedChanges, symptomClearances } = schema;
 
 interface SnapEx { id: string; version: number; name: string; stage: Stage; dose: { sets: number; repMin: number; repMax: number }; restSeconds: readonly [number, number]; targetLoad?: { load: number; unit: string } }
 interface Snapshot { exercises: SnapEx[]; plannedMinutes?: number }
@@ -45,6 +45,7 @@ export async function computeProgression(db: Db, uid: string) {
   const closedAt = new Map(closed.map((s) => [s.id, s.closedAt!]));
   const logs = closed.length ? await db.select().from(setLogs).where(and(eq(setLogs.userId, uid), inArray(setLogs.sessionId, closed.map((s) => s.id)))).orderBy(asc(setLogs.setIndex)) : [];
   const loadRows = await db.select().from(userLoads).where(eq(userLoads.userId, uid));
+  const clearances = await db.select().from(symptomClearances).where(eq(symptomClearances.userId, uid));
   const available = new Map(loadRows.map((r) => [r.exerciseId, (r.loads as number[]).slice().sort((a, b) => a - b)]));
 
   return ids.map((id) => {
@@ -69,11 +70,15 @@ export async function computeProgression(db: Db, uid: string) {
       }
     }
     loadExposures.sort((a, b) => a.at.getTime() - b.at.getTime());
+    // Síntomas: la suspensión se mantiene hasta que la persona confirme que ya no tiene la molestia (no basta una sesión limpia).
+    const lastSymptomAt = stageExposures.filter((e) => e.symptom).reduce<Date | null>((m, e) => (!m || e.at > m ? e.at : m), null);
+    const clearedAt = clearances.filter((c) => c.exerciseId === id).reduce<Date | null>((m, c) => (!m || c.clearedAt > m ? c.clearedAt : m), null);
+    const symptomHold = lastSymptomAt !== null && (clearedAt === null || clearedAt < lastSymptomAt);
     const loadDecision = decideLoadProgression(loadExposures, {
-      repRange: [dose.repMin, dose.repMax], plannedSets: dose.sets, availableLoads: available.get(id) ?? [],
+      repRange: [dose.repMin, dose.repMax], plannedSets: dose.sets, availableLoads: available.get(id) ?? [], symptomHold,
     });
     const stageDecision = decideStageGate(stageExposures, stage, card.doses.A0.repMin);
-    return { exerciseId: id, stage, dose, load: loadDecision, loadUnit: loadExposures.at(-1)?.unit ?? null, stageGate: stageDecision };
+    return { exerciseId: id, stage, dose, load: loadDecision, loadUnit: loadExposures.at(-1)?.unit ?? null, stageGate: stageDecision, symptomHold };
   });
 }
 
@@ -194,6 +199,16 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
   });
 
   app.get("/progression", async (req) => computeProgression(db, req.userId!));
+
+  // La persona confirma que ya no tiene la molestia: solo entonces se levanta la suspensión de ese ejercicio.
+  app.post<{ Params: { exerciseId: string } }>("/progression/:exerciseId/clear-symptom", async (req, reply) => {
+    const uid = req.userId!;
+    const cur = (await computeProgression(db, uid)).find((p) => p.exerciseId === req.params.exerciseId);
+    if (!cur) return reply.code(404).send({ error: "NOT_FOUND" });
+    if (!cur.symptomHold) return { ok: true, alreadyClear: true };
+    await db.insert(symptomClearances).values({ userId: uid, exerciseId: cur.exerciseId, clearedAt: now() });
+    return { ok: true, alreadyClear: false };
+  });
 
   // Aceptar un cambio propuesto: se recalcula en el momento (si la base cambió, no se aplica) y es idempotente.
   const AcceptBody = z.discriminatedUnion("kind", [

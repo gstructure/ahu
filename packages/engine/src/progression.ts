@@ -31,6 +31,8 @@ export interface ProgressionContext {
   plannedSets: number;
   /** Cargas disponibles ordenadas ascendente, en la misma unidad que `load`. Vacío = desconocido. */
   availableLoads: readonly number[];
+  /** Hay síntomas reportados sin confirmación posterior de la persona: la progresión sigue suspendida. */
+  symptomHold?: boolean;
 }
 
 export type ProgressionDecision =
@@ -66,6 +68,8 @@ export function decideLoadProgression(
   history: readonly Exposure[],
   ctx: ProgressionContext,
 ): ProgressionDecision {
+  // La suspensión por síntomas se mantiene hasta que la PERSONA confirme que ya no tiene la molestia (no basta una sesión limpia).
+  if (ctx.symptomHold) return { code: "SYMPTOMS_SUSPEND", action: "hold" };
   const last = history.at(-1);
   if (!last) return { code: "INSUFFICIENT_DATA", action: "hold" };
   if (last.symptomsPending) return { code: "SYMPTOMS_SUSPEND", action: "hold" };

@@ -115,6 +115,19 @@ describe("progresión con registros reales", () => {
   }
   const prog = async (t: string) => ((await call(t, "GET", "/progression")).json() as any[]).find((p) => p.exerciseId === "AHU-E01");
 
+  it("v2: tras un síntoma, una sesión limpia NO levanta la suspensión; solo la confirmación de la persona", async () => {
+    const t = await withAcceptedPlan();
+    await runSession(t, [{ ...goodA0, symptom: true }]); advance(3);
+    expect((await prog(t)).symptomHold).toBe(true);
+    await runSession(t, [goodA0]); advance(3); await runSession(t, [goodA0]); advance(3);
+    const p1 = await prog(t); expect(p1.symptomHold).toBe(true); expect(p1.load.code).toBe("SYMPTOMS_SUSPEND");
+    const c = (await call(t, "POST", "/progression/AHU-E01/clear-symptom")).json(); expect(c).toEqual({ ok: true, alreadyClear: false });
+    expect((await prog(t)).symptomHold).toBe(false); expect((await prog(t)).load.code).not.toBe("SYMPTOMS_SUSPEND");
+    expect((await call(t, "POST", "/progression/AHU-E01/clear-symptom")).json().alreadyClear).toBe(true); // idempotente
+    advance(1); await runSession(t, [{ ...goodA0, symptom: true }]); advance(3);
+    expect((await prog(t)).symptomHold).toBe(true); // un síntoma NUEVO vuelve a suspender
+  });
+
   it("INT02: el paso del tiempo sin datos suficientes no cambia la etapa", async () => {
     const t = await withAcceptedPlan();
     await fourExposures(t, { effortMargin: null });

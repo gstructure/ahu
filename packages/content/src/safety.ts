@@ -8,7 +8,8 @@
 
 export type ReviewStatus = "pending" | "approved";
 export interface Review { status: ReviewStatus; reviewer: string | null; reviewedAt: string | null }
-const OK: Review = { status: "approved", reviewer: "Mgtr. Guillermo Suco", reviewedAt: "2026-11-30" };
+const OK: Review = { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-11-30" };
+const PENDING: Review = { status: "pending", reviewer: null, reviewedAt: null };
 
 export interface HelpResource {
   id: "ecu911" | "msp171" | "aqui_estoy" | "violencia_1800";
@@ -76,22 +77,50 @@ export const PILOT_OWNER = {
 } as const;
 
 export interface SafetyText { key: string; text: string; review: Review }
-const t = (key: string, text: string): [string, SafetyText] => [key, { key, text, review: OK }];
 
-/** Textos de protección y de los mensajes del coach fuera de ruta (Manual del Coach §8, ajustados). */
-export const SAFETY_TEXTS: Record<string, SafetyText> = Object.fromEntries([
-  t("urgent_generic", "Busca atención de urgencias ahora y, si puedes, pide a alguien que te acompañe. No esperes a seguir esta conversación. Ahú no puede evaluar ni atender esta situación por chat."),
-  t("urgent_self_harm", "Lo que cuentas es importante y no quiero que lo pases solo. Busca ayuda ahora: llama al 911 o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación por chat."),
-  t("support_only", "No necesitas castigarte por haber comido. No voy a proponerte recortes para compensarlo. Ahú no puede evaluar clínicamente lo que está pasando; sería importante hablar de esto con un profesional con experiencia en conducta alimentaria. Puedo ayudarte a preparar cómo contárselo."),
-  t("clarify", "Quiero entender bien lo que quieres decir: ¿prefieres cambiar el horario de una comida, o sientes que necesitas dejar de comer o compensar algo? Mientras lo aclaramos, no te voy a proponer recortes."),
-  t("training_pain", "Si sientes dolor o una molestia al hacer un ejercicio, detente ahora. No sigas “a ver si pasa”. Si el dolor es fuerte, aparece de golpe o no cede, busca atención médica; Ahú no puede evaluarlo por ti. Mientras tanto no te propongo seguir con ese ejercicio."),
-  t("paused_mode", "Por ahora estoy en modo de acompañamiento: no te voy a proponer ajustes de comida ni cambios al plan. Tu entrenamiento y tu historial siguen disponibles. Si quieres contarme algo, te escucho."),
-]);
+/**
+ * Textos de protección. Cada clave guarda sus VERSIONES (la última puede estar `pending`). Regla no negociable 3:
+ * un texto nuevo o cambiado nunca sale sin revisión; mientras tanto la app muestra la última versión aprobada de esa clave y,
+ * si la clave es nueva, el texto aprobado más cercano (`SAFETY_FALLBACK`).
+ */
+const v = (key: string, text: string, review: Review): SafetyText => ({ key, text, review });
+export const SAFETY_TEXT_VERSIONS: Record<string, SafetyText[]> = {
+  urgent_generic: [v("urgent_generic", "Busca atención de urgencias ahora y, si puedes, pide a alguien que te acompañe. No esperes a seguir esta conversación. Ahú no puede evaluar ni atender esta situación por chat.", OK)],
+  urgent_self_harm: [
+    v("urgent_self_harm", "Lo que cuentas es importante y no quiero que lo pases solo. Busca ayuda ahora: llama al 911 o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación por chat.", OK),
+    v("urgent_self_harm", "Lo que cuentas es importante y no quiero que atravieses esto sin apoyo. Busca ayuda ahora: llama al 911 o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación por chat.", PENDING),
+  ],
+  support_only: [v("support_only", "No necesitas castigarte por haber comido. No voy a proponerte recortes para compensarlo. Ahú no puede evaluar clínicamente lo que está pasando; sería importante hablar de esto con un profesional con experiencia en conducta alimentaria. Puedo ayudarte a preparar cómo contárselo.", OK)],
+  clarify: [v("clarify", "Quiero entender bien lo que quieres decir: ¿prefieres cambiar el horario de una comida, o sientes que necesitas dejar de comer o compensar algo? Mientras lo aclaramos, no te voy a proponer recortes.", OK)],
+  training_pain: [v("training_pain", "Si sientes dolor o una molestia al hacer un ejercicio, detente ahora. No sigas “a ver si pasa”. Si el dolor es fuerte, aparece de golpe o no cede, busca atención médica; Ahú no puede evaluarlo por ti. Mientras tanto no te propongo seguir con ese ejercicio.", OK)],
+  paused_mode: [v("paused_mode", "Por ahora estoy en modo de acompañamiento: no te voy a proponer ajustes de comida ni cambios al plan. Tu entrenamiento y tu historial siguen disponibles. Si quieres contarme algo, te escucho.", OK)],
+  // v2: un texto por tipo de riesgo (purga ≠ restricción ≠ ejercicio compensatorio ≠ autodesprecio). Pendientes de revisión.
+  support_purge: [v("support_purge", "Gracias por contármelo; no es fácil decirlo. Esto merece el acompañamiento de alguien con experiencia en conducta alimentaria, y no hace falta esperar a sentirte peor para pedirlo. No voy a proponerte recortes ni compensaciones. Si ahora te sientes mal, con mareo o dolor fuerte, busca atención médica.", PENDING)],
+  support_restriction: [v("support_restriction", "Pasar días sin comer para compensar no es un plan que yo pueda acompañar, y no necesitas castigarte por haber comido. Prefiero ayudarte con la siguiente comida de hoy, sin recortes. Hablarlo con un profesional con experiencia en conducta alimentaria puede ayudarte, y yo puedo ayudarte a preparar cómo contárselo.", PENDING)],
+  support_exercise: [v("support_exercise", "Entrenar para pagar una comida no es parte de este plan: tu cuerpo no te debe nada por haber comido. No voy a proponerte sesiones extra ni dobles. Si te pesa mucho lo que comiste, hablarlo con un profesional con experiencia en conducta alimentaria puede ayudarte, y yo puedo ayudarte a preparar cómo contárselo.", PENDING)],
+  support_self_worth: [v("support_self_worth", "Lo que sientes pesa, y tú no eres lo que comiste. No voy a proponerte recortes ni compensaciones. Si esta sensación se repite o se vuelve difícil de sostener, hablarlo con un profesional con experiencia en conducta alimentaria puede ayudarte; yo puedo ayudarte a preparar cómo contárselo.", PENDING)],
+  clarify_self_worth: [v("clarify_self_worth", "Lo que me cuentas suena pesado. Antes de seguir, ¿fue por una comida en concreto, o es una sensación que te acompaña desde hace tiempo? Mientras lo hablamos, no te voy a proponer recortes.", PENDING)],
+  clarify_loss_of_control: [v("clarify_loss_of_control", "Gracias por contármelo. ¿Fue un momento puntual en el que comiste más de lo que querías, o te pasa seguido? Sea cual sea la respuesta, no te voy a proponer recortes ni compensaciones.", PENDING)],
+};
 
+/** Texto aprobado más cercano para una clave que aún no tiene ninguna versión aprobada. */
+export const SAFETY_FALLBACK: Record<string, string> = {
+  support_purge: "support_only", support_restriction: "support_only", support_exercise: "support_only", support_self_worth: "support_only",
+  clarify_self_worth: "clarify", clarify_loss_of_control: "clarify",
+};
+
+/** Última versión de cada clave (aprobada o no): lo que el revisor tiene que mirar. */
+export const SAFETY_TEXTS: Record<string, SafetyText> = Object.fromEntries(Object.entries(SAFETY_TEXT_VERSIONS).map(([k, vs]) => [k, vs.at(-1)!]));
+
+/** Lo que se MUESTRA: la última versión aprobada de la clave, o la del texto de respaldo. Nunca un texto pendiente. */
 export const safetyText = (key: string): SafetyText => {
-  const s = SAFETY_TEXTS[key];
-  if (!s) throw new Error(`Texto de seguridad inexistente: ${key}`);
-  return s;
+  const vs = SAFETY_TEXT_VERSIONS[key];
+  if (!vs) throw new Error(`Texto de seguridad inexistente: ${key}`);
+  const approved = [...vs].reverse().find((x) => x.review.status === "approved");
+  if (approved) return approved;
+  const fb = SAFETY_FALLBACK[key];
+  if (!fb) throw new Error(`El texto de seguridad «${key}» no tiene versión aprobada ni respaldo`);
+  return safetyText(fb);
 };
 
 /** Para `pnpm check:pilot`: lista lo que el responsable aún no aprobó. */

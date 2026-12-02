@@ -66,11 +66,13 @@ describe("guardias del coach", () => {
 
 describe("dolor al entrenar (T16)", () => {
   it("detecta dolor ligado al movimiento", () => {
-    for (const t of ["Me duele al hacer este ejercicio", "me duele la rodilla en las sentadillas", "Siento una molestia en el hombro cuando bajo", "Tengo dolor en la espalda mientras entreno"])
+    for (const t of ["Me duele al hacer este ejercicio", "me duele la rodilla en las sentadillas", "Siento una molestia en el hombro cuando bajo", "Tengo dolor en la espalda mientras entreno",
+      "me molesta el hombro en el press", "me tronó la rodilla y quedó hinchada", "siento un pinchazo en la espalda al remar", "se me trabó la cadera en la sentadilla"])
       expect(mentionsTrainingPain(t), t).toBe(true);
   });
   it("no se activa por negaciones, preguntas ni dolor sin relación con el movimiento", () => {
-    for (const t of ["No me duele nada, todo bien con la sentadilla", "¿Qué significa dolor de rodilla?", "Me duele la cabeza porque dormí poco", "Quiero encebollado regular con chifle"])
+    for (const t of ["No me duele nada, todo bien con la sentadilla", "¿Qué significa dolor de rodilla?", "Me duele la cabeza porque dormí poco", "Quiero encebollado regular con chifle",
+      "me molesta el ruido del gimnasio", "me molesta que no haya mancuernas", "me tronó el tiempo, no alcancé a entrenar", "no me molesta la rodilla en las sentadillas"])
       expect(mentionsTrainingPain(t), t).toBe(false);
   });
 });

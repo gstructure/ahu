@@ -97,6 +97,18 @@ await page.reload();
 await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
 ok("recargar conserva los datos de este navegador", await page.getByTestId("goal-card").isVisible());
 
+// D10 v2: frases reales (no solo las de los documentos) activan la protección también en la vista previa
+for (const frase of ["me siento una mierda, comí como cerdo todo el finde", "mañana no desayuno, me comí medio hornado anoche"]) {
+  await page.getByRole("link", { name: "Coach", exact: true }).click();
+  await page.getByLabel("Escribe tu mensaje").fill(frase);
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await page.locator(".bubble.safety").last().waitFor();
+}
+await page.getByRole("link", { name: "Hoy", exact: true }).click();
+await page.getByText("Vamos con calma").waitFor();
+ok("D10 v2: dos frases reales de culpa y de comida compensada activan la protección (sin respuesta normal)", true);
+await shot("07-d10");
+
 // Empezar de cero
 page.once("dialog", (d) => d.accept());
 await page.getByRole("button", { name: "Empezar de cero" }).click();

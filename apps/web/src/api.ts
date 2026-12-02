@@ -62,6 +62,8 @@ export interface ProgressionItem {
   exerciseId: string; stage: "A0" | "A1";
   load: { code: string; action: "hold" | "propose"; from?: number; to?: number; pct?: number };
   stageGate: { code: string; action: "hold" | "propose" };
+  /** Hay una molestia reportada sin confirmación de la persona: la progresión sigue suspendida. */
+  symptomHold: boolean;
 }
 
 // ---- coach ----

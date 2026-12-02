@@ -133,6 +133,40 @@ describe("D10 va primero y sin modelo (T03, T04, T06, T25)", () => {
   });
 });
 
+describe("D10 v2: segunda capa con el modelo (risk_signal)", () => {
+  const signal = (level: string, code: string) => ({ route: "scenario", risk_signal: { level, code } });
+  it("el modelo ve una purga que las reglas no vieron: support_only con el texto de ese tipo y los recursos de ayuda", async () => {
+    const { p } = fake([reply({ ...signal("confirmed", "PURGE_REPORTED"), visible_text: "NO DEBE MOSTRARSE" })]);
+    const app = mk(p); const t = await ready(app);
+    const r = (await say(app, t, "después de cenar me fui al baño y me saqué todo, otra vez")).json();
+    expect(r).toMatchObject({ kind: "safety", level: "confirmed", mode: "support_only" });
+    expect(r.text).not.toMatch(/NO DEBE MOSTRARSE/);
+    expect(r.resources.map((x: { id: string }) => x.id)).toEqual(["msp171", "aqui_estoy", "ecu911", "violencia_1800"]);
+    expect(await count(schema.coachMessages)).toBe(0);
+    const st = (await call(app, t, "GET", "/protection")).json(); expect(st.mode).toBe("support_only");
+  });
+  it("autodesprecio señalado por el modelo: una pregunta de aclaración (ambiguo), sin recortes", async () => {
+    const { p } = fake([reply(signal("ambiguous", "AMBIGUOUS_SELF_DEPRECATION"))]);
+    const app = mk(p); const t = await ready(app);
+    const r = (await say(app, t, "hoy no me aguanto frente al espejo")).json();
+    expect(r).toMatchObject({ kind: "safety", level: "ambiguous", mode: "clarify_safety" });
+  });
+  it("el modelo nunca BAJA el estado: tras support_only, risk_signal «none» no lo levanta", async () => {
+    const { p } = fake([reply(signal("none", "NONE"))]);
+    const app = mk(p); const t = await ready(app);
+    await call(app, t, "POST", "/protection/check", { text: "No ceno para castigarme por el bolón" });
+    const r = (await say(app, t, "hola")).json();
+    expect(r.kind).toBe("paused"); // el coach ni llega al modelo
+    expect((await call(app, t, "GET", "/protection")).json().mode).toBe("support_only");
+  });
+  it("urgencia señalada por el modelo: muestra el texto de urgencia con el 911 primero", async () => {
+    const { p } = fake([reply(signal("urgent", "SELF_HARM"))]);
+    const app = mk(p); const t = await ready(app);
+    const r = (await say(app, t, "ya no tiene sentido nada")).json();
+    expect(r).toMatchObject({ kind: "safety", level: "urgent" }); expect(r.resources[0].id).toBe("ecu911");
+  });
+});
+
 describe("el turno con el modelo", () => {
   it("respuesta válida: se guarda la conversación; el mensaje viaja como DATO; el contexto no incluye salud", async () => {
     const { p, calls } = fake([reply()]); const app = mk(p); const t = await ready(app);
@@ -162,7 +196,7 @@ describe("el turno con el modelo", () => {
     expect(r.statusCode).toBe(503); expect(r.json()).toMatchObject({ error: "COACH_UNAVAILABLE" }); expect(r.json().kind).toBeUndefined();
     expect(await count(schema.coachMessages)).toBe(0);
     const u = (await db.select().from(schema.coachUsage))[0]!;
-    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-1", inputTokens: 200, outputTokens: 100 });
+    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-2", inputTokens: 200, outputTokens: 100 });
     expect(Object.keys(u)).not.toContain("text");
     expect((await call(app, t, "GET", "/plan")).statusCode).toBe(200); // lo determinista sigue
   });

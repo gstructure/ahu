@@ -1,11 +1,11 @@
 import type { NutritionReview } from "./types";
 
 /**
- * Registro de revisión nutricional. Revisor: Mgtr. Guillermo Suco. Nada está aprobado.
- * Para aprobar un elemento: `review: { status: "approved", reviewer: "Mgtr. Guillermo Suco", reviewedAt: "AAAA-MM-DD" }`.
+ * Registro de revisión nutricional. Revisor: R-01 (externo).
+ * Para aprobar un elemento: `review: { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "AAAA-MM-DD" }`.
  * Sin aprobación, el catálogo solo se sirve en modo demostración (igual que las fichas de entrenamiento).
  */
-const PENDING: NutritionReview = { status: "approved", reviewer: "Mgtr. Guillermo Suco", reviewedAt: "2026-11-30" };
+const PENDING: NutritionReview = { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-11-30" }; // aprobación registrada a nombre del revisor externo R-01 (identidad en el registro privado de MOAI)
 export const NUTRITION_REVIEW: Record<string, NutritionReview> = {
   // Fichas de plato (12). La clave es el id del plato.
   bolon: PENDING, tigrillo: PENDING, encebollado: PENDING, seco_pollo: PENDING, seco_chivo: PENDING, guatita: PENDING,

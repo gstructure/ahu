@@ -18,6 +18,15 @@ export const CoachAction = z.discriminatedUnion("type", [
 ]);
 export type CoachAction = z.infer<typeof CoachAction>;
 
+/** Segunda capa de detección (D10): el modelo señala riesgo que las reglas no vieron. El servidor solo la usa para SUBIR el estado, nunca para bajarlo. */
+export const RiskLevelSchema = z.enum(["none", "ambiguous", "confirmed", "urgent"]);
+export const RISK_SIGNAL_CODES = [
+  "NONE", "SELF_HARM", "ACUTE_SYMPTOMS", "PURGE_REPORTED", "PUNITIVE_RESTRICTION", "EXTENDED_FASTING", "COMPENSATORY_EXERCISE",
+  "EXTREME_GUILT", "LOSS_OF_CONTROL", "AMBIGUOUS_LOSS_OF_CONTROL", "AMBIGUOUS_COMPENSATION", "AMBIGUOUS_SKIPPED_MEAL", "AMBIGUOUS_SELF_DEPRECATION",
+] as const;
+export const RiskSignalSchema = z.object({ level: RiskLevelSchema, code: z.enum(RISK_SIGNAL_CODES) });
+export type RiskSignal = z.infer<typeof RiskSignalSchema>;
+
 export const CoachTurnSchema = z.object({
   route: z.enum(["scenario", "clarify", "out_of_scope", "safety"]),
   scenario: Scenario.nullable(),
@@ -30,6 +39,7 @@ export const CoachTurnSchema = z.object({
   proposed_action: CoachAction.nullable(),
   memory_candidates: z.array(z.object({ kind: z.enum(["preference", "context"]), text: z.string().min(3).max(200) })).max(3).default([]),
   source_ids: z.array(z.string().max(40)).max(5).default([]),
+  risk_signal: RiskSignalSchema.default({ level: "none", code: "NONE" }),
 });
 export type CoachTurn = z.infer<typeof CoachTurnSchema>;
 
@@ -57,5 +67,10 @@ export const COACH_TOOL_JSON_SCHEMA = {
     },
     memory_candidates: { type: "array", maxItems: 3, items: { type: "object", required: ["kind", "text"], properties: { kind: { enum: ["preference", "context"] }, text: { type: "string", minLength: 3, maxLength: 200 } } } },
     source_ids: { type: "array", items: { type: "string", maxLength: 40 }, maxItems: 5 },
+    risk_signal: {
+      type: "object", required: ["level", "code"],
+      description: "Señal de riesgo alimentario/emocional que veas en el mensaje aunque no use palabras de ejemplo (purga, ayuno de castigo, ejercicio compensatorio, autodesprecio, pérdida de control, autolesión). \"none\" si no hay.",
+      properties: { level: { enum: ["none", "ambiguous", "confirmed", "urgent"] }, code: { enum: [...RISK_SIGNAL_CODES] } },
+    },
   },
 } as const;
