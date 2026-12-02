@@ -156,17 +156,15 @@ await shot("14-coach-memoria");
 const block = page.locator('[data-testid="nutrient-block"]');
 const dishBtn = (name) => page.locator(".dish-btn", { hasText: name });
 await page.getByRole("link", { name: "Comida", exact: true }).click();
-await page.getByRole("heading", { name: "Arma tu plato." }).waitFor();
-ok("comida: 12 platos y la parrillada sin ficha se declara", (await page.locator(".dish-list li").count()) === 12 && await page.getByText("La parrillada todavía no tiene ficha").isVisible());
-// El aviso depende del estado de revisión que fija el responsable: visible solo mientras haya fichas pendientes.
-const demoNow = await page.evaluate(async () => (await (await fetch("/api/nutrition/catalog", { headers: { authorization: `Bearer ${localStorage.getItem("ahu.token")}` } })).json()).demo);
-ok(`comida: aviso de demostración ${demoNow ? "visible (hay fichas pendientes)" : "ausente (todo aprobado)"}`, (await page.getByText("Estimaciones de demostración").first().isVisible()) === demoNow);
+await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
+ok("comida: 20 platos, la parrillada tiene ficha (en revisión) y el almuerzo ejecutivo va primero", (await page.locator(".dish-list li").count()) === 20 && await page.locator(".dish-btn", { hasText: "Parrillada" }).isVisible() && await page.getByTestId("ejecutivo").isVisible());
+ok("comida: sin avisos de demostración en la pantalla", (await page.getByText("Estimaciones de demostración").count()) === 0);
 await shot("16-comida-lista");
 await dishBtn("Encebollado").click();
 await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor();
 await block.getByText("≈ 460 kcal").waitFor();
 ok("comida: plato Regular = ficha de referencia (chifle una sola vez)", true);
-ok("comida: etiqueta fija de estimación y margen declarado como supuesto", await page.getByText("Estimación de referencia; cambia según preparación y porción").isVisible() && await page.getByText("margen asumido, no un intervalo medido").isVisible());
+ok("comida: etiqueta fija de estimación y el rango solo en el detalle (margen asumido)", await page.getByText("Estimación de referencia; cambia según preparación y porción").isVisible() && !(await page.getByText("margen asumido, no un intervalo medido").isVisible()) && (await page.getByText("¿Cuánto puede variar?").count()) > 0);
 ok("comida: sin bebida elegida el registro es parcial, no se asume agua", await page.getByText("Registro parcial").isVisible() && await page.getByText("Falta elegir la bebida").isVisible());
 await page.getByRole("button", { name: "Sin chifle" }).click();
 await block.getByText("≈ 330 kcal").waitFor();
@@ -183,22 +181,31 @@ await choose("Jugo con azúcar"); await block.getByText("≈ 590 kcal").waitFor(
 await choose("Endulzado con stevia"); await block.getByText("≈ 500 kcal").waitFor();
 ok("comida: stevia solo reemplaza el azúcar del jugo", true);
 await shot("17-comida-plato");
-ok("comida: un solo rosa (Guardar)", (await pinkCount()) === 1);
-await page.getByRole("button", { name: "Guardar este plato" }).click();
+ok("comida: un solo rosa (Ya lo comí)", (await pinkCount()) === 1);
+ok("comida: una sola pregunta, sin «Guardar» ni «Lo comí» aparte", await page.getByText("¿Ya lo comiste o lo vas a comer?").isVisible() && (await page.getByRole("button", { name: "Guardar este plato" }).count()) === 0);
+await page.getByRole("button", { name: "Lo voy a comer" }).click();
 await page.getByText("Plato guardado.").waitFor();
-ok("comida: micro-frase tras guardar sin ajustes", await page.getByText("Puedes dejar el plato como lo elegiste.").isVisible());
-ok("comida: guardar no es comer (aparece «guardado» y el botón «Lo comí» aparte)", await page.getByText(/Encebollado · Regular · guardado/).waitFor({ timeout: 5000 }).then(() => true, () => false) && await page.getByRole("button", { name: "Lo comí" }).first().isVisible());
+ok("comida: «lo voy a comer» queda guardado y se confirma después", await page.getByText(/Encebollado · Regular · guardado/).waitFor({ timeout: 5000 }).then(() => true, () => false) && await page.getByRole("button", { name: "Lo comí" }).first().isVisible());
 await page.getByRole("button", { name: "Lo comí" }).first().click();
 await page.getByText(/Encebollado · Regular · comido/).waitFor();
-ok("comida: «Lo comí» es una confirmación aparte", true);
+ok("comida: marcarlo como comido después también funciona", true);
+// Almuerzo ejecutivo en tres toques desde Hoy
+await page.getByRole("link", { name: "Hoy", exact: true }).click();
+await page.getByRole("link", { name: "Almuerzo ejecutivo" }).click();
+await page.getByTestId("ejecutivo").getByRole("button", { name: "Pollo" }).click();
+await page.getByRole("button", { name: "Ya lo comí" }).click();
+await page.getByText("Quedó registrado como comido.").waitFor();
+ok("comida: almuerzo ejecutivo con pollo en tres toques (Hoy → Pollo → Ya lo comí)", true);
 
 // Modo visual: sin cifras en ninguna parte, y persiste al recargar
 await page.getByRole("button", { name: "Armar otro plato" }).click();
 await dishBtn("Seco de pollo").click();
 await page.getByRole("button", { name: "Ver solo la guía, sin cifras" }).click();
 await page.locator('[data-testid="visual-guide"]').waitFor();
+await page.getByRole("heading", { name: "Seco de pollo" }).waitFor();
+await page.waitForFunction(() => !document.body.textContent.includes("Azúcar añadida")); // el cálculo anterior (ejecutivo) ya no se muestra
 const noNumbers = async () => !/\d+\s*kcal|≈\s*\d/.test(await page.locator("body").innerText());
-ok("modo visual: ninguna cifra en pantalla (resumen, desglose ni historial)", await noNumbers());
+{ const bt = await page.locator("body").innerText(); const m = bt.match(/.{40}(\d+\s*kcal|≈\s*\d).{20}/s); ok("modo visual: ninguna cifra en pantalla (resumen, desglose ni historial)", await noNumbers(), m ? m[0].replace(/\n/g, " | ") : ""); }
 await page.reload();
 await dishBtn("Encebollado").waitFor();
 await dishBtn("Seco de pollo").click();
@@ -262,9 +269,15 @@ if (reviewMode) {
   ok("revisión: un solo rosa (Cerrar mi semana)", (await pinkCount()) === 1);
   ok("revisión: sin promedio de ingesta ni calorías", !/kcal|promedio/i.test(await page.locator("main").innerText()));
   await shot("23-revision");
+  ok("revisión: abre con «Veamos tu semana, {nombre}» y la voz del coach", /Veamos tu semana, Lucía/.test(await page.locator("h1").innerText()) && await page.getByTestId("coach-revision").isVisible());
+  await page.getByRole("button", { name: "Seguir" }).click();
+  await page.getByRole("heading", { name: "¿Qué ayudó y qué cambió?" }).waitFor();
   await choose("Cambió");
-  await page.getByRole("heading", { name: "Medidas de esta semana" }).waitFor(); // la revisión ya sabe que existe el punto de partida
+  await page.getByRole("heading", { name: "Medidas de esta semana" }).waitFor();
   await page.locator("#rv-w").fill("92,0"); await page.locator("#rv-c").fill("89");
+  await page.getByRole("button", { name: "Seguir" }).click();
+  await page.getByRole("heading", { name: "La semana que viene" }).waitFor();
+  ok("revisión: propuesta concreta para la semana siguiente (aceptar o mantener)", /Mi propuesta/.test(await page.getByTestId("coach-revision").innerText()));
   await choose("Mantener todo igual");
   await page.getByRole("button", { name: "Cerrar mi semana" }).click();
   await page.getByTestId("review-feedback").waitFor();
@@ -362,7 +375,7 @@ await page.locator('[data-testid="visual-guide"]').waitFor();
 ok("D10: el Constructor muestra solo la guía visual (aunque las cifras estuvieran activadas)", await noNumbers() && await page.getByText("solo la guía visual, sin cifras y sin sugerencias de cambio").isVisible());
 ok("D10: no hay acciones de recorte ni alternar cifras", (await page.getByRole("button", { name: /^Sin / }).count()) === 0 && (await page.getByRole("button", { name: /Mostrar cifras|Ver solo la guía/ }).count()) === 0);
 await shot("20-comida-d10");
-await page.getByRole("button", { name: "Guardar este plato" }).click();
+await page.getByRole("button", { name: "Lo voy a comer" }).click();
 await page.getByText("Plato guardado.").waitFor();
 ok("D10: se puede guardar el plato, sin cifras", await noNumbers());
 await page.getByRole("link", { name: "Hoy", exact: true }).click();

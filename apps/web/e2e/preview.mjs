@@ -48,12 +48,12 @@ ok("plan aceptado", true); await shot("02-hoy");
 
 // Comida: cálculo real del Constructor
 await page.getByRole("link", { name: "Comida", exact: true }).click();
-await page.getByRole("heading", { name: "Arma tu plato." }).waitFor();
-ok("comida: 12 platos del catálogo", (await page.locator(".dish-list li").count()) === 12);
+await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
+ok("comida: 20 platos del catálogo", (await page.locator(".dish-list li").count()) === 20);
 await page.locator(".dish-btn", { hasText: "Encebollado" }).click();
 await page.locator('[data-testid="nutrient-block"]').getByText("≈ 460 kcal").waitFor();
 ok("comida: Encebollado Regular = 460 kcal (el mismo cálculo del servidor real)", true);
-await choose("Agua"); await page.getByRole("button", { name: "Guardar este plato" }).click();
+await choose("Agua"); await page.getByRole("button", { name: "Lo voy a comer" }).click();
 await page.getByText("Plato guardado.").waitFor(); await shot("03-comida");
 
 // Coach guionado de demostración
@@ -73,9 +73,12 @@ await page.getByTestId("progress-card").getByText("Inicio: 92,8 kg").waitFor();
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByRole("link", { name: "Revisar mi semana" }).click();
 await page.getByText("Veamos la semana completa, incluido el fin de semana.").waitFor();
+await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "Medidas de esta semana" }).waitFor(); // la revisión ya sabe que existe el punto de partida
-await choose("Más o menos igual"); await choose("Mantener todo igual");
+await choose("Más o menos igual");
 await page.locator("#rv-w").fill("92,0"); await page.locator("#rv-c").fill("89");
+await page.getByRole("button", { name: "Seguir" }).click();
+await choose("Mantener todo igual");
 await page.getByRole("button", { name: "Cerrar mi semana" }).click();
 await page.getByTestId("review-feedback").waitFor();
 const fbTxt = await page.getByTestId("review-feedback").innerText(); ok("revisión: mensaje del coach con hechos (-0,8 kg)", /-0,8 kg/.test(fbTxt), fbTxt.slice(0, 160)); await shot("05-revision");

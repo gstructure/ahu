@@ -4,7 +4,7 @@ import type { SizeCode } from "./types";
  * Curación MANUAL a partir de la descripción de cada fila de la base («1 taza arroz», «2 patacones»…).
  * Las cantidades están en la unidad del componente (ver components.ts). Las interpretaciones dudosas se anotan en `notes`.
  * Esto es lo que el revisor debe confirmar; el catálogo decide después cuáles componentes se pueden separar sin
- * incoherencias (catalog.ts). Parrillada no existe en la base: el lugar 12 lo ocupa el Churrasco (id 32), rotulado con su nombre.
+ * incoherencias (catalog.ts). La parrillada y los platos de almuerzo ejecutivo no tienen fila en la base: se componen en composed.ts.
  */
 export interface DishCuration {
   id: string; mdId: number; name: string; variant?: string; tag: string;
@@ -24,7 +24,22 @@ const q = (p: number, m: number, g: number, xg: number): Record<SizeCode, number
 const TRAD = { marginPct: 12, basis: "listed" as const, label: "Plato típico preparado (12 %)" };
 const TRAD_INF = { marginPct: 12, basis: "inferred" as const, label: "Plato típico preparado (12 %, inferido)" };
 
+const NOTE_SALAD = "La ensalada acompaña sin sumar energía: no hay dato auditado y su aporte es pequeño.";
+const COMP = (id: string, mdId: number, name: string, tag: string, aliases: string[], qty: DishCuration["qty"], soup: boolean, extra: Partial<DishCuration> = {}): DishCuration =>
+  ({ id, mdId, name, tag, aliases, soupCompatible: soup, tier: TRAD_INF, qty, notes: ["Plato compuesto de componentes auditados; sin fila propia en la base. En revisión.", ...(extra.notes ?? [])], ...(extra.unsupportedVariants ? { unsupportedVariants: extra.unsupportedVariants } : {}), ...(extra.extras ? { extras: extra.extras } : {}) });
+
 export const DISH_CURATION: readonly DishCuration[] = [
+  COMP("ejecutivo_pollo", 101, "Almuerzo ejecutivo con pollo", "Almuerzo", ["almuerzo ejecutivo", "almuerzo ejecutivo con pollo", "almuerzo de pollo", "pollo con arroz y menestra", "seco ejecutivo de pollo", "pollo apanado"],
+    { arroz: q(1, 2, 3, 4), menestra: q(1, 2, 2, 3), maduro: q(0, 1, 1, 2) }, true,
+    { notes: [NOTE_SALAD, "El pollo apanado (frito) no tiene ficha propia: se toma como pollo a la plancha hasta tener el dato."], unsupportedVariants: [{ alias: "apanado", label: "Pollo apanado (frito)" }] }),
+  COMP("ejecutivo_carne", 102, "Almuerzo ejecutivo con carne asada", "Almuerzo", ["almuerzo ejecutivo con carne", "almuerzo de carne", "carne asada con menestra", "chuleta con arroz"],
+    { arroz: q(1, 2, 3, 4), menestra: q(1, 2, 2, 3), maduro: q(0, 1, 1, 2) }, true,
+    { notes: [NOTE_SALAD, "La chuleta de cerdo y el pescado frito no tienen ficha propia."], unsupportedVariants: [{ alias: "chuleta", label: "Chuleta de cerdo" }, { alias: "pescado frito", label: "Pescado frito" }] }),
+  COMP("arroz_con_pollo", 103, "Arroz con pollo", "Almuerzo", ["arroz con pollo"], { arroz: q(2, 3, 4, 5), maduro: q(0, 1, 1, 1) }, false),
+  COMP("pollo_asado", 104, "Pollo asado con arroz y maduro", "Almuerzo", ["pollo asado", "pollo a la brasa", "pollo al horno", "pollo broaster", "broaster"], { arroz: q(1, 1, 2, 2), maduro: q(0, 1, 1, 2) }, false,
+    { unsupportedVariants: [{ alias: "broaster", label: "Pollo broaster (frito)" }], notes: ["El pollo broaster es frito: no usa estos datos."] }),
+  COMP("parrillada", 105, "Parrillada individual", "Fin de semana", ["parrillada", "parrillada individual", "parrilla"], { arroz: q(1, 2, 3, 4), maduro: q(0, 1, 2, 2) }, false,
+    { notes: ["Carne de res y pollo con arroz y maduro. Chorizo, morcilla y chinchulín no suman: no tienen dato auditado."] }),
   { id: "bolon", mdId: 1, name: "Bolón de queso", variant: "De queso. El mixto con chicharrón necesita su propia ficha.", tag: "Desayuno",
     aliases: ["bolon", "bolon de verde", "bolon de queso", "bolon con queso"], unsupportedVariants: [{ alias: "mixto", label: "Bolón mixto con chicharrón" }, { alias: "chicharron", label: "Bolón mixto con chicharrón" }],
     soupCompatible: false, tier: TRAD, qty: {}, extras: [{ component: "huevoduro", max: 2 }] },
@@ -50,7 +65,10 @@ export const DISH_CURATION: readonly DishCuration[] = [
   { id: "hornado", mdId: 33, name: "Hornado", tag: "Fin de semana", aliases: ["hornado", "hornado de chancho"], soupCompatible: false,
     tier: { marginPct: 15, basis: "listed", label: "Fritura/horno de alta variación (15 %)" },
     qty: { aguacate: q(0, 1, 1, 0), maduro: q(0, 0, 1, 1) }, notes: ["«maduro» sin cantidad = ½ maduro (interpretación). Mote y llapingachos no tienen datos propios: quedan dentro del resto del plato."] },
-  { id: "churrasco", mdId: 32, name: "Churrasco", variant: "Carne asada con arroz, papas fritas, huevo y aguacate. Ocupa el lugar de la parrillada, que no está en los datos.", tag: "Fin de semana",
+  { id: "churrasco", mdId: 32, name: "Churrasco", variant: "Carne asada con arroz, papas fritas, huevo y aguacate.", tag: "Fin de semana",
     aliases: ["churrasco", "carne asada con arroz", "carnes asadas"], soupCompatible: false, tier: TRAD_INF,
     qty: { arroz: q(1, 2, 3, 4), huevo: q(1, 1, 1, 2), aguacate: q(0, 1, 0, 0), maduro: q(0, 0, 1, 1) }, notes: ["«maduro» sin cantidad = ½ maduro (interpretación). Las papas fritas no tienen datos propios: quedan dentro del resto del plato."] },
+  { id: "chaulafan", mdId: 31, name: "Chaulafán", tag: "Almuerzo", aliases: ["chaulafan", "chaulafan de pollo", "arroz chino"], soupCompatible: false, tier: TRAD_INF, qty: {}, notes: ["Ficha de la base (arroz con carnes y maduro): sin componentes separados."] },
+  { id: "fritada", mdId: 34, name: "Fritada", tag: "Fin de semana", aliases: ["fritada", "fritada con mote"], soupCompatible: false, tier: { marginPct: 15, basis: "listed", label: "Fritura de alta variación (15 %)" }, qty: {}, notes: ["Ficha de la base: mote, choclo, papas y maduro quedan dentro del plato."] },
+  { id: "llapingachos", mdId: 35, name: "Llapingachos con chorizo y huevo", tag: "Almuerzo", aliases: ["llapingachos", "llapingacho", "llapingachos con chorizo"], soupCompatible: false, tier: TRAD_INF, qty: {}, notes: ["Ficha de la base: sin componentes separados."] },
 ];

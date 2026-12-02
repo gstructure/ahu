@@ -13,7 +13,7 @@ const mdPath = arg > 0 ? process.argv[arg + 1] : undefined;
 if (!mdPath) { console.error("Falta --md <ruta>"); process.exit(2); }
 const aIdx = process.argv.indexOf("--audited");
 const auditedPath = aIdx > 0 ? process.argv[aIdx + 1] : undefined;
-const IDS = [1, 2, 3, 25, 26, 27, 28, 29, 30, 32, 33, 38]; // 11 bases del Doc 01 + Churrasco (ocupa el lugar de la parrillada)
+const IDS = [1, 2, 3, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 38]; // 12 originales + Chaulafán (31), Fritada (34) y Llapingachos (35): datos completos en la base
 
 const raw = readFileSync(mdPath, "utf8");
 const sha256 = createHash("sha256").update(raw).digest("hex");

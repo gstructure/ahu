@@ -204,7 +204,9 @@ describe("oferta ilustrativa (una vez, después de valor, sin cobro)", () => {
     expect((await call(app, t, "GET", "/offer")).json()).toEqual({ eligible: false });
     await call(app, t, "POST", "/nutrition/microcopy-viewed", { key: "saved" });
     const o = (await call(app, t, "GET", "/offer")).json();
-    expect(o).toMatchObject({ eligible: true, origin: "A", auto: true, price: { usd: 14.99, hypothesis: true } });
+    expect(o).toMatchObject({ eligible: true, origin: "A", auto: true, price: { hypothesis: true } });
+    expect([4.99, 9.99, 14.99]).toContain(o.price.usd);
+    expect((await call(app, t, "GET", "/offer")).json().price.usd).toBe(o.price.usd); // estable por persona
   });
   it("B (primera revisión) la habilita; gana el primero; una sola exposición automática; interés o rechazo no cobran", async () => {
     const t = await ready(); at(LOCAL("2026-12-06"));
@@ -218,7 +220,7 @@ describe("oferta ilustrativa (una vez, después de valor, sin cobro)", () => {
     const i = (await call(app, t, "POST", "/offer/interest")).json(); expect(i.charged).toBe(false);
     const ev = (await db.select().from(schema.events)).map((e) => e.name);
     expect(ev.filter((n) => n.startsWith("offer_")).sort()).toEqual(["offer_dismissed", "offer_eligible", "offer_interest_clicked", "offer_viewed"]);
-    expect(JSON.stringify(await db.select().from(schema.events))).not.toMatch(/14\.99|14,99|price_usd/);
+    expect(JSON.stringify(await db.select().from(schema.events))).not.toMatch(/price_usd|usd/i); // el precio entra a los eventos solo como etiqueta cerrada ("4.99" | "9.99" | "14.99")
   });
   it("A primero: si A ocurre antes que la revisión, el origen queda A y no cambia", async () => {
     const t = await ready(); at(LOCAL("2026-12-02"));

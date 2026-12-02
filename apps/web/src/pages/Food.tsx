@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { effectsOf, pickMicrocopy, type MicroEvent } from "@ahu/engine";
 import { api, newKey, type ComputeRes, type NutCatalog, type PlateControl, type PlateViewT, type SavedPlate, type Sel } from "../api";
 import { NutrientBlock, fmtQty, reasonLabel } from "../components";
 import { Choice, ErrorBox, Loading } from "../ui";
+import { Loader } from "../loader";
+import { useAssessment } from "../hooks";
+import { localDay } from "../voice";
 
 type Size = "P" | "M" | "G" | "XG";
 const SIZE_NAME: Record<Size, string> = { P: "Pequeña", M: "Regular", G: "Grande", XG: "Extra grande" };
@@ -19,6 +22,9 @@ export default function Food() {
   const [reveal, setReveal] = useState(false);
   const [micro, setMicro] = useState<{ key: string; text: string } | null>(null);
   const [saved, setSaved] = useState<{ id: string; micro: { key: string; text: string }; eaten: boolean } | null>(null);
+  const [pick, setPick] = useState<"ejecutivo" | null>(null);
+  const assess = useAssessment();
+  const whoCooks = assess.data?.data.whoCooks ?? null;
   const keyRef = useRef(newKey());
   const selJson = JSON.stringify(sel);
   // Pequeño debounce: no se calcula en cada toque seguido (el servidor decide qué se muestra).
@@ -28,8 +34,15 @@ export default function Food() {
   // Preselección desde el coach: /comida?plato=encebollado&tam=G
   useEffect(() => {
     const d = params.get("plato"); const t = params.get("tam") as Size | null;
+    if (d === "ejecutivo") { setPick("ejecutivo"); return; }
+    if (d === "ayer") {
+      const list = plates.data ?? []; if (!list.length) return;
+      const yest = localDay(new Date(Date.now() - 86_400_000));
+      const p = list.find((x) => localDay(new Date(x.createdAt)) === yest) ?? list[0]!;
+      setSel(p.view.selection); return;
+    }
     if (d && !sel) setSel({ dishId: d, size: t && ["P", "M", "G", "XG"].includes(t) ? t : "M", beverage: { status: "unset" }, meal: null });
-  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [params, plates.data]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { keyRef.current = newKey(); setSaved(null); setReveal(false); }, [selJson]);
 
   const effects = effectsOf(cat.data?.mode === "protected" ? "support_only" : "standard");
@@ -53,9 +66,11 @@ export default function Food() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["nut-catalog"] }); qc.invalidateQueries({ queryKey: ["nut-compute"] }); qc.invalidateQueries({ queryKey: ["plates"] }); },
   });
   const save = useMutation({
-    mutationFn: () => api<{ id: string; micro: { key: string; text: string } }>("/plates", { method: "POST", body: { selection: sel }, idempotencyKey: keyRef.current }),
-    onSuccess: (r) => {
-      setSaved({ id: r.id, micro: r.micro, eaten: false }); setMicro(r.micro);
+    mutationFn: (_w: "ate" | "will") => api<{ id: string; micro: { key: string; text: string } }>("/plates", { method: "POST", body: { selection: sel }, idempotencyKey: keyRef.current }),
+    onSuccess: async (r, w) => {
+      let ate = false;
+      if (w === "ate") { try { const e = await api<{ micro: { key: string; text: string } }>(`/plates/${r.id}/eaten`, { method: "POST" }); ate = true; setMicro(e.micro); } catch { /* queda guardado; se puede marcar después */ } }
+      setSaved({ id: r.id, micro: r.micro, eaten: ate }); if (!ate) setMicro(r.micro);
       api("/nutrition/microcopy-viewed", { method: "POST", body: { key: r.micro.key } }).catch(() => undefined); // la frase ya se mostró en pantalla
       qc.invalidateQueries({ queryKey: ["plates"] });
     },
@@ -70,8 +85,8 @@ export default function Food() {
   if (cat.error || !cat.data) return <main className="shell"><ErrorBox error={cat.error} onRetry={() => cat.refetch()} /></main>;
   const c = cat.data;
   if (!c.servable) {
-    return <main className="shell"><p className="label">Comida</p><h1>El Constructor aún no tiene fichas revisadas.</h1>
-      <p>Las referencias de platos todavía están en revisión profesional. No mostramos estimaciones que no estén revisadas: sería inventarlas.</p></main>;
+    return <main className="shell"><p className="label">Comida</p><h1>Estamos preparando el Constructor.</h1>
+      <details className="panel"><summary>¿Por qué?</summary><p>Las referencias de platos se publican cuando el equipo de nutrición termina su revisión.</p></details></main>;
   }
 
   const protectedMode = c.mode === "protected";
@@ -84,19 +99,37 @@ export default function Food() {
 
   // ------------ lista de platos ------------
   if (!sel || !dish) {
+    const hist = plates.data ?? [];
+    const top = (() => { const n: Record<string, number> = {}; for (const p of hist) n[p.dishId] = (n[p.dishId] ?? 0) + 1; return Object.entries(n).sort((a, b) => b[1] - a[1])[0]; })();
+    const usual = top && top[1] >= 2 ? hist.find((p) => p.dishId === top[0]) : undefined;
+    const yest = hist.find((p) => localDay(new Date(p.createdAt)) === localDay(new Date(Date.now() - 86_400_000)));
+    const dishName = (id: string) => c.dishes.find((d) => d.id === id)?.name ?? id;
+    const exec = c.dishes.filter((d) => d.id.startsWith("ejecutivo_"));
+    const startExec = (id: string) => { setPick(null); setSel({ dishId: id, size: "M", beverage: { status: "selected", id: "jugo" as never }, meal: "soup_and_second", soup: { status: "selected", id: "sopa_almuerzo" as never } }); };
     return (
       <main className="shell">
         <p className="label">Comida</p>
-        <h1>Arma tu plato.</h1>
-        <p>Elige un plato y ajústalo a lo que comiste o a lo que vas a comer. Puedes ver una estimación de referencia o solo la guía, sin cifras.</p>
-        {c.demo && <div className="status" role="note">Estimaciones de demostración: las fichas están pendientes de revisión nutricional.</div>}
+        <h1>¿Qué comiste?</h1>
+        <p>Elige un plato y ajústalo a lo que comiste o a lo que vas a comer.</p>
+        {exec.length > 0 && (
+          <section className="card" aria-label="Almuerzo ejecutivo" data-testid="ejecutivo">
+            <p className="label">Almuerzo ejecutivo</p>
+            <p style={{ marginTop: 0 }}>Sopa + segundo + jugo. ¿Cuál fue el segundo?</p>
+            <div className="row">{exec.map((d) => <button key={d.id} className={pick === "ejecutivo" ? "btn select" : "btn ghost"} onClick={() => startExec(d.id)}>{d.id === "ejecutivo_pollo" ? "Pollo" : "Carne asada"}</button>)}</div>
+          </section>
+        )}
+        {(yest || usual) && (
+          <div className="row" style={{ marginBottom: 8 }}>
+            {yest && <button className="btn select" onClick={() => setSel(yest.view.selection)}>Lo mismo que ayer</button>}
+            {usual && <button className="btn ghost" onClick={() => setSel(usual.view.selection)}>Lo de siempre: {dishName(usual.dishId)}</button>}
+          </div>
+        )}
         <ul className="dish-list" aria-label="Platos">
           {c.dishes.map((d) => (
             <li key={d.id}><button className="btn ghost dish-btn" onClick={() => setSel({ dishId: d.id, size: "M", beverage: { status: "unset" }, meal: null })}>
-              <span><strong>{d.name}</strong><span className="hint" style={{ display: "block" }}>{d.tag}</span></span></button></li>
+              <span><strong>{d.name}</strong><span className="hint" style={{ display: "block" }}>{d.tag}{d.reviewPending ? " · en revisión" : ""}</span></span></button></li>
           ))}
         </ul>
-        <p className="hint">La parrillada todavía no tiene ficha de referencia: no inventamos valores.</p>
         <History plates={plates.data ?? []} cat={c} onEaten={(id) => eaten.mutate(id)} onDelete={(id) => del.mutate(id)} />
         <EduCards cards={c.edu} />
       </main>
@@ -112,16 +145,19 @@ export default function Food() {
       <p className="label"><button className="btn ghost" onClick={() => { setSel(null); setMicro(null); }}>← Todos los platos</button></p>
       <h1>{dish.name}</h1>
       {dish.variant && <p className="hint">{dish.variant}</p>}
-      {c.demo && <div className="status" role="note">Estimaciones de demostración: pendientes de revisión nutricional.</div>}
+      {dish.reviewPending && <p className="hint" data-testid="review-chip">Referencia en revisión por el equipo de nutrición.</p>}
+      {whoCooks === "other" && <p className="hint" data-testid="nota-cocina">Si otra persona cocina, tú decides cuánto te sirves y qué tomas: empieza por el tamaño y la bebida.</p>}
+      {whoCooks === "buy_out" && <p className="hint" data-testid="nota-cocina">Si compras fuera, puedes pedir el arroz a la mitad, la yapa aparte o el jugo sin azúcar.</p>}
       {protectedMode && <div className="status" role="note">Por ahora te mostramos solo la guía visual, sin cifras y sin sugerencias de cambio. Puedes armar y guardar tu plato igual.</div>}
 
       <fieldset>
         <legend>Tamaño</legend>
         {dish.sizes.map((s) => (
           <Choice key={s.size} type="radio" name="size" checked={sel.size === s.size} onChange={() => update({ size: s.size }, { type: "size" })}>
-            <strong>{s.label}</strong><span className="hint" style={{ display: "block" }}>{s.visual}</span>
+            <SizeArt size={s.size} /> <strong>{s.label}</strong>
           </Choice>
         ))}
+        <p className="hint">{sizeInfo.visual}</p>
       </fieldset>
 
       <section aria-labelledby="inc" className="card">
@@ -175,22 +211,30 @@ export default function Food() {
         </fieldset>
       )}
 
-      <Summary view={view} loading={calc.isFetching} c={c} reveal={reveal} onReveal={() => setReveal(true)} onToggle={(v) => prefs.mutate(v)} togglePending={prefs.isPending} />
+      <Summary view={view} dishName={dish.name} controlLabels={controls.filter((x) => x.kind === "component").map((x) => x.id)} loading={calc.isFetching} c={c} reveal={reveal} onReveal={() => setReveal(true)} onToggle={(v) => prefs.mutate(v)} togglePending={prefs.isPending} />
 
       <div role="status" aria-live="polite" className="hint" style={{ minHeight: 24 }}>{micro?.text}</div>
       {calc.isError && <ErrorBox error={calc.error} onRetry={() => calc.refetch()} />}
-      {save.isError && <ErrorBox error={save.error} onRetry={() => save.mutate()} />}
+      {save.isError && <ErrorBox error={save.error} onRetry={() => save.mutate(save.variables ?? "will")} />}
 
       {saved ? (
         <div className="stack">
-          <div className="card soft" role="status"><strong>Plato guardado.</strong> Guardar no es lo mismo que haberlo comido: puedes confirmarlo si quieres.</div>
+          <div className="card soft" role="status"><strong>Plato guardado.</strong> {saved.eaten ? "Quedó registrado como comido." : "Cuando lo comas, tócalo en «Lo que has guardado»."}</div>
           <div className="row">
-            {!saved.eaten && <button className="btn select" disabled={eaten.isPending} onClick={() => eaten.mutate(saved.id)}>Lo comí</button>}
-            <button className="btn ghost" onClick={() => { setSel(null); setMicro(null); }}>Armar otro plato</button>
+            <button className="btn select" onClick={() => { setSel(null); setMicro(null); }}>Armar otro plato</button>
+            <Link className="btn ghost" to="/coach?desde=comida">Contarle a mi coach</Link>
           </div>
         </div>
       ) : (
-        <button className="btn primary" disabled={save.isPending || !view} onClick={() => save.mutate()}>{save.isPending ? "Guardando…" : "Guardar este plato"}</button>
+        <fieldset data-testid="cuando">
+          <legend>¿Ya lo comiste o lo vas a comer?</legend>
+          {save.isPending ? <Loader size="inline" label="Guardando" /> : (
+            <div className="row">
+              <button className="btn primary" disabled={!view} onClick={() => save.mutate("ate")}>Ya lo comí</button>
+              <button className="btn select" disabled={!view} onClick={() => save.mutate("will")}>Lo voy a comer</button>
+            </div>
+          )}
+        </fieldset>
       )}
 
       <History plates={plates.data ?? []} cat={c} onEaten={(id) => eaten.mutate(id)} onDelete={(id) => del.mutate(id)} />
@@ -214,7 +258,7 @@ function ControlRow({ k, size, onSet, protectedMode }: { k: PlateControl; size: 
   );
 }
 
-function Summary({ view, loading, c, reveal, onReveal, onToggle, togglePending }: { view: PlateViewT | undefined; loading: boolean; c: NutCatalog; reveal: boolean; onReveal: () => void; onToggle: (v: boolean) => void; togglePending: boolean }) {
+function Summary({ view, dishName, controlLabels, loading, c, reveal, onReveal, onToggle, togglePending }: { view: PlateViewT | undefined; dishName: string; controlLabels: string[]; loading: boolean; c: NutCatalog; reveal: boolean; onReveal: () => void; onToggle: (v: boolean) => void; togglePending: boolean }) {
   if (!view) return <Loading what="Calculando" />;
   const protectedMode = c.mode === "protected";
   return (
@@ -226,6 +270,7 @@ function Summary({ view, loading, c, reveal, onReveal, onToggle, togglePending }
       {view.numbersHidden ? (
         <>
           <p data-testid="visual-guide"><strong>Guía visual</strong> — sin cifras.</p>
+          <HandGuide dishName={dishName} ids={controlLabels} core={view.rows.some((r) => r.kind === "core")} />
           <ul>{view.rows.filter((r) => r.kind !== "core").map((r) => <li key={r.id}>{r.label}: {fmtQty(r.qty)} × {r.unit}</li>)}<li>El resto del plato, según la ficha de referencia.</li></ul>
         </>
       ) : <NutrientBlock view={view} label={c.referenceLabel} />}
@@ -276,8 +321,40 @@ function EduCards({ cards }: { cards: NutCatalog["edu"] }) {
         <div key={e.id} className="resource">
           <h3>{e.title}</h3><p>{e.text}</p>
           <button className="btn ghost" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>{e.action}</button>
+          {open === e.id && <p className="card soft" role="region" aria-label={e.title}>{e.detail}</p>}
         </div>
       ))}
     </details>
+  );
+}
+
+/** Ilustración del plato por tamaño: la porción llena una parte del plato (los gramos están en el detalle). */
+function SizeArt({ size }: { size: Size }) {
+  const fill: Record<Size, number> = { P: 0.45, M: 0.62, G: 0.8, XG: 0.95 };
+  const r = 18 * fill[size];
+  return (
+    <svg width="40" height="40" viewBox="0 0 40 40" role="img" aria-label={`Plato ${SIZE_NAME[size].toLowerCase()}`} style={{ verticalAlign: "middle", marginRight: 8 }}>
+      <circle cx="20" cy="20" r="18" fill="none" stroke="var(--tinta-2, #4a544e)" strokeWidth="1.5" />
+      <circle cx="20" cy="20" r={r} fill="var(--selva-suave, #cfe3d9)" stroke="var(--selva, #1f5a45)" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+const HAND: Record<string, string> = { pollo: "palma", carne: "palma", huevo: "palma", huevoduro: "palma", queso: "palma", albacora: "palma", arroz: "puño", maduro: "puño", patacon: "puño", chifle: "puño", pan: "puño", menestra: "puño", aguacate: "pulgar" };
+/** Brújula sin conteo: referencia visual con la mano. No es una meta numérica. */
+function HandGuide({ dishName, ids, core }: { dishName: string; ids: string[]; core: boolean }) {
+  const groups = { palma: [] as string[], puño: [] as string[], pulgar: [] as string[] };
+  for (const id of ids) { const g = HAND[id]; if (g) groups[g as keyof typeof groups].push(id); }
+  return (
+    <div data-testid="hand-guide" className="card clay">
+      <p className="label">Guía con tu mano · {dishName}</p>
+      <ul>
+        <li><strong>Palma</strong>: la proteína (carne, pollo, pescado, huevo).</li>
+        <li><strong>Puño</strong>: el carbohidrato (arroz, menestra, maduro, papa).</li>
+        <li><strong>Pulgar</strong>: la grasa (aguacate, aceite, aderezo).</li>
+        <li><strong>Vegetales</strong>: sin medida; llena lo que quede del plato.</li>
+      </ul>
+      {core && <p className="hint">Es una referencia visual para mirar tu plato, no una meta.</p>}
+    </div>
   );
 }

@@ -9,9 +9,9 @@ p(`# Informe de revisión nutricional · catálogo ${NUTRITION_CATALOG_VERSION}`
 p(`Fuente de las fichas: ${MD_SOURCE.file} (sha256 ${MD_SOURCE.sha256.slice(0, 12)}…). Revisor: Mgtr. Guillermo Suco. Pendientes de aprobar: ${pendingNutritionReview().length}.\n`);
 
 p("## 1. Lo que NO está validado (resumen)");
-p(`- 48 fichas (12 platos × 4 tamaños): valores CANDIDATOS de la base; ninguno revisado por un profesional.`);
-p(`- Los tamaños Pequeña/Grande/Extra grande son exactamente Regular × 0,65 / 1,35 / 1,75 en las 12 fichas: ${NUTRITION_DISHES.every((d) => d.sizes.P.flags.uniformScaling && d.sizes.G.flags.uniformScaling && d.sizes.XG.flags.uniformScaling) ? "SÍ, todas" : "no todas"}. Las descripciones de tamaño no siempre coinciden con esa escala (Doc 06 §8.1).`);
-p("- Parrillada: no está en los datos; el lugar 12 lo ocupa el Churrasco (decisión de producto, a confirmar).");
+p(`- ${NUTRITION_DISHES.length * 4} fichas (${NUTRITION_DISHES.length} platos × 4 tamaños): valores CANDIDATOS; los compuestos son derivados de componentes.`);
+p("- Los tamaños Pequeña/Grande/Extra grande de las fichas importadas siguen la proporción de la base; los platos compuestos suman sus componentes por tamaño (sin multiplicador uniforme).");
+p("- Parrillada y almuerzos ejecutivos: no tienen fila en la base; se componen de componentes auditados (composed.ts) y quedan en revisión pendiente.");
 p(`- Citas por valor del proveedor (${AUDIT_SOURCE.file}, sha256 ${AUDIT_SOURCE.sha256.slice(0, 12)}…): son de RECETA/composición (nombre genérico de tabla USFQ/ENSANUT/FAO), no de código de alimento. «VALIDADO» del proveedor es insumo, no aprobación (ver sección 8).`);
 p("- Los márgenes (8/10/12/15 %) son SUPUESTOS por tipo de plato, no intervalos medidos. La app los rotula así.\n");
 

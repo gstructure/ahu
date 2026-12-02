@@ -109,7 +109,7 @@ const rowOf = (kind: Row["kind"], id: string, label: string, qty: number, unit: 
 
 export function computePlate(input: PlateSelection): PlateResult {
   const { selection, dropped, dish } = normalizeSelection(input);
-  const demo = pendingNutritionReview().length > 0;
+  const demo = pendingNutritionReview().some((k) => k.startsWith("set:") || k === input.dishId);
   const base = { catalogVersion: NUTRITION_CATALOG_VERSION, rulesVersion: PLATE_RULES_VERSION, demo, dropped };
   if (!dish) {
     const z = { est: ZERO, min: ZERO, max: ZERO };

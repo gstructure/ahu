@@ -47,3 +47,14 @@
 - Navegación: Hoy · Comida · Coach · Progreso. Progreso reúne medidas, meta, «Desde tu inicio» e historial; `/perfil` y `/historial` redirigen. El formulario de peso y cintura sale de Hoy.
 - En la sesión: «Hablar con mi coach» (`/coach?desde=sesion`). El botón de dolor sigue yendo directo a la ruta de dolor.
 - Pendientes de los bloques siguientes: coach al guardar un plato (bloque 5) y revisión del domingo como conversación (bloque 5).
+
+## Bloque 5 (nutrición, revisión del domingo, comercial)
+- Fuentes guardadas en `docs/fuentes/` (base, Smart Swaps, JSON auditado v2 y delta v1). El importador (`import-nutrition.ts`) toma ahora 15 filas (12 originales + chaulafán 31, fritada 34, llapingachos 35).
+- **Platos compuestos** (`composed.ts`): almuerzo ejecutivo con pollo y con carne, arroz con pollo, pollo asado, parrillada. Suman componentes de la base auditada por tamaño; no pasan la regla de «resto ≥ 35 %» porque el resto es la proteína por construcción. Nacen `pending` con la etiqueta «en revisión».
+- Se agregan los componentes `pollo` (mod_pechuga_pollo_60g) y `carne` (mod_carne_asada_60g). La ensalada no suma energía (no hay dato auditado).
+- **Parrillada** tiene ficha propia; el churrasco conserva su nombre y deja de «ocupar su lugar». Chorizo, morcilla y chinchulín no suman por falta de dato. **Broaster** (frito) y **pollo apanado** se tratan como variantes sin ficha (se pide aclarar).
+- Se elimina `SCALE` y el flag `uniformScaling` de `catalog.ts`.
+- **Bandera `nutritionShowPendingDishes`:** un plato en revisión se muestra con etiqueta; los conjuntos de referencia (`set:*`) siguen cerrando el Constructor si están pendientes. `demo` por plato = conjunto pendiente o ese plato pendiente.
+- «¿Ya lo comiste o lo vas a comer?» es la única pregunta; sus dos respuestas guardan el plato (y lo marcan comido si corresponde). El historial conserva «Lo comí» para confirmar después.
+- La revisión del domingo es una conversación de tres pasos (ver tu semana → qué ayudó y qué cambió → propuesta concreta). La propuesta se arma con datos (sin modelo) y se puede mantener todo igual. El API acepta 2–4 días y 20/30/45/60 minutos.
+- **Prueba de precio:** `OFFER.priceFor(userId)` asigna USD 4,99 / 9,99 / 14,99 de forma estable (FNV-1a del id). Los eventos `offer_viewed` y `offer_interest_clicked` llevan el precio como etiqueta cerrada. El panel `/admin` muestra «interesadas de vistas» por precio. Sin cobro ni datos de tarjeta.

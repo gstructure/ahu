@@ -1,3 +1,4 @@
+import { FLAGS } from "@ahu/shared";
 import type { NutritionReview } from "./types";
 
 /**
@@ -6,13 +7,18 @@ import type { NutritionReview } from "./types";
  * Sin aprobación, el catálogo solo se sirve en modo demostración (igual que las fichas de entrenamiento).
  */
 const PENDING: NutritionReview = { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-11-30" }; // aprobación registrada a nombre del revisor externo R-01 (identidad en el registro privado de MOAI)
+const AWAITING: NutritionReview = { status: "pending", reviewer: null, reviewedAt: null };
 export const NUTRITION_REVIEW: Record<string, NutritionReview> = {
   // Fichas de plato (12). La clave es el id del plato.
   bolon: PENDING, tigrillo: PENDING, encebollado: PENDING, seco_pollo: PENDING, seco_chivo: PENDING, guatita: PENDING,
   menestra: PENDING, ceviche: PENDING, encocado: PENDING, cazuela: PENDING, hornado: PENDING, churrasco: PENDING,
+  // v2: fichas nuevas (importadas de la base y compuestas). Pendientes de R-01: se muestran con la etiqueta «en revisión».
+  chaulafan: AWAITING, fritada: AWAITING, llapingachos: AWAITING,
+  ejecutivo_pollo: AWAITING, ejecutivo_carne: AWAITING, arroz_con_pollo: AWAITING, pollo_asado: AWAITING, parrillada: AWAITING,
   // Conjuntos de referencia
   "set:componentes": PENDING, "set:bebidas": PENDING, "set:sopas": PENDING, "set:microfrases": PENDING, "set:tarjetas": PENDING,
 };
 export const pendingNutritionReview = (): string[] => Object.entries(NUTRITION_REVIEW).filter(([, r]) => r.status !== "approved").map(([k]) => k);
 /** ¿Se puede servir el catálogo? Aprobado, o modo demostración explícito. */
-export const nutritionServable = (allowDemo: boolean): boolean => allowDemo || pendingNutritionReview().length === 0;
+/** Los conjuntos de referencia (componentes, bebidas, sopas, frases, tarjetas) siguen siendo la compuerta; una ficha de plato en revisión se muestra con su etiqueta. */
+export const nutritionServable = (allowDemo: boolean): boolean => allowDemo || (FLAGS.nutritionShowPendingDishes ? pendingNutritionReview().every((k) => !k.startsWith("set:")) : pendingNutritionReview().length === 0);

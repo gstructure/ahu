@@ -55,6 +55,9 @@ export default function Admin() {
           <div className="stat"><span>Oferta elegible</span><span>{o.eligible!.numerator} de {o.eligible!.denominator}</span></div>
           <div className="stat"><span>La vieron</span><span>{o.viewed!.numerator} de {o.viewed!.denominator}</span></div>
           <div className="stat"><span>Interés declarado</span><span>{o.interested!.numerator} de {o.interested!.denominator}</span></div></>); })()}
+        {alfa && (() => { const bp = (alfa.offer as unknown as { byPrice?: Record<string, { viewed: number; interested: number }> }).byPrice; return bp ? (
+          <div aria-label="Prueba de precio" data-testid="price-test"><p className="label">Prueba de precio</p>
+            {Object.entries(bp).map(([price, v]) => <div key={price} className="stat"><span>USD {price.replace(".", ",")}</span><span>{v.interested} de {v.viewed} interesadas</span></div>)}</div>) : null; })()}
         <p className="hint">Pasa el cursor por cada fila para ver la definición. Un clic de interés no es un pago.</p>
       </section>
 

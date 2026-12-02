@@ -408,7 +408,7 @@ describe("coach ↔ Constructor de plato (L y N)", () => {
   it("T09: el servidor reconoce el plato y adjunta la tarjeta; el modelo solo recibe el candidato y no escribe cifras", async () => {
     const { p, calls } = fake([lReply()]); const app = mk(p); const t = await ready(app);
     const r = (await say(app, t, "Quiero encebollado regular con chifle")).json();
-    expect(r.plateCard).toMatchObject({ dishId: "encebollado", size: "M", sizeAssumed: false, numbersHidden: false, demo: pendingNutritionReview().length > 0, canReveal: false });
+    expect(r.plateCard).toMatchObject({ dishId: "encebollado", size: "M", sizeAssumed: false, numbersHidden: false, demo: pendingNutritionReview().some((k) => k.startsWith("set:") || k === "encebollado"), canReveal: false });
     expect(r.plateCard.display.est.kcal).toBe(460); expect(r.plateCard.view?.total).toBeUndefined();
     expect(r.text).not.toMatch(/\d/);
     expect(calls[0]!.system).toContain('"candidato_plato":{"status":"matched","name":"Encebollado","size":"M"');
@@ -443,7 +443,7 @@ describe("coach ↔ Constructor de plato (L y N)", () => {
     expect(amb.plateCard).toBeNull(); expect(amb.plateHint).toEqual({ kind: "ambiguous", options: [{ id: "seco_pollo", name: "Seco de pollo" }, { id: "seco_chivo", name: "Seco de chivo" }] });
     const mix = (await say(app, t, "un bolón mixto")).json();
     expect(mix.plateCard).toBeNull(); expect(mix.plateHint).toMatchObject({ kind: "variant_unsupported", label: "Bolón mixto con chicharrón", dishId: "bolon" });
-    const none = (await say(app, t, "una parrillada completa")).json();
+    const none = (await say(app, t, "una pizza familiar")).json();
     expect(none.plateCard).toBeNull(); expect(none.plateHint).toEqual({ kind: "no_card" });
   });
   it("fuera de L y N no se adjunta tarjeta (p. ej. culpa por una comida)", async () => {
