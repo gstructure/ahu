@@ -15,6 +15,7 @@ import { registerCohortRoutes } from "./cohort.ts";
 import { registerPrivacyRoutes } from "./privacy.ts";
 import { registerKnowledgeRoutes } from "./knowledge.ts";
 import { energyEligible, registerEnergyRoutes } from "./energy.ts";
+import { registerLifeRoutes } from "./life.ts";
 import type { LlmProvider } from "./llm.ts";
 import { planOutcome, track } from "./telemetry.ts";
 import { sha, stable } from "./util.ts";
@@ -155,6 +156,7 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
     registerPrivacyRoutes(app, { db, now });
     registerKnowledgeRoutes(app, { db, now, energyEligible });
     registerEnergyRoutes(app, { db, now });
+    registerLifeRoutes(app, { db, now });
     registerNutritionRoutes(app, { db, now, allowDemo: deps.allowDemo === true });
   registerWeeklyRoutes(app, { db, now, allowDemo: deps.allowDemo === true, reviewAnyDay: deps.reviewAnyDay === true, log });
   registerOfferRoutes(app, { db, now });

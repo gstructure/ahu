@@ -12,8 +12,8 @@ export const DEFAULT_FLAGS = {
   intermediateLevel: true,
   /** «Versión de 15 minutos» en Hoy. */
   minimalSession: true,
-  /** Prueba de precio (4,99 / 9,99 / 14,99). Apagada: todas las personas ven 14,99. */
-  priceTest: true,
+  /** Prueba de precio A/B (4,99 / 9,99 / 14,99). Apagada por defecto en el Alfa: todas las personas ven 14,99 como hipótesis; el precio se explora con la encuesta de precio. */
+  priceTest: false,
   /** Guía de porciones con la mano en el modo visual (brújula sin conteo). */
   handGuide: true,
 } as const;

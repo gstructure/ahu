@@ -47,6 +47,7 @@ export async function alfaMetrics(db: Db, now: Date) {
   const returned = closedNextWeek.filter(([uid, w]) => activityDays(uid).some((d) => d >= addDays(w, 7) && d <= addDays(w, 13)));
 
   const offers = (await db.select().from(schema.offerState));
+  const surveys = await db.select().from(schema.priceSurvey);
   const reasons = (name: string) => ev.filter((e) => e.name === name).length;
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
   const usage7 = usage.filter((u) => u.createdAt >= weekAgo);
@@ -85,6 +86,12 @@ export async function alfaMetrics(db: Db, now: Date) {
         dailyCap: coachDailyCap(),
         perUser: [...per.entries()].map(([id, v]) => ({ user: email(id), calls: v.calls, usd: Math.round(v.usd * 1000) / 1000 })).sort((a, b) => b.usd - a.usd).slice(0, 20),
       };
+    })(),
+    /** Encuesta de precio (Van Westendorp): medianas por pregunta, en USD. Sin texto libre. */
+    priceSurvey: (() => {
+      const rows = surveys.filter((r) => !r.skipped);
+      const med = (xs: (string | null)[]) => { const v = xs.filter((x): x is string => x !== null).map(Number).sort((a, b) => a - b); return v.length ? (v.length % 2 ? v[(v.length - 1) / 2]! : (v[v.length / 2 - 1]! + v[v.length / 2]!) / 2) : null; };
+      return { answered: rows.length, skipped: surveys.length - rows.length, medians: { tooCheap: med(rows.map((r) => r.tooCheap)), cheap: med(rows.map((r) => r.cheap)), expensive: med(rows.map((r) => r.expensive)), tooExpensive: med(rows.map((r) => r.tooExpensive)) } };
     })(),
     offer: {
       eligible: ratio(offers.length, entered.size, "ofertas elegibles / entraron"),

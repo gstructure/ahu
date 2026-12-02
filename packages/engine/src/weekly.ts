@@ -60,6 +60,8 @@ export interface WeekSummary {
   plans: PlanSegment[];
   sessions: { planned: number | null; plannedNote: "full_week" | "short_period" | "plan_changed" | "no_plan"; completed: number; partial: number; notDone: number; external: number; unknown: number | null };
   plates: { saved: number; eaten: number; savedNotConfirmed: number; daysWithRecord: number; observedDays: number; partial: true };
+  /** Regresos del periodo: sesiones tras un hueco de 3 días o más. */
+  returns: number;
 }
 
 /**
@@ -92,7 +94,26 @@ export function summarizeWeek(i: WeekInput): WeekSummary {
     rulesVersion: WEEKLY_RULES_VERSION, periodStart: i.periodStart, periodEnd: i.periodEnd, observedDays, short: !fullWeek, days, plans,
     sessions: { planned, plannedNote, completed: count("completed"), partial: count("partial"), notDone: count("not_done"), external: count("external"), unknown: planned === null ? null : Math.max(0, planned - recorded) },
     plates: { saved: pl.length, eaten, savedNotConfirmed: pl.length - eaten, daysWithRecord: days.filter((d) => d.plateRecorded).length, observedDays, partial: true },
+    returns: countReturns(ss.filter((x) => x.status !== "not_done").map((x) => x.day)),
   };
+}
+
+/**
+ * «Tus regresos»: sesiones que llegan después de un hueco de 3 días vacíos o más. El primer día no es un regreso.
+ * No hay rachas en ninguna pantalla: medimos regresos, no días seguidos.
+ */
+export function countReturns(days: readonly string[], minEmptyDays = 3): number {
+  const d = [...new Set(days)].sort(); let n = 0;
+  for (let i = 1; i < d.length; i++) if (daysBetween(d[i - 1]!, d[i]!) - 1 >= minEmptyDays) n++;
+  return n;
+}
+/** ¿El lunes llega después de un fin de semana con poco registro (ninguna sesión y a lo sumo un plato)? */
+export function mondayAfterQuietWeekend(today: string, sessionDays: readonly string[], plateDays: readonly string[]): boolean {
+  if (weekdayIndex(today) !== 0) return false;
+  const sat = addDays(today, -2), sun = addDays(today, -1);
+  const sessions = sessionDays.filter((x) => x === sat || x === sun).length;
+  const plates = plateDays.filter((x) => x === sat || x === sun).length;
+  return sessions === 0 && plates <= 1;
 }
 
 export type OfferOrigin = "A" | "B";

@@ -25,7 +25,18 @@ export async function exportUserData(db: Db, uid: string, now: Date): Promise<Re
 export async function deleteUserAccount(db: Db, uid: string): Promise<void> {
   const [u] = await db.select().from(schema.users).where(eq(schema.users.id, uid)).limit(1);
   await db.transaction(async (tx) => {
-    for (const t of userTables()) await (tx as Db).delete(t as never).where(eq((t as unknown as { userId: never }).userId, uid));
+    // Las tablas se vacían en el orden que permitan las llaves foráneas (p. ej. planes antes que evaluaciones): se reintenta lo que
+    // falle con un punto de guardado hasta que no quede nada; así las tablas nuevas entran solas sin mantener un orden a mano.
+    let pending = userTables();
+    for (let pass = 0; pass < 8 && pending.length; pass++) {
+      const next: PgTable[] = [];
+      for (const t of pending) {
+        try { await (tx as Db).transaction(async (sp) => { await (sp as Db).delete(t as never).where(eq((t as unknown as { userId: never }).userId, uid)); }); }
+        catch { next.push(t); }
+      }
+      if (next.length === pending.length) throw new Error("No se pudo borrar la cuenta: dependencias circulares");
+      pending = next;
+    }
     if (u) await (tx as Db).delete(schema.invitations).where(eq(schema.invitations.email, u.email));
     await (tx as Db).delete(schema.users).where(eq(schema.users.id, uid));
   });
