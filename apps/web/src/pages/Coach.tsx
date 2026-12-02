@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, newKey, type CoachProposal, type CoachReply, type HelpResource, type MemoryCandidate } from "../api";
 import { HelpResources, PlateCard, PlateHintView } from "../components";
-import { useCoach } from "../hooks";
+import { useAssessment, useCoach, useHistory } from "../hooks";
+import { Loader } from "../loader";
+import { useSearchParams } from "react-router-dom";
 import { Choice, ErrorBox, Loading } from "../ui";
 
 type Item =
@@ -25,6 +27,16 @@ function friendlyError(e: unknown): string {
 export default function CoachPage() {
   const { data: st, isLoading, error, refetch } = useCoach();
   const qc = useQueryClient();
+  const assess = useAssessment(); const hist = useHistory(); const [params] = useSearchParams();
+  const done = (hist.data ?? []).filter((x) => x.status === "completed" || x.status === "partial").length;
+  const nm = assess.data?.data.name;
+  const letter = done % 2 === 0 ? "A" : "B";
+  const desde = params.get("desde");
+  const greeting = desde === "sesion"
+    ? `${nm ? `${nm}, ` : ""}cuéntame qué pasa: si te falta tiempo, no hay una máquina o algo te molesta, lo resolvemos.`.replace(/^(.)/, (c) => c.toUpperCase())
+    : desde === "hoy"
+    ? `Hoy te toca la sesión ${letter}${nm ? `, ${nm}` : ""}. ¿Cómo llegas?`
+    : `${nm ? `${nm}, ` : ""}cuéntame cómo va tu semana. Hoy te toca la sesión ${letter}.`.replace(/^(.)/, (c) => c.toUpperCase());
   const [items, setItems] = useState<Item[] | null>(null);
   const [draft, setDraft] = useState("");
   const [proposals, setProposals] = useState<CoachProposal[]>([]);
@@ -89,31 +101,15 @@ export default function CoachPage() {
   if (error || !st) return <main className="shell"><ErrorBox error={error} onRetry={() => refetch()} /></main>;
   if (!st.available) return <main className="shell"><h1>El coach aún no está disponible</h1><p>Tu entrenamiento y tu historial siguen funcionando.</p><Link className="btn primary" to="/">Volver a Hoy</Link></main>;
 
-  // Presentación y consentimiento antes del primer mensaje (caja sin marcar).
-  if (!st.consents.coach_ai) {
-    return (
-      <main className="shell">
-        {st.provider === "demo" && <div className="status" role="note">Respuestas de demostración: este coach aún no usa un modelo real.</div>}
-        <p className="label">Coach</p>
-        <h1>Hablemos de tu semana.</h1>
-        <p>{st.intro}</p>
-        <section className="card soft" aria-labelledby="cc"><h2 id="cc">Antes de empezar</h2><p>{st.consentTexts.coach_ai.text}</p>
-          <p className="hint">{st.disclaimer}</p>
-          <Choice type="checkbox" name="coach-ai" checked={consentAi} onChange={setConsentAi}>{st.consentTexts.coach_ai.label}</Choice></section>
-        {consent.isError && <ErrorBox error={consent.error} />}
-        <button className="btn primary" disabled={!consentAi || consent.isPending} onClick={() => consent.mutate({ kind: "coach_ai", accepted: true })}>Empezar a hablar con el coach</button>
-        <p style={{ marginTop: 12 }}><Link className="btn ghost" to="/">Ahora no</Link></p>
-      </main>
-    );
-  }
-
+  const hasConsent = st.consents.coach_ai;
   const paused = st.mode !== "standard";
   return (
     <main className="shell">
-      {st.provider === "demo" && <div className="status" role="note">Respuestas de demostración: este coach aún no usa un modelo real.</div>}
-      <p className="label">Coach</p>
-      <h1>Hablemos de tu semana.</h1>
-      {(items ?? []).length === 0 && <p>{st.intro}</p>}
+      {st.provider === "demo" && <div className="status" role="note">Coach de muestra: responde con guiones, no con un modelo real.</div>}
+      <p className="label">Tu coach</p>
+      <h1>{(items ?? []).length === 0 ? "Hablemos." : "Tu coach"}</h1>
+      {(items ?? []).length === 0 && <div className="bubble coach" data-testid="coach-saludo">{greeting}</div>}
+      {(items ?? []).length === 0 && <p className="hint">{st.intro}</p>}
 
       <div className="chat" role="log" aria-live="polite" aria-label="Conversación">
         {(items ?? []).map((m) => m.role === "safety" ? (
@@ -126,7 +122,7 @@ export default function CoachPage() {
             {m.role === "coach" && m.plateHint && <PlateHintView hint={m.plateHint} />}
           </div>
         ))}
-        {send.isPending && <p role="status" className="hint">El coach está escribiendo…</p>}
+        {send.isPending && <div role="status" aria-label="El coach está escribiendo" style={{ padding: "6px 0" }}><Loader size="inline" label="El coach está escribiendo" /></div>}
         <div ref={endRef} />
       </div>
 
@@ -144,13 +140,11 @@ export default function CoachPage() {
       ))}
 
       {candidates.map((c) => (
-        <section key={c.text} className="card clay" aria-label="Memoria">
-          <p>¿Quieres que recuerde esto? <strong>«{c.text}»</strong></p>
-          <div className="row">
-            <button className="btn select" disabled={saveMem.isPending} onClick={() => (st.consents.coach_memory ? saveMem.mutate(c) : setPendingMem(c))}>Sí, recordarlo</button>
-            <button className="btn ghost" onClick={() => setCandidates((l) => l.filter((x) => x.text !== c.text))}>No</button>
-          </div>
-        </section>
+        <div key={c.text} className="chips" role="group" aria-label={`¿Lo recuerdo? ${c.text}`} data-testid="memory-chip">
+          <span>¿Lo recuerdo? <strong>«{c.text}»</strong></span>
+          <button className="chip" disabled={saveMem.isPending} onClick={() => (st.consents.coach_memory ? saveMem.mutate(c) : setPendingMem(c))}>Sí</button>
+          <button className="chip" onClick={() => setCandidates((l) => l.filter((x) => x.text !== c.text))}>No</button>
+        </div>
       ))}
       {pendingMem && (
         <section className="card soft" aria-label="Permiso de memoria">
@@ -163,11 +157,17 @@ export default function CoachPage() {
       {paused && <div className="status" role="note">Por ahora estoy en modo de acompañamiento: no hago propuestas ni ajustes. Tu entrenamiento y tu historial siguen disponibles.</div>}
       {paused && st.mode === "support_only" && <HelpResources resources={st.resources} disclaimer={st.disclaimer} />}
 
-      <form onSubmit={(e) => { e.preventDefault(); if (draft.trim() && !send.isPending) send.mutate(draft.trim()); }}>
+      <form onSubmit={(e) => { e.preventDefault(); if (!draft.trim() || send.isPending) return; if (!hasConsent) { consent.mutateAsync({ kind: "coach_ai", accepted: true }).then(() => send.mutate(draft.trim())).catch(() => undefined); } else send.mutate(draft.trim()); }}>
         <label htmlFor="msg"><strong>Escribe tu mensaje</strong></label>
         <textarea id="msg" maxLength={1500} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        {!hasConsent && (
+          <div className="card soft" style={{ marginTop: 8 }} data-testid="coach-consent">
+            <Choice type="checkbox" name="coach-ai" checked={consentAi} onChange={setConsentAi}>{st.consentTexts.coach_ai.label}</Choice>
+            <details className="panel"><summary>Leer condiciones</summary><p>{st.consentTexts.coach_ai.text}</p><p className="hint">{st.disclaimer}</p></details>
+          </div>
+        )}
         {sendError && <div className="status" role="alert" style={{ marginTop: 8 }}>{sendError}</div>}
-        <button className="btn primary" style={{ marginTop: 10 }} disabled={!draft.trim() || send.isPending}>{send.isPending ? "Enviando…" : "Enviar"}</button>
+        <button className="btn primary" style={{ marginTop: 10 }} disabled={!draft.trim() || send.isPending || (!hasConsent && !consentAi)}>{send.isPending ? <Loader size="inline" label="Esperando al coach" /> : "Enviar"}</button>
         <p className="hint" style={{ marginTop: 10 }}>{st.disclaimer} El coach es una IA y puede equivocarse. Tú decides qué cambios aplicar.</p>
       </form>
 

@@ -35,3 +35,14 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 3. Toca **Armar mi plan**: verás 3 series y el mensaje de nivel intermedio. Repite con «Nunca he entrenado fuerza» y compara.
 4. Prueba también **Casa sin equipo**.
 5. Ya en Hoy, toca **Haz la versión de 15 minutos**.
+
+## Bloque 4 — Un coach que te acompaña y un Hoy que te espera
+**Qué cambió.** Hoy ahora te saluda por tu nombre, te dice en una línea qué hiciste y qué toca («El lunes hiciste la sesión A completa. Hoy toca la B.»), te muestra la sesión del día con un solo botón rosa, atajos para registrar tu almuerzo y cuántas sesiones llevas esta semana. El coach ya no es una pestaña aparte: sabe tu nombre, cómo te tratas, qué te frenó antes y qué sesión toca, y lo puedes abrir desde Hoy («¿Cómo llegas hoy?») y desde la sesión («Hablar con mi coach»). El consentimiento ahora es una casilla junto al primer mensaje, y lo que el coach recuerda se confirma con «Sí / No». El menú queda en **Hoy · Comida · Coach · Progreso**; Historial, medidas y meta viven en Progreso.
+
+**Cómo probarlo.**
+1. Abre la vista previa → **Empezar de cero** y arma tu plan.
+2. En Hoy toca **¿Cómo llegas hoy?**. Verás el primer mensaje con tu nombre; marca «Acepto hablar con el coach de IA» y escribe *hoy no tengo tiempo*.
+3. Prueba también *no tengo esa máquina*, *me duele la rodilla* y *comí de más*; cada una tiene su respuesta.
+4. Toca **Progreso** para ver tu historial, tu meta y «Desde tu inicio».
+
+**Lo que necesito de ti (caso a).** El coach de la vista previa todavía es de muestra (guionado). Para que sea el modelo real necesito acceso a AWS Bedrock. Cuando quieras, en tu cuenta de AWS crea un usuario con permiso solo para Bedrock (`bedrock:InvokeModel`) y guarda sus dos claves como variables de entorno en Amplify (**App settings → Environment variables**): `AHU_AWS_ACCESS_KEY_ID` y `AHU_AWS_SECRET_ACCESS_KEY`. No me las pegues en el chat. Con eso conecto el coach real solo para la vista previa, con un límite de uso por persona.

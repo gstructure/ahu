@@ -152,6 +152,7 @@ function ExerciseCard(props: { ex: PlannedEx; sessionId: string; done: boolean; 
       <div className="row">
         <button className="btn ghost" onClick={() => { props.onDone(); }} aria-pressed={props.done}>{props.done ? "Ejercicio hecho ✓" : "Marcar como hecho"}</button>
         <button className="btn ghost" onClick={() => saveSet.mutate({ i: 0, symptom: true })}>Siento dolor o molestia</button>
+        <Link className="btn ghost" to="/coach?desde=sesion">Hablar con mi coach</Link>
       </div>
       {props.rest > 0 && <p role="timer" className="timer" aria-label="Descanso">{fmt(props.rest)}</p>}
       {saveSet.isError && <ErrorBox error={saveSet.error} />}

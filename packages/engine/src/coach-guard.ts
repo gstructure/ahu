@@ -27,8 +27,8 @@ const COMMERCIAL = /\b(?:precio|suscripci[oó]n|suscribete|plan\s+premium|usd|do
 const URL = /https?:\/\/|www\./;
 
 export interface GuardContext {
-  currentDays: 2 | 3 | null;
-  currentMinutes: 20 | 30 | null;
+  currentDays: 2 | 3 | 4 | null;
+  currentMinutes: 20 | 30 | 45 | 60 | null;
   /** Fichas/ids realmente disponibles para citar. El modelo no puede inventar fuentes. */
   knownSourceIds: readonly string[];
 }

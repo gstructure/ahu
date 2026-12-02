@@ -125,3 +125,9 @@ details.panel summary { min-height: 44px; display: flex; align-items: center; cu
 .plan-card { background: var(--selva); color: var(--papel); border-color: transparent; } .plan-card .plan-line { font-family: var(--font-data); font-size: 15px; margin: 0 0 6px; letter-spacing: .02em; }
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 10px 0 16px; }
 .wd { text-align: center; border: 1px solid var(--linea); border-radius: 10px; padding: 6px 0; background: var(--superficie); min-height: 52px; } .wd b { display: block; font-family: var(--font-data); font-size: 11px; font-weight: 400; color: var(--tinta-2); } .wd span { font-weight: 700; font-size: 15px; } .wd.on { background: var(--selva-suave); border-color: transparent; }
+
+/* Hoy: caja «¿Cómo llegas hoy?» (abre el coach con contexto) */
+.coach-box { display: flex; flex-direction: column; gap: 2px; min-height: 52px; padding: 10px 14px; margin-top: 8px; border: 1px solid var(--borde, #cfd6d1); border-radius: 12px; background: var(--papel, #f7f5f0); color: var(--tinta); text-decoration: none; font-weight: 600; }
+.coach-box span { font-weight: 400; color: var(--tinta-2, #4a544e); font-size: 0.9rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.chip { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--selva); background: transparent; color: var(--selva); font: inherit; cursor: pointer; }

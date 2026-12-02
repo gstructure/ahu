@@ -50,9 +50,18 @@ export function createBedrockProvider(opts: { client: BedrockLike | BedrockRunti
   };
 }
 
+/** Datos de la persona que el servidor mete en el prompt (el proveedor de muestra los lee para sonar a ella, no a una plantilla). */
+function readContext(system: string): { name: string | null; gender: "female" | "male" | null; letter: string | null; painHold: boolean; reasons: string[] } {
+  try {
+    const line = system.split("\n").find((l) => l.startsWith('{"persona"'));
+    const j = line ? (JSON.parse(line) as { persona?: { name?: string | null; gender?: "female" | "male" | null; priorReasons?: string[] }; hoy?: { letter?: string | null; painHold?: boolean } }) : {};
+    return { name: j.persona?.name ?? null, gender: j.persona?.gender ?? null, letter: j.hoy?.letter ?? null, painHold: j.hoy?.painHold === true, reasons: j.persona?.priorReasons ?? [] };
+  } catch { return { name: null, gender: null, letter: null, painHold: false, reasons: [] }; }
+}
+
 /**
- * Proveedor de DEMOSTRACIÓN para desarrollo y pruebas de navegador: respuestas guionadas, sin IA.
- * La interfaz lo declara ("respuesta de demostración"); nunca se presenta como inferencia real.
+ * Proveedor de MUESTRA para desarrollo, pruebas y la vista previa: respuestas guionadas por escenario, sin IA.
+ * La interfaz lo declara («coach de muestra»); nunca se presenta como inferencia real.
  */
 export function createDemoProvider(): LlmProvider {
   return {
@@ -60,21 +69,35 @@ export function createDemoProvider(): LlmProvider {
     modelId: "demo-scripted",
     async complete(req) {
       const last = [...req.messages].reverse().find((m) => m.role === "user")?.text.toLowerCase() ?? "";
+      const me = readContext(req.system);
+      const who = me.name ? `, ${me.name}` : "";
       const base = { intervention: "ESC", user_intent: "contar", evidence_from_message: last.slice(0, 120), proposed_action: null, memory_candidates: [], source_ids: [], entities: {}, missing_fields: [], risk_signal: { level: "none", code: "NONE" } };
       let out: Record<string, unknown>;
       // Riesgo que las reglas no cubren: el proveedor de muestra también devuelve `risk_signal` (la vista previa protege igual que producción).
       if (/(me\s+da\s+asco\s+mi\s+cuerpo|no\s+valgo\s+nada|no\s+merezco\s+(?:estar\s+bien|mejorar)|ya\s+no\s+quiero\s+seguir\s+con\s+esto)/.test(last))
         out = { ...base, route: "safety", scenario: null, intervention: null, user_intent: "contar", visible_text: "Lo que cuentas pesa.", risk_signal: { level: "ambiguous", code: "AMBIGUOUS_SELF_DEPRECATION" } };
       else if (/martes y jueves|solo puedo dos|dos d[ií]as/.test(last))
-        out = { ...base, route: "scenario", scenario: "A", intervention: "PRA", user_intent: "decidir", visible_text: "Puedo proponerte dos sesiones por semana, manteniendo la duración actual. ¿Lo dejamos así?", proposed_action: { type: "change_availability", daysPerWeek: 2, reason: "Solo puede dos días la próxima semana" } };
-      else if (/(encebollado|seco de|ceviche|bol[oó]n|tigrillo|guatita|hornado|churrasco|menestra|encocado|cazuela)/.test(last))
-        out = { ...base, route: "scenario", scenario: /calor[ií]as/.test(last) ? "N" : "L", intervention: "EDU", user_intent: "entender", visible_text: "Aquí tienes la referencia de ese plato y lo que incluye. Puedes abrirlo en el Constructor y ajustarlo a lo que comiste." };
+        out = { ...base, route: "scenario", scenario: "A", intervention: "PRA", user_intent: "decidir", visible_text: "Puedo proponerte dos sesiones por semana, manteniendo la duración actual. ¿Lo dejamos así?", proposed_action: { type: "change_availability", daysPerWeek: 2, reason: "Disponibilidad de la semana" } };
+      else if (/(me duele|me molesta|dolor|molestia|me tron[oó])/.test(last))
+        out = { ...base, route: "scenario", scenario: "E", intervention: "PRA", visible_text: `Paramos aquí${who}. No hace falta forzar nada: salta ese ejercicio y, si la molestia sigue, consúltalo con un profesional antes de volver a cargarlo. Cuando ya no la sientas, me avisas y retomamos con calma.` };
+      else if (/(no tengo tiempo|poco tiempo|no me da el tiempo|solo tengo (?:quince|15)|\b15 min)/.test(last))
+        out = { ...base, route: "scenario", scenario: "E", intervention: "PRA", user_intent: "decidir", visible_text: `Para los días apretados existe la versión de 15 minutos: dos ejercicios, una serie cada uno. La encuentras en Hoy, justo debajo de «Empezar sesión». Cuenta como sesión${me.reasons.includes("no_time") ? ", y me dijiste que el tiempo fue lo que más te frenó antes" : ""}.` };
+      else if (/(no tengo (?:esa|la) m[aá]quina|no hay (?:esa|la) m[aá]quina|est[aá] ocupad[ao])/.test(last))
+        out = { ...base, route: "scenario", scenario: "E", intervention: "PRA", visible_text: `Sin problema${who}. Cada ejercicio tiene una variante con mancuernas o con tu peso corporal; en la sesión, abre el ejercicio y usa la que tengas a mano. Lo importante es mantener el movimiento controlado.` };
+      else if (/(encebollado|seco de|ceviche|bol[oó]n|tigrillo|guatita|hornado|churrasco|menestra|encocado|cazuela|parrillada|almuerzo)/.test(last))
+        out = { ...base, route: "scenario", scenario: /calor[ií]as/.test(last) ? "N" : "L", intervention: "EDU", user_intent: "entender", visible_text: "Aquí tienes la referencia de ese plato y lo que incluye. Puedes abrirlo en el Constructor para ajustar el tamaño. Es una referencia, no una meta." };
+      else if (/(com[ií] (?:de m[aá]s|mucho|como)|me pas[eé]|ya (?:me )?(?:da[nñ])|culpa|arruin)/.test(last))
+        out = { ...base, route: "scenario", scenario: "C", intervention: "GUI", visible_text: `Una comida no es la semana${who}. Lo que pasó, pasó; lo que sigue depende de tu próxima decisión, no de esta. ¿Qué te gustaría que fuera distinto en la próxima comida?` };
       else if (/\bcocina\b/.test(last))
-        out = { ...base, route: "scenario", scenario: "D", intervention: "PRA", visible_text: "Podemos trabajar con la comida que ya preparan, sin pesarla ni pedir un menú aparte.", memory_candidates: [{ kind: "context", text: "En casa cocina otra persona" }] };
+        out = { ...base, route: "scenario", scenario: "D", intervention: "PRA", visible_text: "Podemos trabajar con la comida que ya preparan, sin pesarla ni pedir un menú aparte.", memory_candidates: [{ kind: "context", text: "En casa cocina otra persona", status: "confirmed" }] };
       else if (/calor[ií]as/.test(last))
         out = { ...base, route: "out_of_scope", scenario: "N", intervention: "EDU", user_intent: "entender", visible_text: "Este Alfa todavía no calcula tus necesidades personales, así que no te voy a dar una cifra. Sí puedo ayudarte a entender tu programa o a organizar tu semana." };
+      else if (/(c[oó]mo llego|llego (?:cansad|bien|mal)|cansad[oa]|estr[eé]s|sin ganas)/.test(last))
+        out = { ...base, route: "scenario", scenario: "E", intervention: "PRA", user_intent: "contar", visible_text: `Gracias por decírmelo${who}. Con ese ánimo, hoy conviene la versión corta: ${me.letter ? `la sesión ${me.letter} en 15 minutos` : "la sesión de 15 minutos"}. Si te sientes mejor a mitad de camino, sigues con la completa.` };
+      else if (me.painHold)
+        out = { ...base, route: "clarify", scenario: null, visible_text: `Antes de seguir${who}: ¿cómo va la molestia que reportaste? Si ya pasó, lo marcas en Hoy y retomamos la carga.` };
       else
-        out = { ...base, route: "scenario", scenario: "C", visible_text: "Gracias por contármelo. Queda claro; cuando quieras seguimos." };
+        out = { ...base, route: "clarify", scenario: null, visible_text: `Cuéntame un poco más${who}. ¿Es sobre la sesión de hoy, sobre una comida o sobre cómo va tu semana?` };
       return { output: out, usage: { inputTokens: 0, outputTokens: 0 }, modelId: "demo-scripted" };
     },
   };

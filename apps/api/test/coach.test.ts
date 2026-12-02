@@ -196,7 +196,7 @@ describe("el turno con el modelo", () => {
     expect(r.statusCode).toBe(503); expect(r.json()).toMatchObject({ error: "COACH_UNAVAILABLE" }); expect(r.json().kind).toBeUndefined();
     expect(await count(schema.coachMessages)).toBe(0);
     const u = (await db.select().from(schema.coachUsage))[0]!;
-    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-2", inputTokens: 200, outputTokens: 100 });
+    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-3", inputTokens: 200, outputTokens: 100 });
     expect(Object.keys(u)).not.toContain("text");
     expect((await call(app, t, "GET", "/plan")).statusCode).toBe(200); // lo determinista sigue
   });
@@ -456,5 +456,27 @@ describe("coach ↔ Constructor de plato (L y N)", () => {
     await say(app, t, "No ceno para castigarme");
     const r = (await say(app, t, "Quiero encebollado regular")).json();
     expect(r.kind).toBe("paused"); expect(r.plateCard).toBeUndefined(); expect(calls).toHaveLength(0);
+  });
+});
+
+describe("coach v2: contexto rico y coach de muestra útil", () => {
+  it("el prompt lleva nombre, trato, nivel, motivos previos y la sesión de hoy (sin respuestas de salud)", async () => {
+    const { p, calls } = fake([reply({ scenario: "C", intervention: "ESC", visible_text: "Queda claro. Sigamos cuando quieras." })]);
+    const app = mk(p); const t = await ready(app, "ctx@a.co", { plan: false });
+    await call(app, t, "PUT", "/assessment", { ...COMPLETE, name: "Lucía", sex: "female", experienceLevel: "returning", priorAttempts: "once", priorFailureReasons: ["bored"] });
+    const pr = (await call(app, t, "POST", "/plan/propose")).json();
+    await call(app, t, "POST", `/plan/${pr.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": "plan-ctx-0001" });
+    await say(app, t, "hola");
+    const sys = calls[0]!.system;
+    expect(sys).toContain('"name":"Lucía"'); expect(sys).toContain('"gender":"female"'); expect(sys).toContain('"priorReasons":["bored"]'); expect(sys).toContain('"letter":"A"');
+    expect(sys).not.toContain("concerningSymptoms"); expect(sys).not.toContain("currentPain");
+  });
+  it("coach de muestra: falta de tiempo ofrece la versión de 15 minutos; sin respaldo genérico", async () => {
+    const { createDemoProvider } = await import("../src/llm.ts");
+    const app = mk(createDemoProvider()); const t = await ready(app, "dm@a.co");
+    const r = (await say(app, t, "hoy no tengo tiempo")).json();
+    expect(r.kind).toBe("reply"); expect(r.text).toMatch(/15 minutos/); expect(r.text).not.toMatch(/Gracias por contármelo/);
+    const m = (await say(app, t, "no tengo esa máquina")).json();
+    expect(m.text).toMatch(/variante/);
   });
 });

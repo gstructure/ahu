@@ -10,8 +10,8 @@ export type Scenario = z.infer<typeof Scenario>;
 export const CoachAction = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("change_availability"),
-    daysPerWeek: z.union([z.literal(2), z.literal(3)]).optional(),
-    minutes: z.union([z.literal(20), z.literal(30)]).optional(), // 15 y 45 min no tienen ficha publicada
+    daysPerWeek: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
+    minutes: z.union([z.literal(20), z.literal(30), z.literal(45), z.literal(60)]).optional(), // 15 min es la versión mínima de Hoy, no un cambio de plan
     reason: z.string().max(200),
   }),
   z.object({ type: z.literal("save_agreement"), text: z.string().min(3).max(200) }),
@@ -61,7 +61,7 @@ export const COACH_TOOL_JSON_SCHEMA = {
       description: "null salvo que la persona haya pedido un cambio que existe en las acciones disponibles.",
       anyOf: [
         { type: "null" },
-        { type: "object", required: ["type", "reason"], properties: { type: { const: "change_availability" }, daysPerWeek: { enum: [2, 3] }, minutes: { enum: [20, 30] }, reason: { type: "string", maxLength: 200 } } },
+        { type: "object", required: ["type", "reason"], properties: { type: { const: "change_availability" }, daysPerWeek: { enum: [2, 3, 4] }, minutes: { enum: [20, 30, 45, 60] }, reason: { type: "string", maxLength: 200 } } },
         { type: "object", required: ["type", "text"], properties: { type: { const: "save_agreement" }, text: { type: "string", minLength: 3, maxLength: 200 } } },
       ],
     },

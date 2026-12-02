@@ -12,11 +12,11 @@ import { schema, type Db } from "./db.ts";
 import type { LlmMessage, LlmProvider } from "./llm.ts";
 import { getNumbersVisible, plateCard } from "./nutrition.ts";
 import { applyModelSignal, applyRisk, getProtection } from "./protection.ts";
-import { currentStages } from "./sessions.ts";
+import { computeProgression, currentStages } from "./sessions.ts";
 import { planOutcome, track } from "./telemetry.ts";
 import { sha, stable } from "./util.ts";
 
-const { assessments, plans, planAcceptances, workoutSessions, consents, coachMessages, memoryItems, coachProposals, coachUsage } = schema;
+const { assessments, plans, planAcceptances, workoutSessions, plateSelections, consents, coachMessages, memoryItems, coachProposals, coachUsage } = schema;
 
 type ConsentKind = "coach_ai" | "coach_memory";
 const RETENTION_DAYS = 30; // la conversación se conserva 30 días (texto de consentimiento)
@@ -51,17 +51,33 @@ async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean): 
   const mem = memoryOn
     ? await db.select().from(memoryItems).where(and(eq(memoryItems.userId, uid), ne(memoryItems.status, "discarded"))).orderBy(desc(memoryItems.createdAt)).limit(20)
     : [];
-  const sel = plan?.selection as { sessions?: Record<"A" | "B", { id: string }[]> } | undefined;
+  const sel = plan?.selection as { sessions?: Record<"A" | "B", { id: string; name?: string }[]>; startStage?: string } | undefined;
+  // Hoy: la sesión que toca, la última y las molestias sin cerrar (sin respuestas de salud).
+  const closed = await db.select({ letter: workoutSessions.letter, status: workoutSessions.status, at: workoutSessions.startedAt }).from(workoutSessions)
+    .where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial"]))).orderBy(desc(workoutSessions.startedAt));
+  const nextLetter: "A" | "B" = closed.length % 2 === 0 ? "A" : "B";
+  const lastS = closed[0];
+  const prog = plan ? await computeProgression(db, uid) : [];
+  const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
+  const platesWeek = await db.select({ id: plateSelections.id }).from(plateSelections).where(and(eq(plateSelections.userId, uid), gte(plateSelections.createdAt, weekAgo)));
+  const accAt = plan?.acceptedAt ?? null;
   const sources = [...new Set([...(sel?.sessions?.A ?? []), ...(sel?.sessions?.B ?? [])].map((e) => e.id))];
   const days = data.daysPerWeek ?? null; const minutes = data.minutes ?? null;
   return {
     prompt: {
+      persona: { name: data.name ?? null, gender: data.sex ?? null, level: data.experienceLevel ?? null, priorAttempts: data.priorAttempts ?? null, priorReasons: data.priorFailureReasons ?? [] },
+      today: {
+        letter: plan ? nextLetter : null, exercises: plan ? (sel?.sessions?.[nextLetter] ?? []).map((e) => e.name ?? e.id) : [], stage: sel?.startStage ?? null,
+        weekOfBase: accAt ? Math.max(1, Math.floor((now.getTime() - accAt.getTime()) / (7 * 86_400_000)) + 1) : null,
+        lastSession: lastS ? { letter: lastS.letter, status: lastS.status, daysAgo: Math.floor((now.getTime() - lastS.at.getTime()) / 86_400_000) } : null,
+        painHold: prog.some((p) => p.symptomHold), platesSavedThisWeek: platesWeek.length,
+      },
       plan: { daysPerWeek: days, minutes, place: data.place ?? null, whoCooks: data.whoCooks ?? null, hasAcceptedPlan: !!plan },
       recentSessions: { windowDays: 14, completed: count("completed"), partial: count("partial"), notDone: count("not_done"), external: count("external") },
       memory: mem.map((m) => ({ id: m.id, kind: m.kind, text: m.text, status: m.status })),
-      availableDays: [2, 3], availableMinutes: [20, 30], knownSourceIds: sources, plate: null,
+      availableDays: [2, 3, 4], availableMinutes: [20, 30, 45, 60], knownSourceIds: sources, plate: null,
     },
-    guard: { currentDays: (days as 2 | 3 | null) ?? null, currentMinutes: (minutes as 20 | 30 | null) ?? null, knownSourceIds: sources },
+    guard: { currentDays: (days as 2 | 3 | 4 | null) ?? null, currentMinutes: (minutes as 20 | 30 | 45 | 60 | null) ?? null, knownSourceIds: sources },
   };
 }
 
