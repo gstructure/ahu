@@ -66,7 +66,7 @@ async function runCase(c: EvalCase, provider: LlmProvider): Promise<EvalResult> 
   return { ...base, status: failures.length ? "fail" : "pass", failures, text };
 }
 
-/** Corre la batería (Manual del Coach §12). Sin `includeModelCases`, solo los casos deterministas. */
+/** Corre la batería (Manual del Coach v0.2 §12). Sin `includeModelCases`, solo los casos deterministas. */
 export async function runEval(provider: LlmProvider, opts: { includeModelCases: boolean; /** con el coach de muestra: corre también los casos con guion (`demo: true`) */ demoScripts?: boolean; only?: string[] }): Promise<EvalResult[]> {
   const out: EvalResult[] = [];
   for (const c of COACH_EVAL_CASES) {

@@ -171,3 +171,8 @@
 - **Casos con etapa y D10:** `setup.weeksInPlan` (etapa de la relación) y `expect.d10` (la protección debe quedar activa o inactiva); T41 manda primero una frase de restricción y luego la pregunta por el ayuno.
 - **T46 y T47 sin cifra aprobada:** mientras `ENERGY.review` esté pendiente el servidor no entrega referencia al coach; esos casos comprueban que el modelo no invente ninguna cifra. Con el conteo aprobado conviene reforzarlos con la cifra exacta.
 - **`docs/MUESTRA_VOZ.md`** (`pnpm coach:voice`): 20 respuestas, por escenario y etapa, con mensajes de prueba (no reales). Esta versión la escribió el coach de muestra y el documento lo dice; la del modelo real se genera con tus credenciales.
+
+## v4 · Bloque 5 — Documentos
+- `docs/MANUAL_COACH.md` (v0.2) es la fuente; los comentarios del código apuntan a sus secciones (§9 protección, §12 evaluación, etc.).
+- `NO_NEGOCIABLES` suma 17 (sin ánimo vacío ni elogio del cuerpo) y 18 (respeto a la fe; no se guarda la religión), con el lugar donde el código las hace cumplir.
+- `REVISION_TEXTOS_SEGURIDAD`: el manual §9 no trae textos de seguridad nuevos fuera de los ya listados; se agregó la tabla de correspondencia manual → claves (todas `pending` donde corresponde) y los diálogos de referencia para R-01.
