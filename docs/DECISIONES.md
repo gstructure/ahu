@@ -69,3 +69,9 @@
 - **Vista previa:** el almacenamiento local lleva versión (`ahu.preview.v`); si no coincide, se borran los datos de muestra y se arranca limpio.
 - **Accesibilidad.** Objetivos táctiles ≥ 44 px (se verifica en el e2e de Hoy), etiquetas mono de 13 px, `prefers-reduced-motion` y foco visible ya existentes. Contraste: se mantiene la paleta de la identidad (papel/tinta/selva).
 - `check:pilot`: un plato nuevo en revisión solo avisa; los conjuntos de referencia siguen bloqueando.
+
+## v3 · Bloque 0 (documentos rectores)
+- `PRODUCTO.md`: principio 0 «Aprender para elegir», principio 8 reescrito por tipo de riesgo del contenido, y principios 9–14 (promesas = motor, género neutro, comida real, momento Aha, regresos, salida de un toque).
+- `NO_NEGOCIABLES.md`: 10–16 (banco ciego, malestar sin respuesta genérica, sin coach real no hay cohorte, violencia/autolesión propias, educar ≠ prescribir, enseñar solo desde fichas, D10 filtra educación y metas).
+- `REVISION_TEXTOS_SEGURIDAD.md` §0 y §3 alineados con el código (`check:pilot` bloquea solo claves sin texto aprobado; el modelo sube estado con `risk_signal`).
+- Ajustes del fundador al plan v3: (1) el humor («jaja», «xd», emojis) solo exime si la frase no tiene contexto de comida, cuerpo, peso o autolesión; (2) los modos «contar calorías/macros» no se ofrecen en ninguna pantalla mientras `ENERGY.review` no esté aprobado (se muestran como «en revisión profesional», sin poder elegirse); (3) `belief_map` y `price_survey` entran a la descarga y al borrado de cuenta, con prueba cada una.

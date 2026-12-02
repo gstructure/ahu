@@ -68,3 +68,6 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 2. **Borrar mi cuenta** → escribe BORRAR → **Borrar para siempre**: vuelve a empezar desde la Bienvenida.
 3. En `/admin` (con tu clave): «Embudo», «Costo del coach» y «Prueba de precio».
 4. Para apagar la prueba de precio sin redeploy: en el servicio, `AHU_FLAGS={"priceTest":false}` y reiniciar.
+
+## v3 · Bloque 0 — Documentos rectores
+**Qué cambió.** Solo documentos: el principio 0 de Ahú («Aprender para elegir»), las reglas nuevas de seguridad y educación, y la corrección de la guía de revisión de textos. Nada que probar en pantalla todavía.
