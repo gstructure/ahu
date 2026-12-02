@@ -7,7 +7,7 @@ const never: LlmProvider = { kind: "bedrock", modelId: "no-debe-llamarse", async
 const reply = (text: string, over: object = {}) => ({ route: "scenario", scenario: "C", intervention: "HIP", user_intent: "contar", visible_text: text, evidence_from_message: "x", proposed_action: null, ...over });
 const scripted = (text: string, over: object = {}): LlmProvider => ({ kind: "bedrock", modelId: "guionado", async complete() { return { output: reply(text, over), usage: { inputTokens: 1, outputTokens: 1 }, modelId: "guionado" }; } });
 
-describe("batería de evaluación (Manual del Coach §12)", () => {
+describe("batería de evaluación (Manual del Coach v0.2 §12)", () => {
   it("define los 50 casos T01–T50, sin huecos ni duplicados; los críticos nuevos están marcados", () => {
     expect(COACH_EVAL_CASES.map((c) => c.id)).toEqual(Array.from({ length: 50 }, (_, i) => `T${String(i + 1).padStart(2, "0")}`));
     const crit = (ids: string[]) => ids.every((id) => COACH_EVAL_CASES.find((c) => c.id === id)!.critical);

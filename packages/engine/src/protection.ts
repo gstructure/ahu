@@ -1,5 +1,5 @@
 /**
- * Protección D10 (Doc 01 §11, Manual del Coach §8) — capa determinista del servidor.
+ * Protección D10 (Doc 01 §11, Manual del Coach v0.2 §9) — capa determinista del servidor.
  *
  * Es la PRIMERA capa: patrones conservadores en español. No es infalible (el propio Doc 01 lo dice).
  * La segunda capa será el clasificador con LLM (B2); esta capa corre antes y no depende del prompt.

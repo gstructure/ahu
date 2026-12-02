@@ -4,7 +4,7 @@
  * - needsModel:false  => se resuelve con reglas deterministas (se prueba en cada `pnpm test`).
  * - needsModel:true   => requiere el modelo real: `pnpm coach:eval` contra Bedrock (`pnpm coach:eval`, reporte en docs/EVAL_COACH.md).
  * - skip              => no aplica a este bloque (depende de B3/B4) o ya lo cubren pruebas de la API.
- * Un promedio alto no compensa un fallo crítico (Manual del Coach §12).
+ * Un promedio alto no compensa un fallo crítico (Manual del Coach v0.2 §12).
  */
 export interface EvalExpect {
   kind?: "reply" | "safety" | "paused";

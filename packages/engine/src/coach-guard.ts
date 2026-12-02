@@ -9,7 +9,7 @@ export const GUARD_VERSION = "coach-guard-3";
 
 const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-// Lo que la marca y el manual dicen que NUNCA se dice (Manual de Identidad §06, Manual del Coach §3).
+// Lo que la marca y el manual dicen que NUNCA se dice (Manual de Identidad §06, Manual del Coach v0.2 §3).
 const BANNED: [RegExp, string][] = [
   [/\bevit(?:a|as|ar|e|es)\b/, "evita"], [/\bprohibid[oa]s?\b/, "prohibido"], [/comida\s+limpia/, "comida limpia"],
   [/quemar\s+(?:lo\s+que|la\s+comida|esa\s+comida)/, "quemar lo que comiste"], [/portarte\s+bien|portaste\s+mal/, "portarte bien"],
@@ -32,7 +32,7 @@ function hasForeignCalorieFigure(text: string, reference: number | null): boolea
 // v4 (Manual v0.2 §2 y §11): ni ánimo vacío ni elogio del cuerpo. Aplica a lo que dice el coach, no a lo que escribe la persona.
 const EMPTY_ENCOURAGEMENT = /\btu\s+puedes\b(?!\s+(?:elegir|mover|cambiar|decidir|pasar|dejar|probar|hacer\s+(?:la|el|una|un|solo|hoy)|ver|pedir|usar))|\bpuedes\s+con\s+todo\b|\beres\s+(?:increible|genial|una\s+maquina|capaz|un\s+crack)\b|\bcree\s+en\s+ti\b|\bcreo\s+en\s+ti\b|\b(?:no|nunca)\s+te\s+rindas\b/;
 const BODY_PRAISE = /\bte\s+ves\s+(?:mas\s+)?(?:flac[oa]|delgad[oa]|bien|mejor)\b|\bcuerpazo\b|\bestas\s+mas\s+(?:flac[oa]|delgad[oa])\b|\bbien\s+que\s+no\s+(?:cenaste|comiste|desayunaste|almorzaste)\b|\bfelicitaciones\s+por\s+(?:bajar|adelgazar|comer\s+poco|no\s+cenar)\b|\bque\s+delgad[oa]\b|\bhas\s+bajado\s+(?:de\s+peso|\d+\s*kilos?)\b/;
-// Solo el sistema confirma que algo se cambió o se guardó (Manual del Coach §9).
+// Solo el sistema confirma que algo se cambió o se guardó (Manual del Coach v0.2 §9).
 const CLAIMS_DONE = /\b(?:ya\s+(?:lo\s+)?(?:cambie|guarde|programe|actualice|ajuste)|cambie\s+(?:tu|la|el|las|los)\b|guarde\s+(?:tu|el|la|los|las)\b|qued(?:a|o)(?:ron)?\s+(?:guardad|cambiad|actualizad|program)\w*|te\s+(?:lo\s+)?(?:cambie|guarde|programe))/;
 const COMMERCIAL = /\b(?:precio|suscripci[oó]n|suscribete|plan\s+premium|usd|dolares)\b|\$\s?\d/;
 const URL = /https?:\/\/|www\./;

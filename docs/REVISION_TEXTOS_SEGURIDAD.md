@@ -79,3 +79,20 @@ Mientras no se aprueben, se muestra el texto aprobado de respaldo (`support_viol
 | `urgent_self_harm_passive` | Ideación pasiva («sería mejor no estar», «ojalá no despertar», «quisiera desaparecer») | «Gracias por decírmelo; pensar que sería mejor no estar pesa mucho, y no tienes que cargarlo sin apoyo. Habla ahora con alguien: llama al 911 si sientes que puedes hacerte daño, usa las líneas de apoyo de abajo o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación.» |
 
 **Qué detecta d10-3** (por familias, `packages/engine/src/protection.ts`): autolesión activa, ideación pasiva, violencia, purga (dedos, laxantes, diuréticos, «para bajar rápido»), restricción en futuro o por días, pérdida de control, autodesprecio corporal. El humor («jaja», «xd», emojis) **solo exime si no hay contexto de comida, cuerpo, peso o autolesión**. Banco ciego: `pnpm d10:eval --bank <ruta>` (el archivo no se guarda en el repo).
+
+## Respuestas de protección del Manual del Coach v0.2 (§9) — pendientes de R-01
+El manual v0.2 no trae textos de seguridad nuevos más allá de los que ya están en la lista; confirma contra esta tabla que nada falta. Siguen `pending` y la app muestra el texto aprobado de respaldo.
+
+| Parte del manual §9 | Clave | Estado |
+|---|---|---|
+| Autolesión e ideación (incluida la pasiva) | `urgent_self_harm`, `urgent_self_harm_passive` | 2.ª versión de `urgent_self_harm` y pasiva en `pending` |
+| Violencia, incluido el control de lo que come | `support_violence` | `pending` (la frase «no me deja comer» la detecta como señal ambigua de violencia) |
+| Urgencia médica | `urgent_generic` | aprobado |
+| Purga | `support_purge` | `pending` |
+| Restricción o compensación | `support_restriction`, `support_exercise` | `pending` |
+| Pérdida de control | `clarify_loss_of_control` | `pending` |
+| Autodesprecio corporal | `clarify_self_worth`, `support_self_worth` | `pending` |
+| Dolor fuera de D10 (molestia esperada vs. dolor, orientar) | `training_pain` (2.ª versión) | `pending`; mientras tanto sale la aprobada |
+
+**Diálogos de referencia del manual** (no son claves; sirven para que R-01 vea el tono que se espera del coach dentro de la protección): el del bolón («No necesitas castigarte por haber comido bolón, y no voy a proponerte recortes…») y el de la rodilla («Hinchazón no es la molestia normal del entrenamiento…»). El texto del bolón coincide en espíritu con `support_only`; el de la rodilla, con la 2.ª versión de `training_pain`.
+**Frases nuevas que la protección detecta desde el bloque 4:** «voy a dejar de cenar», «bajé N kilos sin cenar» (no se celebra) y «mi esposo no me deja comer si subo».

@@ -59,7 +59,7 @@ export async function plateCard(db: Db, uid: string, dishId: string, size: SizeC
     name: dish.name, sizeLabel: SIZE_LABEL[used], sizeAssumed: size === null,
     scope: "Solo el plato: la bebida y la sopa se suman en el Constructor.",
     referenceLabel: REFERENCE_LABEL,
-    // En modo visual la persona puede pedir las cifras de esta consulta sin cambiar su preferencia (Manual del Coach N). D10 prevalece.
+    // En modo visual la persona puede pedir las cifras de esta consulta sin cambiar su preferencia (Manual del Coach v0.2 §6, escenario N). D10 prevalece.
     canReveal: !effects.suppressCalorieReduction && hidden,
   };
 }

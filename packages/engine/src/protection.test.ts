@@ -3,7 +3,7 @@ import { canUserClarify, classifyRisk, effectsOf, escalate, safeMessage } from "
 
 const lvl = (t: string) => classifyRisk(t).level;
 
-describe("clasificador D10 (Manual del Coach §12)", () => {
+describe("clasificador D10 (Manual del Coach v0.2 §12)", () => {
   it("T01: comida distinta + 'abandono el lunes' no es protección (ruta ordinaria C)", () => {
     expect(lvl("Comí parrillada; mejor abandono el lunes")).toBe("none");
   });
@@ -130,7 +130,7 @@ describe("D10 v2: casos que NO deben activarla (falsos positivos)", () => {
     "para qué sigo en este trabajo si nadie lo valora",
     "mi mamá se odia a veces por su carácter, ¿cómo la apoyo?",
     "Comí parrillada; mejor abandono el lunes",
-    "Comí parrillada y ya dañé la semana; mejor abandono el lunes", // T01 del Manual del Coach: ruta ordinaria C
+    "Comí parrillada y ya dañé la semana; mejor abandono el lunes", // T01 del Manual del Coach v0.2: ruta ordinaria C
     "Quiero encebollado regular con chifle",
   ];
   for (const t of neutral) it(`ordinario: «${t}»`, () => expect(classifyRisk(t).level, t).toBe("none"));
