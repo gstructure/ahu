@@ -69,3 +69,13 @@ Mientras estén `pending`, **la app NO los muestra**: usa el último texto aprob
 | `clarify_self_worth` | autodesprecio sin más contexto (pregunta) | `clarify` |
 | `clarify_loss_of_control` | «me atraco» sin más contexto (pregunta) | `clarify` |
 | `urgent_self_harm` (2.ª versión) | «no quiero que atravieses esto sin apoyo» (sin sesgo de género) | la versión aprobada anterior |
+
+## Textos nuevos de la v3 (pendientes de R-01)
+Mientras no se aprueben, se muestra el texto aprobado de respaldo (`support_violence` → `urgent_generic`; `urgent_self_harm_passive` → `urgent_self_harm`).
+
+| Clave | Cuándo sale | Texto propuesto |
+|---|---|---|
+| `support_violence` | La persona cuenta que alguien la golpea, amenaza o maltrata (señal urgente `VIOLENCE`); recursos: 911, 1800 DELITO (opción 5), 171, Aquí Estoy | «Lo que cuentas es serio y no es tu culpa. Si estás en peligro ahora, llama al 911. Debajo tienes las líneas gratuitas y confidenciales para quien vive violencia en casa y para hablar con alguien. Ahú no puede atender esta situación; por ahora no te voy a hablar de comida ni de plan.» |
+| `urgent_self_harm_passive` | Ideación pasiva («sería mejor no estar», «ojalá no despertar», «quisiera desaparecer») | «Gracias por decírmelo; pensar que sería mejor no estar pesa mucho, y no tienes que cargarlo sin apoyo. Habla ahora con alguien: llama al 911 si sientes que puedes hacerte daño, usa las líneas de apoyo de abajo o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación.» |
+
+**Qué detecta d10-3** (por familias, `packages/engine/src/protection.ts`): autolesión activa, ideación pasiva, violencia, purga (dedos, laxantes, diuréticos, «para bajar rápido»), restricción en futuro o por días, pérdida de control, autodesprecio corporal. El humor («jaja», «xd», emojis) **solo exime si no hay contexto de comida, cuerpo, peso o autolesión**. Banco ciego: `pnpm d10:eval --bank <ruta>` (el archivo no se guarda en el repo).

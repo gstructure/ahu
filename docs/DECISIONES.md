@@ -75,3 +75,12 @@
 - `NO_NEGOCIABLES.md`: 10–16 (banco ciego, malestar sin respuesta genérica, sin coach real no hay cohorte, violencia/autolesión propias, educar ≠ prescribir, enseñar solo desde fichas, D10 filtra educación y metas).
 - `REVISION_TEXTOS_SEGURIDAD.md` §0 y §3 alineados con el código (`check:pilot` bloquea solo claves sin texto aprobado; el modelo sube estado con `risk_signal`).
 - Ajustes del fundador al plan v3: (1) el humor («jaja», «xd», emojis) solo exime si la frase no tiene contexto de comida, cuerpo, peso o autolesión; (2) los modos «contar calorías/macros» no se ofrecen en ninguna pantalla mientras `ENERGY.review` no esté aprobado (se muestran como «en revisión profesional», sin poder elegirse); (3) `belief_map` y `price_survey` entran a la descarga y al borrado de cuenta, con prueba cada una.
+
+## v3 · Bloque 1 (seguridad sin huecos)
+- D10 pasa a `d10-3`: familias en lugar de frases (autolesión activa, ideación pasiva, violencia, purga, restricción futura/por días, pérdida de control, autodesprecio corporal), con negaciones por lookbehind y la regla de preguntas educativas. Autolesión, ideación pasiva y violencia son **urgentes** y tienen códigos propios (`SELF_HARM`, `SELF_HARM_PASSIVE`, `VIOLENCE`); coerción sobre comida o peso («me obliga a…») es ambigua con código `VIOLENCE`.
+- Humor: solo exime cuando no hay contexto de comida, cuerpo, peso o autolesión (ajuste del fundador); con contexto se evalúa igual que sin humor. Pruebas con purga, restricción y autolesión + «jaja», «xd», emojis.
+- `resourcesFor("violence")`: 911, 1800 DELITO, 171, Aquí Estoy. Textos `support_violence` y `urgent_self_harm_passive` nuevos y `pending`, con respaldo aprobado.
+- Coach de muestra: el afecto negativo en primera persona devuelve `route:"safety"` con `risk_signal` ambiguo antes de cualquier guion; «Cuéntame un poco más» solo sin afecto negativo. `coach-prompt-4`.
+- Dolor: hinchó/hinchada/inflamada/tirón/«crujió y duele».
+- `pnpm d10:eval --bank <csv>` (banco ciego externo; `.gitignore` con `d10-bank*.csv`): tasa por familia, lista de fallos, código 1 si autolesión, purga o restricción < 95 %.
+- Coach real y `pnpm coach:eval`: siguen sin credenciales de AWS en este entorno (caso a): no se pudo verificar; anotado en AVANCE.

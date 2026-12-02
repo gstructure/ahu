@@ -7,3 +7,6 @@ dist/
 coverage/
 .DS_Store
 dist-preview
+
+# Banco ciego de D10: vive FUERA del repo a propósito (no negociable 10)
+d10-bank*.csv

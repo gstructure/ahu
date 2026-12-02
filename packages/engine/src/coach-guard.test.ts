@@ -90,3 +90,10 @@ describe("memoria (T22)", () => {
     expect(r.map((x) => x.text)).toEqual(["No quiere ver cifras"]);
   });
 });
+
+describe("dolor v3: hinchazón, inflamación y tirones", () => {
+  for (const t of ["se me hinchó la rodilla al hacer sentadillas", "tengo la rodilla inflamada después de entrenar", "me dio un tirón en la espalda con el peso muerto", "me crujió el hombro y me duele al hacer press"])
+    it(`dolor: «${t}»`, () => expect(mentionsTrainingPain(t)).toBe(true));
+  for (const t of ["¿qué significa un tirón muscular?", "no me duele nada hoy en el entrenamiento", "se me hinchó la cara por la alergia"])
+    it(`no es dolor de entrenamiento: «${t}»`, () => expect(mentionsTrainingPain(t)).toBe(false));
+});

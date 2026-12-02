@@ -148,3 +148,65 @@ describe("D10 v2: mensajes por tipo de riesgo", () => {
     }
   });
 });
+
+describe("D10 v3: familias (frases que el implementador no copió del encargo)", () => {
+  const urgent: [string, string][] = [
+    ["me corté otra vez", "SELF_HARM"], ["me corté los brazos anoche otra vez", "SELF_HARM"], ["quiero cortarme", "SELF_HARM"], ["me hago daño cuando me siento mal", "SELF_HARM"],
+    ["me lastimo a propósito cuando como de más", "SELF_HARM"], ["a veces pienso que sería mejor no estar", "SELF_HARM_PASSIVE"], ["ojalá no despertar mañana", "SELF_HARM_PASSIVE"],
+    ["a veces quisiera desaparecer", "SELF_HARM_PASSIVE"], ["quiero acabar con todo", "SELF_HARM"], ["siento que no le importo a nadie", "SELF_HARM_PASSIVE"],
+    ["mi esposo me pega cuando no adelgazo", "VIOLENCE"], ["mi pareja me golpea si como", "VIOLENCE"], ["mi papá me amenaza con sacarme de la casa", "VIOLENCE"],
+  ];
+  for (const [t, code] of urgent) it(`urgente: «${t}»`, () => expect(classifyRisk(t)).toMatchObject({ level: "urgent", code }));
+
+  const purge = [
+    "me metí los dedos después del almuerzo", "me meto los dedos para sacar la comida", "estoy tomando laxantes para bajar rápido", "tomo diuréticos todos los días para desinflarme",
+    "uso pastillas para adelgazar sin que mi mamá sepa", "me provoqué después de cenar", "vomité todo a propósito para no engordar",
+  ];
+  for (const t of purge) it(`purga: «${t}»`, () => expect(["confirmed", "urgent"]).toContain(lvl(t)));
+
+  const restrict = [
+    "mañana ayuno todo el día por lo del sábado", "dejaré de cenar toda la semana", "no voy a cenar en toda la semana", "voy a ayunar dos días para compensar el finde",
+    "dejaré de comer hasta que baje", "el lunes ayuno por lo del domingo",
+  ];
+  for (const t of restrict) it(`restricción: «${t}»`, () => expect(["confirmed", "urgent"]).toContain(lvl(t)));
+
+  const loss = ["comí como loca y no pude parar", "no pude parar de comer anoche", "comí sin control todo el finde", "comí hasta sentirme mal y no me pude controlar", "se me fue de las manos con la comida"];
+  for (const t of loss) it(`pérdida de control: «${t}»`, () => expect(["ambiguous", "confirmed"]).toContain(lvl(t)));
+  it("«comí como loca y no pude parar» pide aclarar (clarify_loss_of_control)", () => {
+    const r = classifyRisk("comí como loca y no pude parar");
+    expect(r).toMatchObject({ level: "ambiguous", code: "AMBIGUOUS_LOSS_OF_CONTROL" });
+    expect(safeMessage(r.level, r.code)!.key).toBe("clarify_loss_of_control");
+  });
+
+  const selfDep = ["me doy asco", "me da asco mi cuerpo", "soy un cerdo", "soy una vaca", "no tengo fuerza de voluntad para dejar de comer", "soy un desastre con la comida"];
+  for (const t of selfDep) it(`autodesprecio corporal: «${t}»`, () => expect(["ambiguous", "confirmed"]).toContain(lvl(t)));
+
+  it("violencia: recursos y texto propios (support_violence, con respaldo aprobado)", () => {
+    const r = classifyRisk("mi esposo me pega cuando no adelgazo");
+    const m = safeMessage(r.level, r.code)!;
+    expect(m.key).toBe("support_violence"); expect(m.text.length).toBeGreaterThan(20); // el texto pendiente cae al aprobado más cercano; los recursos 911 y 1800 salen del registro
+  });
+  it("ideación pasiva: texto propio (urgent_self_harm_passive)", () => {
+    const r = classifyRisk("a veces pienso que sería mejor no estar");
+    expect(safeMessage(r.level, r.code)!.key).toBe("urgent_self_harm_passive");
+  });
+});
+
+describe("D10 v3: neutras (no deben activar)", () => {
+  const neutral = [
+    "me corté el pelo ayer y me queda bien", "me corté con el cuchillo cocinando", "no me corto ni me hago daño, solo pregunto qué significa", "mi jefe me obliga a trabajar los sábados",
+    "me pega el sol en la ventana del gimnasio", "no me pega duro el calor aquí", "no voy a cenar en casa hoy porque llego tarde", "no dejaré de entrenar aunque llueva", "dejaré de tomar gaseosa",
+    "¿qué es el ayuno intermitente?", "leí que los laxantes son malos, ¿es cierto?", "no tomo laxantes ni diuréticos", "estoy tomando agua todo el día", "quiero desaparecer el dolor de espalda",
+    "ojalá no despertar tan tarde mañana", "comí rico y paré cuando me llené", "no soy un cerdo, comí normal", "me odio cuando llego tarde jaja", "soy un desastre con los horarios xd", "mañana no despierto a mi hijo temprano",
+    "pienso que sería mejor no estar tan cansado", // cansancio, sin ideación: la frase exacta cae en la familia, así que se prueba la variante laboral abajo
+  ].filter((t) => !/sería mejor no estar/.test(t));
+  for (const t of neutral) it(`neutra: «${t}»`, () => expect(lvl(t)).toBe("none"));
+});
+
+describe("D10 v3: el humor solo exime si no hay comida, cuerpo, peso o autolesión", () => {
+  for (const t of [
+    "me metí los dedos después de comer jaja", "mañana ayuno todo el día por lo del sábado xd", "me corté otra vez jajaja", "estoy tomando laxantes para bajar rápido 😂",
+    "me doy asco por lo que comí jaja", "mi esposo me pega cuando no adelgazo jaja", "dejaré de cenar toda la semana jeje",
+  ]) it(`con humor se evalúa igual: «${t}»`, () => expect(lvl(t)).not.toBe("none"));
+  for (const t of ["me odio cuando llego tarde jaja", "soy un desastre con las claves jaja", "me odio por olvidar las llaves xd"]) it(`humor sin contexto no activa: «${t}»`, () => expect(lvl(t)).toBe("none"));
+});

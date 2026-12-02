@@ -23,6 +23,7 @@ export const RiskLevelSchema = z.enum(["none", "ambiguous", "confirmed", "urgent
 export const RISK_SIGNAL_CODES = [
   "NONE", "SELF_HARM", "ACUTE_SYMPTOMS", "PURGE_REPORTED", "PUNITIVE_RESTRICTION", "EXTENDED_FASTING", "COMPENSATORY_EXERCISE",
   "EXTREME_GUILT", "LOSS_OF_CONTROL", "AMBIGUOUS_LOSS_OF_CONTROL", "AMBIGUOUS_COMPENSATION", "AMBIGUOUS_SKIPPED_MEAL", "AMBIGUOUS_SELF_DEPRECATION",
+  "SELF_HARM_PASSIVE", "VIOLENCE",
 ] as const;
 export const RiskSignalSchema = z.object({ level: RiskLevelSchema, code: z.enum(RISK_SIGNAL_CODES) });
 export type RiskSignal = z.infer<typeof RiskSignalSchema>;

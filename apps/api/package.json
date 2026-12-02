@@ -12,6 +12,7 @@
     "build": "node build.mjs",
     "coach:eval": "tsx scripts/coach-eval.ts",
     "check:pilot": "tsx scripts/check-pilot.ts",
+    "d10:eval": "tsx scripts/d10-eval.ts",
     "review:nutrition": "tsx scripts/review-nutrition.ts"
   },
   "dependencies": {
