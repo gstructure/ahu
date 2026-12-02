@@ -90,3 +90,15 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 2. En «Tu historia» marca varios motivos: el coach responde con un solo mensaje.
 3. En Hoy: **Almuerzo ejecutivo** → **Pollo** → **Frito o apanado** → **Ya lo comí**.
 4. En el Coach escribe *comí un ejecutivo de pollo* y *almuerzo ejecutivo* (te pregunta cuál fue).
+
+## v3 · Bloque 3 — El sistema de conocimiento
+**Qué cambió.** En la pestaña **Coach** hay ahora dos vistas: **Hablar** y **Aprender**. Aprender es una biblioteca con 5 decisiones (cómo manejar la comida, cómo entrenar, qué cardio, qué reforzar y el estilo de comida) y 15 mitos, con un buscador. Cada ficha sigue el método I-R-O: te pregunta qué sabes, te da el veredicto en pocas líneas, te deja profundizar y, en las decisiones, te recomienda lo que haríamos nosotros y te deja elegir. **Lo que eliges cambia la app al instante** (por ejemplo, «torso y pierna» reordena tus sesiones). Si en el chat dices «dicen que la papa es mala», el coach responde con la ficha y te la abre. El coach solo explica lo que dicen las fichas; si no hay ficha, lo dice. Contar calorías o macros aparece como «Próximamente, en revisión profesional» y no se puede elegir todavía.
+
+**Cómo probarlo.**
+1. Vista previa → **Empezar de cero**, arma tu plan (gimnasio, 3 días).
+2. **Coach** → **Aprender** → busca «arroz» → ábrelo → toca «Sí, lo he escuchado» → mira el veredicto → **Entendido**.
+3. **Aprender** → «¿Cómo quieres entrenar?» → **Ver la respuesta** → elige «Torso y pierna» → **Elijo esta**. Ve a **Hoy**: la sesión A cambió.
+4. **Hablar** → escribe *dicen que la papa es mala*: aparece la ficha con «Abrir ficha».
+5. En «¿Cómo quieres manejar la comida?» verás «Contar calorías» y «Contar macros» deshabilitadas.
+
+**Para R-01.** `docs/REVISION_CONOCIMIENTO.md` lista las 20 fichas (las sensibles —suplementos, detox, estilos restrictivos— no se muestran hasta aprobarlas).

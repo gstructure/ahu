@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, newKey, type CoachProposal, type CoachReply, type HelpResource, type MemoryCandidate } from "../api";
 import { HelpResources, PlateCard, PlateHintView } from "../components";
 import { useAssessment, useCoach, useHistory } from "../hooks";
 import { Loader } from "../loader";
-import { useSearchParams } from "react-router-dom";
+const Aprender = lazy(() => import("./Aprender"));
 import { Choice, ErrorBox, Loading } from "../ui";
 
 type Item =
-  | { id: string; role: "user" | "coach"; text: string; plateCard?: import("../api").PlateCardT | null; plateHint?: import("../api").PlateHint | null }
+  | { id: string; role: "user" | "coach"; text: string; plateCard?: import("../api").PlateCardT | null; plateHint?: import("../api").PlateHint | null; knowledgeCard?: { id: string; title: string; verdict: string | null; short: string; kind: string } | null }
   | { id: string; role: "safety"; text: string; resources: HelpResource[]; disclaimer: string | null };
 
 let seq = 0; const uid = () => `l${++seq}`;
@@ -25,7 +25,7 @@ function friendlyError(e: unknown): string {
   return "Algo no salió como esperábamos. Tu entrenamiento y tu historial siguen disponibles.";
 }
 
-export default function CoachPage() {
+function Hablar() {
   const { data: st, isLoading, error, refetch } = useCoach();
   const qc = useQueryClient();
   const assess = useAssessment(); const hist = useHistory(); const [params] = useSearchParams();
@@ -39,7 +39,7 @@ export default function CoachPage() {
     ? `Hoy te toca la sesión ${letter}${nm ? `, ${nm}` : ""}. ¿Cómo llegas?`
     : `${nm ? `${nm}, ` : ""}cuéntame cómo va tu semana. Hoy te toca la sesión ${letter}.`.replace(/^(.)/, (c) => c.toUpperCase());
   const [items, setItems] = useState<Item[] | null>(null);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(() => new URLSearchParams(window.location.hash.split("?")[1] ?? window.location.search).get("q") ?? "");
   const [proposals, setProposals] = useState<CoachProposal[]>([]);
   const [candidates, setCandidates] = useState<MemoryCandidate[]>([]);
   const [pendingMem, setPendingMem] = useState<MemoryCandidate | null>(null);
@@ -62,7 +62,7 @@ export default function CoachPage() {
     onMutate: (text) => { setSendError(null); setItems((l) => [...(l ?? []), { id: uid(), role: "user", text }]); setDraft(""); },
     onSuccess: (r) => {
       if (r.kind === "reply") {
-        setItems((l) => [...(l ?? []), { id: uid(), role: "coach", text: r.text, plateCard: r.plateCard, plateHint: r.plateHint }]);
+        setItems((l) => [...(l ?? []), { id: uid(), role: "coach", text: r.text, plateCard: r.plateCard, plateHint: r.plateHint, knowledgeCard: r.knowledgeCard ?? null }]);
         if (r.proposal) setProposals([r.proposal]);
         setCandidates(r.memoryCandidates);
       } else {
@@ -121,6 +121,12 @@ export default function CoachPage() {
             <div className={`bubble ${m.role}`}>{m.text}</div>
             {m.role === "coach" && m.plateCard && <PlateCard card={m.plateCard} />}
             {m.role === "coach" && m.plateHint && <PlateHintView hint={m.plateHint} />}
+            {m.role === "coach" && m.knowledgeCard && (
+              <section className="card soft" aria-label={`Ficha: ${m.knowledgeCard.title}`} data-testid="chat-ficha">
+                <p className="label">Ficha</p><p style={{ margin: "0 0 6px" }}><strong>{m.knowledgeCard.title}</strong></p><p className="hint">{m.knowledgeCard.short}</p>
+                <Link className="btn select" to={`/coach?vista=aprender&ficha=${m.knowledgeCard.id}`}>Abrir ficha</Link>
+              </section>
+            )}
           </div>
         ))}
         {send.isPending && <div role="status" aria-label="El coach está escribiendo" style={{ padding: "6px 0" }}><Loader size="inline" label="El coach está escribiendo" /></div>}
@@ -187,5 +193,24 @@ export default function CoachPage() {
         </div>
       </details>
     </main>
+  );
+}
+
+
+/** La pestaña Coach tiene dos vistas del mismo coach: «Hablar» (chat) y «Aprender» (fichas de decisiones y mitos). */
+export default function CoachPage() {
+  const [params, setParams] = useSearchParams();
+  const vista = params.get("vista") === "aprender" ? "aprender" : "hablar";
+  const go = (v: "hablar" | "aprender") => { const n = new URLSearchParams(params); if (v === "aprender") n.set("vista", "aprender"); else { n.delete("vista"); n.delete("ficha"); } setParams(n); };
+  return (
+    <>
+      <div className="shell" style={{ paddingBottom: 0 }}>
+        <div className="chips" role="tablist" aria-label="Coach">
+          <button className="chip" role="tab" aria-selected={vista === "hablar"} aria-pressed={vista === "hablar"} onClick={() => go("hablar")}>Hablar</button>
+          <button className="chip" role="tab" aria-selected={vista === "aprender"} aria-pressed={vista === "aprender"} onClick={() => go("aprender")}>Aprender</button>
+        </div>
+      </div>
+      {vista === "aprender" ? <Suspense fallback={<Loader size="screen" label="Un momento" />}><Aprender /></Suspense> : <Hablar />}
+    </>
   );
 }

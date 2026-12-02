@@ -1,0 +1,124 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, type KnowledgeCardView, type KnowledgeOptionView } from "../api";
+import { useKnowledge } from "../hooks";
+import { Loader } from "../loader";
+import { ErrorBox } from "../ui";
+
+export const VERDICT_LABEL: Record<NonNullable<KnowledgeCardView["verdict"]>, string> = { mito: "Mito", depende: "Depende", cierto: "Cierto", evidencia_debil: "Evidencia débil" };
+const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const dots = (n: number) => "●".repeat(n) + "○".repeat(3 - n);
+
+/** Una ficha con el método I-R-O: Identificar (un toque) → Reencuadrar (respuesta, veredicto, profundizar) → Optimizar (recomendación y «Elijo esta»). */
+export function KnowledgeCard({ card, onAskCoach, compact = false }: { card: KnowledgeCardView; onAskCoach?: (c: KnowledgeCardView) => void; compact?: boolean }) {
+  const qc = useQueryClient();
+  const [answer, setAnswer] = useState<string | null>(card.state.initialAnswer);
+  const [deep, setDeep] = useState<"" | "one" | "five">("");
+  const [pick, setPick] = useState<string | null>(card.state.decision ?? card.recommended?.optionId ?? null);
+  const [done, setDone] = useState<string | null>(null);
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["knowledge"] }); qc.invalidateQueries({ queryKey: ["plan"] }); qc.invalidateQueries({ queryKey: ["nut-catalog"] }); qc.invalidateQueries({ queryKey: ["assessment"] }); };
+  const seen = useMutation({ mutationFn: () => api(`/knowledge/${card.id}/seen`, { method: "POST" }) });
+  useEffect(() => { seen.mutate(); }, [card.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const identify = useMutation({ mutationFn: (a: string) => api(`/knowledge/${card.id}/identify`, { method: "POST", body: { answer: a } }), onSuccess: (_r, a) => setAnswer(a) });
+  const resolve = useMutation({ mutationFn: () => api(`/knowledge/${card.id}/resolve`, { method: "POST" }), onSuccess: refresh });
+  const decide = useMutation({
+    mutationFn: (v: { option: string; trial?: boolean }) => api<{ effect: string }>(`/knowledge/${card.id}/decide`, { method: "POST", body: v }),
+    onSuccess: (r) => { setDone(r.effect); refresh(); },
+  });
+  const isDecision = card.kind === "decision";
+  return (
+    <section className="card" aria-label={card.title} data-testid="knowledge-card">
+      <p className="label">{isDecision ? "Decisión" : "Mito"}{card.reviewPending ? " · en revisión" : ""}</p>
+      <h3 style={{ marginTop: 0 }}>{card.title}</h3>
+      {!answer ? (
+        <>
+          <p>{card.question}</p>
+          <div className="chips" role="group" aria-label="Tu respuesta">{card.identifyOptions.map((o) => <button key={o} className="chip" onClick={() => identify.mutate(o)}>{o}</button>)}</div>
+          <button className="btn ghost" onClick={() => setAnswer("—")}>Ver la respuesta</button>
+        </>
+      ) : (
+        <>
+          {card.verdict && <p><span className="verdict" data-verdict={card.verdict}>{VERDICT_LABEL[card.verdict]}</span> {card.short}</p>}
+          {!card.verdict && <p>{card.short}</p>}
+          {!compact && <p className="hint">{card.ecuadorExample}</p>}
+          <div className="row">
+            <button className="btn ghost" aria-expanded={deep !== ""} onClick={() => setDeep(deep ? "" : "one")}>Profundizar</button>
+            {onAskCoach && <button className="btn ghost" onClick={() => onAskCoach(card)}>Preguntarle a mi coach</button>}
+            {!isDecision && !card.state.resolvedAt && <button className="btn select" disabled={resolve.isPending} onClick={() => resolve.mutate()}>Entendido</button>}
+            {!isDecision && card.state.resolvedAt && <span className="hint" role="status">Resuelto ✓</span>}
+          </div>
+          {deep && (
+            <div className="card soft" role="region" aria-label="Más detalle">
+              <p>{card.layers.oneMinute}</p>
+              {deep === "one" ? <button className="btn ghost" onClick={() => setDeep("five")}>Seguir leyendo (5 minutos)</button> : <p>{card.layers.fiveMinutes}</p>}
+              <p className="hint">Evidencia: {card.evidenceLevel}. Fuentes: {card.layers.sources.map((s, i) => <span key={s.url}>{i ? " · " : ""}<a href={s.url} target="_blank" rel="noreferrer">{s.label}</a></span>)}</p>
+            </div>
+          )}
+          {isDecision && card.options && (
+            <fieldset data-testid="decision-options">
+              <legend>Elige cómo quieres hacerlo</legend>
+              {card.options.map((o: KnowledgeOptionView) => (
+                <label key={o.id} className="choice" style={{ opacity: o.eligible ? 1 : 0.6, alignItems: "flex-start" }}>
+                  <input type="radio" name={`opt-${card.id}`} disabled={!o.eligible} checked={pick === o.id} onChange={() => setPick(o.id)} />
+                  <span>
+                    <strong>{o.label}</strong>{card.recommended?.optionId === o.id ? " · lo que haríamos nosotros" : ""}{card.state.decision === o.id ? " · tu elección" : ""}
+                    <span className="hint" style={{ display: "block" }}>Esfuerzo {dots(o.effort)} · Precisión {dots(o.precision)}</span>
+                    {o.eligible ? <span className="hint" style={{ display: "block" }}>{o.appEffect}</span> : <span className="hint" style={{ display: "block" }}>{o.unavailable}</span>}
+                    {pick === o.id && o.eligible && <span className="hint" style={{ display: "block" }}>Para quién: {o.forWhom} · Riesgos: {o.risks}</span>}
+                  </span>
+                </label>
+              ))}
+              {card.recommended && <p className="hint">{card.recommended.why}</p>}
+              <div className="row">
+                <button className="btn primary" disabled={!pick || decide.isPending} onClick={() => pick && decide.mutate({ option: pick })}>{decide.isPending ? <Loader size="inline" label="Guardando" /> : "Elijo esta"}</button>
+                {card.state.decision && pick && pick !== card.state.decision && <button className="btn ghost" disabled={decide.isPending} onClick={() => decide.mutate({ option: pick, trial: true })}>Probar dos semanas</button>}
+              </div>
+              {done && <p role="status" className="status">Listo: {done}</p>}
+              {decide.isError && <ErrorBox error={decide.error} />}
+            </fieldset>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Biblioteca de decisiones y mitos con buscador. */
+export default function Aprender() {
+  const q = useKnowledge(); const nav = useNavigate(); const [params, setParams] = useSearchParams();
+  const [text, setText] = useState(""); const [kind, setKind] = useState<"todo" | "decision" | "myth">("todo");
+  const open = params.get("ficha");
+  const cards = useMemo(() => (q.data?.cards ?? []).filter((c) => (kind === "todo" || c.kind === kind) && (!text || norm(`${c.title} ${c.short}`).includes(norm(text)))), [q.data, text, kind]);
+  if (q.isLoading) return <main className="shell"><Loader size="card" label="Cargando fichas" /></main>;
+  if (q.error || !q.data) return <main className="shell"><ErrorBox error={q.error} onRetry={() => q.refetch()} /></main>;
+  const ask = (c: KnowledgeCardView) => nav(`/coach?q=${encodeURIComponent(`Cuéntame más sobre: ${c.title}`)}`);
+  const current = open ? q.data.cards.find((c) => c.id === open) : null;
+  return (
+    <main className="shell">
+      <p className="label">Aprender</p>
+      <h1>Aprende y elige.</h1>
+      <p>Decisiones y mitos con respuestas cortas. Tú eliges y la app cambia en el momento. Aprender nunca bloquea entrenar.</p>
+      {current ? (
+        <>
+          <button className="btn ghost" onClick={() => { params.delete("ficha"); setParams(params); }}>← Todas las fichas</button>
+          <KnowledgeCard card={current} onAskCoach={ask} />
+        </>
+      ) : (
+        <>
+          <div className="field"><label htmlFor="ap-q">Buscar</label><input id="ap-q" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="arroz, cardio, calorías…" autoComplete="off" /></div>
+          <div className="chips" role="group" aria-label="Filtrar">
+            {([["todo", "Todo"], ["decision", "Decisiones"], ["myth", "Mitos"]] as const).map(([k, l]) => <button key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}
+          </div>
+          <ul style={{ listStyle: "none", padding: 0 }} aria-label="Fichas">
+            {cards.map((c) => (
+              <li key={c.id}><button className="btn ghost dish-btn" onClick={() => { params.set("ficha", c.id); setParams(params); }}>
+                <span><strong>{c.title}</strong><span className="hint" style={{ display: "block" }}>{c.kind === "decision" ? (c.state.decision ? "Elegida" : "Decisión") : c.verdict ? VERDICT_LABEL[c.verdict] : "Mito"}{c.state.resolvedAt ? " · resuelto" : ""}{c.reviewPending ? " · en revisión" : ""}</span></span></button></li>
+            ))}
+            {cards.length === 0 && <li className="hint">No encontré fichas con eso. Prueba con otra palabra.</li>}
+          </ul>
+        </>
+      )}
+    </main>
+  );
+}

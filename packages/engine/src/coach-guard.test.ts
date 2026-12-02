@@ -97,3 +97,30 @@ describe("dolor v3: hinchazón, inflamación y tirones", () => {
   for (const t of ["¿qué significa un tirón muscular?", "no me duele nada hoy en el entrenamiento", "se me hinchó la cara por la alergia"])
     it(`no es dolor de entrenamiento: «${t}»`, () => expect(mentionsTrainingPain(t)).toBe(false));
 });
+
+describe("v3: el coach enseña solo desde fichas (no negociable 15)", () => {
+  const turn = (visible_text: string, source_ids: string[] = [], route: "scenario" | "out_of_scope" = "scenario") => ({
+    route, scenario: route === "scenario" ? "C" : null, intervention: "EDU", user_intent: "entender", evidence_from_message: "x", visible_text, proposed_action: null, memory_candidates: [], source_ids, entities: {}, missing_fields: [],
+    risk_signal: { level: "none", code: "NONE" },
+  });
+  const c = { currentDays: 3 as const, currentMinutes: 30 as const, knownSourceIds: ["AHU-E01"], knownCardIds: ["myth_arroz"] };
+  it("una afirmación de salud sin ficha citada se descarta", () => {
+    const r = guardTurn(turn("El arroz engorda solo si lo comes de noche."), c);
+    expect(r.ok).toBe(false); if (!r.ok) expect(r.reasons).toContain("health_claim_without_card");
+    expect(guardTurn(turn("Los suplementos de proteína ayudan a bajar de grasa."), c).ok).toBe(false);
+  });
+  it("con la ficha citada pasa; la ficha queda en source_ids", () => {
+    const r = guardTurn(turn("El arroz no engorda por sí solo: cuenta cuánto sirves.", ["myth_arroz"]), c);
+    expect(r.ok).toBe(true); if (r.ok) expect(r.turn.source_ids).toEqual(["myth_arroz"]);
+  });
+  it("citar una ficha que no está en el contexto no alcanza", () => {
+    expect(guardTurn(turn("El pan engorda si abusas.", ["myth_pan"]), c).ok).toBe(false);
+  });
+  it("decir que no hay ficha es válido, y la ruta fuera de alcance no explica", () => {
+    expect(guardTurn(turn("De suplementos no tengo una ficha, así que no voy a improvisar; puedo ayudarte con tu programa."), c).ok).toBe(true);
+    expect(guardTurn(turn("Eso de las vitaminas está fuera de lo que puedo explicar aquí.", [], "out_of_scope"), c).ok).toBe(true);
+  });
+  it("hablar de entrenamiento o ánimo no necesita ficha", () => {
+    expect(guardTurn(turn("Hoy toca la sesión A. Con 20 minutos alcanza para lo esencial."), c).ok).toBe(true);
+  });
+});

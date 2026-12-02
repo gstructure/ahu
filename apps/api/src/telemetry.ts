@@ -28,6 +28,8 @@ export const EVENT_SCHEMAS = {
   issue_reported: z.object({ category: z.enum(["login", "not_loading", "text_unclear", "number_wrong", "uncomfortable", "other"]) }).strict(),
   review_completed: z.object({ short: z.boolean() }).strict(),
   offer_eligible: z.object({ origin: z.enum(["A", "B"]) }).strict(),
+  card_seen: z.object({ id: z.string().regex(/^(?:dec|myth)_[a-z_]+$/) }).strict(),
+  decision_made: z.object({ id: z.string().regex(/^dec_[a-z_]+$/), option: z.string().regex(/^[a-z_]+$/) }).strict(),
   offer_viewed: z.object({ price: z.enum(["4.99", "9.99", "14.99"]).optional() }).strict(),
   offer_interest_clicked: z.object({ price: z.enum(["4.99", "9.99", "14.99"]).optional() }).strict(),
   offer_dismissed: z.object({ reason: z.enum(["price", "not_now", "unclear", "other"]).optional() }).strict(),

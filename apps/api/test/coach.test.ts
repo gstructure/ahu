@@ -196,7 +196,7 @@ describe("el turno con el modelo", () => {
     expect(r.statusCode).toBe(503); expect(r.json()).toMatchObject({ error: "COACH_UNAVAILABLE" }); expect(r.json().kind).toBeUndefined();
     expect(await count(schema.coachMessages)).toBe(0);
     const u = (await db.select().from(schema.coachUsage))[0]!;
-    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-4", inputTokens: 200, outputTokens: 100 });
+    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-5", inputTokens: 200, outputTokens: 100 });
     expect(Object.keys(u)).not.toContain("text");
     expect((await call(app, t, "GET", "/plan")).statusCode).toBe(200); // lo determinista sigue
   });
@@ -536,5 +536,40 @@ describe("v3: malestar nunca recibe una respuesta genérica; violencia con recur
     const tel = (r.resources as { tel: string }[]).map((x) => x.tel);
     expect(tel[0]).toBe("tel:911"); expect(tel).toContain("tel:1800335486");
     expect((await call(app, t, "GET", "/protection")).json().mode).toBe("support_only");
+  });
+});
+
+describe("v3: el coach enseña solo desde fichas", () => {
+  it("el contexto lleva la ficha relevante (≤ 3) y la creencia detectada; no lleva fichas sensibles pendientes", async () => {
+    const { p, calls } = fake([reply({ scenario: "C", intervention: "EDU", visible_text: "El arroz no engorda por sí solo: cuenta cuánto sirves.", source_ids: ["myth_arroz"] })]);
+    const app = mk(p); const t = await ready(app, "kn1@a.co");
+    const r = (await say(app, t, "dicen que el arroz engorda")).json();
+    expect(r.kind).toBe("reply"); expect(r.knowledgeCard).toMatchObject({ id: "myth_arroz", verdict: "depende" });
+    const sys = calls[0]!.system;
+    expect(sys).toContain('"id":"myth_arroz"'); expect(sys).toContain('"creencia_detectada":true');
+    const { p: p2, calls: c2 } = fake([reply({ scenario: "C", intervention: "EDU", visible_text: "De suplementos no tengo una ficha, así que no voy a improvisar." })]);
+    const app2 = mk(p2); const t2 = await ready(app2, "kn2@a.co");
+    expect((await say(app2, t2, "¿sirve la creatina como suplemento?")).statusCode).toBe(200);
+    expect(c2[0]!.system).not.toContain("myth_suplementos");
+  });
+  it("una afirmación de salud sin ficha citada se descarta y se repara; si el modelo insiste, 503 honesto", async () => {
+    const bad = reply({ scenario: "C", intervention: "EDU", visible_text: "Los suplementos de proteína te ayudan a bajar de grasa más rápido." });
+    const { p } = fake([bad, bad]); const app = mk(p); const t = await ready(app, "kn3@a.co");
+    expect((await say(app, t, "¿qué me recomiendas tomar?")).statusCode).toBe(503);
+  });
+  it("coach de muestra: creencia → I-R-O con la ficha, citada; sin ficha, lo dice", async () => {
+    const { createDemoProvider } = await import("../src/llm.ts");
+    const app = mk(createDemoProvider()); const t = await ready(app, "kn4@a.co");
+    const r = (await say(app, t, "dicen que la papa es mala")).json();
+    expect(r.kind).toBe("reply"); expect(r.sourceIds).toContain("myth_papa"); expect(r.knowledgeCard.id).toBe("myth_papa");
+    const s = (await say(app, t, "¿qué opinas de tomar probióticos?")).json();
+    expect(s.text).toMatch(/no tengo una ficha/);
+  });
+  it("las creencias del onboarding sin resolver llegan al contexto del coach", async () => {
+    const { p, calls } = fake([reply({ scenario: "C", intervention: "ESC", visible_text: "Queda claro. Sigamos cuando quieras." })]);
+    const app = mk(p); const t = await ready(app, "kn5@a.co");
+    await call(app, t, "POST", "/knowledge/beliefs", { heard: ["arroz"] });
+    await say(app, t, "hola");
+    expect(calls[0]!.system).toContain("¿El arroz engorda?");
   });
 });

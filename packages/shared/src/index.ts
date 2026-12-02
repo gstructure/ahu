@@ -57,7 +57,16 @@ export const AssessmentSchema = z.object({
   /** Estatura (cm), opcional: la piden la meta con hitos y el conteo de calorías. */
   heightCm: z.number().min(120).max(220).optional(),
   /** «¿Qué te gustaría reforzar?»: entra a la rotación de accesorios; no depende del sexo. */
-  reinforce: z.enum(["glute", "arms", "shoulders", "core", "none"]).optional(),                  // Q14 (preferencia ≠ seguridad)
+  reinforce: z.enum(["glute", "arms", "shoulders", "core", "none"]).optional(),
+  /** Decisiones del pilar «Aprender para elegir» (cada una cambia la app en el momento). */
+  foodMode: z.enum(["mano", "plato", "calorias", "macros"]).optional(),
+  foodStyle: z.enum(["tradicional", "menos_carbo", "vegetariana", "ayuno", "keto"]).optional(),
+  trainingStyle: z.enum(["full_body", "upper_lower", "split"]).optional(),
+  cardio: z.enum(["walk", "bike", "intervals", "none"]).optional(),
+  /** «¿Qué probaste antes?»: métodos (no es texto libre). */
+  triedMethods: z.array(z.enum(["calorias", "keto", "ayuno", "batidos", "rutinas_internet", "gimnasio_solo", "nada"])).max(7).optional(),
+  /** «¿Qué has escuchado que es malo?»: ids de mitos del onboarding. */
+  heardBad: z.array(z.enum(["arroz", "fruta", "papa", "pan", "noche", "nada"])).max(6).optional(),                  // Q14 (preferencia ≠ seguridad)
 });
 export type Assessment = z.infer<typeof AssessmentSchema>;
 
@@ -102,3 +111,4 @@ export function isAssignable(card: ExerciseCard, opts: { allowDemo: boolean; tex
 }
 export * from "./coach";
 export * from "./flags";
+export * from "./knowledge";

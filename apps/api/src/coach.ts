@@ -5,8 +5,8 @@ import {
   COACH_CONSENT, COACH_INTRO, COACH_PROMPT_VERSION, DISCLAIMER, HELP_RESOURCES, buildSystemPrompt, resourcesFor, safetyText,
   type CoachPromptContext,
 } from "@ahu/content";
-import { RULES_VERSION, guardTurn, matchDish, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
-import { NUTRITION_DISHES } from "@ahu/content";
+import { RULES_VERSION, detectsBelief, guardTurn, matchCards, matchDish, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
+import { NUTRITION_DISHES, cardById } from "@ahu/content";
 import { AssessmentSchema, type Assessment, type CoachAction, type CoachTurn } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import type { LlmMessage, LlmProvider } from "./llm.ts";
@@ -16,7 +16,7 @@ import { computeProgression, currentStages } from "./sessions.ts";
 import { planOutcome, track } from "./telemetry.ts";
 import { sha, stable } from "./util.ts";
 
-const { assessments, plans, planAcceptances, workoutSessions, plateSelections, consents, coachMessages, memoryItems, coachProposals, coachUsage } = schema;
+const { assessments, plans, planAcceptances, workoutSessions, plateSelections, beliefMap, consents, coachMessages, memoryItems, coachProposals, coachUsage } = schema;
 
 type ConsentKind = "coach_ai" | "coach_memory";
 const RETENTION_DAYS = 30; // la conversación se conserva 30 días (texto de consentimiento)
@@ -44,7 +44,7 @@ export function summarize(action: CoachAction): string {
 }
 
 /** Contexto MÍNIMO para el modelo: sin respuestas de salud (síntomas, condiciones, lesiones, embarazo). */
-async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean): Promise<{ prompt: CoachPromptContext; guard: GuardContext }> {
+async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean, text = ""): Promise<{ prompt: CoachPromptContext; guard: GuardContext }> {
   const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
   const data = (a?.data ?? {}) as Partial<Assessment>;
   const [plan] = await db.select().from(plans).where(and(eq(plans.userId, uid), eq(plans.status, "accepted"))).limit(1);
@@ -66,6 +66,11 @@ async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean): 
   const accAt = plan?.acceptedAt ?? null;
   const sources = [...new Set([...(sel?.sessions?.A ?? []), ...(sel?.sessions?.B ?? [])].map((e) => e.id))];
   const days = data.daysPerWeek ?? null; const minutes = data.minutes ?? null;
+  // Conocimiento: fichas relevantes para ESTE mensaje (el servidor decide cuáles; el modelo solo las explica). Bajo D10 no hay fichas restrictivas.
+  const d10 = (await getProtection(db, uid)).mode !== "standard";
+  const cards = text ? matchCards(text, { d10 }) : [];
+  const bm = await db.select().from(beliefMap).where(eq(beliefMap.userId, uid));
+  const heard = bm.filter((r) => r.initialAnswer && !r.resolvedAt && r.cardId.startsWith("myth_")).map((r) => cardById(r.cardId)?.title).filter((t): t is string => !!t);
   return {
     prompt: {
       persona: { name: data.name ?? null, gender: data.sex ?? null, level: data.experienceLevel ?? null, priorAttempts: data.priorAttempts ?? null, priorReasons: data.priorFailureReasons ?? [] },
@@ -79,8 +84,10 @@ async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean): 
       recentSessions: { windowDays: 14, completed: count("completed"), partial: count("partial"), notDone: count("not_done"), external: count("external") },
       memory: mem.map((m) => ({ id: m.id, kind: m.kind, text: m.text, status: m.status })),
       availableDays: [2, 3, 4], availableMinutes: [20, 30, 45, 60], knownSourceIds: sources, plate: null,
+      knowledge: cards.map((c) => ({ id: c.id, title: c.title, kind: c.kind, verdict: c.verdict, evidence: c.evidenceLevel, short: c.short, oneMinute: c.layers.oneMinute, ecuadorExample: c.ecuadorExample, reviewPending: c.review.status !== "approved" })),
+      beliefDetected: text ? detectsBelief(text) : false, heardBeliefs: heard,
     },
-    guard: { currentDays: (days as 2 | 3 | 4 | null) ?? null, currentMinutes: (minutes as 20 | 30 | 45 | 60 | null) ?? null, knownSourceIds: sources },
+    guard: { currentDays: (days as 2 | 3 | 4 | null) ?? null, currentMinutes: (minutes as 20 | 30 | 45 | 60 | null) ?? null, knownSourceIds: sources, knownCardIds: cards.map((c) => c.id) },
   };
 }
 
@@ -166,7 +173,7 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
 
     // 4) Contexto mínimo + historial reciente (solo conversaciones guardadas con consentimiento)
     const memoryOn = await hasConsent(db, uid, "coach_memory");
-    const ctx = await buildContext(db, uid, now(), memoryOn);
+    const ctx = await buildContext(db, uid, now(), memoryOn, text);
     // El SERVIDOR reconoce el plato (alias, sin tildes); el modelo solo recibe el resultado y redacta sin cifras.
     const match = matchDish(text);
     const nameOf = (id: string) => NUTRITION_DISHES.find((d) => d.id === id)?.name ?? id;
@@ -239,6 +246,8 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
       kind: "reply", route: turn.route, scenario: turn.scenario, intervention: turn.intervention, text: turn.visible_text,
       proposal, memoryCandidates: sanitizeMemoryCandidates(turn.memory_candidates, existing), sourceIds: turn.source_ids, mode: "standard", demo,
       plateCard: card, plateHint,
+      // La ficha que citó el coach (máx. 1) se muestra como tarjeta: el coach «abre» la ficha en el chat.
+      knowledgeCard: (() => { const c = turn.source_ids.map((id) => cardById(id)).find((x) => !!x); return c ? { id: c.id, title: c.title, verdict: c.verdict, short: c.short, kind: c.kind } : null; })(),
     };
   });
 

@@ -287,3 +287,16 @@ export const symptomClearances = pgTable("symptom_clearances", {
   exerciseId: text("exercise_id").notNull(),
   clearedAt: timestamp("cleared_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const beliefMap = pgTable("belief_map", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  cardId: text("card_id").notNull(),
+  initialAnswer: text("initial_answer"),
+  seenAt: timestamp("seen_at", { withTimezone: true }),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  decisionOption: text("decision_option"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  trialOption: text("trial_option"),
+  trialUntil: timestamp("trial_until", { withTimezone: true }),
+});
