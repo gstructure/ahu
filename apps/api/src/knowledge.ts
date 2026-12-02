@@ -2,14 +2,15 @@ import type { FastifyInstance } from "fastify";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { KNOWLEDGE_CARDS, cardById } from "@ahu/content";
-import { cardVisible, optionsFor, recommend, startStage, type KnowledgeProfile } from "@ahu/engine";
+import { cardVisible, dailyMoment, localDay, optionsFor, recommend, startStage, type KnowledgeProfile } from "@ahu/engine";
 import { AssessmentSchema, type Assessment, type KnowledgeCard } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { getProtection } from "./protection.ts";
 import { track } from "./telemetry.ts";
 import { sha, stable } from "./util.ts";
+import { weekOfBase } from "./sessions.ts";
 
-const { assessments, beliefMap, userPrefs } = schema;
+const { assessments, beliefMap, userPrefs, plans, plateSelections, setLogs, workoutSessions } = schema;
 const TRIAL_DAYS = 14;
 
 /** Perfil con el que el motor decide qué fichas y opciones corresponden. Sin modelo. */
@@ -79,6 +80,33 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: { db: Db; no
     const { profile } = await knowledgeProfile(db, uid, await energy(uid));
     return cardVisible(c, profile) ? { c, profile } : null;
   };
+
+
+  /** «Un minuto con tu coach»: UN momento de aprendizaje al día, elegido por el motor (ver `dailyMoment`). */
+  app.get("/knowledge/moment", async (req) => {
+    const uid = req.userId!; const t = now(); const today = localDay(t); const yday = localDay(new Date(t.getTime() - 86_400_000));
+    const { profile } = await knowledgeProfile(db, uid, await energy(uid));
+    const rows = await db.select().from(beliefMap).where(eq(beliefMap.userId, uid));
+    const day = (d: Date | null) => (d ? localDay(d) : null);
+    const state = Object.fromEntries(rows.map((r) => [r.cardId, { initialAnswer: r.initialAnswer, seenAt: r.seenAt?.toISOString() ?? null, resolvedDay: day(r.resolvedAt), decidedDay: day(r.decidedAt), decision: r.decisionOption, skippedDay: r.skippedOn }]));
+    const plates = (await db.select({ at: plateSelections.createdAt, dish: plateSelections.dishId, sel: plateSelections.selection }).from(plateSelections).where(eq(plateSelections.userId, uid))).filter((p) => localDay(p.at) === yday);
+    const ySessions = (await db.select({ id: workoutSessions.id, at: workoutSessions.startedAt }).from(workoutSessions).where(eq(workoutSessions.userId, uid))).filter((x) => localDay(x.at) === yday).map((x) => x.id);
+    const sets = ySessions.length ? await db.select({ sid: setLogs.sessionId, symptom: setLogs.symptom }).from(setLogs).where(eq(setLogs.userId, uid)) : [];
+    const [plan] = await db.select().from(plans).where(and(eq(plans.userId, uid), eq(plans.status, "accepted"))).limit(1);
+    const m = dailyMoment({
+      today, week: weekOfBase(plan?.acceptedAt ?? null, t), profile, state,
+      yesterday: { dishIds: plates.map((p) => p.dish), hadJuice: plates.some((p) => (p.sel as { beverage?: { status?: string; id?: string } }).beverage?.id === "jugo"), hadSymptom: sets.some((s) => s.symptom === true && ySessions.includes(s.sid)) },
+    });
+    if (!m) return { moment: null };
+    const c = cardById(m.cardId)!;
+    return { moment: { reason: m.reason, card: present(c, profile, rows.find((r) => r.cardId === c.id)) } };
+  });
+  app.post("/knowledge/moment/skip", async (req, reply) => {
+    const uid = req.userId!; const b = z.object({ cardId: z.string() }).strict().safeParse(req.body);
+    if (!b.success || !cardById(b.data.cardId)) return reply.code(400).send({ error: "INVALID_CARD" });
+    await upsert(uid, b.data.cardId, { skippedOn: localDay(now()) });
+    return { ok: true };
+  });
 
   app.post<{ Params: { id: string } }>("/knowledge/:id/seen", async (req, reply) => {
     const uid = req.userId!; const v = await visibleCard(uid, req.params.id);

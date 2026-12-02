@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MEASURES_COPY } from "@ahu/content";
 import { PREVIEW, resetPreview } from "@ahu-preview";
 import { api, tokenStore } from "../api";
-import { useGoal, useOffer, useProgress, useRefreshWeekly } from "../hooks";
+import { useGoal, useKnowledge, useOffer, useProgress, useRefreshWeekly } from "../hooks";
+import { TuBase } from "../base-ui";
 import { GoalCard, GoalSetup, RetireGoal } from "../goal-ui";
 import { ErrorBox, Loading } from "../ui";
 import { HistoryList } from "./History";
@@ -13,7 +14,7 @@ import { MeasureForm, ProgressCard, fmtCm, fmtDay, fmtKg, parseNum } from "../we
 
 export default function Perfil() {
   const nav = useNavigate(); const qc = useQueryClient(); const refresh = useRefreshWeekly();
-  const progress = useProgress(); const offer = useOffer(); const goal = useGoal();
+  const progress = useProgress(); const offer = useOffer(); const goal = useGoal(); const know = useKnowledge();
   const available = progress.data?.available === true;
   const profile = useQuery({ queryKey: ["body-profile"], queryFn: () => api<{ sex: "male" | "female" | "undisclosed" | null; heightCm: number | null }>("/body/profile"), enabled: available });
   const [height, setHeight] = useState("");
@@ -32,6 +33,7 @@ export default function Perfil() {
     <main className="shell">
       <p className="label">Progreso</p>
       <h1>Tu progreso</h1>
+      {know.data && <TuBase cards={know.data.cards} />}
       {p.available && (
         <>
           <ProgressCard progress={p} compact={false} />

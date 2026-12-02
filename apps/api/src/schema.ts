@@ -299,4 +299,5 @@ export const beliefMap = pgTable("belief_map", {
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   trialOption: text("trial_option"),
   trialUntil: timestamp("trial_until", { withTimezone: true }),
+  skippedOn: text("skipped_on"),
 });

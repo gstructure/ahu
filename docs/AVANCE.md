@@ -102,3 +102,14 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 5. En «¿Cómo quieres manejar la comida?» verás «Contar calorías» y «Contar macros» deshabilitadas.
 
 **Para R-01.** `docs/REVISION_CONOCIMIENTO.md` lista las 20 fichas (las sensibles —suplementos, detox, estilos restrictivos— no se muestran hasta aprobarlas).
+
+## v3 · Bloque 4 — El pilar en toda la app
+**Qué cambió.** Aprender ya no es una pestaña aparte: está en el onboarding («¿Qué has escuchado que es malo?»), en tu plan («¿Por qué?» y «Elegir otra forma»), en Hoy («Un minuto con tu coach», uno al día y saltable), en el Constructor (la ficha aparece justo cuando tocas arroz o eliges jugo), en la sesión (durante el descanso ves un dato del ejercicio), en la revisión del domingo («Esta semana aprendiste y decidiste») y en Progreso («Tu base»: una piedra por decisión o mito resuelto; con 8 se levanta el moai). El interruptor de cifras ahora es la decisión «¿Cómo quieres manejar la comida?».
+
+**Cómo probarlo.**
+1. Vista previa → **Empezar de cero** → en «Tu historia» marca *El arroz* en «¿Qué has escuchado que es malo?»: el coach lo retoma.
+2. En «Tu plan» toca **¿Por qué?** y **Elegir otra forma** en Comida, Entrenamiento y Cardio.
+3. En **Hoy** verás «Un minuto con tu coach» con la ficha del arroz; toca una respuesta y **Entendido** (o **Saltar por hoy**).
+4. En **Comida** abre un plato con arroz: toca **Yapa de arroz** y aparece la ficha. Toca **Cambiar cómo manejo la comida** y elige «Sin números».
+5. En una **sesión**, guarda una serie: durante el descanso aparece un dato del ejercicio.
+6. En **Progreso** mira «Tu base».

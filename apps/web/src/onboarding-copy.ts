@@ -12,6 +12,13 @@ const REASON_PART: Record<PriorFailureReason, (rotation: boolean) => string> = {
 const PRIORITY: PriorFailureReason[] = ["injured", "too_strict", "no_results", "bored", "no_time", "other"];
 
 /** `rotation`: si hay equivalentes con el equipo de la persona; si no, la frase promete solo lo que el motor puede cumplir. */
+const HEARD: Record<string, string> = { arroz: "el arroz engorda", fruta: "la fruta engorda", papa: "la papa es mala", pan: "el pan es el enemigo", noche: "comer de noche engorda" };
+/** Si contó creencias en «Tu historia», el coach las retoma con una frase que cumple: la ficha aparece después en «Un minuto con tu coach». */
+export function creenciasLine(heard: readonly string[] | undefined): string | null {
+  const l = (heard ?? []).filter((h) => HEARD[h]).map((h) => HEARD[h]!);
+  return l.length ? `Escuchaste que ${l.slice(0, 3).join(", ")}. Esta semana lo vemos con calma, con datos.` : null;
+}
+
 export function historiaCard(attempts: "many" | "once" | "first_time" | undefined, reasons: readonly PriorFailureReason[] | undefined, rotation = true): string | null {
   if (attempts === "first_time") return "Primera vez: qué bueno que empieces. Vamos paso a paso, y cada semana lo ajustamos contigo.";
   const marked = PRIORITY.filter((r) => reasons?.includes(r));

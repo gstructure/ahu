@@ -80,3 +80,39 @@ describe("el coach reconoce creencias y elige fichas (máx. 3)", () => {
     expect(matchCards("¿sirve la creatina como suplemento?", { d10: false }).map((c) => c.id)).not.toContain("myth_suplementos");
   });
 });
+
+import { dailyMoment, CURRICULUM, type MomentInput } from "./knowledge";
+describe("«Un minuto con tu coach»: uno al día, determinista, con prioridad", () => {
+  const M = (o: Partial<MomentInput> = {}): MomentInput => ({ today: "2026-12-03", week: 0, profile: P(), state: {}, yesterday: { dishIds: [], hadJuice: false, hadSymptom: false }, ...o });
+  it("1) una creencia del onboarding sin resolver va primero", () => {
+    expect(dailyMoment(M({ state: { myth_papa: { initialAnswer: "Sí, lo he escuchado" } }, yesterday: { dishIds: ["seco_pollo"], hadJuice: false, hadSymptom: false } }))).toEqual({ cardId: "myth_papa", reason: "belief" });
+  });
+  it("2) algo ligado a lo que registró ayer: plato con arroz, jugo o una molestia", () => {
+    expect(dailyMoment(M({ yesterday: { dishIds: ["seco_pollo"], hadJuice: false, hadSymptom: false } }))).toEqual({ cardId: "myth_arroz", reason: "yesterday" });
+    expect(dailyMoment(M({ yesterday: { dishIds: [], hadJuice: true, hadSymptom: false } }))!.cardId).toBe("myth_jugo");
+    expect(dailyMoment(M({ yesterday: { dishIds: [], hadJuice: false, hadSymptom: true } }))!.cardId).toBe("myth_dolor");
+  });
+  it("3) sin nada de lo anterior, la siguiente decisión del currículo según la semana de Base", () => {
+    expect(dailyMoment(M())).toEqual({ cardId: "dec_comida", reason: "curriculum" });
+    expect(dailyMoment(M({ state: { dec_comida: { decision: "plato" }, dec_reforzar: { decision: "none" } } }))!.reason).not.toBe("curriculum"); // semana 0: dos decisiones; siguen mitos
+    expect(dailyMoment(M({ week: 1, state: { dec_comida: { decision: "plato" }, dec_reforzar: { decision: "none" } } }))).toEqual({ cardId: "dec_entrenar", reason: "curriculum" });
+    expect(CURRICULUM).toHaveLength(4);
+  });
+  it("4) un mito al azar, estable en el día y distinto otro día", () => {
+    const st = { dec_comida: { decision: "plato" }, dec_reforzar: { decision: "none" } };
+    const a = dailyMoment(M({ state: st })), b = dailyMoment(M({ state: st }));
+    expect(a).toEqual(b); expect(a!.reason).toBe("myth");
+    const ids = new Set(["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08"].map((d) => dailyMoment(M({ today: d, state: st }))!.cardId));
+    expect(ids.size).toBeGreaterThan(1);
+  });
+  it("nunca más de uno al día: si hoy se resolvió, decidió o saltó algo, no hay otro", () => {
+    expect(dailyMoment(M({ state: { myth_arroz: { resolvedDay: "2026-12-03" } } }))).toBeNull();
+    expect(dailyMoment(M({ state: { dec_comida: { decidedDay: "2026-12-03", decision: "plato" } } }))).toBeNull();
+    expect(dailyMoment(M({ state: { myth_papa: { skippedDay: "2026-12-03" } } }))).toBeNull();
+    expect(dailyMoment(M({ today: "2026-12-04", state: { myth_arroz: { resolvedDay: "2026-12-03" } } }))).not.toBeNull();
+  });
+  it("respeta D10: no ofrece fichas restrictivas ni sensibles pendientes", () => {
+    const m = dailyMoment(M({ profile: P({ d10: true }), state: { dec_comida: { decision: "plato" }, dec_reforzar: { decision: "none" }, dec_entrenar: { decision: "full_body" }, dec_cardio: { decision: "walk" } } }));
+    for (const id of ["myth_suplementos", "myth_detox", "dec_estilo"]) expect(m?.cardId).not.toBe(id);
+  });
+});

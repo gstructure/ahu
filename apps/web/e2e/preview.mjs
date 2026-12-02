@@ -74,6 +74,8 @@ await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByRole("link", { name: "Revisar mi semana" }).click();
 await page.getByText("Veamos la semana completa, incluido el fin de semana.").waitFor();
 await page.getByRole("button", { name: "Seguir" }).click();
+await page.getByRole("heading", { name: "Esta semana aprendiste y decidiste" }).waitFor();
+await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "Medidas de esta semana" }).waitFor(); // la revisión ya sabe que existe el punto de partida
 await choose("Más o menos igual");
 await page.locator("#rv-w").fill("92,0"); await page.locator("#rv-c").fill("89");

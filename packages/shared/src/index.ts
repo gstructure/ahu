@@ -101,6 +101,8 @@ export interface ExerciseCard {
   /** Recursos visuales y preparación específica: Doc 05 §11 pide producirlos aparte. */
   assets: { demo: boolean; prep: boolean };
   status: ContentStatus;
+  /** Datos del ejercicio que se muestran durante el descanso (por qué este ejercicio, qué se siente bien hecho, por qué este rango). */
+  restTips: string[];
 }
 
 /** Una ficha es asignable a usuarios reales solo si está publicada y tiene recursos. */
