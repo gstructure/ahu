@@ -100,7 +100,7 @@ export default function CoachPage() {
 
   if (isLoading) return <main className="shell"><Loading /></main>;
   if (error || !st) return <main className="shell"><ErrorBox error={error} onRetry={() => refetch()} /></main>;
-  if (!st.available) return <main className="shell"><h1>El coach aún no está disponible</h1><p>Tu entrenamiento y tu historial siguen funcionando.</p><Link className="btn primary" to="/">Volver a Hoy</Link></main>;
+  if (!st.available) return <main className="shell"><h1>El coach está descansando</h1><p>Tu entrenamiento y tu historial siguen funcionando.</p><Link className="btn primary" to="/">Volver a Hoy</Link></main>;
 
   const hasConsent = st.consents.coach_ai;
   const paused = st.mode !== "standard";

@@ -10,7 +10,7 @@ export const CONSENT_TEXT = [
   `Ahú es un producto de MOAI (SUCOSTRUCT S.A.S. B.I.C.). Responsable del piloto: ${PILOT_OWNER.name}, ${PILOT_OWNER.role}. Soporte e incidentes: ${PILOT_OWNER.email}. Este Alfa no ofrece respuesta en tiempo real.`,
 ];
 
-export const NO_EQUIPMENT_NOTICE = "La adaptación completa de fuerza sin equipo todavía no está disponible en este Alfa.";
+export const NO_EQUIPMENT_NOTICE = "Con el equipo que marcaste no alcanza para armar la fuerza completa.";
 
 export function doseText(d: PlannedEx["dose"]): string {
   return `${d.sets} ${d.sets === 1 ? "serie" : "series"} de ${d.repMin}–${d.repMax} repeticiones`;
@@ -42,15 +42,15 @@ export function heldNotice(sel: Selection): Notice {
   const r = sel.screening.route;
   if (sel.status === "not_covered") {
     return sel.reason === "NO_EQUIPMENT_STRENGTH"
-      ? { title: "Fuerza sin equipo: aún no", body: `${NO_EQUIPMENT_NOTICE} Puedes seguir con lo demás de la app.` }
-      : { title: "Todavía no tenemos una sesión completa para tu equipo", body: "Con lo que tienes disponible no podemos armar una sesión completa y segura. No inventamos ejercicios: cuando añadamos una ficha revisada para tu caso, te avisamos." };
+      ? { title: "Revisemos tu equipo", body: `${NO_EQUIPMENT_NOTICE} Cuéntame qué tienes a mano y lo ajustamos; mientras tanto puedes seguir con lo demás de la app.` }
+      : { title: "Revisemos tu equipo", body: "Con lo que tienes disponible no alcanza para una sesión completa y segura. Cuéntame qué equipo hay a tu alcance y lo ajustamos." };
   }
   switch (r) {
     case "E2": return { title: "Nos faltan algunos datos", body: "Para proponerte un plan necesitamos completar las respuestas pendientes. Puedes corregirlas o completarlas ahora; lo ya contestado se conserva." };
     case "E3": return { title: "Antes de entrenar, conviene una valoración", body: "Por lo que nos contaste, no te asignamos un programa automático. Te sugerimos consultar con un profesional de la salud o del ejercicio que conozca tu caso. Aceptar el aviso no cambia esto." };
     case "E4": return { title: "Busca atención urgente", body: "Lo que describes necesita atención ahora. Acude a un servicio de urgencias o pide a alguien que te acompañe. Ahú no puede evaluar ni atender esta situación.", urgent: true };
     case "E5": return { title: "Por ahora estás fuera del alcance del Alfa", body: "El Alfa cubre adultos con un catálogo general. Tu situación necesita una programación específica que no ofrecemos, y no vamos a simular una." };
-    default: return { title: "Plan pendiente", body: "Aún no podemos proponerte un plan." };
+    default: return { title: "Plan en pausa", body: "Necesitamos revisar algo antes de proponerte un plan." };
   }
 }
 

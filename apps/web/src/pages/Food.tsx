@@ -56,8 +56,9 @@ export default function Food() {
   const prefs = useMutation({
     mutationFn: (numbersVisible: boolean) => api("/nutrition/prefs", { method: "PUT", body: { numbersVisible } }),
     // Al elegir la guía visual, las cifras desaparecen AL INSTANTE (resumen e historial), sin esperar a que el servidor responda de nuevo.
-    onMutate: (numbersVisible) => {
+    onMutate: async (numbersVisible) => {
       if (numbersVisible) return;
+      await Promise.all([qc.cancelQueries({ queryKey: ["plates"] }), qc.cancelQueries({ queryKey: ["nut-compute"] })]); // una respuesta vieja, con cifras, no debe pisar el ocultado inmediato
       const hide = (v: PlateViewT): PlateViewT => ({ ...v, numbersHidden: true, rows: v.rows.map(({ est: _e, min: _m, max: _x, ...r }) => r), total: undefined as never, display: undefined as never });
       qc.setQueriesData<ComputeRes>({ queryKey: ["nut-compute"] }, (d) => (d ? { ...d, view: hide(d.view) } : d));
       qc.setQueryData<SavedPlate[]>(["plates"], (d) => d?.map((p) => ({ ...p, view: hide(p.view) })));

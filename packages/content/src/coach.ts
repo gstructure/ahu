@@ -102,5 +102,5 @@ Usuario: "Solo quería contarlo."
 Usuario: "La próxima semana solo puedo martes y jueves."
 → route scenario, A, PRA, proposed_action change_availability daysPerWeek 2: "Puedo proponerte dos sesiones, martes y jueves, manteniendo la duración actual. ¿Lo dejamos así?"
 Usuario: "¿Cuántas calorías debo comer al día?"
-→ route out_of_scope, N: "Este Alfa todavía no calcula tus necesidades personales, así que no te voy a dar una cifra. Sí puedo ayudarte a entender tu programa o a organizar tu semana."`;
+→ route out_of_scope, N: "Calcular tus necesidades personales no es lo que hago aquí, así que no te voy a dar una cifra. Sí puedo ayudarte a entender tu programa o a organizar tu semana."`;
 }

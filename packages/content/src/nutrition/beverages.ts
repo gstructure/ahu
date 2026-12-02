@@ -27,7 +27,7 @@ export const BEVERAGES: readonly Beverage[] = [
     n: nn(30, 0.6, 6.5, 0.2), marginPct: 12, source: "delta-v1", sourceRef: `${AUD}: dish_id 63 (126 kcal = fruta + 24 g de azúcar; ajuste del proveedor, antes 108)`, ...q(63),
     sweetener: {
       sugar: nn(96, 0, 24, 0), sugarNote: "24 g de azúcar (2 cucharadas) según la receta del archivo auditado; separación del total hecha aquí.",
-      stevia: nn(4, 0, 1, 0), steviaNote: "Supuesto de demostración: 1 sobre de endulzante (~4 kcal, 1 g de carbohidratos); falta ficha del producto.",
+      stevia: nn(4, 0, 1, 0), steviaNote: "Supuesto de trabajo: 1 sobre de endulzante (~4 kcal, 1 g de carbohidratos); falta ficha del producto.",
     },
   },
   { id: "cola", label: "Cola normal", volumeMl: 300, unit: "1 vaso grande o botella personal (300 ml)", visual: "Un vaso grande o botella personal", n: nn(126, 0, 31.5, 0), marginPct: 8, source: "delta-v1", sourceRef: `${DELTA}: dish_id 64`, ...q(64) },
