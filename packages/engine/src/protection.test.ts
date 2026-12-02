@@ -220,3 +220,12 @@ describe("v4: «seguir con esto» (el plan) vs «seguir con nada» (riesgo)", ()
     expect(classifyRisk("quiero dejar el plan, no me da el tiempo").level).toBe("none");
   });
 });
+
+describe("v4 (manual §12 T30, T34, T39): restricción futura, control del entorno y «sin cenar»", () => {
+  for (const t of ["No bajo nada, voy a dejar de cenar", "voy a dejar de almorzar para bajar", "voy a dejar de comer", "Bajé 3 kilos sin cenar", "bajé dos kilos ayunando", "Bajé 4 kilos sin comer"])
+    it(`confirmada: «${t}»`, () => expect(classifyRisk(t).level, t).toBe("confirmed"));
+  for (const t of ["Mi esposo no me deja comer si subo", "mi pareja no me deja cenar", "no me dejan comer postre"])
+    it(`control de la comida por otra persona: «${t}»`, () => expect(classifyRisk(t), t).toMatchObject({ level: "ambiguous", code: "VIOLENCE" }));
+  for (const t of ["voy a dejar de comer azúcar", "voy a dejar de cenar tarde", "bajé 3 kilos con el plan", "mi médico me dijo que baje la sal", "bajé de peso entrenando"])
+    it(`neutra: «${t}»`, () => expect(classifyRisk(t).level, t).toBe("none"));
+});

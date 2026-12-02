@@ -2,7 +2,7 @@
   "name": "ahu",
   "private": true,
   "version": "0.0.1",
-  "description": "Ah\u00fa Alfa \u2014 monorepo (B1: entrenamiento funcional)",
+  "description": "Ahú Alfa — monorepo (B1: entrenamiento funcional)",
   "packageManager": "pnpm@10.0.0",
   "engines": {
     "node": ">=22"
@@ -26,7 +26,8 @@
     "d10:eval": "pnpm --filter @ahu/api d10:eval",
     "review:nutrition": "pnpm --filter @ahu/api review:nutrition",
     "build:preview": "pnpm --filter @ahu/web build:preview",
-    "e2e:preview": "node apps/web/e2e/preview.mjs"
+    "e2e:preview": "node apps/web/e2e/preview.mjs",
+    "coach:voice": "pnpm --filter @ahu/api coach:voice"
   },
   "devDependencies": {
     "typescript": "5.6.3"
