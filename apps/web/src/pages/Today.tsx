@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
-import { useAssessment, useCurrentSession, useFlags, useHistory, useMoment, usePlan, useProgression, useProtection, useWeekly } from "../hooks";
+import { useAssessment, useCurrentSession, useEnergyToday, useFlags, useHistory, useMoment, usePlan, useProgression, useProtection, useWeekly } from "../hooks";
 import { OfferCard } from "../weekly-ui";
 import { GoalNudge } from "../goal-ui";
 import { HelpResources } from "../components";
@@ -20,7 +20,7 @@ export default function Today() {
   const protection = useProtection();
   const assessment = useAssessment();
   const weekly = useWeekly();
-  const historyQ = useHistory(); const flags = useFlags();
+  const historyQ = useHistory(); const flags = useFlags(); const energy = useEnergyToday();
   const qc = useQueryClient();
   const keys = useRef<Record<string, string>>({});
   // "Mantener" descarta la propuesta en esta visita; el servidor no cambia nada sin aceptación.
@@ -84,6 +84,14 @@ export default function Today() {
             <Link className="coach-box" to="/coach?desde=hoy">¿Cómo llegas hoy? <span>Cuéntaselo a tu coach</span></Link>
           </section>
           <MomentCard />
+          {energy.data?.active && (
+            <section className="card soft" aria-label="Tu referencia de hoy" data-testid="energia-hoy">
+              <p className="label">Tu referencia de hoy</p>
+              <p style={{ margin: 0 }}>{energy.data.line}</p>
+              {energy.data.mode === "macros" && energy.data.macros && <p className="hint">Proteína ≈ {energy.data.macros.eaten.proteinG} de {energy.data.macros.target.proteinG} g · Carbohidratos ≈ {energy.data.macros.eaten.carbsG} de {energy.data.macros.target.carbsG} g · Grasa ≈ {energy.data.macros.eaten.fatG} de {energy.data.macros.target.fatG} g</p>}
+              {energy.data.reasonNote && <p className="hint">{energy.data.reasonNote}</p>}
+            </section>
+          )}
           <section className="card" aria-label="Sesión de hoy" data-testid="hoy-sesion">
             <p className="label">{open ? "Tu sesión sigue abierta" : `Hoy toca: sesión ${nextLetter}`}</p>
             <p style={{ margin: "0 0 4px" }}><strong>{minutes} min</strong> · {todaySession.length} ejercicios</p>

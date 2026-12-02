@@ -78,6 +78,7 @@ await page.getByRole("heading", { name: /Lucía, esta es tu primera semana/ }).w
 ok("el plan aparece con la semana y la sesión A y B", (await page.getByText("Sesión A").count()) > 0);
 ok("A0: una serie de 12–15", await page.getByText("1 serie de 12–15 repeticiones").first().isVisible());
 ok("plan: un solo rosa", (await pinkCount()) === 1);
+await page.getByTestId("plan-choices").waitFor();
 ok("plan: «lo que elegimos para empezar» con ¿Por qué? y Elegir otra forma en comida, entrenamiento y cardio", (await page.getByTestId("plan-choices").getByRole("button", { name: "¿Por qué?" }).count()) === 3 && (await page.getByTestId("plan-choices").getByRole("button", { name: "Elegir otra forma" }).count()) === 3);
 await shot("05-plan");
 
@@ -237,6 +238,7 @@ await page.getByRole("button", { name: "Armar otro plato" }).click();
 await dishBtn("Seco de pollo").click();
 await page.getByRole("button", { name: "Cambiar cómo manejo la comida" }).click();
 await page.getByTestId("knowledge-card").getByRole("button", { name: "Ver la respuesta" }).click();
+ok("conteo: «Contar calorías» y «Contar macros» no se pueden elegir (próximamente, en revisión profesional)", (await page.getByTestId("decision-options").getByText("Próximamente, en revisión profesional.").count()) === 2 && await page.getByRole("radio", { name: /Contar calorías/ }).isDisabled());
 await choose("Sin números (la mano)");
 await page.getByTestId("decision-options").getByRole("button", { name: "Elijo esta" }).click();
 await page.locator('[data-testid="visual-guide"]').waitFor();

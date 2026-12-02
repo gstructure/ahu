@@ -6,7 +6,7 @@ import { api, newKey, type ComputeRes, type NutCatalog, type PlateControl, type 
 import { NutrientBlock, fmtQty, reasonLabel } from "../components";
 import { Choice, ErrorBox, Loading } from "../ui";
 import { Loader } from "../loader";
-import { useAssessment, useFlags, useKnowledge } from "../hooks";
+import { useAssessment, useEnergyToday, useFlags, useKnowledge } from "../hooks";
 import { KnowledgeCard } from "./Aprender";
 import { localDay } from "../voice";
 
@@ -28,7 +28,7 @@ export default function Food() {
   const [micro, setMicro] = useState<{ key: string; text: string } | null>(null);
   const [saved, setSaved] = useState<{ id: string; micro: { key: string; text: string }; eaten: boolean } | null>(null);
   const [exSeg, setExSeg] = useState<"pollo" | "carne" | "chuleta" | null>(null);
-  const assess = useAssessment(); const flags = useFlags(); const know = useKnowledge();
+  const assess = useAssessment(); const flags = useFlags(); const know = useKnowledge(); const energy = useEnergyToday();
   const [jit, setJit] = useState<string | null>(null); const [decOpen, setDecOpen] = useState(false);
   const whoCooks = assess.data?.data.whoCooks ?? null;
   const keyRef = useRef(newKey());
@@ -79,12 +79,12 @@ export default function Food() {
       if (w === "ate") { try { const e = await api<{ micro: { key: string; text: string } }>(`/plates/${r.id}/eaten`, { method: "POST" }); ate = true; setMicro(e.micro); } catch { /* queda guardado; se puede marcar después */ } }
       setSaved({ id: r.id, micro: r.micro, eaten: ate }); if (!ate) setMicro(r.micro);
       api("/nutrition/microcopy-viewed", { method: "POST", body: { key: r.micro.key } }).catch(() => undefined); // la frase ya se mostró en pantalla
-      qc.invalidateQueries({ queryKey: ["plates"] });
+      qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["energy-today"] });
     },
   });
   const eaten = useMutation({
     mutationFn: (id: string) => api<{ micro: { key: string; text: string } }>(`/plates/${id}/eaten`, { method: "POST" }),
-    onSuccess: (r, id) => { setMicro(r.micro); if (saved?.id === id) setSaved({ ...saved, eaten: true }); qc.invalidateQueries({ queryKey: ["plates"] }); },
+    onSuccess: (r, id) => { setMicro(r.micro); if (saved?.id === id) setSaved({ ...saved, eaten: true }); qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["energy-today"] }); },
   });
   const del = useMutation({ mutationFn: (id: string) => api(`/plates/${id}`, { method: "DELETE" }), onSuccess: () => qc.invalidateQueries({ queryKey: ["plates"] }) });
 
@@ -237,7 +237,7 @@ export default function Food() {
         </fieldset>
       )}
 
-      <Summary decOpen={decOpen} onDecision={() => setDecOpen((o) => !o)} handGuide={flags.handGuide} view={view} dishName={dish.name} controlLabels={controls.filter((x) => x.kind === "component").map((x) => x.id)} loading={calc.isFetching} c={c} reveal={reveal} onReveal={() => setReveal(true)} onToggle={(v) => prefs.mutate(v)} togglePending={prefs.isPending} />
+      <Summary energy={energy.data} decOpen={decOpen} onDecision={() => setDecOpen((o) => !o)} handGuide={flags.handGuide} view={view} dishName={dish.name} controlLabels={controls.filter((x) => x.kind === "component").map((x) => x.id)} loading={calc.isFetching} c={c} reveal={reveal} onReveal={() => setReveal(true)} onToggle={(v) => prefs.mutate(v)} togglePending={prefs.isPending} />
 
       {decOpen && know.data?.cards.find((x) => x.id === "dec_comida") && <KnowledgeCard card={know.data.cards.find((x) => x.id === "dec_comida")!} />}
       <div role="status" aria-live="polite" className="hint" style={{ minHeight: 24 }}>{micro?.text}</div>
@@ -285,7 +285,7 @@ function ControlRow({ k, size, onSet, protectedMode }: { k: PlateControl; size: 
   );
 }
 
-function Summary({ decOpen, onDecision, handGuide, view, dishName, controlLabels, loading, c, reveal, onReveal, onToggle, togglePending }: { decOpen: boolean; onDecision: () => void; handGuide: boolean; view: PlateViewT | undefined; dishName: string; controlLabels: string[]; loading: boolean; c: NutCatalog; reveal: boolean; onReveal: () => void; onToggle: (v: boolean) => void; togglePending: boolean }) {
+function Summary({ energy, decOpen, onDecision, handGuide, view, dishName, controlLabels, loading, c, reveal, onReveal, onToggle, togglePending }: { energy: import("../hooks").EnergyToday | undefined; decOpen: boolean; onDecision: () => void; handGuide: boolean; view: PlateViewT | undefined; dishName: string; controlLabels: string[]; loading: boolean; c: NutCatalog; reveal: boolean; onReveal: () => void; onToggle: (v: boolean) => void; togglePending: boolean }) {
   if (!view) return <Loading what="Calculando" />;
   const protectedMode = c.mode === "protected";
   return (
@@ -301,6 +301,12 @@ function Summary({ decOpen, onDecision, handGuide, view, dishName, controlLabels
           <ul>{view.rows.filter((r) => r.kind !== "core").map((r) => <li key={r.id}>{r.label}: {fmtQty(r.qty)} × {r.unit}</li>)}<li>El resto del plato, según la ficha de referencia.</li></ul>
         </>
       ) : <NutrientBlock view={view} label={c.referenceLabel} />}
+      {!view.numbersHidden && energy?.active && view.display && (
+        <p data-testid="plato-vs-dia" className="hint">
+          Este plato ≈ {view.display.est.kcal} kcal · te quedan ≈ {energy.remaining} de tu referencia de {energy.target}{energy.partial ? " (registro parcial)" : ""}.
+          {(energy.remaining ?? 0) < view.display.est.kcal ? " Con este plato el día queda un poco más alto; no pasa nada, mañana sigue tu plan normal." : ""}
+        </p>
+      )}
       <details>
         <summary>Cómo se arma este plato</summary>
         <ul>{view.rows.map((r) => <li key={r.id}>{r.label} · {fmtQty(r.qty)} × {r.unit}{r.est ? ` · ${Math.round(r.est.kcal)} kcal` : ""}</li>)}</ul>

@@ -39,3 +39,6 @@ export const useGoal = () => useQuery({ queryKey: ["goal"], queryFn: () => api<i
 export const useKnowledge = () => useQuery({ queryKey: ["knowledge"], queryFn: () => api<import("./api").KnowledgeRes>("/knowledge"), staleTime: 30_000 });
 
 export const useMoment = () => useQuery({ queryKey: ["moment"], queryFn: () => api<{ moment: { reason: string; card: import("./api").KnowledgeCardView } | null }>("/knowledge/moment"), staleTime: Infinity });
+
+export interface EnergyToday { active: boolean; target?: number; eatenKcal?: number; remaining?: number; partial?: boolean; over?: boolean; line?: string; mode?: "calorias" | "macros"; floor?: { kind: string; kcal: number } | null; reasonNote?: string | null; macros?: { target: { proteinG: number; proteinRange: [number, number]; fatG: number; carbsG: number }; eaten: { proteinG: number; carbsG: number; fatG: number } } }
+export const useEnergyToday = () => useQuery({ queryKey: ["energy-today"], queryFn: () => api<EnergyToday>("/energy/today"), staleTime: 15_000 });

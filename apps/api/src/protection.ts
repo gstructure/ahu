@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { eq, ne } from "drizzle-orm";
+import { desc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import {
   PROTECTION_RULES_VERSION, canUserClarify, classifyRisk, effectsOf, escalate, safeMessage,
@@ -9,6 +9,7 @@ import {
 import { RISK_SIGNAL_CODES } from "@ahu/shared";
 import { DISCLAIMER, resourcesFor, type HelpResource } from "@ahu/content";
 import { schema, type Db } from "./db.ts";
+import { sha, stable } from "./util.ts";
 
 const { protectionState, protectionLog, events, workoutSessions } = schema;
 const RISK_CODES = new Set<string>(RISK_SIGNAL_CODES);
@@ -44,8 +45,10 @@ async function recordRisk(db: Db, uid: string, risk: RiskResult, now: Date): Pro
   const cur = await getProtection(db, uid);
   const next = escalate(cur.mode, risk.level);
   const higher = RANK[risk.level]! > RANK[cur.reasonLevel ?? "none"]!;
-  if (risk.level !== "none" && (next !== cur.mode || higher))
+  if (risk.level !== "none" && (next !== cur.mode || higher)) {
     await setMode(db, uid, cur.mode, next, risk.code, risk.level as RiskLevel, "system", now);
+    await dropCounting(db, uid);
+  }
   const crisis = risk.level === "urgent" || risk.level === "confirmed";
   return {
     level: risk.level, code: risk.code, urgent: risk.urgent, mode: next,
@@ -154,4 +157,18 @@ export function registerProtectionRoutes(app: FastifyInstance, deps: { db: Db; n
       changesAccepted: ev.filter((e) => e.name === "change_accepted").length,
     };
   });
+}
+
+
+/**
+ * Bajo D10 el conteo de calorías y macros desaparece de todas las pantallas y el modo pasa a «sin números»: se guarda una nueva versión
+ * de la evaluación con `foodMode = "mano"`. Los datos (peso, estatura, decisiones) se conservan.
+ */
+async function dropCounting(db: Db, uid: string): Promise<void> {
+  const { assessments } = schema;
+  const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+  const mode = (a?.data as { foodMode?: string } | undefined)?.foodMode;
+  if (!a || (mode !== "calorias" && mode !== "macros")) return;
+  const merged = { ...(a.data as object), foodMode: "mano" };
+  await db.insert(assessments).values({ userId: uid, version: a.version + 1, data: merged, hash: sha(stable(merged)) });
 }

@@ -60,6 +60,8 @@ export const AssessmentSchema = z.object({
   reinforce: z.enum(["glute", "arms", "shoulders", "core", "none"]).optional(),
   /** Decisiones del pilar «Aprender para elegir» (cada una cambia la app en el momento). */
   foodMode: z.enum(["mano", "plato", "calorias", "macros"]).optional(),
+  /** «¿Cómo es tu trabajo?»: la usa el conteo de calorías (sentado / de pie / físico). */
+  workType: z.enum(["sentado", "de_pie", "fisico"]).optional(),
   foodStyle: z.enum(["tradicional", "menos_carbo", "vegetariana", "ayuno", "keto"]).optional(),
   trainingStyle: z.enum(["full_body", "upper_lower", "split"]).optional(),
   cardio: z.enum(["walk", "bike", "intervals", "none"]).optional(),
