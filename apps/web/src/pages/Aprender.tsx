@@ -16,8 +16,8 @@ export function KnowledgeCard({ card, onAskCoach, compact = false }: { card: Kno
   const [answer, setAnswer] = useState<string | null>(card.state.initialAnswer);
   const [deep, setDeep] = useState<"" | "one" | "five">("");
   const [pick, setPick] = useState<string | null>(card.state.decision ?? card.recommended?.optionId ?? null);
-  const [done, setDone] = useState<string | null>(null);
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["knowledge"] }); qc.invalidateQueries({ queryKey: ["plan"] }); qc.invalidateQueries({ queryKey: ["nut-catalog"] }); qc.invalidateQueries({ queryKey: ["nut-compute"] }); qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["assessment"] }); qc.invalidateQueries({ queryKey: ["progression"] }); };
+  const [done, setDone] = useState<string | null>(null); const [work, setWork] = useState<string | null>(null);
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["knowledge"] }); qc.invalidateQueries({ queryKey: ["plan"] }); qc.invalidateQueries({ queryKey: ["nut-catalog"] }); qc.invalidateQueries({ queryKey: ["nut-compute"] }); qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["assessment"] }); qc.invalidateQueries({ queryKey: ["progression"] }); qc.invalidateQueries({ queryKey: ["energy-today"] }); };
   const seen = useMutation({ mutationFn: () => api(`/knowledge/${card.id}/seen`, { method: "POST" }) });
   useEffect(() => { seen.mutate(); }, [card.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const identify = useMutation({ mutationFn: (a: string) => api(`/knowledge/${card.id}/identify`, { method: "POST", body: { answer: a } }), onSuccess: (_r, a) => setAnswer(a) });
@@ -70,6 +70,12 @@ export function KnowledgeCard({ card, onAskCoach, compact = false }: { card: Kno
                 </label>
               ))}
               {card.recommended && <p className="hint">{card.recommended.why}</p>}
+              {card.id === "dec_comida" && (pick === "calorias" || pick === "macros") && (
+                <div className="chips" role="group" aria-label="Tu trabajo" data-testid="work-ask">
+                  <span className="hint">¿Cómo es tu trabajo?</span>
+                  {([["sentado", "Sentado"], ["de_pie", "De pie"], ["fisico", "Físico"]] as const).map(([k, l]) => <button key={k} className="chip" aria-pressed={work === k} onClick={() => { setWork(k); api("/energy/work", { method: "PUT", body: { work: k } }).catch(() => undefined); }}>{l}</button>)}
+                </div>
+              )}
               <div className="row">
                 <button className="btn primary" disabled={!pick || decide.isPending} onClick={() => pick && decide.mutate({ option: pick })}>{decide.isPending ? <Loader size="inline" label="Guardando" /> : "Elijo esta"}</button>
                 {card.state.decision && pick && pick !== card.state.decision && <button className="btn ghost" disabled={decide.isPending} onClick={() => decide.mutate({ option: pick, trial: true })}>Probar dos semanas</button>}

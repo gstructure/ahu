@@ -113,3 +113,11 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 4. En **Comida** abre un plato con arroz: toca **Yapa de arroz** y aparece la ficha. Toca **Cambiar cómo manejo la comida** y elige «Sin números».
 5. En una **sesión**, guarda una serie: durante el descanso aparece un dato del ejercicio.
 6. En **Progreso** mira «Tu base».
+
+## v3 · Bloque 5 — Conteo de calorías y macros (listo, apagado hasta la revisión)
+**Qué cambió.** Existe un motor que calcula una referencia diaria de calorías y macros con pisos de seguridad, y la app sabe mostrarla («Hoy llevas ≈ X de tu referencia de Y», y en el Constructor «este plato ≈ P · te quedan ≈ R»), siempre sin juicio. **Por decisión tuya, todo está apagado hasta que R-01 apruebe los parámetros** (`docs/REVISION_CONTEO.md`): en «¿Cómo quieres manejar la comida?» aparecen «Contar calorías» y «Contar macros» como «Próximamente, en revisión profesional» y no se pueden elegir. Además, aunque se aprobara, no se ofrece con D10 activo o resuelto en 90 días, menores de 18, embarazo o posparto, IMC menor de 20 ni con el cribado en espera, y la estatura es opcional en el onboarding.
+
+**Cómo probarlo.**
+1. Vista previa → **Comida** → abre un plato → **Cambiar cómo manejo la comida** → **Ver la respuesta**: «Contar calorías» y «Contar macros» salen deshabilitadas con «Próximamente, en revisión profesional».
+2. Elige «Sin números (la mano)» → **Elijo esta**: el Constructor oculta las cifras. Vuelve a «Referencia por plato» para verlas otra vez.
+3. En «Antes de entrenar» agrega tu estatura (opcional): la usa la meta con hitos y, cuando se apruebe, el conteo.
