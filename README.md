@@ -1,22 +1,24 @@
 # Ahú (de MOAI) — Alfa
 
-Monorepo pnpm/TypeScript. Plan de arquitectura aprobado: ver `docs/PLAN.md`.
+Monorepo pnpm/TypeScript. Documentos que mandan: `docs/PRODUCTO.md` y `docs/NO_NEGOCIABLES.md`. Plan original (histórico): `docs/historico/PLAN.md`.
 
-## Estado
-- **Fase 0 (cimientos):** monorepo, tsconfig base, linter de lenguaje (`pnpm lint:lang`), Postgres local (`pnpm db:up`).
-- **Fase 2 (parcial):** `@ahu/engine` con la regla P-CARGA (Doc 04 v0.2 §8.2) y sus pruebas.
-- **API** (`apps/api`): acceso por invitación, evaluación versionada, propuesta, aceptación idempotente, sesiones, progresión.
-- **Web** (`apps/web`): onboarding de 4 pantallas, Hoy, evaluación ramificada, propuesta con aviso, sesión guiada, cierre, historial.
-- **Protección D10** y **telemetría**: estado persistente y privado, panel del responsable (`/admin/*`, requiere `AHU_ADMIN_KEY`), eventos de lista cerrada.
-- **Correo (SES), límite de peticiones y build de producción**: ver `docs/DEPLOY.md`. Imagen única (API en `/api` + web), bundle con esbuild, límites en Postgres.
-- **Coach (B2)** con Claude en Amazon Bedrock: D10 y dolor se resuelven antes y sin el modelo; la salida del modelo se valida con guardias; propuestas con aceptación; memoria confirmada; recursos de ayuda con enlaces `tel:`. Ver `docs/REVISION_TEXTOS_SEGURIDAD.md` y `docs/PILOTO_RESPONSABLE.md`.
-- **Nutrición (B3)**: Constructor de Plato (12 platos × 4 tamaños, bebidas, sopa + segundo), cálculo determinista desde cantidades finales, modo visual persistente, D10 sin cifras, coach ↔ Constructor. Datos **de demostración** con citas por valor del proveedor (JSON auditado v2, no aprobado): ver `docs/REVISION_NUTRICION.md` (hay hallazgos que requieren tu decisión).
-- **Revisión dominical (B4)**: revisión de siete días con cobertura honesta, «Desde tu inicio» (línea base y check-ins), medidas opcionales, Perfil y oferta ilustrativa. Ver `docs/REVISION_SEMANAL.md`.
-- **Gol SMART con hitos (B4.1)**: meta elegida por la persona con pisos de seguridad, hitos con fechas como rango y recálculo tipo GPS, sin rojo ni fracaso. Ver `docs/GOAL_SMART.md`.
-- **Alfa privado, parte A (B5)**: panel `/admin` (invitar y revocar, cohorte, métricas con denominador, reportes sin texto libre, protecciones) y «Reportar un problema» en Perfil. Ver `docs/ALFA_PRIVADO.md`.
-- **Infraestructura y CI (B5, parte B)**: `infra/` (AWS CDK: red, RDS, ECS, balanceador HTTPS, Route 53, SES, WAF, alarmas) y `.github/workflows/` (CI y despliegue manual). **Sin desplegar.** Ver `docs/DESPLIEGUE_AWS.md`.
-- **Vista previa en Amplify**: la web con el servidor real corriendo dentro del navegador (datos de demostración locales). Ver `docs/VISTA_PREVIA_AMPLIFY.md`.
-- Pendiente: IaC y despliegue (nada está desplegado), construcción real de la imagen en CI.
+## Estado (v2, "de una app más a Ahú")
+Todo corre; **nada está desplegado en producción** (la vista previa en Amplify es solo una demostración con datos locales).
+
+- **Onboarding conversacional** (splash con el moai oficial, Bienvenida, seis pasos, plan con «¿Por qué?») y loader reutilizable; voz con tuteo y género (`apps/web/src/voice.ts`).
+- **Entrenamiento personalizado**: etapas A0/A1/I1 según experiencia, 2–4 días, 20–60 min, sesiones A≠B, casa sin equipo, versión de 15 minutos, progresión P-CARGA con salto >5 % → más repeticiones o una serie extra. Fichas nuevas en revisión (`docs/REVISION_ENTRENAMIENTO.md`).
+- **Coach** (Claude en Bedrock, y un coach de muestra en la vista previa): contexto rico sin respuestas de salud, consentimiento en línea, memoria con «Sí / No», límite diario (40) y costo por persona en `/admin`. D10 y dolor se resuelven antes y sin el modelo.
+- **Hoy** nuevo y navegación Hoy · Comida · Coach · Progreso (Historial, medidas y meta viven en Progreso).
+- **Nutrición**: 20 platos (almuerzo ejecutivo, parrillada, compuestos en revisión), pregunta única «¿Ya lo comiste o lo vas a comer?», guía con la mano, cifras redondeadas con rango en el detalle. Ver `docs/REVISION_NUTRICION.md`.
+- **Revisión del domingo** como conversación de tres pasos; **meta SMART con hitos**; **oferta** con prueba de precio (4,99 / 9,99 / 14,99, sin cobro).
+- **Seguridad D10 v2**: detección por tipo de riesgo, segunda capa del modelo, textos versionados (solo se muestran los aprobados), suspensión por síntomas que solo levanta la persona.
+- **Privacidad**: «Descargar mis datos» y «Borrar mi cuenta» en Progreso. **Embudo** y costos en `/admin`.
+- **Banderas** (`packages/shared/src/flags.ts`): se cambian con la variable `AHU_FLAGS` (JSON) sin tocar el código.
+- **Infraestructura y CI**: `infra/` (AWS CDK, sin desplegar), `.github/workflows/` (CI y despliegue manual), `docs/DESPLIEGUE_AWS.md`.
+- **Vista previa en Amplify**: la API real corriendo dentro del navegador; se carga aparte, después del splash. Ver `docs/VISTA_PREVIA_AMPLIFY.md`.
+- Pendiente: coach real en la vista previa (credenciales de Bedrock), `pnpm coach:eval`, aprobaciones de R-01 (`docs/REVISION_TEXTOS_SEGURIDAD.md`, `docs/REVISION_NUTRICION.md`, `docs/REVISION_ENTRENAMIENTO.md`) y primer despliegue real (`docs/DESPLIEGUE_AWS.md`).
+
+Seguimiento por bloques: `docs/AVANCE.md`. Decisiones técnicas: `docs/DECISIONES.md`.
 
 ## Comandos
 ```bash
