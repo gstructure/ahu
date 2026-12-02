@@ -263,6 +263,7 @@ if (reviewMode) {
   ok("revisión: sin promedio de ingesta ni calorías", !/kcal|promedio/i.test(await page.locator("main").innerText()));
   await shot("23-revision");
   await choose("Cambió");
+  await page.getByRole("heading", { name: "Medidas de esta semana" }).waitFor(); // la revisión ya sabe que existe el punto de partida
   await page.locator("#rv-w").fill("92,0"); await page.locator("#rv-c").fill("89");
   await choose("Mantener todo igual");
   await page.getByRole("button", { name: "Cerrar mi semana" }).click();
