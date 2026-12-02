@@ -1,10 +1,12 @@
 // Servidor de desarrollo: Postgres en memoria (PGlite), fichas de demostración, enlace de acceso a archivo.
 // Solo para revisar la app localmente. No usar en producción.
+import { setFlags, parseFlags } from "@ahu/shared";
 import { writeFileSync } from "node:fs";
 import { buildApp } from "./src/app.ts";
 import { createTestDb, schema } from "./src/db.ts";
 import { createDemoProvider } from "./src/llm.ts";
 
+setFlags(parseFlags(process.env.AHU_FLAGS));
 const db = await createTestDb();
 const emails = (process.env.AHU_DEV_INVITE ?? "demo@ahu.test").split(",").map((e) => e.trim().toLowerCase());
 for (const email of emails) await db.insert(schema.invitations).values({ email }).onConflictDoNothing();

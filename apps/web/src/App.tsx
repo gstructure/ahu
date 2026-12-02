@@ -1,22 +1,22 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { PREVIEW, resetPreview } from "@ahu-preview";
-import { tokenStore } from "./api";
+import { tokenStore, trackEvent } from "./api";
 import { useAssessment, useMeta } from "./hooks";
 import { Loading } from "./ui";
 import { Loader } from "./loader";
 import { Splash } from "./splash";
 import Login from "./pages/Login";
-import Onboarding from "./pages/Onboarding";
+const Onboarding = lazy(() => import("./pages/Onboarding"));
 import Today from "./pages/Today";
-import Proposal from "./pages/Proposal";
-import SessionPage from "./pages/Session";
-import CoachPage from "./pages/Coach";
-import Food from "./pages/Food";
-import Revision from "./pages/Revision";
-import Perfil from "./pages/Perfil";
-import PlanOffer from "./pages/Plan";
-import Admin from "./pages/Admin";
+const Proposal = lazy(() => import("./pages/Proposal"));
+const SessionPage = lazy(() => import("./pages/Session"));
+const CoachPage = lazy(() => import("./pages/Coach"));
+const Food = lazy(() => import("./pages/Food"));
+const Revision = lazy(() => import("./pages/Revision"));
+const Perfil = lazy(() => import("./pages/Perfil"));
+const PlanOffer = lazy(() => import("./pages/Plan"));
+const Admin = lazy(() => import("./pages/Admin"));
 
 /** Solo en la vista previa de Amplify: aclara que no hay servidor y permite empezar de cero. */
 function PreviewBanner() {
@@ -44,7 +44,7 @@ function Shell() {
           <NavLink to="/progreso">Progreso</NavLink>
         </nav>
       </header>
-      <Outlet />
+      <Suspense fallback={<Loader size="screen" label="Un momento" />}><Outlet /></Suspense>
     </div>
   );
 }
@@ -52,6 +52,7 @@ function Shell() {
 /** Exige sesión y onboarding completo (objetivo → contexto → frecuencia y minutos). */
 function Guard({ needOnboarded = true }: { needOnboarded?: boolean }) {
   const a = useAssessment();
+  useEffect(() => { if (tokenStore.current()) trackEvent({ name: "splash_viewed" }); }, []);
   if (!tokenStore.current()) return <Navigate to="/entrar" replace />;
   if (a.isLoading) return <Loader size="screen" label="Un momento" />;
   const d = a.data?.data;
@@ -73,6 +74,7 @@ export default function App() {
   const splash = useSplash();
   if (splash) return <Splash />;
   return (
+    <Suspense fallback={<Loader size="screen" label="Un momento" />}>
     <Routes>
       <Route path="/entrar" element={<Login />} />
       <Route path="/admin" element={<Admin />} />
@@ -92,5 +94,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

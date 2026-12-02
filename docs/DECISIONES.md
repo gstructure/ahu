@@ -58,3 +58,14 @@
 - «¿Ya lo comiste o lo vas a comer?» es la única pregunta; sus dos respuestas guardan el plato (y lo marcan comido si corresponde). El historial conserva «Lo comí» para confirmar después.
 - La revisión del domingo es una conversación de tres pasos (ver tu semana → qué ayudó y qué cambió → propuesta concreta). La propuesta se arma con datos (sin modelo) y se puede mantener todo igual. El API acepta 2–4 días y 20/30/45/60 minutos.
 - **Prueba de precio:** `OFFER.priceFor(userId)` asigna USD 4,99 / 9,99 / 14,99 de forma estable (FNV-1a del id). Los eventos `offer_viewed` y `offer_interest_clicked` llevan el precio como etiqueta cerrada. El panel `/admin` muestra «interesadas de vistas» por precio. Sin cobro ni datos de tarjeta.
+
+## Bloque 6 (embudo, privacidad, costo, rendimiento, banderas)
+- **Banderas con variable de entorno.** `FLAGS` es un objeto vivo en `@ahu/shared`; el servidor lo fija al arrancar con `AHU_FLAGS` (JSON) y la web lo recibe de `/meta`. Apagan: `intermediateLevel` (quien entrena hace 6+ meses empieza en A1), `minimalSession`, `priceTest` (todas ven 14,99), `handGuide`; además `exerciseTextOnly` y `nutritionShowPendingDishes`. Cambiar una bandera = cambiar la variable y reiniciar el servicio (sin tocar código ni reconstruir).
+- **Embudo.** `splash_viewed`, `onboarding_step_completed{step}`, `plan_viewed` los envía el cliente a `POST /events` (lista cerrada, sin texto libre; deduplicados por persona); `coach_first_message` lo registra el servidor. Los demás pasos (primera sesión, primer plato, revisión, oferta) salen de eventos que ya existían. `/admin` los muestra «N de M».
+- **Límite del coach.** `AHU_COACH_DAILY_CAP` (por defecto 40) por persona y día de Ecuador; cuenta llamadas al modelo (`coach_usage`). La seguridad (D10, dolor) nunca se limita porque no usa el modelo. Mensaje amable al llegar.
+- **Costo del coach.** `/admin` estima tokens × precio supuesto (USD 3 / 15 por millón; ajustable con `AHU_COACH_PRICE_IN_USD` y `AHU_COACH_PRICE_OUT_USD`). Es una estimación, no la factura.
+- **Privacidad.** `GET /me/export` (JSON de todas las tablas con `userId`, sin hashes de acceso) y `DELETE /me` con `{confirm:"BORRAR"}`: borra de verdad todas esas tablas, la invitación y la persona. Las tablas nuevas entran solas.
+- **Rendimiento.** Rutas con `React.lazy`; en la vista previa, la API real y PGlite van en un trozo aparte (el paquete principal baja de 1,38 MB a ~380 KB) y se cargan después de pintar el splash.
+- **Vista previa:** el almacenamiento local lleva versión (`ahu.preview.v`); si no coincide, se borran los datos de muestra y se arranca limpio.
+- **Accesibilidad.** Objetivos táctiles ≥ 44 px (se verifica en el e2e de Hoy), etiquetas mono de 13 px, `prefers-reduced-motion` y foco visible ya existentes. Contraste: se mantiene la paleta de la identidad (papel/tinta/selva).
+- `check:pilot`: un plato nuevo en revisión solo avisa; los conjuntos de referencia siguen bloqueando.

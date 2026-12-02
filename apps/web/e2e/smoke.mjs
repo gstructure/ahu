@@ -258,6 +258,8 @@ await page.getByTestId("hoy-sesion").waitFor();
 ok("Hoy: sin formulario de peso ni cintura (se actualiza en Progreso)", (await page.locator("#baseline-w").count()) === 0 && (await page.getByTestId("progress-card").count()) === 0);
 ok("Hoy: DÍA · SEMANA, tarjeta del coach, sesión del día, almuerzo y semana", (await page.getByTestId("dia-semana").innerText()).includes("SEMANA 1 DE BASE") && await page.getByTestId("coach-hoy").isVisible() && await page.getByTestId("hoy-almuerzo").isVisible() && await page.getByTestId("hoy-semana").isVisible());
 ok("Hoy: un solo rosa (Empezar sesión)", (await pinkCount()) === 1);
+const small = await page.evaluate(() => [...document.querySelectorAll("main .btn, main button, main label.choice, main select, main input")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 44; }).map((e) => (e.textContent || e.id || e.tagName).trim().slice(0, 30)));
+ok("accesibilidad: en Hoy todos los botones y campos miden 44 px o más", small.length === 0, small.join(" | "));
 await shot("22b-hoy");
 
 const reviewMode = (await page.getByTestId("review-card").count()) > 0;
@@ -336,6 +338,13 @@ if (reviewMode) {
   ok("revisión: el hito activo se ve en la revisión cerrada", true);
   await page.getByRole("link", { name: "Progreso", exact: true }).click();
   await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
+}
+{
+  ok("privacidad: «Descargar mis datos» y «Borrar mi cuenta» en Progreso", await page.getByRole("button", { name: "Descargar mis datos" }).isVisible() && await page.getByRole("button", { name: "Borrar mi cuenta" }).isVisible());
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar mis datos" }).click()]);
+  ok("privacidad: se descarga mis-datos-ahu.json", dl.suggestedFilename() === "mis-datos-ahu.json");
+  await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
+  ok("privacidad: borrar exige escribir BORRAR", await page.getByRole("button", { name: "Borrar para siempre" }).isDisabled());
 }
 await page.getByRole("button", { name: "Reportar un problema" }).click();
 ok("reporte: solo opciones cerradas (no hay campo de texto libre)", (await page.locator('section[aria-label="Reportar un problema"] textarea, section[aria-label="Reportar un problema"] input[type=text]').count()) === 0);

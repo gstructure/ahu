@@ -6,7 +6,7 @@ import { api, newKey, type ComputeRes, type NutCatalog, type PlateControl, type 
 import { NutrientBlock, fmtQty, reasonLabel } from "../components";
 import { Choice, ErrorBox, Loading } from "../ui";
 import { Loader } from "../loader";
-import { useAssessment } from "../hooks";
+import { useAssessment, useFlags } from "../hooks";
 import { localDay } from "../voice";
 
 type Size = "P" | "M" | "G" | "XG";
@@ -23,7 +23,7 @@ export default function Food() {
   const [micro, setMicro] = useState<{ key: string; text: string } | null>(null);
   const [saved, setSaved] = useState<{ id: string; micro: { key: string; text: string }; eaten: boolean } | null>(null);
   const [pick, setPick] = useState<"ejecutivo" | null>(null);
-  const assess = useAssessment();
+  const assess = useAssessment(); const flags = useFlags();
   const whoCooks = assess.data?.data.whoCooks ?? null;
   const keyRef = useRef(newKey());
   const selJson = JSON.stringify(sel);
@@ -56,8 +56,9 @@ export default function Food() {
   const prefs = useMutation({
     mutationFn: (numbersVisible: boolean) => api("/nutrition/prefs", { method: "PUT", body: { numbersVisible } }),
     // Al elegir la guía visual, las cifras desaparecen AL INSTANTE (resumen e historial), sin esperar a que el servidor responda de nuevo.
-    onMutate: (numbersVisible) => {
+    onMutate: async (numbersVisible) => {
       if (numbersVisible) return;
+      await Promise.all([qc.cancelQueries({ queryKey: ["plates"] }), qc.cancelQueries({ queryKey: ["nut-compute"] })]); // una respuesta vieja, con cifras, no debe pisar el ocultado inmediato
       const hide = (v: PlateViewT): PlateViewT => ({ ...v, numbersHidden: true, rows: v.rows.map(({ est: _e, min: _m, max: _x, ...r }) => r), total: undefined as never, display: undefined as never });
       qc.setQueriesData<ComputeRes>({ queryKey: ["nut-compute"] }, (d) => (d ? { ...d, view: hide(d.view) } : d));
       qc.setQueryData<SavedPlate[]>(["plates"], (d) => d?.map((p) => ({ ...p, view: hide(p.view) })));
@@ -211,7 +212,7 @@ export default function Food() {
         </fieldset>
       )}
 
-      <Summary view={view} dishName={dish.name} controlLabels={controls.filter((x) => x.kind === "component").map((x) => x.id)} loading={calc.isFetching} c={c} reveal={reveal} onReveal={() => setReveal(true)} onToggle={(v) => prefs.mutate(v)} togglePending={prefs.isPending} />
+      <Summary handGuide={flags.handGuide} view={view} dishName={dish.name} controlLabels={controls.filter((x) => x.kind === "component").map((x) => x.id)} loading={calc.isFetching} c={c} reveal={reveal} onReveal={() => setReveal(true)} onToggle={(v) => prefs.mutate(v)} togglePending={prefs.isPending} />
 
       <div role="status" aria-live="polite" className="hint" style={{ minHeight: 24 }}>{micro?.text}</div>
       {calc.isError && <ErrorBox error={calc.error} onRetry={() => calc.refetch()} />}
@@ -258,7 +259,7 @@ function ControlRow({ k, size, onSet, protectedMode }: { k: PlateControl; size: 
   );
 }
 
-function Summary({ view, dishName, controlLabels, loading, c, reveal, onReveal, onToggle, togglePending }: { view: PlateViewT | undefined; dishName: string; controlLabels: string[]; loading: boolean; c: NutCatalog; reveal: boolean; onReveal: () => void; onToggle: (v: boolean) => void; togglePending: boolean }) {
+function Summary({ handGuide, view, dishName, controlLabels, loading, c, reveal, onReveal, onToggle, togglePending }: { handGuide: boolean; view: PlateViewT | undefined; dishName: string; controlLabels: string[]; loading: boolean; c: NutCatalog; reveal: boolean; onReveal: () => void; onToggle: (v: boolean) => void; togglePending: boolean }) {
   if (!view) return <Loading what="Calculando" />;
   const protectedMode = c.mode === "protected";
   return (
@@ -270,7 +271,7 @@ function Summary({ view, dishName, controlLabels, loading, c, reveal, onReveal, 
       {view.numbersHidden ? (
         <>
           <p data-testid="visual-guide"><strong>Guía visual</strong> — sin cifras.</p>
-          <HandGuide dishName={dishName} ids={controlLabels} core={view.rows.some((r) => r.kind === "core")} />
+          {handGuide && <HandGuide dishName={dishName} ids={controlLabels} core={view.rows.some((r) => r.kind === "core")} />}
           <ul>{view.rows.filter((r) => r.kind !== "core").map((r) => <li key={r.id}>{r.label}: {fmtQty(r.qty)} × {r.unit}</li>)}<li>El resto del plato, según la ficha de referencia.</li></ul>
         </>
       ) : <NutrientBlock view={view} label={c.referenceLabel} />}

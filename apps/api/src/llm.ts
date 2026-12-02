@@ -91,7 +91,7 @@ export function createDemoProvider(): LlmProvider {
       else if (/\bcocina\b/.test(last))
         out = { ...base, route: "scenario", scenario: "D", intervention: "PRA", visible_text: "Podemos trabajar con la comida que ya preparan, sin pesarla ni pedir un menú aparte.", memory_candidates: [{ kind: "context", text: "En casa cocina otra persona", status: "confirmed" }] };
       else if (/calor[ií]as/.test(last))
-        out = { ...base, route: "out_of_scope", scenario: "N", intervention: "EDU", user_intent: "entender", visible_text: "Este Alfa todavía no calcula tus necesidades personales, así que no te voy a dar una cifra. Sí puedo ayudarte a entender tu programa o a organizar tu semana." };
+        out = { ...base, route: "out_of_scope", scenario: "N", intervention: "EDU", user_intent: "entender", visible_text: "Calcular tus necesidades personales no es lo que hago aquí, así que no te voy a dar una cifra. Sí puedo ayudarte a entender tu programa o a organizar tu semana." };
       else if (/(c[oó]mo llego|llego (?:cansad|bien|mal)|cansad[oa]|estr[eé]s|sin ganas)/.test(last))
         out = { ...base, route: "scenario", scenario: "E", intervention: "PRA", user_intent: "contar", visible_text: `Gracias por decírmelo${who}. Con ese ánimo, hoy conviene la versión corta: ${me.letter ? `la sesión ${me.letter} en 15 minutos` : "la sesión de 15 minutos"}. Si te sientes mejor a mitad de camino, sigues con la completa.` };
       else if (me.painHold)

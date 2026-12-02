@@ -1,5 +1,5 @@
 import { EXERCISES, byId } from "@ahu/content";
-import { STAGE_ORDER, isAssignable, type Assessment, type Dose, type ExerciseCard, type Stage } from "@ahu/shared";
+import { FLAGS, STAGE_ORDER, isAssignable, type Assessment, type Dose, type ExerciseCard, type Stage } from "@ahu/shared";
 import { screen, type ScreeningResult } from "./screening";
 
 export const SELECTION_VERSION = "selection-2";
@@ -68,7 +68,7 @@ const rank = (s: Stage) => STAGE_ORDER.indexOf(s);
 
 /** Etapa de partida según lo que la persona cuenta (nunca A0 por defecto para quien ya entrena). */
 export function startStage(level: Assessment["experienceLevel"]): Stage {
-  return level === "active_6m_plus" ? "I1" : level === "active_lt6m" ? "A1" : "A0";
+  return level === "active_6m_plus" ? (FLAGS.intermediateLevel ? "I1" : "A1") : level === "active_lt6m" ? "A1" : "A0";
 }
 
 function pick(slot: Slot, a: Assessment, allowDemo: boolean, textOnly: boolean | undefined, start: Stage, used: ReadonlySet<string>): ExerciseCard | undefined {

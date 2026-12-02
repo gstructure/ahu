@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
-import { useAssessment, useCurrentSession, useHistory, usePlan, useProgression, useProtection, useWeekly } from "../hooks";
+import { useAssessment, useCurrentSession, useFlags, useHistory, usePlan, useProgression, useProtection, useWeekly } from "../hooks";
 import { OfferCard } from "../weekly-ui";
 import { GoalNudge } from "../goal-ui";
 import { HelpResources } from "../components";
@@ -19,7 +19,7 @@ export default function Today() {
   const protection = useProtection();
   const assessment = useAssessment();
   const weekly = useWeekly();
-  const historyQ = useHistory();
+  const historyQ = useHistory(); const flags = useFlags();
   const qc = useQueryClient();
   const keys = useRef<Record<string, string>>({});
   // "Mantener" descarta la propuesta en esta visita; el servidor no cambia nada sin aceptación.
@@ -87,7 +87,7 @@ export default function Today() {
             <p style={{ margin: "0 0 4px" }}><strong>{minutes} min</strong> · {todaySession.length} ejercicios</p>
             {todaySession.length > 0 && <p className="hint">{todaySession.map((e) => e.name).join(" · ")}</p>}
             <Link className="btn primary" to="/sesion">{open ? "Retomar sesión" : "Empezar sesión"}</Link>
-            {!open && <p className="hint" style={{ marginTop: 8 }}>¿Poco tiempo? <Link to="/sesion?min=1">Haz la versión de 15 minutos</Link>.</p>}
+            {!open && flags.minimalSession && <p className="hint" style={{ marginTop: 8 }}>¿Poco tiempo? <Link to="/sesion?min=1">Haz la versión de 15 minutos</Link>.</p>}
           </section>
           <section className="card" aria-label="¿Qué almorzaste?" data-testid="hoy-almuerzo">
             <p className="label">¿Qué almorzaste?</p>

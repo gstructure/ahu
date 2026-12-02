@@ -16,6 +16,7 @@ let seq = 0; const uid = () => `l${++seq}`;
 
 function friendlyError(e: unknown): string {
   if (e instanceof ApiError) {
+    if (e.code === "COACH_DAILY_LIMIT") return (e.body as { text?: string })?.text ?? "Hoy llegamos al límite de mensajes con el coach. Mañana seguimos.";
     if (e.status === 429) return "Estás escribiendo muy rápido. Espera un momento y vuelve a intentarlo.";
     if (e.code === "COACH_UNAVAILABLE") return (e.body as { text?: string })?.text ?? "El coach no respondió. Puedes volver a intentarlo.";
     if (e.code === "COACH_NOT_CONFIGURED") return "El coach no está disponible todavía.";
@@ -99,7 +100,7 @@ export default function CoachPage() {
 
   if (isLoading) return <main className="shell"><Loading /></main>;
   if (error || !st) return <main className="shell"><ErrorBox error={error} onRetry={() => refetch()} /></main>;
-  if (!st.available) return <main className="shell"><h1>El coach aún no está disponible</h1><p>Tu entrenamiento y tu historial siguen funcionando.</p><Link className="btn primary" to="/">Volver a Hoy</Link></main>;
+  if (!st.available) return <main className="shell"><h1>El coach está descansando</h1><p>Tu entrenamiento y tu historial siguen funcionando.</p><Link className="btn primary" to="/">Volver a Hoy</Link></main>;
 
   const hasConsent = st.consents.coach_ai;
   const paused = st.mode !== "standard";

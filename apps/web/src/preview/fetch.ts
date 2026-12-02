@@ -1,7 +1,8 @@
-import { getPreview } from "./server";
+
 
 /** `fetch` de la vista previa: responde con el servidor real que corre dentro del navegador. */
 export async function previewFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const { getPreview } = await import("./server"); // trozo aparte: PGlite y la API real no bloquean el primer pintado
   const { app, userId } = await getPreview();
   const path = url.replace(/^\/api/, "");
   const body = typeof init.body === "string" && init.body ? JSON.parse(init.body) : undefined;

@@ -4,12 +4,14 @@ import { fileURLToPath } from "node:url";
 import { BedrockRuntimeClient } from "@aws-sdk/client-bedrock-runtime";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
 import fastifyStatic from "@fastify/static";
+import { setFlags, parseFlags } from "@ahu/shared";
 import { buildApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { closePgDb, createPgDb } from "./db.ts";
 import { createBedrockProvider, createDemoProvider } from "./llm.ts";
 import { createSesMailer } from "./mailer.ts";
 
+setFlags(parseFlags(process.env.AHU_FLAGS)); // banderas de funciones: se cambian con la variable AHU_FLAGS, sin tocar el código
 // Arranque de producción. Falla rápido si falta configuración (el mensaje nombra variables, nunca valores).
 const cfg = loadConfig(process.env);
 const db = await createPgDb(cfg.databaseUrl, { poolMax: cfg.dbPoolMax, ssl: cfg.dbSsl });

@@ -59,3 +59,12 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 6. En `/admin` (con tu clave) mira «Prueba de precio».
 
 **Pendiente de revisión (R-01).** Los 8 platos nuevos están marcados «en revisión»: `docs/REVISION_NUTRICION.md`.
+
+## Bloque 6 — Cuidar lo que ya existe
+**Qué cambió.** Entra a Progreso y verás «Tus datos»: **Descargar mis datos** (un archivo con todo lo tuyo) y **Borrar mi cuenta** (pide escribir BORRAR y borra de verdad). El coach ahora tiene un límite de 40 mensajes por persona y día, con un aviso amable. En `/admin` hay un embudo (cuántas personas llegan a cada paso) y el costo estimado del coach por persona. La vista previa carga más rápido (el servidor interno se carga aparte, después del splash) y se reinicia sola si cambia de versión. Las funciones nuevas se pueden apagar sin tocar el código con la variable `AHU_FLAGS`.
+
+**Cómo probarlo.**
+1. Vista previa → **Progreso** → baja hasta «Tus datos» → **Descargar mis datos**: se descarga `mis-datos-ahu.json`.
+2. **Borrar mi cuenta** → escribe BORRAR → **Borrar para siempre**: vuelve a empezar desde la Bienvenida.
+3. En `/admin` (con tu clave): «Embudo», «Costo del coach» y «Prueba de precio».
+4. Para apagar la prueba de precio sin redeploy: en el servicio, `AHU_FLAGS={"priceTest":false}` y reiniciar.

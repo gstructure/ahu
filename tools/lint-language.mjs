@@ -13,7 +13,7 @@ const BANNED = [
 const SELF_LIMITING = [/\binvent(?:ar|amos|ado|ada|arlos|arlas)\b/i, /\baún no\b/i, /\btodavía no\b/i, /\bdemostraci(?:ón|on|ones)\b/i, /\bpendiente de revisi/i];
 const SAFETY_FILES = ["packages/content/src/safety.ts"];
 // Pantallas y textos que se migran en los bloques 4 y 5 del encargo; la lista solo puede ENCOGER (cada bloque quita las suyas).
-const PENDING_MIGRATION = ["apps/web/src/pages/Coach.tsx", "apps/web/src/pages/Food.tsx", "apps/web/src/components.tsx", "apps/web/src/copy.ts", "packages/content/src/coach.ts", "packages/content/src/nutrition/beverages.ts", "packages/content/src/nutrition/copy.ts", "packages/content/src/nutrition/review.ts"];
+const PENDING_MIGRATION = [];
 let migrationHits = 0;
 const ROOTS = ["packages/content", "apps/web/src"];
 const EXT = new Set([".json", ".yaml", ".yml", ".md", ".ts", ".tsx"]);
