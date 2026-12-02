@@ -11,7 +11,7 @@ import { AssessmentSchema, type Assessment, type CoachAction, type CoachTurn } f
 import { schema, type Db } from "./db.ts";
 import type { LlmMessage, LlmProvider } from "./llm.ts";
 import { getNumbersVisible, plateCard } from "./nutrition.ts";
-import { applyRisk, getProtection, markAmbiguous } from "./protection.ts";
+import { applyModelSignal, applyRisk, getProtection } from "./protection.ts";
 import { currentStages } from "./sessions.ts";
 import { planOutcome, track } from "./telemetry.ts";
 import { sha, stable } from "./util.ts";
@@ -180,10 +180,12 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
     // Sin respuesta válida: se dice la verdad. Nada se guarda y las funciones deterministas siguen disponibles.
     if (!turn) return reply.code(503).send({ error: "COACH_UNAVAILABLE", text: "El coach no respondió bien esta vez. Tu entrenamiento y tu historial siguen disponibles. Puedes volver a intentarlo.", demo });
 
-    // 6) El modelo vio riesgo que el clasificador no vio: se trata como ambigüedad (aclarar), sin diagnosticar y sin guardar el mensaje.
-    if (turn.route === "safety") {
-      const mode = await markAmbiguous(db, uid, now());
-      return { kind: "safety", level: "ambiguous", mode, text: safetyText("clarify").text, resources: [], disclaimer: null, demo };
+    // 6) Segunda capa de D10: el modelo vio riesgo que las reglas no vieron. Pasa por la misma máquina de estados (solo sube) y
+    //    el texto corresponde al TIPO de riesgo (purga ≠ comida saltada ≠ ejercicio compensatorio ≠ autodesprecio), sin diagnosticar y sin guardar el mensaje.
+    if (turn.route === "safety" || turn.risk_signal.level !== "none") {
+      const r = await applyModelSignal(db, uid, { level: turn.risk_signal.level, code: turn.risk_signal.code }, now());
+      return { kind: "safety", level: r.level, mode: r.mode, text: r.message?.text ?? safetyText("clarify").text, resources: r.resources, disclaimer: r.disclaimer, demo };
+
     }
 
     // 7) Propuesta (propuesto ≠ aceptado) con resumen hecho por el servidor

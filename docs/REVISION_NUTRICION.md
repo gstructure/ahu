@@ -1,6 +1,6 @@
 # Revisión nutricional del Constructor de Plato (B3)
 
-**Revisor:** Mgtr. Guillermo Suco. **Estado: nada está aprobado.** Sin aprobación, el Constructor solo se sirve en modo demostración
+**Revisor:** R-01 (externo). **Estado: nada está aprobado.** Sin aprobación, el Constructor solo se sirve en modo demostración
 (`AHU_ALLOW_DEMO=1`); en producción responde «aún no tiene fichas revisadas».
 Informe detallado y siempre actualizado: `pnpm review:nutrition` (con `--delta <archivo>` verifica los valores contra `ahu_nutricion_delta_v1.json`).
 
@@ -41,7 +41,7 @@ De las notas del archivo delta **no se importó ninguna**: nueve usan lenguaje q
 ## Cómo aprobar
 
 En `packages/content/src/nutrition/review.ts`, cambia un elemento a
-`{ status: "approved", reviewer: "Mgtr. Guillermo Suco", reviewedAt: "AAAA-MM-DD" }`.
+`{ status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "AAAA-MM-DD" }`.
 Las claves son los 12 platos y los conjuntos `set:componentes`, `set:bebidas`, `set:sopas`, `set:microfrases` y `set:tarjetas`.
 `pnpm check:pilot` falla mientras quede alguno pendiente.
 

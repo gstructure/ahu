@@ -1,12 +1,16 @@
 // Lista de verificación previa al piloto con personas reales. Sale con código 1 mientras falte algo.
 // Uso: pnpm check:pilot
-import { pendingWeeklyReview, ADJUSTED_ITEMS, COACH_CONSENT, COMPONENTS, HELP_RESOURCES_META, NUTRITION_INCONSISTENCIES, PILOT_OWNER, SAFETY_TEXTS, pendingNutritionReview, pendingSafetyReview } from "@ahu/content";
+import { pendingWeeklyReview, ADJUSTED_ITEMS, COACH_CONSENT, COMPONENTS, HELP_RESOURCES_META, NUTRITION_INCONSISTENCIES, PILOT_OWNER, SAFETY_TEXTS, pendingNutritionReview, pendingSafetyReview, safetyText } from "@ahu/content";
 
 const problems: string[] = []; const warnings: string[] = [];
 
 // 1) Textos de seguridad: los aprueba el responsable profesional (packages/content/src/safety.ts → review.status).
 const pending = pendingSafetyReview();
-if (pending.length) problems.push(`Textos de seguridad sin aprobar (${pending.length}/${Object.keys(SAFETY_TEXTS).length}): ${pending.join(", ")}`);
+// Regla no negociable 3: un texto pendiente nunca se muestra (se usa el último aprobado o el más cercano). Eso no bloquea el piloto;
+// bloquea solo que una clave NO tenga ningún texto aprobado que mostrar.
+const unshowable = Object.keys(SAFETY_TEXTS).filter((k) => { try { return safetyText(k).review.status !== "approved"; } catch { return true; } });
+if (unshowable.length) problems.push(`Textos de seguridad sin ningún texto aprobado que mostrar: ${unshowable.join(", ")}`);
+if (pending.length) warnings.push(`Textos de seguridad nuevos pendientes de revisión (${pending.length}/${Object.keys(SAFETY_TEXTS).length}): ${pending.join(", ")}. Mientras tanto la app muestra el último texto aprobado o el más cercano.`);
 
 // 2) Recursos de ayuda: re-verificar con la periodicidad acordada.
 const due = new Date(HELP_RESOURCES_META.providedAt); due.setDate(due.getDate() + HELP_RESOURCES_META.reverifyEveryDays);

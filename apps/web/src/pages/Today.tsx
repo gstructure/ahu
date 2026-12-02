@@ -7,7 +7,7 @@ import { OfferCard, ProgressCard } from "../weekly-ui";
 import { GoalNudge } from "../goal-ui";
 import { HelpResources } from "../components";
 import { ErrorBox, Loading } from "../ui";
-import { DISCLAIMER, resourcesFor } from "@ahu/content";
+import { DISCLAIMER, byId, resourcesFor } from "@ahu/content";
 import { useRef, useState } from "react";
 
 export default function Today() {
@@ -27,6 +27,11 @@ export default function Today() {
   const accept = useMutation({
     mutationFn: (v: { exerciseId: string; body: object; k: string }) =>
       api(`/progression/${v.exerciseId}/accept`, { method: "POST", body: v.body, idempotencyKey: (keys.current[v.k] ??= newKey()) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["progression"] }); },
+  });
+
+  const clearSymptom = useMutation({
+    mutationFn: (exerciseId: string) => api(`/progression/${exerciseId}/clear-symptom`, { method: "POST" }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["progression"] }); },
   });
 
@@ -84,6 +89,15 @@ export default function Today() {
         </section>
       )}
 
+      {(prog.data ?? []).filter((i) => i.symptomHold).map((i) => (
+        <section key={`s-${i.exerciseId}`} className="card clay" aria-label={`Molestia en ${byId(i.exerciseId)?.name ?? i.exerciseId}`} data-testid="symptom-card">
+          <h3>¿Cómo sigue tu molestia?</h3>
+          <p>Reportaste una molestia con «{byId(i.exerciseId)?.name ?? i.exerciseId}». Mientras no me digas que ya pasó, no subimos la carga de ese ejercicio.</p>
+          <div className="row">
+            <button className="btn select" disabled={clearSymptom.isPending} onClick={() => clearSymptom.mutate(i.exerciseId)}>Ya no tengo la molestia</button>
+          </div>
+        </section>
+      ))}
       {proposals.map((it) => (
         <section key={it.exerciseId} className="card soft" aria-label={`Propuesta para ${it.exerciseId}`}>
           {it.stageGate.action === "propose" && !kept.has(`s-${it.exerciseId}`) && (

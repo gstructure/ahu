@@ -3,11 +3,11 @@ export type FeedbackScenario = "start" | "A" | "B" | "C" | "pace";
 
 /**
  * Textos de la revisión dominical, de «Desde tu inicio», de las medidas y de la oferta ilustrativa (Doc 01 §6, §10, §12).
- * TODO lo aprueba el responsable (WEEKLY_REVIEW): aprobado por Mgtr. Guillermo Suco. El coach de este módulo es DETERMINISTA: elige un
+ * TODO lo aprueba el responsable (WEEKLY_REVIEW): aprobado por el revisor externo R-01. El coach de este módulo es DETERMINISTA: elige un
  * texto del banco a partir de hechos; no llama al modelo y no escribe nada que no esté aquí.
  */
 export interface WeeklyReviewItem { status: "pending" | "approved"; reviewer: string | null; reviewedAt: string | null }
-const OK: WeeklyReviewItem = { status: "approved", reviewer: "Mgtr. Guillermo Suco", reviewedAt: "2026-11-30" };
+const OK: WeeklyReviewItem = { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-11-30" };
 export const WEEKLY_REVIEW: Record<string, WeeklyReviewItem> = {
   review_texts: OK, progress_feedback: OK, measures_texts: OK, offer_copy: OK, goal_copy: OK,
 };

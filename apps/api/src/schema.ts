@@ -280,3 +280,10 @@ export const issueReports = pgTable("issue_reports", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   closedAt: timestamp("closed_at", { withTimezone: true }),
 });
+
+export const symptomClearances = pgTable("symptom_clearances", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  exerciseId: text("exercise_id").notNull(),
+  clearedAt: timestamp("cleared_at", { withTimezone: true }).notNull().defaultNow(),
+});

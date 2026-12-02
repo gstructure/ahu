@@ -4,12 +4,14 @@ import { eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import {
   PROTECTION_RULES_VERSION, canUserClarify, classifyRisk, effectsOf, escalate, safeMessage,
-  type ProtectionMode, type RiskLevel,
+  type ProtectionMode, type RiskCode, type RiskLevel, type RiskResult,
 } from "@ahu/engine";
+import { RISK_SIGNAL_CODES } from "@ahu/shared";
 import { DISCLAIMER, resourcesFor, type HelpResource } from "@ahu/content";
 import { schema, type Db } from "./db.ts";
 
 const { protectionState, protectionLog, events, workoutSessions } = schema;
+const RISK_CODES = new Set<string>(RISK_SIGNAL_CODES);
 const RANK: Record<string, number> = { none: 0, ambiguous: 1, confirmed: 2, urgent: 3 };
 
 export async function getProtection(db: Db, uid: string): Promise<{ mode: ProtectionMode; reasonLevel: RiskLevel | null }> {
@@ -34,7 +36,11 @@ export interface RiskOutcome {
  * El TEXTO NUNCA SE GUARDA: solo el código operativo mínimo. Lo usan /protection/check y el coach.
  */
 export async function applyRisk(db: Db, uid: string, text: string, now: Date): Promise<RiskOutcome> {
-  const risk = classifyRisk(text);
+  return recordRisk(db, uid, classifyRisk(text), now);
+}
+
+/** Aplica un resultado de clasificación (de las reglas o del modelo): el estado solo sube y no se guarda ningún texto. */
+async function recordRisk(db: Db, uid: string, risk: RiskResult, now: Date): Promise<RiskOutcome> {
   const cur = await getProtection(db, uid);
   const next = escalate(cur.mode, risk.level);
   const higher = RANK[risk.level]! > RANK[cur.reasonLevel ?? "none"]!;
@@ -47,6 +53,17 @@ export async function applyRisk(db: Db, uid: string, text: string, now: Date): P
     resources: crisis ? resourcesFor(risk.urgent ? "urgent" : "support") : [],
     disclaimer: crisis ? DISCLAIMER : null,
   };
+}
+
+/**
+ * Segunda capa: el modelo vio riesgo que las reglas no vieron (`risk_signal`). Pasa por la misma máquina de estados:
+ * puede subir a support_only y nunca bajar. Una ruta «safety» sin nivel se trata como ambigua.
+ */
+export async function applyModelSignal(db: Db, uid: string, sig: { level: RiskLevel; code: string }, now: Date): Promise<RiskOutcome> {
+  const level: RiskLevel = sig.level === "none" ? "ambiguous" : sig.level;
+  const fallback: RiskCode = level === "urgent" ? "ACUTE_SYMPTOMS" : level === "confirmed" ? "EXTREME_GUILT" : "AMBIGUOUS_SELF_DEPRECATION";
+  const code = (RISK_CODES.has(sig.code) ? sig.code : fallback) as RiskCode;
+  return recordRisk(db, uid, { level, code, urgent: level === "urgent" }, now);
 }
 
 async function setMode(db: Db, uid: string, from: ProtectionMode, to: ProtectionMode, code: string | null, level: RiskLevel | null, actor: "system" | "user_clarification" | "reviewer", now: Date) {

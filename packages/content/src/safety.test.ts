@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DISCLAIMER, HELP_RESOURCES, HELP_RESOURCES_META, PILOT_OWNER, SAFETY_TEXTS, pendingSafetyReview, resourcesFor } from "./safety";
+import { DISCLAIMER, HELP_RESOURCES, HELP_RESOURCES_META, PILOT_OWNER, SAFETY_TEXTS, SAFETY_TEXT_VERSIONS, pendingSafetyReview, resourcesFor, safetyText } from "./safety";
 
 describe("recursos de ayuda en Ecuador (proporcionados y verificados por el responsable)", () => {
   const r = HELP_RESOURCES;
@@ -42,11 +42,21 @@ describe("registro de textos de seguridad", () => {
   it("el estado de revisión lo fija solo el responsable: pendiente sin nombre, o aprobado con su nombre y fecha", () => {
     for (const s of Object.values(SAFETY_TEXTS)) {
       if (s.review.status === "pending") expect(s.review).toEqual({ status: "pending", reviewer: null, reviewedAt: null });
-      else expect(s.review).toMatchObject({ reviewer: "Mgtr. Guillermo Suco", reviewedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+      else expect(s.review).toMatchObject({ reviewer: "Revisor externo R-01", reviewedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
     }
     expect(pendingSafetyReview().sort()).toEqual(Object.values(SAFETY_TEXTS).filter((s) => s.review.status !== "approved").map((s) => s.key).sort());
   });
-  it("ningún texto inventa teléfonos: el único número permitido es el 911", () => {
-    for (const s of Object.values(SAFETY_TEXTS)) expect((s.text.match(/\d+/g) ?? []).every((n) => n === "911")).toBe(true);
+  it("ningún texto (de ninguna versión) inventa teléfonos: el único número permitido es el 911", () => {
+    for (const vs of Object.values(SAFETY_TEXT_VERSIONS)) for (const s of vs) expect((s.text.match(/\d+/g) ?? []).every((n) => n === "911")).toBe(true);
+  });
+  it("no negociable 3: lo que se muestra SIEMPRE es un texto aprobado; los pendientes no salen", () => {
+    for (const k of Object.keys(SAFETY_TEXT_VERSIONS)) expect(safetyText(k).review.status, k).toBe("approved");
+  });
+  it("un texto nuevo pendiente usa el último aprobado de su clave (urgent_self_harm) o el más cercano (support_* → support_only)", () => {
+    expect(safetyText("urgent_self_harm").text).toMatch(/no quiero que lo pases solo/); // el cambio de género aún no se muestra
+    expect(SAFETY_TEXTS["urgent_self_harm"]!.review.status).toBe("pending");
+    expect(safetyText("support_purge").key).toBe("support_only");
+    expect(safetyText("clarify_self_worth").key).toBe("clarify");
+    expect(pendingSafetyReview()).toEqual(expect.arrayContaining(["urgent_self_harm", "support_purge", "support_restriction", "support_exercise", "support_self_worth", "clarify_self_worth", "clarify_loss_of_control"]));
   });
 });

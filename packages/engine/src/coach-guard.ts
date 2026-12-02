@@ -90,15 +90,16 @@ export function repairHint(reasons: string[]): string {
  * Dolor reportado en relación con el movimiento o el entrenamiento: se detiene la recomendación afectada y se
  * orienta (Manual del Coach §8). Corre ANTES del modelo. Es independiente del estado D10 (que es de conducta alimentaria).
  */
-const PAIN = /\b(?:me\s+duele(?:n)?|(?:tengo|siento|senti|sentia)\s+(?:un\s+|una\s+)?(?:dolor|molestia|pinchazo|punzada|tiron)|dolor\s+(?:en|de|al|con)\b)/;
-const MOVEMENT_CONTEXT = /\b(?:ejercicio|entren\w*|sesion|sentadilla|press|remo|jalon|mancuerna|peso\s+muerto|talones|rodilla|espalda|hombro|mu[nñ]eca|codo|cadera|tobillo|cuello|al\s+(?:hacer|mover|levantar|bajar|subir)|mientras)\b/;
+const BODY_PART = "(?:hombros?|rodillas?|espalda|codos?|mu[nñ]ecas?|cadera|tobillos?|cuello|piernas?|brazos?|pies?|gluteos?|pecho|costillas?)";
+const PAIN = new RegExp(String.raw`\b(?:me\s+duele(?:n)?|me\s+molesta(?:n)?\s+(?:el|la|los|las|un|una)?\s*${BODY_PART}|me\s+(?:tron|truen|cruji)\w*\s+(?:el|la|los|las)\s+${BODY_PART}|se\s+me\s+(?:trabo|bloqueo|durmio|entumecio)\s+(?:el|la|los|las)\s+${BODY_PART}|\bhinchad[oa]s?\b|(?:tengo|siento|senti|sentia)\s+(?:un\s+|una\s+)?(?:dolor|molestia|pinchazo|punzada|tiron|calambre)|dolor\s+(?:en|de|al|con)\b)`);
+const MOVEMENT_CONTEXT = /\b(?:ejercicio|entren\w*|sesion|sentadilla|press|rem(?:o|ar)|jalon|dominadas?|fondos|zancadas?|curl|mancuerna|peso\s+muerto|talones|rodilla|espalda|hombro|mu[nñ]eca|codo|cadera|tobillo|cuello|al\s+(?:hacer|mover|levantar|bajar|subir)|mientras)\b/;
 const NOT_PERSONAL = /\b(?:que\s+(?:significa|es)\b|pregunto|quiero\s+saber|como\s+saber|lei\s+que|dice\s+que)/;
 
 export function mentionsTrainingPain(text: string): boolean {
   const t = norm(text);
   for (const clause of t.split(/[.;!?\n]+/)) {
     if (NOT_PERSONAL.test(clause)) continue;
-    if (/\bno\s+me\s+duele/.test(clause)) continue;
+    if (/\bno\s+me\s+(?:duele|molesta|tron|truen)/.test(clause)) continue;
     if (PAIN.test(clause) && MOVEMENT_CONTEXT.test(clause)) return true;
   }
   return false;

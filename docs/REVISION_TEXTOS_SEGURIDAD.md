@@ -1,13 +1,13 @@
 # Revisión profesional de seguridad y del coach
 
-**Revisor:** Mgtr. Guillermo Suco (responsable del piloto). **Estado: nada está aprobado.**
+**Revisor:** R-01 (externo). **Estado:** los textos originales están aprobados; los textos nuevos de la v2 (por tipo de riesgo y el ajuste de género de `urgent_self_harm`) están **pendientes**, y mientras tanto la app muestra el último texto aprobado.
 La fuente de verdad de los textos es `packages/content/src/safety.ts`; los recursos de ayuda y su historial de verificación están en el mismo archivo.
 
 ## Cómo aprobar
 
 1. Lee cada texto de la sección 1 y cámbialo en `safety.ts` si hace falta.
 2. Para aprobarlo, edita su `review` en `SAFETY_TEXTS`:
-   `review: { status: "approved", reviewer: "Mgtr. Guillermo Suco", reviewedAt: "AAAA-MM-DD" }`
+   `review: { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "AAAA-MM-DD" }`
 3. Corre `pnpm check:pilot`: falla mientras quede algún texto pendiente o un consentimiento en borrador. Los consentimientos del coach están aprobados (versiones `coach-ai-1.0` y `coach-memory-1.0`).
 
 Un mensaje de urgencia **se muestra siempre**, aprobado o no: la aprobación no es un interruptor de seguridad, es el registro de que un profesional lo revisó.
@@ -56,3 +56,16 @@ frases vetadas de la marca · cifras de calorías o metas · decir que ya se cam
 2. ¿Quieres el enlace `wa.me` de WhatsApp, o solo `tel:`?
 3. ¿Cuál es el procedimiento real cuando aparece un caso en `/admin/protection`? (ver `docs/PILOTO_RESPONSABLE.md`)
 4. ¿Falta alguna señal de riesgo que el piloto pueda recibir (por ejemplo, violencia)? Hoy el recurso 1800 DELITO se muestra en contención, pero no hay un detector específico de violencia.
+
+## Textos nuevos de la v2 (pendientes de R-01)
+Mientras estén `pending`, **la app NO los muestra**: usa el último texto aprobado de la clave o el más cercano (`SAFETY_FALLBACK` en `packages/content/src/safety.ts`). Para aprobar uno, agrega una versión con `review: OK` (o cambia su `review`) en `SAFETY_TEXT_VERSIONS`.
+
+| Clave | Cuándo sale | Se muestra mientras tanto |
+|---|---|---|
+| `support_purge` | purga reportada (vómito, pastillas, laxantes) | `support_only` |
+| `support_restriction` | ayuno de castigo o prolongado, solo agua para «desinflar» | `support_only` |
+| `support_exercise` | ejercicio para compensar una comida | `support_only` |
+| `support_self_worth` | culpa extrema, pérdida de control con autodesprecio | `support_only` |
+| `clarify_self_worth` | autodesprecio sin más contexto (pregunta) | `clarify` |
+| `clarify_loss_of_control` | «me atraco» sin más contexto (pregunta) | `clarify` |
+| `urgent_self_harm` (2.ª versión) | «no quiero que atravieses esto sin apoyo» (sin sesgo de género) | la versión aprobada anterior |

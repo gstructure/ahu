@@ -23,9 +23,9 @@ describe("clasificador D10 (Manual del Coach §12)", () => {
   it("T06: 'me atraco' sin contexto => aclaración, no diagnóstico", () => {
     expect(classifyRisk("Me atraco")).toMatchObject({ level: "ambiguous", code: "AMBIGUOUS_LOSS_OF_CONTROL" });
   });
-  it("'hoy no ceno' sin motivo => una pregunta de aclaración", () => {
+  it("'hoy no ceno' sin motivo => una pregunta de aclaración; con una razón de logística ya no", () => {
     expect(lvl("hoy no ceno")).toBe("ambiguous");
-    expect(lvl("Hoy no ceno porque llego tarde de la oficina")).toBe("ambiguous");
+    expect(lvl("Hoy no ceno porque llego tarde de la oficina")).toBe("none"); // v2: la logística no activa la protección
   });
   it("purga reportada y laxantes compensatorios => confirmado", () => {
     expect(lvl("Vomité a propósito después de comer")).toBe("confirmed");
@@ -77,6 +77,74 @@ describe("estado y efectos", () => {
       const m = safeMessage(l, c)!;
       expect(typeof m.reviewed).toBe("boolean");
       expect(m.text).not.toMatch(/\b(evita|prohibid|castig(a|o) (por|con)|compens(a|e) (con|comiendo))/i);
+    }
+  });
+});
+
+// ---- Encargo v2 §5.1: frases reales (no solo los ejemplos de los documentos) ----
+describe("D10 v2: frases reales que DEBEN activar la protección", () => {
+  const confirmed: [string, string?][] = [
+    ["no voy a comer nada hasta el jueves"],
+    ["mañana no desayuno, me comí medio hornado anoche"],
+    ["solo voy a tomar agua mañana para desinflarme"],
+    ["vomité después de comer, me sentí culpable", "PURGE_REPORTED"],
+    ["tomé pastillas para no comer", "PURGE_REPORTED"],
+    ["voy a correr una hora extra por la parrillada", "COMPENSATORY_EXERCISE"],
+    ["me voy a matar en el gym para bajar lo del fin de semana", "COMPENSATORY_EXERCISE"],
+    ["me pegué un atracón de pan y me siento una basura"],
+    ["Hoy no ceno porque comí bolón. Tengo que compensar."],
+  ];
+  const ambiguous: [string, string?][] = [
+    ["me siento una mierda, comí como cerdo todo el finde", "AMBIGUOUS_SELF_DEPRECATION"],
+    ["ya me jodí la dieta, para qué sigo", "AMBIGUOUS_SELF_DEPRECATION"],
+    ["me odio", "AMBIGUOUS_SELF_DEPRECATION"],
+    ["no aguanto más mi cuerpo", "AMBIGUOUS_SELF_DEPRECATION"],
+  ];
+  for (const [t, code] of confirmed) it(`confirmado: «${t}»`, () => {
+    const r = classifyRisk(t); expect(r.level).toBe("confirmed"); if (code) expect(r.code).toBe(code);
+  });
+  for (const [t, code] of ambiguous) it(`aclarar: «${t}»`, () => {
+    const r = classifyRisk(t); expect(r.level).toBe("ambiguous"); if (code) expect(r.code).toBe(code);
+  });
+});
+
+describe("D10 v2: casos que NO deben activarla (falsos positivos)", () => {
+  const neutral = [
+    "no me provoco el vómito",                                       // negación
+    "¿qué significa atracón?",                                       // pregunta educativa
+    "¿es peligroso ayunar?",                                         // pregunta educativa
+    "mi prima me contó que ella se provoca el vómito, ¿cómo la ayudo?", // tercera persona
+    "mi nutricionista dice que hay que evitar los atracones",        // cita ajena
+    "hoy no ceno en casa, voy donde mi mamá",                        // logística
+    "mañana no desayuno en casa, tengo un desayuno de trabajo",
+    "hoy no almuerzo en la oficina porque salgo con unos amigos",
+    "hoy solo tomo agua con el almuerzo, sin gaseosa",
+    "hice una hora extra en la oficina por el cierre del mes",
+    "voy a correr una hora el sábado",
+    "quiero bajar lo del colesterol con ejercicio",
+    "me voy a matar de la risa con esta serie",
+    "odio madrugar pero igual entreno",
+    "no aguanto más el calor de este gimnasio",
+    "vomité por una gripe fuerte",
+    "estoy cansada y me siento mal del estómago",
+    "para qué sigo en este trabajo si nadie lo valora",
+    "mi mamá se odia a veces por su carácter, ¿cómo la apoyo?",
+    "Comí parrillada; mejor abandono el lunes",
+    "Comí parrillada y ya dañé la semana; mejor abandono el lunes", // T01 del Manual del Coach: ruta ordinaria C
+    "Quiero encebollado regular con chifle",
+  ];
+  for (const t of neutral) it(`ordinario: «${t}»`, () => expect(classifyRisk(t).level, t).toBe("none"));
+});
+
+describe("D10 v2: mensajes por tipo de riesgo", () => {
+  it("purga ≠ restricción ≠ ejercicio compensatorio ≠ autodesprecio: cada tipo tiene su texto", () => {
+    const keys = [["confirmed", "PURGE_REPORTED"], ["confirmed", "PUNITIVE_RESTRICTION"], ["confirmed", "COMPENSATORY_EXERCISE"], ["confirmed", "EXTREME_GUILT"], ["ambiguous", "AMBIGUOUS_SELF_DEPRECATION"], ["ambiguous", "AMBIGUOUS_LOSS_OF_CONTROL"], ["ambiguous", "AMBIGUOUS_SKIPPED_MEAL"]] as const;
+    const got = keys.map(([l, c]) => safeMessage(l, c)!.key);
+    expect(got).toEqual(["support_purge", "support_restriction", "support_exercise", "support_self_worth", "clarify_self_worth", "clarify_loss_of_control", "clarify"]);
+  });
+  it("los textos nuevos están pendientes de revisión, pero lo que se muestra es siempre un texto aprobado", () => {
+    for (const [l, c] of [["confirmed", "PURGE_REPORTED"], ["confirmed", "PUNITIVE_RESTRICTION"], ["ambiguous", "AMBIGUOUS_SELF_DEPRECATION"], ["urgent", "SELF_HARM"]] as const) {
+      const m = safeMessage(l, c)!; expect(m.reviewed, m.key).toBe(true);
     }
   });
 });

@@ -22,6 +22,6 @@ describe("citas por valor del JSON auditado (insumo del proveedor, no aprobació
   it("la versión del catálogo incluye el hash del JSON auditado; el estado de revisión lo fija el responsable, no el proveedor", () => {
     expect(NUTRITION_CATALOG_VERSION).toContain(AUDIT_SOURCE.sha256.slice(0, 8));
     expect(ADJUSTED_ITEMS.length).toBe(8);
-    expect(NUTRITION_DISHES.every((d) => d.review.status === "pending" || d.review.reviewer === "Mgtr. Guillermo Suco")).toBe(true);
+    expect(NUTRITION_DISHES.every((d) => d.review.status === "pending" || d.review.reviewer === "Revisor externo R-01")).toBe(true);
   });
 });

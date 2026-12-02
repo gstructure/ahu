@@ -4,6 +4,9 @@
 
 > Documento interno. Contiene un teléfono personal: si el repositorio no es privado, retíralo antes de compartirlo.
 
+## Revisor de contenido
+El contenido fue revisado por un profesional externo que, por su cargo público, no se identifica en el código: figura como **«Revisor externo R-01»**. Su identidad consta en un registro privado de MOAI, fuera del repositorio. (La trazabilidad de git conserva quién cambió el estado de cada registro.)
+
 ## Responsable
 
 **Mgtr. Guillermo Suco** — Presidente y Representante Legal de MOAI (SUCOSTRUCT S.A.S. B.I.C.), creador de Ahú.
