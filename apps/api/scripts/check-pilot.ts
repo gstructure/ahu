@@ -1,5 +1,6 @@
 // Lista de verificación previa al piloto con personas reales. Sale con código 1 mientras falte algo.
 // Uso: pnpm check:pilot
+import { FLAGS } from "@ahu/shared";
 import { pendingWeeklyReview, ADJUSTED_ITEMS, COACH_CONSENT, COMPONENTS, HELP_RESOURCES_META, NUTRITION_INCONSISTENCIES, PILOT_OWNER, SAFETY_TEXTS, pendingNutritionReview, pendingSafetyReview, safetyText } from "@ahu/content";
 
 const problems: string[] = []; const warnings: string[] = [];
@@ -21,7 +22,11 @@ for (const [k, c] of Object.entries(COACH_CONSENT)) if (c.version.includes("borr
 
 // 4) Nutrición (B3): las fichas las aprueba el responsable; sin aprobación, el Constructor solo se sirve en modo demostración.
 const nutPending = pendingNutritionReview();
-if (nutPending.length) problems.push(`Fichas y referencias nutricionales sin aprobar (${nutPending.length}): ${nutPending.join(", ")}`);
+// Los conjuntos de referencia son la compuerta; un plato nuevo en revisión se muestra con etiqueta (bandera nutritionShowPendingDishes) y solo avisa.
+const nutBlocking = FLAGS.nutritionShowPendingDishes ? nutPending.filter((k) => k.startsWith("set:")) : nutPending;
+const nutDishes = nutPending.filter((k) => !nutBlocking.includes(k));
+if (nutBlocking.length) problems.push(`Fichas y referencias nutricionales sin aprobar (${nutBlocking.length}): ${nutBlocking.join(", ")}`);
+if (nutDishes.length) warnings.push(`Platos nuevos en revisión de R-01 (${nutDishes.length}): ${nutDishes.join(", ")}. Se muestran con la etiqueta «en revisión».`);
 const demoComps = Object.values(COMPONENTS).filter((c) => c.source !== "md-derived").length;
 warnings.push(`Nutrición: ${demoComps} componentes con valores del archivo delta (citas del proveedor por receta, no por código de alimento), ${ADJUSTED_ITEMS.length} ajustes del proveedor sin segunda fuente, y ${NUTRITION_INCONSISTENCIES.length} componentes incompatibles con su ficha (ver \`pnpm review:nutrition\`). Los márgenes son supuestos, no intervalos medidos.`);
 
