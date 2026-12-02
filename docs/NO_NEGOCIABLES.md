@@ -13,3 +13,10 @@
 9. La app no es atención clínica ni de emergencias, y lo dice donde corresponde (en el «¿Por qué?», en el aviso inicial y en las rutas de seguridad), no en cada pantalla.
 
 Dónde se hacen cumplir: `packages/engine/src/protection.ts` (1–2), `packages/content/src/safety.ts` (3), `packages/engine/src/coach-guard.ts` (4–6), aceptaciones idempotentes en `apps/api/src` (7), pruebas de aislamiento y telemetría (8).
+10. **La detección de riesgo se evalúa con frases que el implementador no vio.** Banco ciego externo de 100 o más frases, mantenido fuera del repo (`pnpm d10:eval --bank <ruta>`). No se invita a nadie si la detección de autolesión, purga o restricción baja del 95 %.
+11. **Ningún mensaje con malestar en primera persona recibe una respuesta genérica.** Si el coach no entiende y hay afecto negativo, responde la aclaración de seguridad.
+12. **Sin coach real no hay cohorte.** Se invita solo con el modelo conectado y `pnpm coach:eval` en verde.
+13. **Violencia y autolesión son señales propias**, con detector y recursos (911 y 1800 DELITO).
+14. **Educar no es prescribir.** Sin dosis personales de suplementos, sin dietas terapéuticas, sin diagnósticos; se recomienda un profesional cuando corresponde.
+15. **El coach enseña solo desde fichas de conocimiento.** El modelo explica lo que dice la ficha, con su veredicto y nivel de evidencia. Si no hay ficha, lo dice y no improvisa.
+16. **D10 también filtra la educación y las metas.** En protección desaparecen las comparaciones de dietas restrictivas y ayuno, el conteo de calorías y macros, y las metas de peso; queda el contenido que no sirve para restringir.

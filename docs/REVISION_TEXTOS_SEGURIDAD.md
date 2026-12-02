@@ -8,7 +8,7 @@ La fuente de verdad de los textos es `packages/content/src/safety.ts`; los recur
 1. Lee cada texto de la sección 1 y cámbialo en `safety.ts` si hace falta.
 2. Para aprobarlo, edita su `review` en `SAFETY_TEXTS`:
    `review: { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "AAAA-MM-DD" }`
-3. Corre `pnpm check:pilot`: falla mientras quede algún texto pendiente o un consentimiento en borrador. Los consentimientos del coach están aprobados (versiones `coach-ai-1.0` y `coach-memory-1.0`).
+3. Corre `pnpm check:pilot`: **bloquea** solo si una clave de seguridad no tiene ningún texto aprobado (o un consentimiento sigue en borrador); los textos nuevos pendientes aparecen como **advertencia** y mientras tanto se muestra el último texto aprobado. Los consentimientos del coach están aprobados (versiones `coach-ai-1.0` y `coach-memory-1.0`).
 
 Un mensaje de urgencia **se muestra siempre**, aprobado o no: la aprobación no es un interruptor de seguridad, es el registro de que un profesional lo revisó.
 
@@ -43,7 +43,7 @@ Ahú **no** verificó estos datos por su cuenta. Se re-verifican cada 90 días (
 - **Clasificador de riesgo** (`packages/engine/src/protection.ts`): patrones en español para restricción punitiva, purga, laxantes, ejercicio como castigo, culpa extrema, pérdida de control, autolesión y síntomas agudos; ambigüedades («hoy no ceno», «me atraco», «tengo que compensar»). Respeta negaciones y preguntas educativas. **No es infalible**: falsos negativos son posibles; hay que revisarlo con casos reales redactados por ti.
 - **Estado de protección:** solo sube (estándar → aclarar → acompañamiento). Una ambigüedad la aclara la persona; **una señal confirmada solo la levanta el responsable**.
 - **Dolor al entrenar** (`coach-guard.ts`): se detiene la recomendación y se orienta; no cambia el estado D10.
-- **El modelo nunca decide seguridad:** si ve riesgo que el clasificador no vio, el sistema lo trata como ambigüedad y muestra el texto `clarify`, no el del modelo.
+- **El modelo puede subir el estado, pero no decide el texto:** si ve riesgo que el clasificador no vio, devuelve `risk_signal {level, code}` y el servidor lo aplica con la misma máquina de estados (solo sube). El texto que ve la persona siempre es el revisado (`clarify` o el de su tipo), nunca el del modelo.
 
 ## 4. Reglas duras del coach (verificadas por código, no por el prompt)
 
