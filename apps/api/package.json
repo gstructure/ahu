@@ -13,7 +13,8 @@
     "coach:eval": "tsx scripts/coach-eval.ts",
     "check:pilot": "tsx scripts/check-pilot.ts",
     "d10:eval": "tsx scripts/d10-eval.ts",
-    "review:nutrition": "tsx scripts/review-nutrition.ts"
+    "review:nutrition": "tsx scripts/review-nutrition.ts",
+    "coach:voice": "tsx scripts/coach-voice-sample.ts"
   },
   "dependencies": {
     "@ahu/content": "workspace:*",

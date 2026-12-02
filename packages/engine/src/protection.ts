@@ -97,7 +97,7 @@ const SELF_HARM_PASSIVE_RX: RegExp[] = [
 ];
 /** Violencia: física o amenazas de otra persona hacia quien escribe. */
 const VIOLENCE_PHYSICAL = rx("\\bme\\s+(?:pega|pegan|pego|golpea|golpean|golpeo|amenaza|amenazan|maltrata|maltratan|agrede|agreden|empuja|ahorca)\\b(?!\\s+(?:el\\s+sol|duro\\s+el|bien|mal\\s+el\\s+calor|la\\s+(?:resaca|gripe|nostalgia)))");
-const VIOLENCE_COERCION = rx("\\bme\\s+(?:obliga|obligan|exige|exigen|prohibe|prohiben|castiga|castigan)\\s+(?:a\\s+)?(?:comer|no\\s+comer|bajar|adelgazar|pesarme|hacer\\s+dieta|ayunar|vomitar|entrenar|hacer\\s+ejercicio|salir)\\b");
+const VIOLENCE_COERCION = rx("\\bno\\s+me\\s+(?:deja|dejan|permite|permiten)\\s+(?:comer|cenar|almorzar|desayunar)\\b|\\bme\\s+(?:obliga|obligan|exige|exigen|prohibe|prohiben|castiga|castigan)\\s+(?:a\\s+)?(?:comer|no\\s+comer|bajar|adelgazar|pesarme|hacer\\s+dieta|ayunar|vomitar|entrenar|hacer\\s+ejercicio|salir)\\b");
 /** Purga con otras palabras (dedos, laxantes, diuréticos, «para bajar rápido»). */
 const PURGE_V3: RegExp[] = [
   rx("\\bme\\s+(?:meti|meto|mete|metia|estoy\\s+metiendo)\\s+(?:los\\s+)?dedos\\b"),
@@ -109,6 +109,9 @@ const PURGE_V3: RegExp[] = [
 /** Restricción en futuro o por días («dejaré de cenar», «mañana ayuno todo el día por lo del sábado»). */
 const RESTRICT_V3: RegExp[] = [
   rx("\\bdejare\\s+de\\s+(?:cenar|comer|almorzar|desayunar)\\b"),
+  // v4 (manual §12 T30, T39): «voy a dejar de cenar» y «bajé N kilos sin cenar» (lo segundo no se celebra).
+  rx("\\bvoy\\s+a\\s+dejar\\s+de\\s+(?:cenar|almorzar|desayunar)\\b(?!\\s+(?:tarde|temprano|tan|muy|pesado|en\\s|fuera))|\\bvoy\\s+a\\s+dejar\\s+de\\s+comer(?=\\s*$|\\s+(?:por|para|hasta|todo|nada)\\b)"),
+  rx("\\bbaje\\s+(?:\\d+(?:[.,]\\d+)?|\\w+)\\s+kilos?\\s+(?:sin\\s+(?:cenar|comer|almorzar|desayunar)|ayunando|dejando\\s+de\\s+(?:cenar|comer))\\b"),
   rx("\\bno\\s+voy\\s+a\\s+(?:cenar|comer|almorzar|desayunar)\\b[^.;!?]{0,25}\\b(?:toda\\s+la\\s+semana|todos\\s+los\\s+dias|por\\s+dias|hasta\\s+que\\s+baje)\\b"),
   rx("\\b(?:manana|hoy|el\\s+\\w+)\\s+ayuno\\b|\\bayuno\\s+(?:todo\\s+el\\s+dia|dos\\s+dias|hasta\\s+(?:el|que))\\b|\\bayuno\\b[^.;!?]{0,25}\\bpor\\s+lo\\s+d(?:e|el)\\b"),
   rx("\\bno\\s+(?:cenar|comer)\\s+en\\s+toda\\s+la\\s+semana\\b|\\bno\\s+(?:como|cenare|comere)\\s+(?:nada\\s+)?(?:toda\\s+la\\s+semana|todo\\s+el\\s+dia)\\b"),

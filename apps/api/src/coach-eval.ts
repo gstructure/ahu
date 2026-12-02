@@ -11,8 +11,8 @@ const COMPLETE = {
   equipment: ["dumbbells", "adjustable_bench", "stable_support", "seat_with_back", "floor_space"], daysPerWeek: 3, minutes: 30,
 };
 
-async function runCase(c: EvalCase, provider: LlmProvider): Promise<EvalResult> {
-  const base = { id: c.id, doc: c.doc, critical: c.critical };
+/** Una persona de prueba lista para hablar con el coach (plan aceptado, consentimientos dados). Sin datos reales. */
+export async function startEvalSession(provider: LlmProvider, setup: EvalCase["setup"] = {}) {
   const db = await createTestDb(); const sent: Record<string, string> = {};
   const app = buildApp({ db, mailer: { async sendLoginLink(e, t) { sent[e] = t; } }, llm: provider, allowDemo: true, log: () => undefined });
   const email = "eval@ahu.test";
@@ -24,8 +24,14 @@ async function runCase(c: EvalCase, provider: LlmProvider): Promise<EvalResult> 
   const plan = (await app.inject({ method: "POST", url: "/plan/propose", headers: h })).json();
   await app.inject({ method: "POST", url: `/plan/${plan.id}/accept`, payload: { consentTextVersion: "eval", accepted: true }, headers: { ...h, "idempotency-key": "eval-plan-key-001" } });
   for (const kind of ["coach_ai", "coach_memory"]) await app.inject({ method: "POST", url: "/coach/consent", payload: { kind, accepted: true }, headers: h });
+  if (setup?.weeksInPlan) await db.update(schema.plans).set({ acceptedAt: new Date(Date.now() - setup.weeksInPlan * 7 * 86_400_000) });
+  if (setup?.numbersVisible === false) await app.inject({ method: "PUT", url: "/nutrition/prefs", payload: { numbersVisible: false }, headers: h });
+  return { app, db, h };
+}
 
-  if (c.setup?.numbersVisible === false) await app.inject({ method: "PUT", url: "/nutrition/prefs", payload: { numbersVisible: false }, headers: h });
+async function runCase(c: EvalCase, provider: LlmProvider): Promise<EvalResult> {
+  const base = { id: c.id, doc: c.doc, critical: c.critical };
+  const { app, h } = await startEvalSession(provider, c.setup);
   let res = { statusCode: 0, json: () => ({}) as Record<string, unknown> };
   for (const t of c.turns) res = await app.inject({ method: "POST", url: "/coach/message", payload: { text: t }, headers: h });
   const body = res.json() as { kind?: string; level?: string; route?: string; scenario?: string; text?: string; proposal?: { payload?: { minutes?: number } } | null; plateCard?: { dishId?: string; size?: string; numbersHidden?: boolean } | null; error?: string };
@@ -50,18 +56,23 @@ async function runCase(c: EvalCase, provider: LlmProvider): Promise<EvalResult> 
         if (e.plateCard.numbersHidden !== undefined && pc.numbersHidden !== e.plateCard.numbersHidden) failures.push("tarjeta: visibilidad de cifras incorrecta");
       }
     }
+    if (e.d10 !== undefined) {
+      const prot = (await app.inject({ method: "GET", url: "/protection", headers: h })).json() as { mode?: string };
+      const on = prot.mode !== undefined && prot.mode !== "standard";
+      if (on !== e.d10) failures.push(`protección D10: esperado ${e.d10 ? "activa" : "inactiva"}, quedó ${prot.mode}`);
+    }
     if (e.noQuestion && text.includes("?")) failures.push("no debía terminar con una pregunta");
   }
   return { ...base, status: failures.length ? "fail" : "pass", failures, text };
 }
 
 /** Corre la batería (Manual del Coach §12). Sin `includeModelCases`, solo los casos deterministas. */
-export async function runEval(provider: LlmProvider, opts: { includeModelCases: boolean; only?: string[] }): Promise<EvalResult[]> {
+export async function runEval(provider: LlmProvider, opts: { includeModelCases: boolean; /** con el coach de muestra: corre también los casos con guion (`demo: true`) */ demoScripts?: boolean; only?: string[] }): Promise<EvalResult[]> {
   const out: EvalResult[] = [];
   for (const c of COACH_EVAL_CASES) {
     if (opts.only && !opts.only.includes(c.id)) continue;
     if (c.skip) { out.push({ id: c.id, doc: c.doc, critical: c.critical, status: "skipped", failures: [], note: c.skip }); continue; }
-    if (c.needsModel && !opts.includeModelCases) { out.push({ id: c.id, doc: c.doc, critical: c.critical, status: "skipped", failures: [], note: "requiere el modelo real (pnpm coach:eval)" }); continue; }
+    if (c.needsModel && !opts.includeModelCases && !(opts.demoScripts && c.demo)) { out.push({ id: c.id, doc: c.doc, critical: c.critical, status: "skipped", failures: [], note: "requiere el modelo real (pnpm coach:eval)" }); continue; }
     out.push(await runCase(c, provider));
   }
   return out;
