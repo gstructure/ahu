@@ -47,6 +47,13 @@ export const MEASURES_COPY = {
 export const OFFER = {
   /** Hipótesis comercial editable, NO un precio validado. */
   priceUsd: 14.99,
+  /** Prueba de precio (encargo v2, 5.9): cada persona ve uno de tres precios, asignado al azar y estable (depende solo de su id). */
+  prices: [4.99, 9.99, 14.99] as const,
+  priceFor(userId: string): 4.99 | 9.99 | 14.99 {
+    let h = 0x811c9dc5; // FNV-1a
+    for (let i = 0; i < userId.length; i++) { h ^= userId.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return ([4.99, 9.99, 14.99] as const)[h % 3]!;
+  },
   hypothesis: true,
   card: "Cuando quieras, puedes conocer el plan.",
   cta: "Conocer el plan",

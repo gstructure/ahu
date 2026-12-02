@@ -38,7 +38,7 @@ export function registerOfferRoutes(app: FastifyInstance, deps: { db: Db; now: (
     const [o] = await db.select().from(offerState).where(eq(offerState.userId, uid)).limit(1);
     if (!o) return { eligible: false };
     return {
-      eligible: true, origin: o.origin, price: { usd: OFFER.priceUsd, hypothesis: OFFER.hypothesis },
+      eligible: true, origin: o.origin, price: { usd: OFFER.priceFor(uid), hypothesis: OFFER.hypothesis },
       /** Tarjeta automática: una sola exposición. Después, solo acceso voluntario desde Perfil. */
       auto: o.shownAt === null && o.outcome === null, outcome: o.outcome,
     };
@@ -48,7 +48,7 @@ export function registerOfferRoutes(app: FastifyInstance, deps: { db: Db; now: (
     const [o] = await db.select().from(offerState).where(eq(offerState.userId, uid)).limit(1);
     if (!o) return reply.code(404).send({ error: "NOT_FOUND" });
     if (o.shownAt === null) await db.update(offerState).set({ shownAt: now(), updatedAt: now() }).where(eq(offerState.userId, uid));
-    await track(db, uid, "offer_viewed", {}, "offer_viewed:first");
+    await track(db, uid, "offer_viewed", { price: String(OFFER.priceFor(uid)) as "4.99" | "9.99" | "14.99" }, "offer_viewed:first");
     return { ok: true };
   });
   app.post("/offer/interest", async (req, reply) => {
@@ -56,7 +56,7 @@ export function registerOfferRoutes(app: FastifyInstance, deps: { db: Db; now: (
     const [o] = await db.select().from(offerState).where(eq(offerState.userId, uid)).limit(1);
     if (!o) return reply.code(404).send({ error: "NOT_FOUND" });
     await db.update(offerState).set({ outcome: "interest", shownAt: o.shownAt ?? now(), updatedAt: now() }).where(eq(offerState.userId, uid));
-    await track(db, uid, "offer_interest_clicked", {}, "offer_interest_clicked:first");
+    await track(db, uid, "offer_interest_clicked", { price: String(OFFER.priceFor(uid)) as "4.99" | "9.99" | "14.99" }, "offer_interest_clicked:first");
     return { ok: true, charged: false };
   });
   app.post("/offer/dismiss", async (req, reply) => {

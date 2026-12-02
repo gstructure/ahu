@@ -12,6 +12,7 @@ const c = (id: string, label: string, unit: string, k: number, p: number, ch: nu
 
 const MODIFIER_OF: Record<string, string> = {
   arroz: "mod_arroz_100g", maduro: "mod_maduro_frito_60g", patacon: "mod_patacones_75g", aguacate: "mod_aguacate_40g", huevo: "mod_huevo_frito_60g",
+  pollo: "mod_pechuga_pollo_60g", carne: "mod_carne_asada_60g",
   huevoduro: "mod_huevo_duro_55g", queso: "mod_queso_fresco_30g", menestra: "mod_menestra_80g", pan: "mod_pan_agua_55g", albacora: "mod_albacora_60g",
 };
 export const COMPONENTS: Record<string, Component> = Object.fromEntries([
@@ -26,6 +27,8 @@ export const COMPONENTS: Record<string, Component> = Object.fromEntries([
   c("menestra", "menestra", "½ cucharón (80 g)", 101, 5.2, 14.5, 2.5, 12, 2, `${DELTA}: mod_menestra_80g`),
   c("pan", "pan", "1 unidad (55 g)", 171, 4.8, 30, 3.5, 10, 1, `${DELTA}: mod_pan_agua_55g`),
   c("albacora", "albacora", "1 porción extra (60 g cocida)", 73, 15.6, 0, 1.2, 8, 2, `${DELTA}: mod_albacora_60g`),
+  c("pollo", "pollo (pechuga asada)", "1 porción (60 g cocida)", 93, 18.6, 0, 2.1, 8, 2, `${DELTA}: mod_pechuga_pollo_60g`),
+  c("carne", "carne de res asada", "1 porción (60 g cocida)", 106, 16.5, 0, 4.5, 10, 2, `${DELTA}: mod_carne_asada_60g`),
   // Derivado de la base: fila 52 «Chifles de plátano verde», 39 g = 202 kcal, 0,8 P, 22,1 C, 12,3 G → por 25 g.
   c("chifle", "chifle", "1 puñado (25 g)", (202 * 25) / 39, (0.8 * 25) / 39, (22.1 * 25) / 39, (12.3 * 25) / 39, 12, 1, "base_datos_nutricional_ecuador.md: fila 52 (39 g) × 25/39", "md-derived"),
 ].map((x) => { const m = MODIFIER_OF[x.id]; const citation = m ? MODIFIER_CITATIONS[m] : undefined; return [x.id, citation ? { ...x, citation } : x]; }));

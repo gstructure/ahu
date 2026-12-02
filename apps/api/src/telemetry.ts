@@ -24,8 +24,8 @@ export const EVENT_SCHEMAS = {
   issue_reported: z.object({ category: z.enum(["login", "not_loading", "text_unclear", "number_wrong", "uncomfortable", "other"]) }).strict(),
   review_completed: z.object({ short: z.boolean() }).strict(),
   offer_eligible: z.object({ origin: z.enum(["A", "B"]) }).strict(),
-  offer_viewed: z.object({}).strict(),
-  offer_interest_clicked: z.object({}).strict(),
+  offer_viewed: z.object({ price: z.enum(["4.99", "9.99", "14.99"]).optional() }).strict(),
+  offer_interest_clicked: z.object({ price: z.enum(["4.99", "9.99", "14.99"]).optional() }).strict(),
   offer_dismissed: z.object({ reason: z.enum(["price", "not_now", "unclear", "other"]).optional() }).strict(),
   coach_proposal_failed: z.object({ reason: z.enum(["stale", "not_applicable"]) }).strict(),
 } as const;

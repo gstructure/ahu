@@ -73,12 +73,12 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
   // El catálogo NO lleva cifras nutricionales: siempre salen de /nutrition/compute, que decide si se muestran.
   app.get("/nutrition/catalog", async (req) => {
     const { effects, numbersVisible } = await ctx(req.userId!);
-    const base = { servable: servable(), demo: pendingNutritionReview().length > 0, catalogVersion: NUTRITION_CATALOG_VERSION, referenceLabel: REFERENCE_LABEL, allergenNote: ALLERGEN_NOTE, numbersVisible, mode: effects.suppressCalorieReduction ? "protected" : "standard", effects: { suppressReductive: effects.suppressCalorieReduction } };
+    const base = { servable: servable(), demo: pendingNutritionReview().some((k) => k.startsWith("set:")), catalogVersion: NUTRITION_CATALOG_VERSION, referenceLabel: REFERENCE_LABEL, allergenNote: ALLERGEN_NOTE, numbersVisible, mode: effects.suppressCalorieReduction ? "protected" : "standard", effects: { suppressReductive: effects.suppressCalorieReduction } };
     if (!base.servable) return { ...base, dishes: [], beverages: [], soups: [], edu: [] };
     return {
       ...base,
       dishes: NUTRITION_DISHES.map((d) => ({
-        id: d.id, name: d.name, variant: d.variant ?? null, tag: d.tag, soupCompatible: d.soupCompatible, includes: d.base,
+        id: d.id, name: d.name, variant: d.variant ?? null, tag: d.tag, soupCompatible: d.soupCompatible, includes: d.base, reviewPending: d.review.status !== "approved",
         sizes: SIZES.map((s) => ({ size: s, label: SIZE_LABEL[s], visual: d.sizes[s].visual })),
       })),
       beverages: BEVERAGES.map((b) => ({ id: b.id, label: b.label, unit: b.unit, visual: b.visual, hasSweetener: !!b.sweetener })),

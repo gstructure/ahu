@@ -4,7 +4,7 @@ import { buildApp, type Mailer } from "../src/app.ts";
 import { createTestDb, schema, type Db } from "../src/db.ts";
 import { computePlate } from "@ahu/engine";
 import { pendingNutritionReview } from "@ahu/content";
-const PENDING = () => pendingNutritionReview().length > 0; // el estado de revisión lo cambia el responsable: las pruebas no lo suponen
+const PENDING = () => pendingNutritionReview().some((k) => k.startsWith("set:")); // el estado de revisión lo cambia el responsable: las pruebas no lo suponen
 
 let db: Db; let sent: Record<string, string>; let app: ReturnType<typeof buildApp>;
 const mk = (over: Record<string, unknown> = {}) => buildApp({ db, mailer: { async sendLoginLink(e, t) { sent[e] = t; } } as Mailer, allowDemo: true, adminKey: "clave-del-responsable", ...over });
@@ -24,15 +24,15 @@ const NUMBER_KEYS = /kcal|protein_g|carbs_g|fat_g|"est"|"total"/;
 beforeEach(async () => { db = await createTestDb(); sent = {}; app = mk(); });
 
 describe("catálogo", () => {
-  it("12 platos, 4 bebidas, 2 sopas; el catálogo NUNCA lleva cifras nutricionales", async () => {
+  it("20 platos, 4 bebidas, 2 sopas; el catálogo NUNCA lleva cifras nutricionales", async () => {
     const t = await login(app, "a@a.co"); const r = (await call(app, t, "GET", "/nutrition/catalog")).json();
-    expect(r.dishes).toHaveLength(12); expect(r.dishes.every((d: { sizes: unknown[] }) => d.sizes.length === 4)).toBe(true);
+    expect(r.dishes).toHaveLength(20); expect(r.dishes.every((d: { sizes: unknown[] }) => d.sizes.length === 4)).toBe(true);
     expect(r.beverages.map((b: { id: string }) => b.id)).toEqual(["agua", "cola_zero", "jugo", "cola"]);
     expect(r.beverages.filter((b: { hasSweetener: boolean }) => b.hasSweetener).map((b: { id: string }) => b.id)).toEqual(["jugo"]); // stevia solo aplica al jugo
     expect(r.soups).toHaveLength(2); expect(r.demo).toBe(PENDING());
     expect(JSON.stringify(r)).not.toMatch(NUMBER_KEYS);
-    expect(r.dishes.some((d: { name: string }) => /parrillada/i.test(d.name))).toBe(false);
-    expect(r.dishes.filter((d: { soupCompatible: boolean }) => d.soupCompatible).map((d: { id: string }) => d.id)).toEqual(["seco_pollo", "seco_chivo", "guatita", "menestra"]);
+    expect(r.dishes.find((d: { id: string }) => d.id === "parrillada")).toMatchObject({ reviewPending: true });
+    expect(r.dishes.filter((d: { soupCompatible: boolean }) => d.soupCompatible).map((d: { id: string }) => d.id).sort()).toEqual(["ejecutivo_carne", "ejecutivo_pollo", "guatita", "menestra", "seco_chivo", "seco_pollo"]);
     expect(r.allergenNote).toMatch(/no certifica/);
   });
   it("sin modo demostración y sin aprobación del revisor, no se sirve (igual que las fichas de entrenamiento)", async () => {

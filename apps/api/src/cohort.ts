@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { and, asc, desc, eq, gte, ne } from "drizzle-orm";
 import { z } from "zod";
-import { DISCLAIMER, resourcesFor } from "@ahu/content";
+import { DISCLAIMER, OFFER, resourcesFor } from "@ahu/content";
 import { addDays, localDay, reviewWindow } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { track } from "./telemetry.ts";
@@ -65,6 +65,11 @@ export async function alfaMetrics(db: Db, now: Date) {
       viewed: ratio(offers.filter((o) => o.shownAt).length, offers.length, "la vieron / elegibles"),
       interested: ratio(offers.filter((o) => o.outcome === "interest").length, offers.filter((o) => o.shownAt).length, "«Me interesaría» / la vieron"),
       dismissed: ratio(offers.filter((o) => o.outcome === "dismissed").length, offers.filter((o) => o.shownAt).length, "«Seguir con el Alfa» / la vieron"),
+      /** Prueba de precio: por precio asignado, cuántas personas la vieron y cuántas dijeron «me interesaría». */
+      byPrice: Object.fromEntries(OFFER.prices.map((pr) => {
+        const mine = offers.filter((o) => OFFER.priceFor(o.userId) === pr);
+        return [String(pr), { viewed: mine.filter((o) => o.shownAt).length, interested: mine.filter((o) => o.outcome === "interest").length }];
+      })),
       byOrigin: { A: offers.filter((o) => o.origin === "A").length, B: offers.filter((o) => o.origin === "B").length },
     },
     goals: ratio(new Set(gs.map((g) => g.userId)).size, reviewers.size, "definieron una meta / cerraron al menos una revisión"),

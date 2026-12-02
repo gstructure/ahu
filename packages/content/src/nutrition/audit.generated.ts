@@ -1,7 +1,7 @@
 // GENERADO por apps/api/scripts/import-nutrition.ts --audited — no editar a mano.
-// Fuente: 601d1ebf-ahu_base_nutricional_auditada_v2.json (sha256 1e0e6c1c9365c7b25273fef2718fbb106a301975f9b8b413eee40c68a0893c79). Citas del PROVEEDOR por valor: insumo, no aprobación del responsable.
+// Fuente: ahu_base_nutricional_auditada_v2.json (sha256 1e0e6c1c9365c7b25273fef2718fbb106a301975f9b8b413eee40c68a0893c79). Citas del PROVEEDOR por valor: insumo, no aprobación del responsable.
 export interface Citation { source: string; detail: string; confidence: string; auditStatus: string }
-export const AUDIT_SOURCE = { file: "601d1ebf-ahu_base_nutricional_auditada_v2.json", sha256: "1e0e6c1c9365c7b25273fef2718fbb106a301975f9b8b413eee40c68a0893c79" } as const;
+export const AUDIT_SOURCE = { file: "ahu_base_nutricional_auditada_v2.json", sha256: "1e0e6c1c9365c7b25273fef2718fbb106a301975f9b8b413eee40c68a0893c79" } as const;
 export const DISH_CITATIONS: Record<number, Citation> = {
   "1": {
     "source": "Tabla de Composición de Alimentos USFQ",
@@ -57,6 +57,12 @@ export const DISH_CITATIONS: Record<number, Citation> = {
     "confidence": "Estimación compuesta por receta estándar",
     "auditStatus": "[AJUSTADO]"
   },
+  "31": {
+    "source": "Tabla de Composición de Alimentos USFQ",
+    "detail": "Cálculo compuesto basado en valores USFQ/ENSANUT para arroz blanco salteado (220 g) + carnes mixtas pollo/cerdo/camarón/huevo (110 g) + aceite de wok (14 g) + maduro frito (40 g); porción estándar GABAS Ecuador.",
+    "confidence": "Estimación compuesta por receta estándar",
+    "auditStatus": "VALIDADO"
+  },
   "32": {
     "source": "Tabla de Composición de Alimentos USFQ",
     "detail": "Cálculo compuesto basado en valores USFQ/ENSANUT para carne de res a la plancha (145 g) + arroz blanco (180 g) + papas fritas (100 g) + huevo frito (55 g) + aguacate (35 g) + ensalada; porción GABAS Ecuador.",
@@ -66,6 +72,18 @@ export const DISH_CITATIONS: Record<number, Citation> = {
   "33": {
     "source": "Tabla de Composición de Alimentos USFQ",
     "detail": "Cálculo compuesto basado en valores USFQ/ENSANUT para cerdo horneado con cuero (150 g) + mote cocido (120 g) + 2 llapingachos (130 g) + aguacate (35 g) + curtido; referencia tesis UTN (2023) y GABAS Ecuador.",
+    "confidence": "Estimación compuesta por receta estándar",
+    "auditStatus": "VALIDADO"
+  },
+  "34": {
+    "source": "Tabla de Composición de Alimentos USFQ",
+    "detail": "Cálculo compuesto basado en valores USFQ/ENSANUT para carne de cerdo dorada en manteca (140 g) + mote (110 g) + choclo (70 g) + papa (70 g) + maduro frito (50 g) + curtido; porción GABAS Ecuador.",
+    "confidence": "Estimación compuesta por receta estándar",
+    "auditStatus": "VALIDADO"
+  },
+  "35": {
+    "source": "Tabla de Composición de Alimentos USFQ",
+    "detail": "Cálculo compuesto basado en valores USFQ/ENSANUT para 3 llapingachos (210 g) + chorizo de cerdo (60 g) + huevo frito (55 g) + salsa de maní (30 g) + aguacate (35 g) + curtido; porción GABAS Ecuador.",
     "confidence": "Estimación compuesta por receta estándar",
     "auditStatus": "VALIDADO"
   },

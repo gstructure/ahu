@@ -47,9 +47,11 @@ export function NutrientBlock({ view, label }: { view: PlateViewT; label: string
   return (
     <div data-testid="nutrient-block">
       <p className="timer" aria-label="Energía estimada">≈ {d.est.kcal} kcal</p>
-      <p className="hint">Entre {d.min.kcal} y {d.max.kcal} kcal (margen asumido, no un intervalo medido)</p>
       <p className="mono">Proteína {d.est.protein_g} g · Carbohidratos {d.est.carbs_g} g · Grasa {d.est.fat_g} g</p>
       <p className="hint">{label}</p>
+      <details className="panel"><summary>¿Cuánto puede variar?</summary>
+        <p>Según cómo lo prepare tu casa o el local, podría estar entre {d.min.kcal} y {d.max.kcal} kcal. Es un margen asumido para este tipo de plato, no un intervalo medido.</p>
+      </details>
     </div>
   );
 }
@@ -63,7 +65,7 @@ export function PlateCard({ card, onReveal }: { card: PlateCardT; onReveal?: () 
       {card.sizeAssumed && <p className="hint">No dijiste el tamaño: mostramos el Regular.</p>}
       <p className="hint">{card.scope}</p>
       {card.numbersHidden ? <p><strong>Guía visual</strong> — sin cifras.</p> : <NutrientBlock view={card} label={card.referenceLabel} />}
-      {card.demo && <p className="hint">Estimación de demostración: pendiente de revisión nutricional.</p>}
+      {card.demo && <p className="hint">Esta referencia está en revisión por el equipo de nutrición.</p>}
       <div className="row">
         <Link className="btn select" to={`/comida?plato=${card.dishId}&tam=${card.size}`}>Abrir en el Constructor</Link>
         {card.canReveal && onReveal && <button className="btn ghost" onClick={onReveal}>Mostrar cifras solo esta vez</button>}

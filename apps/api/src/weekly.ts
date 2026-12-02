@@ -130,7 +130,7 @@ export function registerWeeklyRoutes(app: FastifyInstance, deps: Deps) {
     weekStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     weekend: z.enum(["same", "changed", "skip"]),
     next: z.enum(["keep_all", "change_plan", "skip"]),
-    availability: z.object({ daysPerWeek: z.union([z.literal(2), z.literal(3)]).optional(), minutes: z.union([z.literal(20), z.literal(30)]).optional() }).strict().optional(),
+    availability: z.object({ daysPerWeek: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(), minutes: z.union([z.literal(20), z.literal(30), z.literal(45), z.literal(60)]).optional() }).strict().optional(),
     measure: z.object({ kind: z.enum(["baseline", "checkin"]), values: MeasureBody }).optional(),
   }).strict();
 

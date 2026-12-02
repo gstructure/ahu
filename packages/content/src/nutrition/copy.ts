@@ -20,14 +20,14 @@ export const MICROCOPY: Record<string, MicroCopy> = Object.fromEntries([
   m("soup", "Sopa y segundo quedan en el mismo registro.", false),
 ]);
 
-export interface EduCard { id: string; title: string; text: string; action: string }
+export interface EduCard { id: string; title: string; text: string; action: string; detail: string }
 export const EDU_CARDS: readonly EduCard[] = [
-  { id: "components", title: "Tu plato tiene componentes", text: "El nombre del plato no cuenta toda la historia. El tamaño, la preparación y los acompañamientos cambian lo que contiene.", action: "Ver qué incluye esta referencia" },
-  { id: "beverage", title: "La bebida también cuenta", text: "Para comparar estas dos comidas necesitamos incluir la bebida. Si no sabes cuánto tomaste, podemos dejarlo como dato desconocido.", action: "Elegir bebida o decir «no sé»" },
-  { id: "adding", title: "Un cambio puede sumar", text: "Añadir un componente también puede ser una elección útil. Aquí puedes ver qué cambia al agregarlo, sin tener que quitar otra cosa automáticamente.", action: "Comparar o mantener" },
-  { id: "rice_beans", title: "Arroz y menestra", text: "Podemos mirar las cantidades y el conjunto del plato sin convertir esta combinación en una prohibición.", action: "Explorar componentes" },
-  { id: "reference", title: "Referencia, no medición", text: "Esta cifra corresponde a nuestra receta de referencia. La preparación de tu casa o del local puede ser diferente.", action: "Ver supuestos" },
-  { id: "week", title: "Mirar la semana", text: "Podemos revisar qué te resultó práctico durante la semana, incluido el fin de semana. No necesitas haber registrado cada comida para conversar sobre eso.", action: "Abrir revisión" },
+  { id: "components", title: "Tu plato tiene componentes", text: "El nombre del plato no cuenta toda la historia. El tamaño, la preparación y los acompañamientos cambian lo que contiene.", action: "Ver qué incluye esta referencia", detail: "Un encebollado no es lo mismo con o sin chifle, y un seco cambia con el arroz que lo acompaña. En el Constructor puedes ver cada parte del plato y decidir cuál se queda hoy." },
+  { id: "beverage", title: "La bebida también cuenta", text: "Para comparar estas dos comidas necesitamos incluir la bebida. Si no sabes cuánto tomaste, podemos dejarlo como dato desconocido.", action: "Elegir bebida o decir «no sé»", detail: "Un jugo con azúcar o una gaseosa suman al total de la comida igual que el plato. Elegir agua es una opción; no tomar nota de la bebida también es válido, y el total queda como parcial." },
+  { id: "adding", title: "Un cambio puede sumar", text: "Añadir un componente también puede ser una elección útil. Aquí puedes ver qué cambia al agregarlo, sin tener que quitar otra cosa automáticamente.", action: "Comparar o mantener", detail: "Pedir yapa de aguacate o de proteína es una decisión tuya. El Constructor suma lo que añades sin restar nada por su cuenta." },
+  { id: "rice_beans", title: "Arroz y menestra", text: "Podemos mirar las cantidades y el conjunto del plato sin convertir esta combinación en una prohibición.", action: "Explorar componentes", detail: "Arroz y menestra son parte de muchos almuerzos de aquí. Puedes mirar cuánto sirves de cada uno y decidir; no es una prohibición, es una referencia." },
+  { id: "reference", title: "Referencia, no medición", text: "Esta cifra corresponde a nuestra receta de referencia. La preparación de tu casa o del local puede ser diferente.", action: "Ver supuestos", detail: "Las cifras salen de una receta de referencia. La sazón, el aceite y el tamaño real del plato de tu casa o del local pueden moverlas hacia arriba o hacia abajo." },
+  { id: "week", title: "Mirar la semana", text: "Podemos revisar qué te resultó práctico durante la semana, incluido el fin de semana. No necesitas haber registrado cada comida para conversar sobre eso.", action: "Abrir revisión", detail: "Una comida suelta no define tu semana. En la revisión del domingo miramos lo que fue práctico, incluido el fin de semana, aunque no hayas registrado todo." },
 ];
 
 export const REFERENCE_LABEL = "Estimación de referencia; cambia según preparación y porción";

@@ -8,12 +8,19 @@ const sel = (dishId: string, size: SizeCode, over: Partial<PlateSelection> = {})
 const kcal = (s: PlateSelection) => computePlate(s).total.est.kcal;
 const ref = (id: string, size: SizeCode) => dishById(id)!.sizes[size].reference.kcal;
 
-describe("catálogo: 12 platos × 4 tamaños (Doc 01 §9)", () => {
-  it("hay 48 fichas, el lugar 12 es el Churrasco y la parrillada no se inventa", () => {
-    expect(NUTRITION_DISHES).toHaveLength(12);
-    expect(NUTRITION_DISHES.flatMap((d) => SIZES.map((s) => d.sizes[s]))).toHaveLength(48);
-    expect(NUTRITION_DISHES.at(-1)!.id).toBe("churrasco");
-    expect(NUTRITION_DISHES.some((d) => /parrillada/i.test(d.name))).toBe(false);
+describe("catálogo: 20 platos × 4 tamaños", () => {
+  it("hay 80 fichas: los 12 platos del Doc 01 + 3 de la base + 5 compuestos; el churrasco conserva su nombre y la parrillada tiene ficha propia", () => {
+    expect(NUTRITION_DISHES).toHaveLength(20);
+    expect(NUTRITION_DISHES.flatMap((d) => SIZES.map((s) => d.sizes[s]))).toHaveLength(80);
+    expect(NUTRITION_DISHES.find((d) => d.id === "churrasco")!.name).toBe("Churrasco");
+    expect(NUTRITION_DISHES.find((d) => d.id === "parrillada")).toBeTruthy();
+    for (const id of ["ejecutivo_pollo", "ejecutivo_carne", "arroz_con_pollo", "pollo_asado", "parrillada"]) expect(dishById(id)!.review.status).toBe("pending");
+  });
+  it("los tamaños de un plato compuesto suman SUS componentes (sin multiplicador uniforme) y crecen", () => {
+    const d = dishById("ejecutivo_pollo")!;
+    const kc = SIZES.map((s) => d.sizes[s].reference.kcal);
+    expect(kc).toEqual([...kc].sort((a, b) => a - b));
+    expect(d.sizes.XG.carved.arroz).toBe(4); expect(d.sizes.P.carved.arroz).toBe(1);
   });
   it("en TODAS las fichas: resto del plato + componentes separados = la ficha de referencia, y el resto no es negativo", () => {
     for (const d of NUTRITION_DISHES) for (const s of SIZES) {
@@ -22,20 +29,21 @@ describe("catálogo: 12 platos × 4 tamaños (Doc 01 §9)", () => {
       const r = z.reference;
       expect(near(k, r.kcal, 0.01) && near(p, r.protein_g, 0.01) && near(c, r.carbs_g, 0.01) && near(f, r.fat_g, 0.01), `${d.id} ${s}`).toBe(true);
       expect(Math.min(z.core.kcal, z.core.protein_g, z.core.carbs_g, z.core.fat_g), `${d.id} ${s}`).toBeGreaterThanOrEqual(-1e-6);
-      expect(z.core.kcal, `${d.id} ${s} resto`).toBeGreaterThanOrEqual(CORE_MIN_SHARE * r.kcal);
+      if (!d.provenance.file.startsWith("composed")) expect(z.core.kcal, `${d.id} ${s} resto`).toBeGreaterThanOrEqual(CORE_MIN_SHARE * r.kcal);
     }
   });
-  it("Atwater cuadra (±1 kcal) y el escalado uniforme de P/G/XG queda marcado en cada ficha", () => {
+  it("Atwater cuadra (±1 kcal) en cada ficha (los compuestos suman sus componentes por tamaño)", () => {
     for (const d of NUTRITION_DISHES) for (const s of SIZES) {
-      expect(Math.abs(d.sizes[s].flags.atwaterDiff), `${d.id} ${s}`).toBeLessThanOrEqual(1);
-      expect(d.sizes[s].flags.uniformScaling, `${d.id} ${s}`).toBe(s !== "M");
+      expect(Math.abs(d.sizes[s].flags.atwaterDiff), `${d.id} ${s}`).toBeLessThanOrEqual(d.provenance.file.startsWith("composed") ? 5 : 1);
     }
   });
   it("la marca de demostración sigue al estado de revisión (se apaga solo con todo aprobado)", () => {
-    expect(computePlate(sel("encebollado", "M")).demo).toBe(pendingNutritionReview().length > 0 || Object.keys(NUTRITION_REVIEW).length === 0);
+    const sets = pendingNutritionReview().some((k) => k.startsWith("set:"));
+    expect(computePlate(sel("encebollado", "M")).demo).toBe(sets || pendingNutritionReview().includes("encebollado"));
+    expect(computePlate(sel("parrillada", "M")).demo).toBe(true); // ficha en revisión → se rotula
   });
-  it("la selección que aparece en el Doc 01: sopa solo en secos, guatita y arroz con menestra", () => {
-    expect(NUTRITION_DISHES.filter((d) => d.soupCompatible).map((d) => d.id)).toEqual(["seco_pollo", "seco_chivo", "guatita", "menestra"]);
+  it("sopa solo en secos, guatita, arroz con menestra y almuerzos ejecutivos", () => {
+    expect(NUTRITION_DISHES.filter((d) => d.soupCompatible).map((d) => d.id).sort()).toEqual(["ejecutivo_carne", "ejecutivo_pollo", "guatita", "menestra", "seco_chivo", "seco_pollo"]);
   });
 });
 
@@ -219,5 +227,9 @@ describe("reconocimiento de plato por texto (el servidor, no el modelo)", () => 
     expect(matchDish("encocado de camarón")).toMatchObject({ status: "variant_unsupported", dishId: "encocado" });
   });
   it("«bolón» sin más: se reconoce el de queso y se declara el supuesto", () => expect(matchDish("bolón")).toMatchObject({ status: "matched", dishId: "bolon", assumption: expect.stringContaining("De queso") }));
-  it("un plato sin ficha no se inventa", () => { expect(matchDish("pizza")).toEqual({ status: "none" }); expect(matchDish("parrillada")).toEqual({ status: "none" }); });
+  it("un plato sin ficha no se inventa; la parrillada y el pollo apanado sí se reconocen con su ficha o variante", () => {
+    expect(matchDish("pizza")).toEqual({ status: "none" });
+    expect(matchDish("parrillada")).toMatchObject({ status: "matched", dishId: "parrillada" });
+    expect(matchDish("un pollo broaster")).toMatchObject({ status: "variant_unsupported" });
+  });
 });

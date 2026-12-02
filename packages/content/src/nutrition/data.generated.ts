@@ -1,6 +1,6 @@
 // GENERADO por apps/api/scripts/import-nutrition.ts — no editar a mano.
-// Fuente: d6915c7c-base_datos_nutricional_ecuador.md (sha256 94793d9968252f13d6416998754698458a7fcc811af7348060cd33828621fe59); valores numéricos de 601d1ebf-ahu_base_nutricional_auditada_v2.json (sha256 1e0e6c1c9365c7b25273fef2718fbb106a301975f9b8b413eee40c68a0893c79). Valores CANDIDATOS: sin validación nutricional (Doc 06 §8.5).
-export const MD_SOURCE = { file: "d6915c7c-base_datos_nutricional_ecuador.md", sha256: "94793d9968252f13d6416998754698458a7fcc811af7348060cd33828621fe59" } as const;
+// Fuente: base_datos_nutricional_ecuador.md (sha256 94793d9968252f13d6416998754698458a7fcc811af7348060cd33828621fe59); valores numéricos de ahu_base_nutricional_auditada_v2.json (sha256 1e0e6c1c9365c7b25273fef2718fbb106a301975f9b8b413eee40c68a0893c79). Valores CANDIDATOS: sin validación nutricional (Doc 06 §8.5).
+export const MD_SOURCE = { file: "base_datos_nutricional_ecuador.md", sha256: "94793d9968252f13d6416998754698458a7fcc811af7348060cd33828621fe59" } as const;
 export interface MdSize { visual: string; kcal: number; protein_g: number; carbs_g: number; fat_g: number; fiber_g: number; line: number }
 export interface MdDish { mdId: number; name: string; base: string; sizes: Record<"P" | "M" | "G" | "XG", MdSize> }
 export const MD_DISHES: Record<number, MdDish> = {
@@ -391,6 +391,49 @@ export const MD_DISHES: Record<number, MdDish> = {
       }
     }
   },
+  "31": {
+    "mdId": 31,
+    "name": "Chaulafán ecuatoriano (arroz relleno con carnes y maduro)",
+    "base": "Arroz salteado en wok con aceite, salsa de soya, pollo, cerdo, camarón, huevo, arveja y maduro",
+    "sizes": {
+      "P": {
+        "visual": "290 g — 1 taza de chaulafán + 2 tajadas de maduro",
+        "kcal": 350,
+        "protein_g": 18.2,
+        "carbs_g": 41.6,
+        "fat_g": 12.3,
+        "fiber_g": 2.5,
+        "line": 150
+      },
+      "M": {
+        "visual": "450 g — 1½ tazas de chaulafán (pollo, cerdo, camarón, huevo) + maduro frito",
+        "kcal": 539,
+        "protein_g": 28,
+        "carbs_g": 64,
+        "fat_g": 19,
+        "fiber_g": 3.8,
+        "line": 151
+      },
+      "G": {
+        "visual": "610 g — 2¼ tazas de chaulafán abundante + maduro",
+        "kcal": 728,
+        "protein_g": 37.8,
+        "carbs_g": 86.4,
+        "fat_g": 25.7,
+        "fiber_g": 5.1,
+        "line": 152
+      },
+      "XG": {
+        "visual": "790 g — 3 tazas tipo chifa/hueca + maduro y pan",
+        "kcal": 943,
+        "protein_g": 49,
+        "carbs_g": 112,
+        "fat_g": 33.2,
+        "fiber_g": 6.6,
+        "line": 153
+      }
+    }
+  },
   "32": {
     "mdId": 32,
     "name": "Churrasco ecuatoriano (carne, arroz, papas fritas, huevo y aguacate)",
@@ -474,6 +517,92 @@ export const MD_DISHES: Record<number, MdDish> = {
         "fat_g": 43.8,
         "fiber_g": 11.4,
         "line": 161
+      }
+    }
+  },
+  "34": {
+    "mdId": 34,
+    "name": "Fritada de cerdo (con mote, choclo, papas y maduro)",
+    "base": "Cerdo cocido y dorado en su propia grasa; incluye mote, choclo, papa, maduro frito y curtido",
+    "sizes": {
+      "P": {
+        "visual": "330 g — 95 g fritada + ½ taza mote + ½ choclo + curtido",
+        "kcal": 409,
+        "protein_g": 22.1,
+        "carbs_g": 37.7,
+        "fat_g": 18.9,
+        "fiber_g": 4,
+        "line": 162
+      },
+      "M": {
+        "visual": "510 g — 140 g fritada + ¾ taza mote + ½ choclo + 1 papa + ½ maduro frito + curtido",
+        "kcal": 629,
+        "protein_g": 34,
+        "carbs_g": 58,
+        "fat_g": 29,
+        "fiber_g": 6.2,
+        "line": 163
+      },
+      "G": {
+        "visual": "690 g — 190 g fritada + 1 taza mote + 1 choclo + 2 papas + 1 maduro",
+        "kcal": 850,
+        "protein_g": 45.9,
+        "carbs_g": 78.3,
+        "fat_g": 39.2,
+        "fiber_g": 8.4,
+        "line": 164
+      },
+      "XG": {
+        "visual": "890 g — 250 g fritada con chicharrón + 1½ tazas mote + 1 choclo + papas + tostado",
+        "kcal": 1101,
+        "protein_g": 59.5,
+        "carbs_g": 101.5,
+        "fat_g": 50.8,
+        "fiber_g": 10.8,
+        "line": 165
+      }
+    }
+  },
+  "35": {
+    "mdId": 35,
+    "name": "Llapingachos con chorizo, huevo frito, aguacate y salsa de maní",
+    "base": "Tortillas de papa con queso doradas, chorizo de cerdo, huevo frito, salsa de maní y curtido",
+    "sizes": {
+      "P": {
+        "visual": "280 g — 2 llapingachos pequeños + ½ chorizo + 1 huevo + curtido",
+        "kcal": 329,
+        "protein_g": 13.7,
+        "carbs_g": 31.2,
+        "fat_g": 16.6,
+        "fiber_g": 3.6,
+        "line": 166
+      },
+      "M": {
+        "visual": "430 g — 3 llapingachos + 1 chorizo ambateño + 1 huevo frito + 2 cdas salsa maní + ¼ aguacate",
+        "kcal": 506,
+        "protein_g": 21,
+        "carbs_g": 48,
+        "fat_g": 25.5,
+        "fiber_g": 5.5,
+        "line": 167
+      },
+      "G": {
+        "visual": "580 g — 4 llapingachos + 1½ chorizos + 1 huevo + 3 cdas salsa maní + ½ aguacate",
+        "kcal": 682,
+        "protein_g": 28.4,
+        "carbs_g": 64.8,
+        "fat_g": 34.4,
+        "fiber_g": 7.4,
+        "line": 168
+      },
+      "XG": {
+        "visual": "750 g — 5 llapingachos + 2 chorizos + 2 huevos + salsa maní abundante",
+        "kcal": 885,
+        "protein_g": 36.8,
+        "carbs_g": 84,
+        "fat_g": 44.6,
+        "fiber_g": 9.6,
+        "line": 169
       }
     }
   },

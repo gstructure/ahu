@@ -46,3 +46,16 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 4. Toca **Progreso** para ver tu historial, tu meta y «Desde tu inicio».
 
 **Lo que necesito de ti (caso a).** El coach de la vista previa todavía es de muestra (guionado). Para que sea el modelo real necesito acceso a AWS Bedrock. Cuando quieras, en tu cuenta de AWS crea un usuario con permiso solo para Bedrock (`bedrock:InvokeModel`) y guarda sus dos claves como variables de entorno en Amplify (**App settings → Environment variables**): `AHU_AWS_ACCESS_KEY_ID` y `AHU_AWS_SECRET_ACCESS_KEY`. No me las pegues en el chat. Con eso conecto el coach real solo para la vista previa, con un límite de uso por persona.
+
+## Bloque 5 — Comer sin fricción, una semana que se conversa y una prueba de precio
+**Qué cambió.** En Comida hay 20 platos: el **almuerzo ejecutivo** (sopa + segundo + jugo, con pollo o carne asada), arroz con pollo, pollo asado, la parrillada con ficha propia, y tres platos más de la base. Ya no hay «Guardar» y «Lo comí» por separado: una sola pregunta, «¿Ya lo comiste o lo vas a comer?». La cifra sale redondeada («≈ 460 kcal») y el rango queda en «¿Cuánto puede variar?». En modo visual aparece una guía con tu mano (palma, puño, pulgar). Las tarjetas «Para entender tu plato» ahora abren su contenido. La revisión del domingo es una conversación corta de tres pasos con una propuesta concreta. Cada persona ve uno de tres precios (4,99 / 9,99 / 14,99) y en `/admin` puedes ver cuántas dijeron «me interesaría» por precio; no hay cobro.
+
+**Cómo probarlo.**
+1. Vista previa → **Empezar de cero**, arma tu plan y entra a Hoy.
+2. En «¿Qué almorzaste?» toca **Almuerzo ejecutivo** → **Pollo** → **Ya lo comí**: tres toques.
+3. En **Comida** abre «Parrillada individual» (verás «en revisión») y mira el tamaño con ilustración.
+4. En el plato toca «Ver solo la guía, sin cifras» para ver la guía con tu mano.
+5. En **Hoy**, cuando aparezca «Revisar mi semana», recorre los tres pasos.
+6. En `/admin` (con tu clave) mira «Prueba de precio».
+
+**Pendiente de revisión (R-01).** Los 8 platos nuevos están marcados «en revisión»: `docs/REVISION_NUTRICION.md`.
