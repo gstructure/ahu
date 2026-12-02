@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ApiError } from "./api";
+import { Loader } from "./loader";
 
 export function Choice(props: { type: "radio" | "checkbox"; name: string; checked: boolean; onChange: (v: boolean) => void; children: ReactNode; value?: string }) {
   return (
@@ -24,8 +25,8 @@ export function TriQuestion(props: { name: string; legend: string; hint?: string
   );
 }
 
-export function Loading({ what = "Cargando" }: { what?: string }) {
-  return <p role="status" aria-live="polite" className="hint">{what}…</p>;
+export function Loading({ what = "Un momento" }: { what?: string }) {
+  return <Loader size="card" label={what} />;
 }
 
 export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => void }) {

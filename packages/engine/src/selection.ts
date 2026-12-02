@@ -86,7 +86,7 @@ export function selectPlan(a: Assessment, opts: SelectOptions = {}): SelectionRe
     // Extras estándar (30 min): máximo un accesorio además de E08/E09 ya cubiertos por slots.
   }
 
-  const calendarPattern: SessionLetter[] = a.daysPerWeek === 3 ? ["A", "B", "A"] : ["A", "B"];
+  const calendarPattern: SessionLetter[] = a.daysPerWeek === 4 ? ["A", "B", "A", "B"] : a.daysPerWeek === 3 ? ["A", "B", "A"] : ["A", "B"];
   return { status: "proposed", screening, sessions, calendarPattern, version: SELECTION_VERSION };
 }
 

@@ -47,7 +47,7 @@ export default function SessionPage() {
   if (start.isError) {
     const code = (start.error as { code?: string }).code;
     return <main className="shell">{code === "NO_ACCEPTED_PLAN"
-      ? <><h1>Aún no tienes un plan aceptado</h1><Link className="btn primary" to="/">Volver a Hoy</Link></>
+      ? <><h1>Primero, acepta tu plan</h1><Link className="btn primary" to="/">Volver a Hoy</Link></>
       : <ErrorBox error={start.error} onRetry={() => start.mutate()} />}</main>;
   }
   if (!session) return null;
@@ -130,7 +130,7 @@ function ExerciseCard(props: { ex: PlannedEx; sessionId: string; done: boolean; 
       <h1 id="exname" style={{ fontSize: 28 }}>{ex.name}</h1>
       <div className="dose">{doseText(ex.dose)} · {stageText(ex.stage)}</div>
       <p style={{ marginTop: 10 }}>{card?.instruction}</p>
-      <p className="hint">Termina cada serie con margen: deberías poder hacer varias repeticiones más. {restText(ex.restSeconds)}. Demostración visual: pendiente.</p>
+      <p className="hint">Termina cada serie con margen: deberías poder hacer varias repeticiones más. {restText(ex.restSeconds)}.</p>
       {ex.targetLoad && <p className="hint">Carga acordada: {ex.targetLoad.load}.</p>}
       {Array.from({ length: ex.dose.sets }, (_, i) => (
         <fieldset key={i} aria-label={`Serie ${i + 1}`} style={{ borderTop: "1px solid var(--linea)", paddingTop: 12 }}>

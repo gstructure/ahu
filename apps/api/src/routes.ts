@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { AssessmentSchema, type Assessment } from "@ahu/shared";
-import { RULES_VERSION, selectPlan } from "@ahu/engine";
+import { RULES_VERSION, deriveFromOnboarding, selectPlan } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { currentStages, registerSessionRoutes } from "./sessions.ts";
 import { registerProtectionRoutes } from "./protection.ts";
@@ -49,7 +49,9 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
       const parsed = AssessmentSchema.partial().safeParse(req.body);
       if (!parsed.success) return reply.code(400).send({ error: "INVALID_ASSESSMENT", issues: parsed.error.issues });
       const prev = await latestAssessment(req.userId!);
-      const merged = { ...(prev?.data as object | undefined), ...parsed.data };
+      // Onboarding v2: lo que falte para el cribado y la selección se deriva de lo contado (lo explícito nunca se pisa).
+      const base = { ...(prev?.data as object | undefined), ...parsed.data } as Partial<Assessment>;
+      const merged = { ...deriveFromOnboarding(base, parsed.data as Partial<Assessment>), ...base };
       const hash = sha(stable(merged));
       if (prev && prev.hash === hash) return { version: prev.version, data: prev.data, changed: false };
       const [row] = await db.insert(assessments)

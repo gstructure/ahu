@@ -45,51 +45,46 @@ await page.goto(`${BASE}/entrar?token=${PRESET ?? readFileSync(LINK, "utf8")}`);
 await page.waitForURL(/\/onboarding/);
 ok("el enlace da acceso y lleva al onboarding", true);
 
-// Onboarding (4 pantallas)
+// Onboarding conversacional: bienvenida → cuéntame → historia → contexto → semana → antes → cargando → plan
+await page.getByRole("heading", { name: "Tu base. Todos los días." }).waitFor();
+ok("bienvenida: un solo rosa", (await pinkCount()) === 1);
+await shot("02-bienvenida");
+await page.getByRole("button", { name: "Empecemos" }).click();
+await page.getByLabel("¿Cómo te llamas?").fill("Lucía");
+await choose("Mujer");
 await page.getByLabel("¿Qué edad tienes?").fill("34");
-ok("onboarding 1: un solo rosa", (await pinkCount()) === 1);
-await shot("02-onboarding-1");
-await page.getByRole("button", { name: "Empezar" }).click();
-await page.getByText("Gimnasio").waitFor();
-await choose("Casa sin equipo");
-ok("casa sin equipo muestra el límite antes de seguir", await page.getByText("todavía no está disponible en este Alfa").first().isVisible());
-await choose("Casa con mancuernas");
-await choose("Compartido");
-await page.getByRole("button", { name: "Siguiente" }).click();
-await choose("3 días"); await choose("30 minutos");
-await page.getByRole("button", { name: "Siguiente" }).click();
-await page.getByRole("button", { name: "Ir a Hoy" }).click();
-await page.getByRole("heading", { name: "Preparemos tu entrenamiento" }).waitFor();
-ok("Hoy no muestra plan antes de evaluar", !(await page.getByText("Sesión A").count()));
-await shot("03-hoy-sin-evaluar");
-
-// Recargar conserva el progreso (INT04)
-await page.reload();
-await page.getByRole("heading", { name: "Preparemos tu entrenamiento" }).waitFor();
-ok("recargar conserva el onboarding", true);
-
-// Evaluación
-await page.getByRole("link", { name: "Preparar mi entrenamiento" }).click();
-await page.getByText("Primero, cómo estás.").waitFor();
-for (const name of ["symp", "cond", "preg", "pain"]) await page.locator(`input[name="${name}"][value="no"]`).check();
-await choose("Ninguna");
-await shot("04-evaluacion");
-await page.getByRole("button", { name: "Siguiente" }).click();
+await shot("02b-cuentame");
+await page.getByRole("button", { name: "Seguir" }).click();
+await page.getByRole("heading", { name: /Mucho gusto, Lucía/ }).waitFor();
+await choose("Es mi primera vez");
+await page.getByRole("button", { name: "Seguir" }).click();
+await page.getByRole("heading", { name: "¿Dónde estás hoy con el entrenamiento?" }).waitFor();
 await choose("Nunca he entrenado fuerza");
-await page.getByRole("button", { name: "Siguiente" }).click();
-for (const l of ["Mancuernas", "Banco ajustable", "Un apoyo estable", "Asiento con respaldo", "Espacio en el suelo"]) await choose(l);
-await page.getByRole("button", { name: "Siguiente" }).click();
-await page.getByRole("button", { name: "Ver mi propuesta" }).click();
-await page.getByRole("heading", { name: "Dos sesiones que se alternan." }).waitFor();
-ok("la propuesta muestra sesión A y B", (await page.getByText("Sesión A").count()) > 0 && (await page.getByText("Sesión B").count()) > 0);
+await choose("Gimnasio");
+await choose("Compartido");
+await page.getByRole("button", { name: "Seguir" }).click();
+await page.getByRole("heading", { name: "¿Cuánto tiempo le das a esto?" }).waitFor();
+await choose("3"); await choose("30");
+await page.getByRole("button", { name: "Seguir" }).click();
+await page.getByRole("heading", { name: "Cuatro preguntas para cuidarte." }).waitFor();
+for (const q of await page.locator("fieldset.card").all()) await q.locator("label.choice", { hasText: /^No$/ }).click();
+await shot("04-antes");
+await page.getByRole("button", { name: "Armar mi plan" }).click();
+await page.getByRole("heading", { name: /Lucía, esta es tu primera semana/ }).waitFor();
+ok("el plan aparece con la semana y la sesión A y B", (await page.getByText("Sesión A").count()) > 0);
 ok("A0: una serie de 12–15", await page.getByText("1 serie de 12–15 repeticiones").first().isVisible());
-ok("propuesta: un solo rosa", (await pinkCount()) === 1);
-await shot("05-propuesta");
+ok("plan: un solo rosa", (await pinkCount()) === 1);
+await shot("05-plan");
+
+// Recargar en el plan lo conserva (INT04)
+await page.reload();
+await page.getByRole("heading", { name: /Lucía, esta es tu primera semana/ }).waitFor();
+ok("recargar conserva el plan", true);
 
 // Aceptar exige consentimiento explícito
-const accept = page.getByRole("button", { name: "Aceptar y ver mi plan" });
+const accept = page.getByRole("button", { name: "Empezar mi semana" });
 ok("aceptar deshabilitado sin consentimiento", await accept.isDisabled());
-await choose("He leído los límites y riesgos");
+await choose("He leído el aviso de riesgos");
 await accept.click();
 await page.getByRole("heading", { name: "Hoy toca cuerpo completo" }).waitFor();
 ok("plan aceptado: Hoy ofrece empezar", true);

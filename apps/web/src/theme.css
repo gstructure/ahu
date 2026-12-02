@@ -101,3 +101,27 @@ details.panel summary { min-height: 44px; display: flex; align-items: center; cu
 .bar > i { display: block; height: 100%; background: var(--selva); border-radius: 6px; }
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; } .field label { font-weight: 700; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---- Marca: splash y carga (el ahu armándose) ---- */
+.ahu-loader .ahu-block { fill: var(--noche); } .ahu-loader .ahu-moai { fill: var(--selva); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ahu-loader .ahu-block { fill: var(--tinta-2); } }
+@keyframes ahu-block-in { 0% { opacity: 0; transform: translateY(6px); } 14% { opacity: 1; transform: none; } 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes ahu-moai-up { 0%, 20% { opacity: 0; transform: translateY(14px); } 42% { opacity: 1; transform: none; } 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.ahu-loader .ahu-block { animation: ahu-block-in 3.2s ease-out infinite both; } .ahu-loader .b0 { animation-delay: 0s; } .ahu-loader .b1 { animation-delay: .3s; } .ahu-loader .b2 { animation-delay: .6s; }
+.ahu-loader .ahu-moai { animation: ahu-moai-up 3.2s ease-out .9s infinite both; }
+.loader-screen { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--papel); }
+.loader-card { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+.loader-inline { display: inline-flex; align-items: center; } .loader-inline svg { height: 18px; width: auto; } .loader-inline .ahu-block, .loader-inline .ahu-moai { fill: currentColor; }
+.loader-steps { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; font-size: 16px; color: var(--tinta-2); }
+.loader-steps li.done { color: var(--tinta); } .loader-steps li.now { color: var(--selva); font-weight: 700; }
+.splash { position: fixed; inset: 0; background: var(--noche); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; z-index: 50; animation: splash-in .5s ease-out both; }
+.splash .firma { position: absolute; bottom: 36px; font-family: var(--font-data); font-size: 12px; letter-spacing: .14em; color: #7CC4A0; }
+@keyframes splash-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ahu-loader *, .splash { animation: none !important; opacity: 1 !important; transform: none !important; } }
+
+/* Onboarding v2 */
+.big { font-family: var(--font-display); font-weight: 800; font-size: 28px; letter-spacing: -.03em; }
+.welcome-art { display: flex; justify-content: center; margin: 12px 0 4px; } .welcome-art .loader-screen { min-height: 0; background: transparent; padding: 8px 0; } .welcome-art .label { display: none; }
+.plan-card { background: var(--selva); color: var(--papel); border-color: transparent; } .plan-card .plan-line { font-family: var(--font-data); font-size: 15px; margin: 0 0 6px; letter-spacing: .02em; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 10px 0 16px; }
+.wd { text-align: center; border: 1px solid var(--linea); border-radius: 10px; padding: 6px 0; background: var(--superficie); min-height: 52px; } .wd b { display: block; font-family: var(--font-data); font-size: 11px; font-weight: 400; color: var(--tinta-2); } .wd span { font-weight: 700; font-size: 15px; } .wd.on { background: var(--selva-suave); border-color: transparent; }
