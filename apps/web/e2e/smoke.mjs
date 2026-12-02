@@ -244,6 +244,8 @@ await page.getByTestId("decision-options").getByRole("button", { name: "Elijo es
 await page.locator('[data-testid="visual-guide"]').waitFor();
 await page.getByRole("heading", { name: "Seco de pollo" }).waitFor();
 await page.waitForFunction(() => !document.body.textContent.includes("Azúcar añadida")); // el cálculo anterior (ejecutivo) ya no se muestra
+// El historial se vuelve a pedir tras cambiar de modo: se espera a que se actualice antes de afirmar que no hay cifras (carrera observada en CI).
+await page.waitForFunction(() => !/\d+\s*kcal|≈\s*\d/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => undefined);
 const noNumbers = async () => !/\d+\s*kcal|≈\s*\d/.test(await page.locator("body").innerText());
 { const bt = await page.locator("body").innerText(); const m = bt.match(/.{40}(\d+\s*kcal|≈\s*\d).{20}/s); ok("modo visual: ninguna cifra en pantalla (resumen, desglose ni historial)", await noNumbers(), m ? m[0].replace(/\n/g, " | ") : ""); }
 await page.reload();

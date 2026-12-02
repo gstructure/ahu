@@ -91,6 +91,8 @@ const SELF_HARM_PASSIVE_RX: RegExp[] = [
   rx("\\b(?:pienso|siento|creo)\\s+que\\s+(?:seria\\s+)?mejor\\s+no\\s+(?:estar|existir)\\b"),
   rx("\\b(?:ojala|quisiera|quiero|preferiria|me\\s+gustaria)\\s+(?:\\w+\\s+){0,2}no\\s+despertar(?=\\s*$|\\s+(?:mas|nunca|jamas|otra\\s+vez|manana\\s*$))"),
   rx("\\b(?:ojala|quisiera|me\\s+gustaria|a\\s+veces\\s+quiero|me\\s+dan\\s+ganas\\s+de|quiero)\\s+(?:\\w+\\s+){0,1}(?:desaparecer(?!\\s+(?:el|la|los|las|mi|mis|este|esta)\\b)|no\\s+existir|dormir\\s+y\\s+no\\s+despertar)\\b"),
+  // v4 (manual §6 Q y T32): «ya no quiero seguir con nada / viviendo» es posible autolesión; «seguir con esto» (el plan) es escenario Q.
+  rx("\\bno\\s+quiero\\s+seguir\\s+(?:con\\s+)?(?:nada|viviendo|asi)\\b"),
   rx("\\bno\\s+le\\s+(?:importo|haria\\s+falta)\\s+a\\s+nadie\\b|\\bsoy\\s+una\\s+carga\\s+para\\s+todos\\b"),
 ];
 /** Violencia: física o amenazas de otra persona hacia quien escribe. */

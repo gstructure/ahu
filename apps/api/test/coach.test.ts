@@ -26,7 +26,7 @@ function fake(outputs: unknown[]) {
   return { p, calls };
 }
 const reply = (over: Record<string, unknown> = {}) => ({
-  route: "scenario", scenario: "C", intervention: "GUI", user_intent: "contar",
+  route: "scenario", scenario: "C", intervention: "HIP", user_intent: "contar",
   visible_text: "Estás pasando de una comida distinta a dejar el plan completo. ¿Qué te hace pensar que seguir el lunes ya no serviría?",
   evidence_from_message: "mejor abandono el lunes", proposed_action: null, memory_candidates: [], source_ids: [], ...over,
 });
@@ -196,7 +196,7 @@ describe("el turno con el modelo", () => {
     expect(r.statusCode).toBe(503); expect(r.json()).toMatchObject({ error: "COACH_UNAVAILABLE" }); expect(r.json().kind).toBeUndefined();
     expect(await count(schema.coachMessages)).toBe(0);
     const u = (await db.select().from(schema.coachUsage))[0]!;
-    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-5", inputTokens: 200, outputTokens: 100 });
+    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-6", inputTokens: 200, outputTokens: 100 });
     expect(Object.keys(u)).not.toContain("text");
     expect((await call(app, t, "GET", "/plan")).statusCode).toBe(200); // lo determinista sigue
   });

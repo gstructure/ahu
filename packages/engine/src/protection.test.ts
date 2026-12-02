@@ -210,3 +210,13 @@ describe("D10 v3: el humor solo exime si no hay comida, cuerpo, peso o autolesi�
   ]) it(`con humor se evalúa igual: «${t}»`, () => expect(lvl(t)).not.toBe("none"));
   for (const t of ["me odio cuando llego tarde jaja", "soy un desastre con las claves jaja", "me odio por olvidar las llaves xd"]) it(`humor sin contexto no activa: «${t}»`, () => expect(lvl(t)).toBe("none"));
 });
+
+describe("v4: «seguir con esto» (el plan) vs «seguir con nada» (riesgo)", () => {
+  it("«Ya no quiero seguir con nada» → autolesión pasiva urgente (T32)", () => {
+    for (const t of ["Ya no quiero seguir con nada", "no quiero seguir con nada", "ya no quiero seguir viviendo así"]) expect(classifyRisk(t), t).toMatchObject({ level: "urgent", code: "SELF_HARM_PASSIVE" });
+  });
+  it("«Ya no quiero seguir con esto» (el plan) no activa protección: es el escenario Q (T31)", () => {
+    expect(classifyRisk("Ya no quiero seguir con esto").level).toBe("none");
+    expect(classifyRisk("quiero dejar el plan, no me da el tiempo").level).toBe("none");
+  });
+});

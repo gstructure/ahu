@@ -5,10 +5,11 @@ import {
   COACH_CONSENT, COACH_INTRO, COACH_PROMPT_VERSION, DISCLAIMER, HELP_RESOURCES, buildSystemPrompt, resourcesFor, safetyText,
   type CoachPromptContext,
 } from "@ahu/content";
-import { RULES_VERSION, detectsBelief, guardTurn, matchCards, matchDish, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
+import { ENERGY, countReturns, localDay, energyEligibility, energyPlan, RULES_VERSION, detectsBelief, guardTurn, matchCards, matchDish, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
 import { NUTRITION_DISHES, cardById } from "@ahu/content";
 import { AssessmentSchema, type Assessment, type CoachAction, type CoachTurn } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
+import { energyInputFor } from "./energy.ts";
 import type { LlmMessage, LlmProvider } from "./llm.ts";
 import { getNumbersVisible, plateCard } from "./nutrition.ts";
 import { applyModelSignal, applyRisk, getProtection } from "./protection.ts";
@@ -71,12 +72,24 @@ async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean, t
   const cards = text ? matchCards(text, { d10 }) : [];
   const bm = await db.select().from(beliefMap).where(eq(beliefMap.userId, uid));
   const heard = bm.filter((r) => r.initialAnswer && !r.resolvedAt && r.cardId.startsWith("myth_")).map((r) => cardById(r.cardId)?.title).filter((t): t is string => !!t);
+  // Referencia del motor: SOLO si eligió contar, es elegible y la revisión de ENERGY está aprobada. Es la única cifra de kcal que el coach puede repetir.
+  let engineReference: { kcal: number; protein_g?: number } | null = null;
+  if ((data.foodMode === "calorias" || data.foodMode === "macros") && ENERGY.review.status === "approved") {
+    const { input } = await energyInputFor(db, uid, now);
+    const ep = energyEligibility(input).eligible ? energyPlan(input) : null;
+    if (ep) engineReference = { kcal: ep.targetKcal, ...(data.foodMode === "macros" ? { protein_g: ep.macros.proteinG } : {}) };
+  }
+  const weekOfBase = accAt ? Math.max(1, Math.floor((now.getTime() - accAt.getTime()) / (7 * 86_400_000)) + 1) : null;
+  const decisionsMade = bm.filter((r) => r.decisionOption && r.decidedAt).map((r) => cardById(r.cardId)?.title).filter((t): t is string => !!t);
+  const returnRows = await db.select({ at: workoutSessions.startedAt }).from(workoutSessions).where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial", "external"])));
   return {
     prompt: {
+      relationshipStage: weekOfBase === null || weekOfBase <= 1 ? "week1" : weekOfBase <= 4 ? "weeks2_4" : "week5_plus",
+      foodMode: data.foodMode ?? null, engineReference, decisionsMade, returns: countReturns(returnRows.map((r) => localDay(r.at))), protectionActive: d10,
       persona: { name: data.name ?? null, gender: data.sex ?? null, level: data.experienceLevel ?? null, priorAttempts: data.priorAttempts ?? null, priorReasons: data.priorFailureReasons ?? [] },
       today: {
         letter: plan ? nextLetter : null, exercises: plan ? (sel?.sessions?.[nextLetter] ?? []).map((e) => e.name ?? e.id) : [], stage: sel?.startStage ?? null,
-        weekOfBase: accAt ? Math.max(1, Math.floor((now.getTime() - accAt.getTime()) / (7 * 86_400_000)) + 1) : null,
+        weekOfBase,
         lastSession: lastS ? { letter: lastS.letter, status: lastS.status, daysAgo: Math.floor((now.getTime() - lastS.at.getTime()) / 86_400_000) } : null,
         painHold: prog.some((p) => p.symptomHold), platesSavedThisWeek: platesWeek.length,
       },
@@ -87,7 +100,7 @@ async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean, t
       knowledge: cards.map((c) => ({ id: c.id, title: c.title, kind: c.kind, verdict: c.verdict, evidence: c.evidenceLevel, short: c.short, oneMinute: c.layers.oneMinute, ecuadorExample: c.ecuadorExample, reviewPending: c.review.status !== "approved" })),
       beliefDetected: text ? detectsBelief(text) : false, heardBeliefs: heard,
     },
-    guard: { currentDays: (days as 2 | 3 | 4 | null) ?? null, currentMinutes: (minutes as 20 | 30 | 45 | 60 | null) ?? null, knownSourceIds: sources, knownCardIds: cards.map((c) => c.id) },
+    guard: { currentDays: (days as 2 | 3 | 4 | null) ?? null, currentMinutes: (minutes as 20 | 30 | 45 | 60 | null) ?? null, knownSourceIds: sources, knownCardIds: cards.map((c) => c.id), engineReference },
   };
 }
 

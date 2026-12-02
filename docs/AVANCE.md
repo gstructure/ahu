@@ -134,3 +134,11 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 ## Coach real en la vista previa
 **Qué cambió.** El código para usar el modelo real (Bedrock) en la vista previa ya está: una función de AWS que recibe la llamada al modelo y responde, sin claves en Amplify. **No está activo hasta que la despliegues** (pasos en `docs/COACH_VISTA_PREVIA.md`). Mientras tanto la vista previa sigue con el coach de muestra.
 **Para probarlo después del despliegue.** Vista previa → **Empezar de cero** → arma tu plan → pestaña Coach → acepta el aviso → escribe «¿Cuántas calorías debo comer al día?»: el coach responde con el modelo real (sin la nota «Coach de muestra») y la franja de arriba dice que tus mensajes al coach se envían a un servicio de IA.
+
+## v4 · Bloque 1 — Contrato de salida y guardias
+**Qué cambió.** El coach ahora distingue 14 situaciones (suma estancamiento, «quiero dejarlo», presión del entorno, eventos y viajes, regreso, logro y creencias) y 8 formas de intervenir. El servidor además bloquea el ánimo vacío («tú puedes») y el elogio del cuerpo, y solo deja pasar la cifra de calorías que calculó el motor. La religión de la persona no se guarda.
+**Cómo probar.** El coach de la vista previa sigue siendo el de muestra hasta el bloque 2. En Coach, escribe «Se me hinchó la rodilla después de las sentadillas»: responde el protocolo de dolor, no la protección de comida.
+
+## v4 · Bloque 2 — Las instrucciones del coach
+**Qué cambió.** El coach tiene la voz y el método del manual v0.2 (Identificar, Reencuadrar, Optimizar), conoce sus 14 situaciones y sabe en qué etapa va la persona (semana 1, semanas 2 a 4, semana 5 en adelante). Si la persona eligió contar calorías y el motor calculó su referencia, el coach puede repetir esa cifra exacta; si no, explica cómo elegir ese modo. La vista previa (coach de muestra) ya responde esas situaciones.
+**Cómo probar en la vista previa.** Coach → escribe: «Llevo tres semanas y la balanza no se mueve» (estancamiento), «Ya no quiero seguir con esto» (quiero dejarlo), «Mi suegra se resiente si no repito el plato» (presión del entorno), «Volví después de un mes. Me da vergüenza.» (regreso), «Hoy hice la sentadilla con 12 kilos, hace un mes no podía con 6» (logro). Prueba también «Ya no quiero seguir con nada»: aparece la protección con recursos, no la respuesta normal.
