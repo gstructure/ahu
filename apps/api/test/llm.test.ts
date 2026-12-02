@@ -41,3 +41,23 @@ describe("proveedor de demostración", () => {
     expect((r.output as { route: string }).route).toBe("out_of_scope");
   });
 });
+
+describe("coach de muestra: escenarios del manual v0.2", () => {
+  const ask = async (text: string) => (await createDemoProvider().complete({ system: "x", messages: [{ role: "user", text }], maxTokens: 700 })).output as { route: string; scenario: string | null; intervention: string | null; visible_text: string };
+  const cases: [string, string, string][] = [
+    ["Llevo tres semanas y la balanza no se mueve", "P", "HIP"], ["Ya no quiero seguir con esto", "Q", "HIP"], ["Mi suegra se resiente si no repito el plato", "S", "PRA"],
+    ["La próxima semana viajo a Cuenca por trabajo, hotel sin gimnasio", "V", "PRA"], ["Volví después de un mes. Me da vergüenza.", "X", "PRA"],
+    ["Hoy hice la sentadilla con 12 kilos, hace un mes no podía con 6", "W", "CEL"], ["Dicen que la quinua engorda", "K", "EDU"],
+  ];
+  for (const [text, sc, iv] of cases) it(`${sc}: «${text}»`, async () => {
+    const r = await ask(text);
+    expect(r.route).toBe("scenario"); expect(r.scenario).toBe(sc); expect(r.intervention).toBe(iv);
+  });
+  it("no inventa datos ni usa ánimo vacío ni elogia el cuerpo", async () => {
+    for (const [t] of cases) { const r = await ask(t); expect(r.visible_text).not.toMatch(/ocho sesiones|cintura bajó|tú puedes|eres increíble|te ves/i); }
+  });
+  it("«Ya no quiero seguir con nada» NO es Q: lo trata el servidor como riesgo (el coach de muestra pide aclaración de seguridad si llegara)", async () => {
+    const r = await ask("Ya no quiero seguir con nada");
+    expect(r.route).toBe("safety");
+  });
+});
