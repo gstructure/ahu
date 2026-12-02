@@ -2,13 +2,13 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
-import { useAssessment, useCurrentSession, usePlan, useProgress, useProgression, useProtection, useWeekly } from "../hooks";
-import { OfferCard, ProgressCard } from "../weekly-ui";
+import { useAssessment, useCurrentSession, useHistory, usePlan, useProgression, useProtection, useWeekly } from "../hooks";
+import { OfferCard } from "../weekly-ui";
 import { GoalNudge } from "../goal-ui";
 import { HelpResources } from "../components";
 import { ErrorBox, Loading } from "../ui";
 import { DISCLAIMER, byId, resourcesFor } from "@ahu/content";
-import { saludo } from "../voice";
+import { coachLine, dayLabel, localDay, saludo, weekStart } from "../voice";
 import { useRef, useState } from "react";
 
 export default function Today() {
@@ -19,7 +19,7 @@ export default function Today() {
   const protection = useProtection();
   const assessment = useAssessment();
   const weekly = useWeekly();
-  const progress = useProgress();
+  const historyQ = useHistory();
   const qc = useQueryClient();
   const keys = useRef<Record<string, string>>({});
   // "Mantener" descarta la propuesta en esta visita; el servidor no cambia nada sin aceptación.
@@ -57,16 +57,59 @@ export default function Today() {
   if (p?.status === "proposed") { title = "Tu propuesta está lista"; body = "Revísala con calma. Nada cambia hasta que la aceptes."; cta = { to: "/propuesta", label: "Revisar propuesta" }; }
   else if (p && (p.status === "held" || p.status === "not_covered")) { notice = heldNotice(p.selection); title = notice.title; body = notice.body; cta = { to: "/onboarding", label: "Revisar mis respuestas" }; }
   else if (accepted && open) { title = "Tu sesión sigue abierta"; body = "Puedes retomarla donde la dejaste."; cta = { to: "/sesion", label: "Retomar sesión" }; }
-  else if (accepted) { title = "Hoy toca cuerpo completo"; body = "Si te apetece, empieza. Si hoy no se puede, también cuenta decidirlo."; cta = { to: "/sesion", label: "Empezar sesión" }; }
+  else if (accepted) { title = "Hoy toca"; body = ""; cta = { to: "/sesion", label: "Empezar sesión" }; }
+
+  const now = new Date();
+  const name = assessment.data?.data.name;
+  const history = historyQ.data ?? [];
+  const planned = p?.selection?.sessions;
+  const doneCount = history.filter((s) => s.status === "completed" || s.status === "partial").length;
+  const nextLetter: "A" | "B" = open ? open.letter : doneCount % 2 === 0 ? "A" : "B";
+  const todaySession = planned?.[nextLetter] ?? [];
+  const wk = weekStart(now);
+  const thisWeek = history.filter((s) => (s.status === "completed" || s.status === "partial" || s.status === "external") && localDay(new Date(s.startedAt)) >= wk).length;
+  const target = assessment.data?.data.daysPerWeek ?? p?.selection?.calendarPattern?.length ?? 2;
+  const minutes = assessment.data?.data.minutes ?? 30;
 
   return (
     <main className="shell">
-      <p className="label" data-testid="saludo">{saludo(new Date(), assessment.data?.data.name)}</p>
-      <h1>{title}</h1>
-      <p>{body}</p>
-      {notice?.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className="btn primary" to={cta.to}>{cta.label}</Link>}
-      {accepted && !open && !notice && <p className="hint" style={{ marginTop: 8 }}>¿Poco tiempo? <Link to="/sesion?min=1">Haz la versión de 15 minutos</Link>.</p>}
-      <p style={{ marginTop: 12 }} className="row"><Link className="btn ghost" to="/comida">Armar un plato</Link><Link className="btn ghost" to="/coach">Hablar con el coach</Link></p>
+      {accepted && <p className="label" data-testid="dia-semana">{dayLabel(now, p?.acceptedAt)}</p>}
+      <h1 data-testid="saludo" style={{ marginTop: 0 }}>{saludo(now, name)}</h1>
+      {accepted && !notice ? (
+        <>
+          <section className="card clay coach-hoy" aria-label="Tu coach" data-testid="coach-hoy">
+            <p className="label">Tu coach</p>
+            <p style={{ marginTop: 0 }}>{coachLine({ name, now, sessions: history, nextLetter, hasOpen: !!open })}</p>
+            <Link className="coach-box" to="/coach?desde=hoy">¿Cómo llegas hoy? <span>Cuéntaselo a tu coach</span></Link>
+          </section>
+          <section className="card" aria-label="Sesión de hoy" data-testid="hoy-sesion">
+            <p className="label">{open ? "Tu sesión sigue abierta" : `Hoy toca: sesión ${nextLetter}`}</p>
+            <p style={{ margin: "0 0 4px" }}><strong>{minutes} min</strong> · {todaySession.length} ejercicios</p>
+            {todaySession.length > 0 && <p className="hint">{todaySession.map((e) => e.name).join(" · ")}</p>}
+            <Link className="btn primary" to="/sesion">{open ? "Retomar sesión" : "Empezar sesión"}</Link>
+            {!open && <p className="hint" style={{ marginTop: 8 }}>¿Poco tiempo? <Link to="/sesion?min=1">Haz la versión de 15 minutos</Link>.</p>}
+          </section>
+          <section className="card" aria-label="¿Qué almorzaste?" data-testid="hoy-almuerzo">
+            <p className="label">¿Qué almorzaste?</p>
+            <div className="row">
+              <Link className="btn select" to="/comida?plato=ejecutivo">Almuerzo ejecutivo</Link>
+              <Link className="btn ghost" to="/comida?plato=ayer">Lo mismo que ayer</Link>
+              <Link className="btn ghost" to="/comida">Otro plato</Link>
+            </div>
+          </section>
+          <section className="card soft" aria-label="Tu semana" data-testid="hoy-semana">
+            <p style={{ margin: 0 }}><strong>{Math.min(thisWeek, target)} de {target}</strong> sesiones esta semana</p>
+            <div className="bar" role="img" aria-label={`${Math.min(thisWeek, target)} de ${target} sesiones`}><i style={{ width: `${Math.min(100, (thisWeek / target) * 100)}%` }} /></div>
+          </section>
+        </>
+      ) : (
+        <>
+          <h2 style={{ marginTop: 0 }}>{title}</h2>
+          <p>{body}</p>
+          {notice?.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className="btn primary" to={cta.to}>{cta.label}</Link>}
+          <p style={{ marginTop: 12 }} className="row"><Link className="btn ghost" to="/comida">Armar un plato</Link><Link className="btn ghost" to="/coach">Hablar con el coach</Link></p>
+        </>
+      )}
 
       {(weekly.data?.window.state === "open" || weekly.data?.window.state === "pending_overdue") && (
         <section className="card soft" aria-label="Tu revisión" data-testid="review-card">
@@ -75,7 +118,6 @@ export default function Today() {
           <Link className="btn select" to="/revision">Revisar mi semana</Link>
         </section>
       )}
-      <ProgressCard progress={progress.data} />
       <GoalNudge />
       <OfferCard />
 

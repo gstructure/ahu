@@ -35,3 +35,15 @@
 - Banderas (`packages/shared/src/flags.ts`): `exerciseTextOnly` muestra fichas aprobadas sin recursos visuales. Los textos de seguridad NO dependen de banderas.
 - Equipo nuevo: `pullup_bar`, `dip_bars`, `assisted_pullup` (se asumen en «Gimnasio»).
 - Los tests de sesiones usan E09 (talones), que está en A y B, en lugar de E01 (B ahora empieza con bisagra de cadera).
+
+## Bloque 4 (coach como voz de la app y Hoy nuevo)
+- `CoachPromptContext` suma `persona` (nombre, género gramatical, nivel, intentos previos y motivos) y `today` (sesión que toca, ejercicios, etapa, semana de Base, última sesión, molestia sin cerrar, platos de la semana). Siguen sin viajar las respuestas de salud (hay una prueba que lo verifica). Versión del prompt: `coach-prompt-3`.
+- El prompt ya no dice «no asumas género»: usa `persona.gender` y, si es nulo, no marca género. La regla 7 se ajusta: días 2–4 y minutos 20/30/45/60 para cambios de plan; la «versión de 15 minutos» es un botón de Hoy, no un cambio de plan.
+- Consentimiento del coach en línea: casilla junto al primer envío con «Leer condiciones»; desaparece la pantalla previa. Se registra igual (`/coach/consent`) justo antes del primer mensaje.
+- Memoria: la confirmación por ítem pasa a chips «¿Lo recuerdo? Sí / No». El permiso de memoria se sigue pidiendo la primera vez.
+- Coach de muestra (`createDemoProvider`) reescrito con respuestas por escenario: falta de tiempo → versión de 15 min; sin máquina → variante; molestia → parar y no cargar; culpa → reencuadre; comida local → tarjeta; «cómo llego» → versión corta. Lee nombre y trato del prompt. Sigue etiquetado «Coach de muestra». Sin respaldo genérico.
+- **Coach real en la vista previa: pendiente de credenciales de AWS (caso a del encargo).** En este entorno las credenciales son un valor de relleno que AWS rechaza. Ver `docs/AVANCE.md` (bloque 4) para lo que se necesita.
+- Hoy: «DÍA · SEMANA N DE BASE», saludo, tarjeta del coach con una línea armada con datos (`coachLine`, sin modelo) y caja «¿Cómo llegas hoy?» (abre `/coach?desde=hoy`), tarjeta «Hoy toca: sesión X» con el único botón rosa, «¿Qué almorzaste?» (atajos; el cableado del Constructor llega en el bloque 5), y «N de M sesiones esta semana».
+- Navegación: Hoy · Comida · Coach · Progreso. Progreso reúne medidas, meta, «Desde tu inicio» e historial; `/perfil` y `/historial` redirigen. El formulario de peso y cintura sale de Hoy.
+- En la sesión: «Hablar con mi coach» (`/coach?desde=sesion`). El botón de dolor sigue yendo directo a la ruta de dolor.
+- Pendientes de los bloques siguientes: coach al guardar un plato (bloque 5) y revisión del domingo como conversación (bloque 5).

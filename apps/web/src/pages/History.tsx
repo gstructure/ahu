@@ -6,15 +6,15 @@ const LABEL: Record<string, string> = {
   in_progress: "En curso", completed: "Completa", partial: "Parcial", not_done: "No realizada", external: "Hecha fuera de la app", unknown: "Sin dato",
 };
 
-export default function History() {
+/** Historial de revisiones y sesiones; vive dentro de Progreso. */
+export function HistoryList() {
   const { data, isLoading, error, refetch } = useHistory();
   const reviews = useWeeklyHistory();
-  if (isLoading) return <main className="shell"><Loading /></main>;
-  if (error) return <main className="shell"><ErrorBox error={error} onRetry={() => refetch()} /></main>;
+  if (isLoading) return <Loading />;
+  if (error) return <ErrorBox error={error} onRetry={() => refetch()} />;
   return (
-    <main className="shell">
-      <p className="label">Historial</p>
-      <h1>Lo que has hecho.</h1>
+    <section aria-label="Lo que has hecho">
+      <h2>Lo que has hecho</h2>
       {(reviews.data ?? []).length > 0 && (
         <section aria-label="Revisiones">
           <h2>Tus revisiones</h2>
@@ -38,6 +38,6 @@ export default function History() {
           </li>
         ))}
       </ul>
-    </main>
+    </section>
   );
 }

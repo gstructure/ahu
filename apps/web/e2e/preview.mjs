@@ -43,7 +43,7 @@ await page.getByRole("heading", { name: /Lucía, esta es tu primera semana/ }).w
 ok("el motor real arma el plan", (await page.getByText("Sesión A").count()) > 0);
 await shot("01-plan");
 await choose("He leído el aviso de riesgos"); await page.getByRole("button", { name: "Empezar mi semana" }).click();
-await page.getByRole("heading", { name: "Hoy toca cuerpo completo" }).waitFor();
+await page.getByTestId("hoy-sesion").waitFor();
 ok("plan aceptado", true); await shot("02-hoy");
 
 // Comida: cálculo real del Constructor
@@ -58,28 +58,29 @@ await page.getByText("Plato guardado.").waitFor(); await shot("03-comida");
 
 // Coach guionado de demostración
 await page.getByRole("link", { name: "Coach", exact: true }).click();
-await page.getByRole("heading", { name: "Hablemos de tu semana." }).waitFor();
+await page.getByTestId("coach-saludo").waitFor();
 await choose("Acepto hablar con el coach de IA");
-await page.getByRole("button", { name: "Empezar a hablar con el coach" }).click();
 await page.getByLabel("Escribe tu mensaje").fill("¿Cuántas calorías tiene un encebollado grande?");
 await page.getByRole("button", { name: "Enviar" }).click();
 await page.getByLabel("Referencia: Encebollado").waitFor();
 ok("coach: la tarjeta del plato trae la cifra del motor (Encebollado grande ≈ 630 kcal)", await page.getByLabel("Referencia: Encebollado").getByText("≈ 630 kcal").isVisible()); await shot("04-coach");
 
 // Revisión, medidas y meta (revisión disponible cualquier día en la vista previa)
-await page.getByRole("link", { name: "Hoy", exact: true }).click();
+await page.getByRole("link", { name: "Progreso", exact: true }).click();
 await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c").fill("90");
 await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
-await page.getByTestId("progress-card").waitFor();
+await page.getByTestId("progress-card").getByText("Inicio: 92,8 kg").waitFor();
+await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByRole("link", { name: "Revisar mi semana" }).click();
 await page.getByText("Veamos la semana completa, incluido el fin de semana.").waitFor();
+await page.getByRole("heading", { name: "Medidas de esta semana" }).waitFor(); // la revisión ya sabe que existe el punto de partida
 await choose("Más o menos igual"); await choose("Mantener todo igual");
 await page.locator("#rv-w").fill("92,0"); await page.locator("#rv-c").fill("89");
 await page.getByRole("button", { name: "Cerrar mi semana" }).click();
 await page.getByTestId("review-feedback").waitFor();
-ok("revisión: mensaje del coach con hechos (-0,8 kg)", /-0,8 kg/.test(await page.getByTestId("review-feedback").innerText())); await shot("05-revision");
-await page.getByRole("link", { name: "Perfil", exact: true }).click();
-await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+const fbTxt = await page.getByTestId("review-feedback").innerText(); ok("revisión: mensaje del coach con hechos (-0,8 kg)", /-0,8 kg/.test(fbTxt), fbTxt.slice(0, 160)); await shot("05-revision");
+await page.getByRole("link", { name: "Progreso", exact: true }).click();
+await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
 await page.locator("#pf-sex").selectOption("male"); await page.locator("#pf-h").fill("175"); await page.locator("#pf-h").blur();
 await page.locator("#goal-kg").fill("85"); await page.getByRole("button", { name: "Ver mis hitos" }).click();
 await page.getByTestId("goal-preview").waitFor(); await page.getByRole("button", { name: "Guardar mi meta" }).click();
@@ -88,7 +89,7 @@ ok("meta: tarjeta «Tu siguiente hito» con barra y fecha estimada", /Fecha esti
 
 // Persistencia: recargar conserva a la persona (IndexedDB)
 await page.reload();
-await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
 await page.getByTestId("goal-card").waitFor();
 ok("recargar conserva los datos de este navegador", await page.getByTestId("goal-card").isVisible());
 

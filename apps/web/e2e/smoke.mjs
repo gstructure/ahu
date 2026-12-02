@@ -86,7 +86,7 @@ const accept = page.getByRole("button", { name: "Empezar mi semana" });
 ok("aceptar deshabilitado sin consentimiento", await accept.isDisabled());
 await choose("He leído el aviso de riesgos");
 await accept.click();
-await page.getByRole("heading", { name: "Hoy toca cuerpo completo" }).waitFor();
+await page.getByTestId("hoy-sesion").waitFor();
 ok("plan aceptado: Hoy ofrece empezar", true);
 ok("navegación: los enlaces caben en 390 px (incluido «Salir»)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 await shot("06-hoy-aceptado");
@@ -113,20 +113,20 @@ await page.getByRole("heading", { name: /Sesión (parcial|completa)/ }).waitFor(
 ok("cierre deriva sesión parcial/completa", true);
 await shot("08-cierre");
 await page.getByRole("link", { name: "Volver a Hoy" }).click();
-await page.getByRole("link", { name: "Historial" }).click();
+await page.getByRole("link", { name: "Progreso", exact: true }).click();
 await page.getByText("Sesión A").first().waitFor();
 ok("historial muestra la sesión", true);
 
 // ---------- Coach (proveedor de demostración en desarrollo) ----------
 await page.getByRole("link", { name: "Coach", exact: true }).click();
-await page.getByRole("heading", { name: "Hablemos de tu semana." }).waitFor();
-ok("coach: presentación y consentimiento antes del primer mensaje", await page.getByText("Antes de empezar").isVisible());
-ok("coach: la IA se declara y el consentimiento viene sin marcar", await page.getByText("Soy el coach de Ahú, una herramienta con IA").isVisible() && await page.getByRole("button", { name: "Empezar a hablar con el coach" }).isDisabled());
+await page.getByTestId("coach-saludo").waitFor();
+ok("coach: primer mensaje con contexto y el nombre", /Lucía/.test(await page.getByTestId("coach-saludo").innerText()));
+ok("coach: la IA se declara y el consentimiento viene en línea, sin marcar, junto al envío", await page.getByText("Soy el coach de Ahú, una herramienta con IA").isVisible() && await page.getByTestId("coach-consent").isVisible() && await page.getByRole("button", { name: "Enviar" }).isDisabled());
+await page.getByLabel("Escribe tu mensaje").fill("hola");
+ok("coach: sin aceptar no se puede enviar", await page.getByRole("button", { name: "Enviar" }).isDisabled());
 await choose("Acepto hablar con el coach de IA");
 await shot("12-coach-consentimiento");
-await page.getByRole("button", { name: "Empezar a hablar con el coach" }).click();
-await page.getByLabel("Escribe tu mensaje").waitFor();
-ok("coach: la respuesta de demostración se declara", await page.getByText("Respuestas de demostración").first().isVisible());
+ok("coach: la respuesta de muestra se declara", await page.getByText("Coach de muestra").first().isVisible());
 ok("coach: un solo rosa (Enviar)", (await pinkCount()) === 1);
 
 await page.getByLabel("Escribe tu mensaje").fill("La próxima semana solo puedo martes y jueves");
@@ -141,12 +141,12 @@ ok("coach: solo tras la confirmación del sistema dice que se aplicó", true);
 
 await page.getByLabel("Escribe tu mensaje").fill("mi mamá cocina en casa");
 await page.getByRole("button", { name: "Enviar" }).click();
-await page.getByText("¿Quieres que recuerde esto?").waitFor();
+await page.getByTestId("memory-chip").waitFor();
 ok("coach: la memoria pide confirmación y no guarda sola", await page.getByText("En casa cocina otra persona").first().isVisible());
-await page.getByRole("button", { name: "Sí, recordarlo" }).click();
+await page.getByTestId("memory-chip").getByRole("button", { name: "Sí", exact: true }).click();
 await choose("Acepto que el coach recuerde");
 await page.getByRole("button", { name: "Aceptar y recordarlo" }).click();
-await page.getByText("¿Quieres que recuerde esto?").waitFor({ state: "detached" });
+await page.getByTestId("memory-chip").waitFor({ state: "detached" });
 await page.getByText("Privacidad y lo que recuerda el coach").click();
 await page.getByRole("button", { name: /Borrar: En casa cocina otra persona/ }).waitFor();
 ok("coach: lo recordado es visible y borrable", true);
@@ -239,12 +239,19 @@ ok("oferta: rechazarla no la vuelve a mostrar (tampoco al recargar)", (await pag
 await page.reload(); await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
 ok("oferta: sigue sin mostrarse tras recargar", (await page.getByTestId("offer-card").count()) === 0);
 
+await page.getByRole("link", { name: "Progreso", exact: true }).click();
 await page.getByLabel("Guardar mi punto de partida").first().waitFor().catch(() => undefined);
 await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c").fill("90");
 await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
 await page.getByTestId("progress-card").waitFor();
 ok("punto de partida: se guarda con peso y cintura opcional", await page.getByTestId("progress-card").getByText("Inicio: 92,8 kg").isVisible());
-await shot("22-hoy-desde-tu-inicio");
+await shot("22-progreso-desde-tu-inicio");
+await page.getByRole("link", { name: "Hoy", exact: true }).click();
+await page.getByTestId("hoy-sesion").waitFor();
+ok("Hoy: sin formulario de peso ni cintura (se actualiza en Progreso)", (await page.locator("#baseline-w").count()) === 0 && (await page.getByTestId("progress-card").count()) === 0);
+ok("Hoy: DÍA · SEMANA, tarjeta del coach, sesión del día, almuerzo y semana", (await page.getByTestId("dia-semana").innerText()).includes("SEMANA 1 DE BASE") && await page.getByTestId("coach-hoy").isVisible() && await page.getByTestId("hoy-almuerzo").isVisible() && await page.getByTestId("hoy-semana").isVisible());
+ok("Hoy: un solo rosa (Empezar sesión)", (await pinkCount()) === 1);
+await shot("22b-hoy");
 
 const reviewMode = (await page.getByTestId("review-card").count()) > 0;
 if (reviewMode) {
@@ -256,6 +263,7 @@ if (reviewMode) {
   ok("revisión: sin promedio de ingesta ni calorías", !/kcal|promedio/i.test(await page.locator("main").innerText()));
   await shot("23-revision");
   await choose("Cambió");
+  await page.getByRole("heading", { name: "Medidas de esta semana" }).waitFor(); // la revisión ya sabe que existe el punto de partida
   await page.locator("#rv-w").fill("92,0"); await page.locator("#rv-c").fill("89");
   await choose("Mantener todo igual");
   await page.getByRole("button", { name: "Cerrar mi semana" }).click();
@@ -264,9 +272,11 @@ if (reviewMode) {
   ok("revisión: el coach responde con hechos (escenario A) y sin tono de fracaso", /se nota en tus medidas/.test(fb) && /-0,8 kg/.test(fb) && !/fall|mal |culp|fracas/i.test(fb), fb.slice(0, 80));
   await shot("24-revision-cierre");
   await page.getByRole("link", { name: "Volver a Hoy" }).click();
+  await page.getByRole("link", { name: "Progreso", exact: true }).click();
   await page.waitForFunction(() => /Hoy: 92 kg/.test(document.querySelector('[data-testid="progress-card"]')?.textContent ?? ""));
   const pc = await page.getByTestId("progress-card").innerText();
-  ok("Hoy: «Inicio → Hoy» con delta de peso y de cintura desde el inicio", /Inicio: 92,8 kg → Hoy: 92 kg \(-0,8 kg\)/.test(pc) && /Cintura: -1 cm/.test(pc), pc.replace(/\n/g, " | "));
+  ok("Progreso: «Inicio → Hoy» con delta de peso y de cintura desde el inicio", /Inicio: 92,8 kg → Hoy: 92 kg \(-0,8 kg\)/.test(pc) && /Cintura: -1 cm/.test(pc), pc.replace(/\n/g, " | "));
+  await page.getByRole("link", { name: "Hoy", exact: true }).click();
   ok("Hoy: la revisión cerrada ya no se ofrece de nuevo", await page.getByTestId("review-card").waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false));
 } else {
   await page.goto(BASE + "/revision");
@@ -275,11 +285,11 @@ if (reviewMode) {
   await page.getByRole("link", { name: "Volver a Hoy" }).click();
 }
 
-await page.getByRole("link", { name: "Perfil", exact: true }).click();
-await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+await page.getByRole("link", { name: "Progreso", exact: true }).click();
+await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
 ok("Perfil: medidas, estimación opcional y «Salir»", await page.getByRole("button", { name: "Salir" }).isVisible() && await page.getByRole("button", { name: "Ver estimación" }).isVisible());
 ok("Perfil: un solo rosa o ninguno (las acciones son secundarias)", (await pinkCount()) <= 1);
-ok("navegación: los enlaces caben en 390 px (con Perfil)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
+ok("navegación: los enlaces caben en 390 px (con Progreso)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 if (reviewMode) {
   ok("meta: sin estatura se explica qué falta y no se puede definir", await page.getByText("Agrega tu estatura en Perfil").isVisible());
   await page.locator("#pf-sex").selectOption("male");
@@ -311,8 +321,8 @@ if (reviewMode) {
   await page.goto(BASE + "/revision");
   await page.getByTestId("goal-card").waitFor();
   ok("revisión: el hito activo se ve en la revisión cerrada", true);
-  await page.getByRole("link", { name: "Perfil", exact: true }).click();
-  await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+  await page.getByRole("link", { name: "Progreso", exact: true }).click();
+  await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
 }
 await page.getByRole("button", { name: "Reportar un problema" }).click();
 ok("reporte: solo opciones cerradas (no hay campo de texto libre)", (await page.locator('section[aria-label="Reportar un problema"] textarea, section[aria-label="Reportar un problema"] input[type=text]').count()) === 0);
@@ -368,8 +378,8 @@ await shot("15-coach-acompanamiento");
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
 await shot("11-hoy-apoyo");
-await page.getByRole("link", { name: "Perfil", exact: true }).click();
-await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+await page.getByRole("link", { name: "Progreso", exact: true }).click();
+await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
 ok("D10: Perfil no muestra meta, medidas ni oferta (sin rastro)", (await page.getByText("Tu meta").count()) === 0 && (await page.getByText("Desde tu inicio").count()) === 0 && (await page.getByRole("link", { name: "Conocer el plan" }).count()) === 0 && (await page.getByRole("button", { name: "Salir" }).isVisible()));
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
