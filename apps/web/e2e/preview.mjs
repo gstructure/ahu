@@ -89,6 +89,7 @@ ok("meta: tarjeta «Tu siguiente hito» con barra y fecha estimada", /Fecha esti
 // Persistencia: recargar conserva a la persona (IndexedDB)
 await page.reload();
 await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+await page.getByTestId("goal-card").waitFor();
 ok("recargar conserva los datos de este navegador", await page.getByTestId("goal-card").isVisible());
 
 // D10 v2: frases reales (no solo las de los documentos) activan la protección también en la vista previa
