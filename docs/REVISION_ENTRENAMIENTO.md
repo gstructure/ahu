@@ -21,3 +21,14 @@ Dosis nuevas de la etapa **I1** (intermedio, 3 series) para las fichas E01–E12
 - Duración: 20 min = núcleo (3 ejercicios); 30 = + 2 complementos; 45 = + 1 accesorio y 15 min de caminata opcional; 60 = + 2 accesorios y 15 min de caminata opcional. Sesión mínima de 15 min: 2 ejercicios, 1 serie.
 - Progresión de carga: si el siguiente salto supera 5 % (10 % en mancuernas de hasta 10 kg), no se sube la carga: se sugiere una serie extra y, si ya se hizo, más repeticiones.
 - Ningún ejercicio cambia por el sexo de la persona.
+
+## Fichas nuevas de la v3 (pendientes de R-01)
+| Ficha | Ejercicio | Dónde se usa |
+|---|---|---|
+| AHU-E22 | Elevación lateral con mancuernas | Complemento de hombros (I1, refuerzo de hombros) |
+| AHU-E23 | Press cerrado con mancuernas | Alternativa a los fondos |
+| AHU-E24 | Zancada con mancuernas | Complemento de piernas |
+| AHU-E25 | Bicho muerto | Core sin carga (refuerzo de core) |
+| AHU-E26 | Elevación en T boca abajo | Tracción de peso corporal para casa sin equipo en A0 |
+
+Reglas que conviene revisar: fondos, dominadas, remo bajo mesa y peso muerto (E02, E14, E15, E19, E20) **no se asignan** en A0 ni al retorno; las dominadas y fondos sin asistencia exigen confirmación de la persona; el nivel I1 usa el split A (hombros y piernas) / B (pecho, espalda y brazos).

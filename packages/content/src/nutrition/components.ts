@@ -29,6 +29,15 @@ export const COMPONENTS: Record<string, Component> = Object.fromEntries([
   c("albacora", "albacora", "1 porción extra (60 g cocida)", 73, 15.6, 0, 1.2, 8, 2, `${DELTA}: mod_albacora_60g`),
   c("pollo", "pollo (pechuga asada)", "1 porción (60 g cocida)", 93, 18.6, 0, 2.1, 8, 2, `${DELTA}: mod_pechuga_pollo_60g`),
   c("carne", "carne de res asada", "1 porción (60 g cocida)", 106, 16.5, 0, 4.5, 10, 2, `${DELTA}: mod_carne_asada_60g`),
+  // v3: preparaciones comunes donde se compra. NO hay dato auditado: son derivados de la pechuga / carne auditadas más lo que añade la preparación.
+  // Cada uno queda `pending` (clave `comp:v3` en review.ts) y se lista en docs/REVISION_NUTRICION.md. Por 60 g de porción cocida.
+  c("pollo_apanado", "pollo apanado o frito", "1 porción (60 g cocida)", 186, 19, 7, 9.1, 15, 2, "derivado: mod_pechuga_pollo_60g + ≈10 g de rebozado (harina o pan rallado) + ≈7 g de aceite absorbido", "derived-v3"),
+  c("pollo_seco", "pollo en seco (guisado)", "1 porción (60 g cocida)", 132, 17.5, 3, 5.5, 15, 2, "derivado: mod_pechuga_pollo_60g + refrito y salsa del seco (≈4 g de aceite, verduras)", "derived-v3"),
+  c("pollo_asado", "pollo asado", "1 porción (60 g cocida)", 112, 18, 0, 4.4, 12, 2, "derivado: mod_pechuga_pollo_60g + ≈2 g de grasa de la piel y la parrilla", "derived-v3"),
+  c("carne_frita", "carne de res frita", "1 porción (60 g cocida)", 152, 16.5, 0, 9.5, 15, 2, "derivado: mod_carne_asada_60g + ≈5 g de aceite absorbido", "derived-v3"),
+  c("carne_seca", "carne en seco (guisada)", "1 porción (60 g cocida)", 144, 16.5, 2.5, 7.5, 15, 2, "derivado: mod_carne_asada_60g + refrito y salsa del seco", "derived-v3"),
+  c("chuleta_frita", "chuleta de cerdo frita", "1 porción (60 g cocida)", 179, 16, 4, 11, 15, 2, "derivado: cerdo magro cocido (≈16 g de proteína por 60 g) + rebozado ligero + aceite; sin fila en la base", "derived-v3"),
+  c("chuleta_plancha", "chuleta de cerdo a la plancha", "1 porción (60 g cocida)", 125, 16.5, 0, 6.5, 12, 2, "derivado: cerdo magro cocido a la plancha; sin fila en la base", "derived-v3"),
   // Derivado de la base: fila 52 «Chifles de plátano verde», 39 g = 202 kcal, 0,8 P, 22,1 C, 12,3 G → por 25 g.
   c("chifle", "chifle", "1 puñado (25 g)", (202 * 25) / 39, (0.8 * 25) / 39, (22.1 * 25) / 39, (12.3 * 25) / 39, 12, 1, "base_datos_nutricional_ecuador.md: fila 52 (39 g) × 25/39", "md-derived"),
 ].map((x) => { const m = MODIFIER_OF[x.id]; const citation = m ? MODIFIER_CITATIONS[m] : undefined; return [x.id, citation ? { ...x, citation } : x]; }));

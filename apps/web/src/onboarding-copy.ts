@@ -1,21 +1,22 @@
 import type { PriorFailureReason } from "@ahu/shared";
 
-/** Respuesta del coach a lo que la persona cuenta en «Tu historia». Prioridad: lo que más cambia lo que vamos a hacer. */
-const REASON_LINE: Record<PriorFailureReason, string> = {
-  injured: "Gracias por decírmelo. Antes de elegir ejercicios te voy a preguntar con calma por tu cuerpo, y nada de lo que hagamos va a ir contra eso.",
-  too_strict: "Un plan tan estricto se rompe en la primera semana difícil. Aquí ninguna comida está vetada: hay un plan que se dobla sin romperse.",
-  no_results: "Muchas veces el resultado no llega porque el plan no era para esa persona. Aquí lo armamos con lo que me cuentas y lo ajustamos cada domingo.",
-  bored: "Si siempre es lo mismo, cualquiera se aburre. Tu plan cambia un accesorio cada semana para que no se sienta repetido.",
-  no_time: "Eso le pasa a mucha gente, y no es falta de voluntad. Aquí el plan se ajusta a tu semana, no al revés.",
-  other: "Gracias por contármelo. Con eso armo algo que sí encaje contigo.",
+/** Respuesta del coach a lo que la persona cuenta en «Tu historia»: un reconocimiento y luego lo específico de cada motivo, sin repetir. */
+const REASON_PART: Record<PriorFailureReason, (rotation: boolean) => string> = {
+  injured: () => "Antes de elegir ejercicios te voy a preguntar con calma por tu cuerpo, y nada de lo que hagamos va a ir contra eso.",
+  too_strict: () => "Aquí ninguna comida está vetada: el plan se dobla sin romperse en la semana difícil.",
+  no_results: () => "Armamos tu plan con lo que me cuentas y lo ajustamos cada domingo, para que sea de verdad para ti.",
+  bored: (rotation) => (rotation ? "Cada semana cambia un complemento por otro equivalente para que no se sienta repetido." : "Cambiaremos un complemento por semana cuando haya opciones para tu equipo."),
+  no_time: () => "El plan se ajusta a tu semana, no al revés, y los días apretados tienen una versión corta.",
+  other: () => "Con eso armo algo que sí encaje contigo.",
 };
 const PRIORITY: PriorFailureReason[] = ["injured", "too_strict", "no_results", "bored", "no_time", "other"];
 
-export function historiaCard(attempts: "many" | "once" | "first_time" | undefined, reasons: readonly PriorFailureReason[] | undefined): string | null {
+/** `rotation`: si hay equivalentes con el equipo de la persona; si no, la frase promete solo lo que el motor puede cumplir. */
+export function historiaCard(attempts: "many" | "once" | "first_time" | undefined, reasons: readonly PriorFailureReason[] | undefined, rotation = true): string | null {
   if (attempts === "first_time") return "Primera vez: qué bueno que empieces. Vamos paso a paso, y cada semana lo ajustamos contigo.";
   const marked = PRIORITY.filter((r) => reasons?.includes(r));
   if (!marked.length) return attempts ? "Gracias por contármelo. Lo que no te funcionó antes también es información para armar tu plan." : null;
-  return marked.slice(0, 2).map((r) => REASON_LINE[r]).join(" ");
+  return ["Eso le pasa a mucha gente.", ...marked.slice(0, 3).map((r) => REASON_PART[r](rotation))].join(" ");
 }
 
 export function semanaCard(days: 2 | 3 | 4 | undefined, minutes: 20 | 30 | 45 | 60 | undefined): string | null {

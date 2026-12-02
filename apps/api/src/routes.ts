@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AssessmentSchema, type Assessment } from "@ahu/shared";
 import { RULES_VERSION, deriveFromOnboarding, selectPlan } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
-import { currentStages, registerSessionRoutes } from "./sessions.ts";
+import { currentSelection, currentStages, registerSessionRoutes } from "./sessions.ts";
 import { registerProtectionRoutes } from "./protection.ts";
 import { registerCoachRoutes } from "./coach.ts";
 import { registerNutritionRoutes } from "./nutrition.ts";
@@ -59,6 +59,12 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
         .values({ userId: req.userId!, version: (prev?.version ?? 0) + 1, data: merged, hash }).returning();
       if (row!.version === 1) await track(db, req.userId!, "assessment_started", {}, "assessment_started");
       const m = merged as Partial<Assessment>;
+      // Sexo y estatura del onboarding alimentan el perfil corporal (Navy, meta con hitos, conteo): sin duplicar preguntas.
+      if (m.sex || m.heightCm) {
+        const [bp] = await db.select().from(schema.bodyProfile).where(eq(schema.bodyProfile.userId, req.userId!)).limit(1);
+        const set = { ...(m.heightCm ? { heightCm: m.heightCm.toFixed(1) } : {}), ...(m.sex && !bp?.sex ? { sex: m.sex } : {}), updatedAt: now() };
+        if (Object.keys(set).length > 1 || !bp) await db.insert(schema.bodyProfile).values({ userId: req.userId!, ...set }).onConflictDoUpdate({ target: schema.bodyProfile.userId, set });
+      }
       if (m.ageYears && m.place && m.whoCooks && m.daysPerWeek && m.minutes) await track(db, req.userId!, "onboarding_completed", {}, "onboarding_completed");
       return { version: row!.version, data: row!.data, changed: true };
     });
@@ -83,7 +89,21 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
 
     app.get("/plan", async (req) => {
       const [p] = await db.select().from(plans).where(eq(plans.userId, req.userId!)).orderBy(desc(plans.createdAt)).limit(1);
-      return p ?? null;
+      if (!p) return null;
+      // Plan aceptado: se muestra la selección VIGENTE (semana de Base, rotación y lo que la persona confirmó).
+      return p.status === "accepted" ? { ...p, selection: await currentSelection(db, req.userId!, p, now(), deps.allowDemo === true) } : p;
+    });
+
+    // «Ya hago dominadas / fondos sin asistencia»: se guarda como movimiento conocido y aplica desde la siguiente sesión.
+    app.post("/movements/confirm", async (req, reply) => {
+      const b = z.object({ id: z.enum(["AHU-E14", "AHU-E15"]) }).strict().safeParse(req.body);
+      if (!b.success) return reply.code(400).send({ error: "INVALID_MOVEMENT" });
+      const a = await latestAssessment(req.userId!);
+      if (!a) return reply.code(409).send({ error: "ASSESSMENT_REQUIRED" });
+      const data = a.data as { knownMovements?: string[] };
+      const merged = { ...(a.data as object), knownMovements: [...new Set([...(data.knownMovements ?? []), b.data.id])] };
+      await db.insert(assessments).values({ userId: req.userId!, version: a.version + 1, data: merged, hash: sha(stable(merged)) });
+      return { ok: true, appliesFrom: "next_session" };
     });
 
     // --- aceptación: idempotente, revalida la base, requiere consentimiento explícito ---
@@ -115,7 +135,7 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
       });
     });
 
-    registerSessionRoutes(app, { db, now });
+    registerSessionRoutes(app, { db, now, allowDemo: deps.allowDemo === true });
     registerProtectionRoutes(app, { db, now });
   // Eventos de embudo que solo ve el cliente (lista cerrada; sin texto libre ni datos de salud).
     app.post("/events", async (req, reply) => {

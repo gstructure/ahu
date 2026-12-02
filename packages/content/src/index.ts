@@ -2,7 +2,8 @@ import type { Dose, ExerciseCard } from "@ahu/shared";
 
 const A0: Dose = { sets: 1, repMin: 12, repMax: 15 };
 const A1: Dose = { sets: 2, repMin: 10, repMax: 12 };
-const I1: Dose = { sets: 3, repMin: 8, repMax: 12 };
+const I1: Dose = { sets: 3, repMin: 8, repMax: 10 }; // núcleo del nivel intermedio
+const I1_ACC: Dose = { sets: 3, repMin: 10, repMax: 12 }; // complementos
 const REST_MAIN: readonly [number, number] = [120, 180];
 const REST_UPPER: readonly [number, number] = [60, 120];
 const NO_ASSETS = { demo: false, prep: false };
@@ -55,10 +56,10 @@ export const EXERCISES: readonly ExerciseCard[] = [
     doses: { A0: { sets: 1, repMin: 12, repMax: 15 }, A1: { sets: 2, repMin: 12, repMax: 15 }, I1: { sets: 3, repMin: 12, repMax: 15 } }, restSeconds: REST_UPPER },
   { ...base, id: "AHU-E10", name: "Curl sentado con mancuernas", pattern: "arms", requires: ["dumbbells", "seat_with_back"],
     provenance: "Conservar M103", instruction: "Brazos estables, flexiona los codos sin impulso.",
-    stopRule: "Detente ante dolor o molestia preocupante.", doses: { A0, A1, I1 }, restSeconds: REST_UPPER },
+    stopRule: "Detente ante dolor o molestia preocupante.", doses: { A0, A1, I1: I1_ACC }, restSeconds: REST_UPPER },
   { ...base, id: "AHU-E11", name: "Extensión de tríceps en polea", pattern: "arms", requires: ["cable_pulley"],
     provenance: "Conservar M103/tablas intermedias", instruction: "Ajusta el agarre y extiende los codos sin balanceo.",
-    stopRule: "Detente ante dolor o molestia preocupante.", doses: { A0, A1, I1 }, restSeconds: REST_UPPER },
+    stopRule: "Detente ante dolor o molestia preocupante.", doses: { A0, A1, I1: I1_ACC }, restSeconds: REST_UPPER },
   { ...base, id: "AHU-E12", name: "Sentarse y levantarse", pattern: "knee", requires: ["firm_chair"],
     provenance: "Regresión propia de la familia de sentadilla; excepción de rango 8–12",
     instruction: "Silla firme sin ruedas; sube y baja con control. No es rehabilitación.",
@@ -100,6 +101,26 @@ export const EXERCISES: readonly ExerciseCard[] = [
     provenance: "Añadir (v2): casa sin equipo",
     instruction: "Un pie adelante y otro atrás; baja la rodilla de atrás con control y sube empujando con el pie de adelante.",
     stopRule: "Detente ante dolor o molestia preocupante.", doses: { A0: { sets: 1, repMin: 8, repMax: 12 }, A1: { sets: 2, repMin: 8, repMax: 12 }, I1: { sets: 3, repMin: 8, repMax: 12 } }, restSeconds: REST_MAIN },
+  { ...base, id: "AHU-E22", name: "Elevación lateral con mancuernas", pattern: "shoulder", requires: ["dumbbells"],
+    provenance: "Añadir (v3): complemento de hombro del nivel intermedio",
+    instruction: "De pie, con mancuernas ligeras, sube los brazos hacia los lados hasta la altura de los hombros con los codos suaves y baja despacio, sin impulso.",
+    stopRule: "Detente ante dolor o molestia preocupante.", doses: { A0: { sets: 1, repMin: 12, repMax: 15 }, A1: { sets: 2, repMin: 12, repMax: 15 }, I1: I1_ACC }, restSeconds: REST_UPPER },
+  { ...base, id: "AHU-E23", name: "Press cerrado con mancuernas", pattern: "push", requires: ["dumbbells", "floor_space"],
+    provenance: "Añadir (v3): alternativa a los fondos",
+    instruction: "Acostado en el suelo, con las mancuernas juntas sobre el pecho y los codos cerca del cuerpo, empuja hacia arriba y baja con control.",
+    stopRule: "Detente ante dolor o molestia preocupante.", doses: { A0, A1, I1: I1_ACC }, restSeconds: REST_UPPER },
+  { ...base, id: "AHU-E24", name: "Zancada con mancuernas", pattern: "knee", requires: ["dumbbells"],
+    provenance: "Añadir (v3): complemento de piernas",
+    instruction: "Con una mancuerna en cada mano, da un paso largo, baja la rodilla de atrás con control y vuelve empujando con el pie de adelante.",
+    stopRule: "Detente ante dolor o molestia preocupante.", doses: { A0: { sets: 1, repMin: 8, repMax: 12 }, A1: { sets: 2, repMin: 8, repMax: 12 }, I1: I1_ACC }, restSeconds: REST_MAIN },
+  { ...base, id: "AHU-E25", name: "Bicho muerto", pattern: "core", requires: ["floor_space"],
+    provenance: "Añadir (v3): core sin carga",
+    instruction: "Acostado boca arriba, con brazos y piernas arriba; baja el brazo de un lado y la pierna contraria sin arquear la espalda, y vuelve.",
+    stopRule: "Detente ante dolor o molestia preocupante.", doses: { A0: { sets: 1, repMin: 8, repMax: 12 }, A1: { sets: 2, repMin: 8, repMax: 12 }, I1: I1_ACC }, restSeconds: REST_UPPER },
+  { ...base, id: "AHU-E26", name: "Elevación en T boca abajo", pattern: "pull", requires: ["floor_space"],
+    provenance: "Añadir (v3): tracción de peso corporal sin cargar la columna ni suspender el cuerpo",
+    instruction: "Boca abajo en el suelo, con los brazos abiertos en T, sube los brazos unos centímetros juntando los omóplatos y baja despacio, sin arquear la zona baja de la espalda.",
+    stopRule: "Detente ante dolor o molestia preocupante.", doses: { A0: { sets: 1, repMin: 8, repMax: 12 }, A1: { sets: 2, repMin: 8, repMax: 12 }, I1: I1_ACC }, restSeconds: REST_UPPER },
 ];
 
 export const byId = (id: string): ExerciseCard | undefined => EXERCISES.find((e) => e.id === id);

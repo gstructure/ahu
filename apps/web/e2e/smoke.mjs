@@ -47,6 +47,7 @@ ok("el enlace da acceso y lleva al onboarding", true);
 
 // Onboarding conversacional: bienvenida → cuéntame → historia → contexto → semana → antes → cargando → plan
 await page.getByRole("heading", { name: "Tu base. Todos los días." }).waitFor();
+ok("onboarding: sin navegación superior ni logo repetido", (await page.locator("header.topbar").count()) === 0);
 ok("bienvenida: un solo rosa", (await pinkCount()) === 1);
 await shot("02-bienvenida");
 await page.getByRole("button", { name: "Empecemos" }).click();
@@ -69,6 +70,7 @@ await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "Cuatro preguntas para cuidarte." }).waitFor();
 for (const q of await page.locator("fieldset.card").all()) await q.locator("label.choice", { hasText: /^No$/ }).click();
 await shot("04-antes");
+await page.getByLabel("Estatura (cm)").fill("172");
 await page.getByRole("button", { name: "Armar mi plan" }).click();
 await page.getByRole("heading", { name: /Lucía, esta es tu primera semana/ }).waitFor();
 ok("el plan aparece con la semana y la sesión A y B", (await page.getByText("Sesión A").count()) > 0);
@@ -157,7 +159,7 @@ const block = page.locator('[data-testid="nutrient-block"]');
 const dishBtn = (name) => page.locator(".dish-btn", { hasText: name });
 await page.getByRole("link", { name: "Comida", exact: true }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
-ok("comida: 20 platos, la parrillada tiene ficha (en revisión) y el almuerzo ejecutivo va primero", (await page.locator(".dish-list li").count()) === 20 && await page.locator(".dish-btn", { hasText: "Parrillada" }).isVisible() && await page.getByTestId("ejecutivo").isVisible());
+ok("comida: 18 platos en la lista (más 9 de almuerzo ejecutivo), la parrillada tiene ficha (en revisión) y el almuerzo ejecutivo va primero", (await page.locator(".dish-list li").count()) === 18 && await page.locator(".dish-btn", { hasText: "Parrillada" }).isVisible() && await page.getByTestId("ejecutivo").isVisible());
 ok("comida: sin avisos de demostración en la pantalla", (await page.getByText("Estimaciones de demostración").count()) === 0);
 await shot("16-comida-lista");
 await dishBtn("Encebollado").click();
@@ -193,9 +195,10 @@ ok("comida: marcarlo como comido después también funciona", true);
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByRole("link", { name: "Almuerzo ejecutivo" }).click();
 await page.getByTestId("ejecutivo").getByRole("button", { name: "Pollo" }).click();
+await page.getByTestId("ejecutivo-prep").getByRole("button", { name: "Frito o apanado" }).click();
 await page.getByRole("button", { name: "Ya lo comí" }).click();
 await page.getByText("Quedó registrado como comido.").waitFor();
-ok("comida: almuerzo ejecutivo con pollo en tres toques (Hoy → Pollo → Ya lo comí)", true);
+ok("comida: almuerzo ejecutivo en cuatro toques (Hoy → Pollo → ¿Cómo venía? → Ya lo comí)", true);
 
 // Modo visual: sin cifras en ninguna parte, y persiste al recargar
 await page.getByRole("button", { name: "Armar otro plato" }).click();
@@ -306,10 +309,9 @@ ok("Perfil: medidas, estimación opcional y «Salir»", await page.getByRole("bu
 ok("Perfil: un solo rosa o ninguno (las acciones son secundarias)", (await pinkCount()) <= 1);
 ok("navegación: los enlaces caben en 390 px (con Progreso)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 if (reviewMode) {
-  ok("meta: sin estatura se explica qué falta y no se puede definir", await page.getByText("Agrega tu estatura en Perfil").isVisible());
-  await page.locator("#pf-sex").selectOption("male");
-  await page.locator("#pf-h").fill("175"); await page.locator("#pf-h").blur();
+  // La estatura y el sexo ya vienen del onboarding: la meta se puede definir sin pedirlos otra vez.
   await page.locator("#goal-kg").waitFor();
+  ok("meta: la estatura del onboarding ya está en el perfil (no se vuelve a pedir)", (await page.locator("#pf-h").inputValue()) === "172" && (await page.getByText("Agrega tu estatura en Perfil").count()) === 0);
   await page.locator("#goal-kg").fill("85");
   await page.getByRole("button", { name: "Ver mis hitos" }).click();
   await page.getByTestId("goal-preview").waitFor();

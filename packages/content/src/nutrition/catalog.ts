@@ -33,6 +33,8 @@ export interface CatalogDish {
   unsupportedVariants: { alias: string; label: string }[];
   soupCompatible: boolean; base: string;
   tier: DishCuration["tier"];
+  /** Almuerzo ejecutivo: segundo y preparación (el plato no sale en la lista general). */
+  ejecutivo?: import("./composed").EjecutivoMeta;
   /** Separables (sin/yapa) y no separables (solo yapa). */
   carvable: string[]; yapaOnly: string[];
   extras: { component: string; max: number }[];
@@ -91,7 +93,7 @@ function build(): { dishes: CatalogDish[]; inconsistencies: Inconsistency[] } {
     return {
       id: cur.id, mdId: cur.mdId, name: cur.name, ...(cur.variant ? { variant: cur.variant } : {}), tag: cur.tag, aliases: cur.aliases,
       unsupportedVariants: cur.unsupportedVariants ?? [], soupCompatible: cur.soupCompatible, base: md.base, tier: cur.tier,
-      carvable: carved, yapaOnly: described.filter((d) => !carved.includes(d)), extras: cur.extras ?? [], sizes,
+      ...(cur.ejecutivo ? { ejecutivo: cur.ejecutivo } : {}), carvable: carved, yapaOnly: described.filter((d) => !carved.includes(d)), extras: cur.extras ?? [], sizes,
       provenance: { file: composed ? "composed.ts (componentes de la base auditada)" : MD_SOURCE.file, sha256: MD_SOURCE.sha256, auditedFile: AUDIT_SOURCE.file, auditedSha256: AUDIT_SOURCE.sha256, lines: SIZES.map((s) => md.sizes[s].line) },
       review: NUTRITION_REVIEW[cur.id]!, notes: cur.notes ?? [],
       citation: (composed ? COMPOSED_CITATION : DISH_CITATIONS[cur.mdId])!, adjustedFromKcalM: (ADJUSTED_ITEMS as { type: string; id: number; prev_kcal_M: number }[]).find((a) => a.type === "dish" && a.id === cur.mdId)?.prev_kcal_M ?? null,

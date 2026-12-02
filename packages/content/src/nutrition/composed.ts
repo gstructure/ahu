@@ -17,19 +17,36 @@ export interface ComposedDef {
 }
 const order: SizeCode[] = ["P", "M", "G", "XG"];
 
+/** Segundos del almuerzo ejecutivo y cómo «venían» (la preparación cambia la proteína, no el resto del plato). */
+export type PrepKey = "fried" | "stew" | "grilled" | "plancha";
+export const PREP_LABEL: Record<PrepKey, string> = { fried: "Frito o apanado", stew: "En seco", grilled: "Asado", plancha: "A la plancha" };
+export const EJECUTIVO_SEGUNDOS: { segundo: "pollo" | "carne" | "chuleta"; label: string; preps: { prep: PrepKey; protein: string; slug: string; name: string }[] }[] = [
+  { segundo: "pollo", label: "Pollo", preps: [
+    { prep: "fried", protein: "pollo_apanado", slug: "apanado", name: "pollo apanado" }, { prep: "stew", protein: "pollo_seco", slug: "seco", name: "seco de pollo" },
+    { prep: "grilled", protein: "pollo_asado", slug: "asado", name: "pollo asado" }, { prep: "plancha", protein: "pollo", slug: "plancha", name: "pollo a la plancha" } ] },
+  { segundo: "carne", label: "Carne", preps: [
+    { prep: "fried", protein: "carne_frita", slug: "frita", name: "carne frita" }, { prep: "stew", protein: "carne_seca", slug: "seca", name: "carne en seco" },
+    { prep: "grilled", protein: "carne", slug: "asada", name: "carne asada" } ] },
+  { segundo: "chuleta", label: "Chuleta", preps: [
+    { prep: "fried", protein: "chuleta_frita", slug: "frita", name: "chuleta frita" }, { prep: "plancha", protein: "chuleta_plancha", slug: "plancha", name: "chuleta a la plancha" } ] },
+];
+export interface EjecutivoMeta { segundo: "pollo" | "carne" | "chuleta"; prep: PrepKey }
+/** id de plato por (segundo, preparación): `ej_pollo_apanado`… */
+export const ejecutivoId = (segundo: string, slug: string) => `ej_${segundo}_${slug}`;
+
+const SIDES = { arroz: [1, 2, 3, 4], menestra: [1, 2, 2, 3], maduro: [0, 1, 1, 2] } as const;
+const PROTEIN_QTY = [2, 3, 4, 5] as const;
+const EJ_DEFS: (ComposedDef & { id: string; meta: EjecutivoMeta })[] = EJECUTIVO_SEGUNDOS.flatMap((sg, si) => sg.preps.map((pr, pi) => ({
+  id: ejecutivoId(sg.segundo, pr.slug), meta: { segundo: sg.segundo, prep: pr.prep }, mdId: 110 + si * 10 + pi,
+  name: `Almuerzo ejecutivo · ${pr.name} (sopa + segundo + jugo)`,
+  base: `${pr.name[0]!.toUpperCase()}${pr.name.slice(1)} con arroz, menestra y maduro; la ensalada acompaña sin sumar energía. La sopa y el jugo se eligen aparte`,
+  parts: { [pr.protein]: PROTEIN_QTY, ...SIDES } as ComposedDef["parts"],
+  visual: ["120 g de proteína + ½ taza de arroz + ½ cucharón de menestra", "180 g de proteína + 1 taza de arroz + 1 cucharón de menestra + ½ maduro", "240 g de proteína + 1½ tazas de arroz + 1 cucharón de menestra + ½ maduro", "300 g de proteína + 2 tazas de arroz + 1½ cucharones de menestra + 1 maduro"] as const,
+})));
+export const EJECUTIVO_DEFS = EJ_DEFS;
+
 export const COMPOSED_DEFS: readonly ComposedDef[] = [
-  {
-    mdId: 101, name: "Almuerzo ejecutivo con pollo (sopa + segundo + jugo)",
-    base: "Pechuga de pollo a la plancha o asada con arroz, menestra y maduro; la ensalada acompaña sin sumar energía. La sopa y el jugo se eligen aparte",
-    parts: { pollo: [2, 3, 4, 5], arroz: [1, 2, 3, 4], menestra: [1, 2, 2, 3], maduro: [0, 1, 1, 2] },
-    visual: ["120 g de pollo + ½ taza de arroz + ½ cucharón de menestra", "180 g de pollo + 1 taza de arroz + 1 cucharón de menestra + ½ maduro", "240 g de pollo + 1½ tazas de arroz + 1 cucharón de menestra + ½ maduro", "300 g de pollo + 2 tazas de arroz + 1½ cucharones de menestra + 1 maduro"],
-  },
-  {
-    mdId: 102, name: "Almuerzo ejecutivo con carne asada (sopa + segundo + jugo)",
-    base: "Carne de res asada magra con arroz, menestra y maduro; la ensalada acompaña sin sumar energía. La sopa y el jugo se eligen aparte",
-    parts: { carne: [2, 3, 4, 5], arroz: [1, 2, 3, 4], menestra: [1, 2, 2, 3], maduro: [0, 1, 1, 2] },
-    visual: ["120 g de carne + ½ taza de arroz + ½ cucharón de menestra", "180 g de carne + 1 taza de arroz + 1 cucharón de menestra + ½ maduro", "240 g de carne + 1½ tazas de arroz + 1 cucharón de menestra + ½ maduro", "300 g de carne + 2 tazas de arroz + 1½ cucharones de menestra + 1 maduro"],
-  },
+  ...EJ_DEFS,
   {
     mdId: 103, name: "Arroz con pollo",
     base: "Arroz con presas de pollo y un acompañante de maduro",
@@ -39,13 +56,13 @@ export const COMPOSED_DEFS: readonly ComposedDef[] = [
   {
     mdId: 104, name: "Pollo asado con arroz y maduro",
     base: "Pollo asado (sin freír) con arroz y maduro. El pollo broaster (frito) no tiene ficha propia",
-    parts: { pollo: [3, 4, 5, 6], arroz: [1, 1, 2, 2], maduro: [0, 1, 1, 2] },
+    parts: { pollo_asado: [3, 4, 5, 6], arroz: [1, 1, 2, 2], maduro: [0, 1, 1, 2] },
     visual: ["180 g de pollo asado + ½ taza de arroz", "240 g de pollo asado + ½ taza de arroz + ½ maduro", "300 g de pollo asado + 1 taza de arroz + ½ maduro", "360 g de pollo asado + 1 taza de arroz + 1 maduro"],
   },
   {
     mdId: 105, name: "Parrillada individual",
     base: "Carne de res asada y pollo a la parrilla con arroz y maduro. Chorizo, morcilla y chinchulín no suman porque no tienen dato auditado",
-    parts: { carne: [2, 3, 4, 5], pollo: [1, 2, 3, 4], arroz: [1, 2, 3, 4], maduro: [0, 1, 2, 2] },
+    parts: { carne: [2, 3, 4, 5], pollo_asado: [1, 2, 3, 4], arroz: [1, 2, 3, 4], maduro: [0, 1, 2, 2] },
     visual: ["120 g de carne + 60 g de pollo + ½ taza de arroz", "180 g de carne + 120 g de pollo + 1 taza de arroz + ½ maduro", "240 g de carne + 180 g de pollo + 1½ tazas de arroz + 1 maduro", "300 g de carne + 240 g de pollo + 2 tazas de arroz + 1 maduro"],
   },
 ];

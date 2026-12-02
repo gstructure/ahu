@@ -231,7 +231,19 @@ const SIZE_ALIASES: [RegExp, SizeCode][] = [
   [/\b(grande)\b/, "G"], [/\b(regular|median[oa]|normal|estandar)\b/, "M"],
 ];
 /** Alias ambiguos entre varios platos: se pide aclarar, no se elige. */
-const AMBIGUOUS: Record<string, string[]> = { seco: ["seco_pollo", "seco_chivo"] };
+const AMBIGUOUS: Record<string, string[]> = {
+  seco: ["seco_pollo", "seco_chivo"],
+  // «almuerzo ejecutivo» sin segundo: se pregunta cuál fue (no se asume pollo).
+  "almuerzo ejecutivo": ["ej_pollo_apanado", "ej_carne_asada", "ej_chuleta_frita"], "un ejecutivo": ["ej_pollo_apanado", "ej_carne_asada", "ej_chuleta_frita"],
+  ejecutivo: ["ej_pollo_apanado", "ej_carne_asada", "ej_chuleta_frita"],
+};
+/** Platos comunes que todavía no tienen ficha: se dice con honestidad y se ofrece el más parecido. */
+const UNSUPPORTED_DISHES: { alias: string; label: string; closest: string }[] = [
+  { alias: "salchipapa", label: "Salchipapa", closest: "churrasco" }, { alias: "corviche", label: "Corviche", closest: "bolon" }, { alias: "bandera", label: "Bandera", closest: "guatita" },
+  { alias: "fanesca", label: "Fanesca", closest: "menestra" }, { alias: "caldo de bola", label: "Caldo de bola", closest: "bolon" }, { alias: "humita", label: "Humita", closest: "bolon" },
+  { alias: "tonga", label: "Tonga", closest: "seco_pollo" }, { alias: "empanada", label: "Empanada", closest: "llapingachos" }, { alias: "sanduche de chancho", label: "Sánduche de chancho", closest: "hornado" },
+  { alias: "sanduche", label: "Sánduche", closest: "hornado" },
+];
 
 export type DishMatch =
   | { status: "matched"; dishId: string; size: SizeCode | null; assumption?: string }
@@ -253,6 +265,7 @@ export function matchDish(text: string): DishMatch {
     return { status: "matched", dishId: best.dish.id, size, ...(best.dish.variant ? { assumption: best.dish.variant } : {}) };
   }
   for (const [alias, cands] of Object.entries(AMBIGUOUS)) if (t.includes(` ${alias} `)) return { status: "ambiguous", candidates: cands, size };
+  for (const u of UNSUPPORTED_DISHES) if (t.includes(` ${norm(u.alias)} `)) return { status: "variant_unsupported", dishId: u.closest, label: u.label };
   return { status: "none" };
 }
 

@@ -8,7 +8,7 @@ import { Logotipo } from "../brand";
 import { CONSENT_TEXT, MISSING_LABELS, doseText, heldNotice, reasonText } from "../copy";
 import { useAssessment, usePlan, useSaveAssessment } from "../hooks";
 import { Loader, LoaderSteps } from "../loader";
-import { BASE_STAGE, LUGAR, PRIVACY_FULL, PRIVACY_SHORT, historiaCard, semanaCard } from "../onboarding-copy";
+import { BASE_STAGE, LUGAR, PRIVACY_FULL, historiaCard, semanaCard } from "../onboarding-copy";
 import { Choice, ErrorBox } from "../ui";
 import { HelpResources } from "../components";
 import { DISCLAIMER, resourcesFor } from "@ahu/content";
@@ -40,7 +40,7 @@ export default function Onboarding() {
   const nav = useNavigate(); const qc = useQueryClient();
   const [step, setStep] = useState<Step | null>(null);
   const [draft, setDraft] = useState<Partial<Assessment>>({});
-  const [extra, setExtra] = useState<{ weight: string; waist: string }>({ weight: "", waist: "" });
+  const [extra, setExtra] = useState<{ weight: string; waist: string; height: string }>({ weight: "", waist: "", height: "" });
   const started = useRef(false);
 
   useEffect(() => {
@@ -100,7 +100,6 @@ export default function Onboarding() {
         <div className="field"><label htmlFor="age">¿Qué edad tienes?</label>
           <input id="age" type="number" inputMode="numeric" min={0} max={120} value={v.ageYears ?? ""} onChange={(e) => set(e.target.value === "" ? { ageYears: undefined } : { ageYears: Number(e.target.value) })} /></div>
         {typeof v.ageYears === "number" && v.ageYears < 18 && <div className="status" role="status">Ahú, por ahora, es solo para personas adultas. Gracias por tu interés; vuelve cuando cumplas 18.</div>}
-        <p className="hint">{PRIVACY_SHORT}</p>
         <details className="panel"><summary>Leer el aviso de privacidad</summary>{PRIVACY_FULL.map((t) => <p key={t}>{t}</p>)}</details>
         <Btn disabled={!nameOk || !v.sex || !ageOk} onClick={() => next({ name: v.name!.trim(), sex: v.sex!, ageYears: v.ageYears! }, "historia")}>Seguir</Btn>
         {save.isError && <ErrorBox error={save.error} />}
@@ -126,7 +125,7 @@ export default function Onboarding() {
             {REASONS.map(([k, l]) => <Choice key={k} type="checkbox" name="why" checked={reasons.includes(k)} onChange={() => toggle(k)}>{l}</Choice>)}
           </fieldset>
         )}
-        <CoachCard text={historiaCard(v.priorAttempts, reasons)} />
+        <CoachCard text={historiaCard(v.priorAttempts, reasons, v.place !== "home_none")} />
         <Btn disabled={!v.priorAttempts} onClick={() => next({ priorAttempts: v.priorAttempts!, priorFailureReasons: v.priorAttempts === "first_time" ? [] : reasons }, "contexto")}>Seguir</Btn>
         {save.isError && <ErrorBox error={save.error} />}
       </main>
@@ -194,11 +193,12 @@ export default function Onboarding() {
         <p className="hint">Para ver tu camino. Puedes dejarlo para después.</p>
         <div className="grid2">
           <div className="field"><label htmlFor="ob-w">Peso (kg)</label><input id="ob-w" inputMode="decimal" value={extra.weight} onChange={(e) => setExtra((x) => ({ ...x, weight: e.target.value }))} autoComplete="off" /></div>
+          <div className="field"><label htmlFor="ob-h">Estatura (cm)</label><input id="ob-h" inputMode="decimal" value={extra.height} onChange={(e) => setExtra((x) => ({ ...x, height: e.target.value }))} autoComplete="off" /></div>
           <div className="field"><label htmlFor="ob-c">Cintura (cm)</label><input id="ob-c" inputMode="decimal" value={extra.waist} onChange={(e) => setExtra((x) => ({ ...x, waist: e.target.value }))} autoComplete="off" /></div>
         </div>
         <Btn disabled={!safetyAnswered(v)} onClick={() => {
-          const w = num(extra.weight), c = num(extra.waist);
-          setDraft((d) => ({ ...d, ...(w !== undefined ? { weightKg: w } : {}), ...(c !== undefined ? { waistCm: c } : {}) }));
+          const w = num(extra.weight), c = num(extra.waist), h = num(extra.height);
+          setDraft((d) => ({ ...d, ...(w !== undefined ? { weightKg: w } : {}), ...(c !== undefined ? { waistCm: c } : {}), ...(h !== undefined && h >= 120 && h <= 220 ? { heightCm: h } : {}) }));
           trackEvent({ name: "onboarding_step_completed", step: "antes" });
           go("cargando");
         }}>Armar mi plan</Btn>
@@ -226,7 +226,7 @@ function Preparing({ v, onDone, onBack }: { v: Partial<Assessment>; onDone: () =
       const t0 = Date.now();
       try {
         await save.mutateAsync({ concerningSymptoms: v.concerningSymptoms!, knownConditionOrProfessionalRestriction: v.knownConditionOrProfessionalRestriction!, currentPain: v.currentPain!,
-          ...(v.sex === "female" ? { pregnancyOrPostpartum: v.pregnancyOrPostpartum! } : {}), ...(v.weightKg !== undefined ? { weightKg: v.weightKg } : {}), ...(v.waistCm !== undefined ? { waistCm: v.waistCm } : {}) });
+          ...(v.sex === "female" ? { pregnancyOrPostpartum: v.pregnancyOrPostpartum! } : {}), ...(v.weightKg !== undefined ? { weightKg: v.weightKg } : {}), ...(v.waistCm !== undefined ? { waistCm: v.waistCm } : {}), ...(v.heightCm !== undefined ? { heightCm: v.heightCm } : {}) });
         if (v.weightKg !== undefined || v.waistCm !== undefined) {
           await api("/body/baseline", { method: "PUT", body: { ...(v.weightKg !== undefined ? { weightKg: v.weightKg } : {}), ...(v.waistCm !== undefined ? { waistCm: v.waistCm } : {}) } }).catch(() => undefined); // opcional: nunca bloquea
         }

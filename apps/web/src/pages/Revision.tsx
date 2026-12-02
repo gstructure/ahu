@@ -86,6 +86,7 @@ export default function Revision() {
           <Say>{REVIEW_COPY.opening}</Say>
           <p className="label">Del {fmtDay(d.summary.periodStart)} al {fmtDay(d.summary.periodEnd)}</p>
           {d.window.short && <p className="status">{REVIEW_COPY.shortPeriod}</p>}
+          {d.anyDay && <p className="hint" data-testid="anyday">Disponible cualquier día en la vista previa; en la app real se abre el domingo.</p>}
           <section className="card" aria-label="Resumen de la semana">
             <SummaryBlock s={d.summary} />
             <p className="hint">{REVIEW_COPY.plateNote}</p>

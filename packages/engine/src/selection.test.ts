@@ -43,7 +43,7 @@ describe("selección (Doc 04 §6–7)", () => {
   it("v2: casa sin equipo recibe un plan de peso corporal (sin mancuernas ni máquinas)", () => {
     const r = selectPlan(base({ place: "home_none", equipment: ["stable_support", "firm_chair", "floor_space"] }), { allowDemo: true });
     expect(r.status).toBe("proposed");
-    for (const l of ["A", "B"] as const) for (const id of ids(r, l)) expect(["AHU-E09", "AHU-E12", "AHU-E16", "AHU-E17", "AHU-E18", "AHU-E19", "AHU-E21"]).toContain(id);
+    for (const l of ["A", "B"] as const) for (const id of ids(r, l)) expect(["AHU-E09", "AHU-E12", "AHU-E16", "AHU-E17", "AHU-E18", "AHU-E21", "AHU-E25", "AHU-E26"]).toContain(id);
   });
   it("v2: sin ningún equipo ni apoyo estable, un núcleo que no se puede armar no inventa rutina", () => {
     const r = selectPlan(base({ place: "home_none", equipment: [] }), { allowDemo: true });
@@ -61,7 +61,7 @@ describe("selección (Doc 04 §6–7)", () => {
     expect(ids(r20, "A")).toHaveLength(3); expect(ids(r30, "A").length).toBeGreaterThan(3);
   });
   it("T11: trap bar no se asigna por talla ni sin conocimiento declarado", () => {
-    const gym = base({ place: "gym", equipment: ["dumbbells", "adjustable_bench", "cable_pulley", "leg_press", "trap_bar", "stable_support", "seat_with_back", "floor_space"] });
+    const gym = base({ place: "gym", experienceLevel: "active_lt6m", equipment: ["dumbbells", "adjustable_bench", "cable_pulley", "leg_press", "trap_bar", "stable_support", "seat_with_back", "floor_space"] });
     expect(ids(selectPlan(gym, { allowDemo: true }), "B")).not.toContain("AHU-E02");
     expect(ids(selectPlan({ ...gym, knownMovements: ["AHU-E02"] }, { allowDemo: true }), "B")).toContain("AHU-E02");
   });
@@ -81,6 +81,7 @@ describe("selección (Doc 04 §6–7)", () => {
 describe("motor personalizado v2 (bloque 3)", () => {
   const gymEq = ["dumbbells", "adjustable_bench", "cable_pulley", "leg_press", "stable_support", "seat_with_back", "floor_space", "firm_chair", "pullup_bar", "dip_bars", "assisted_pullup"] as const;
   const gym = (over: Partial<Assessment> = {}) => base({ place: "gym", equipment: [...gymEq], ...over });
+  // (el equipo de gimnasio incluye barra de dominadas, fondos y máquina asistida)
   const plan = (a: Assessment) => { const r = selectPlan(a, { allowDemo: true }); if (r.status !== "proposed") throw new Error(r.status); return r; };
 
   it("perfil 1: nunca entrenó, 2 días, 20 min → A0, núcleo de 3", () => {
@@ -95,11 +96,38 @@ describe("motor personalizado v2 (bloque 3)", () => {
     expect(r.startStage).toBe("A1"); expect(r.calendarPattern).toEqual(["A", "B", "A", "B"]);
     expect(r.sessions.A[0]!.dose.sets).toBe(2); expect(r.sessions.A.length).toBeGreaterThan(5);
   });
-  it("perfil 4: entrena hace 6+ meses → I1 (3 series) con dominadas o fondos, 60 min y cardio", () => {
+  it("perfil 4: entrena hace 6+ meses → I1 (3 series), split real, 60 min y cardio", () => {
     const r = plan(gym({ experienceLevel: "active_6m_plus", daysPerWeek: 3, minutes: 60 }));
     expect(r.startStage).toBe("I1"); expect(r.sessions.A[0]!.dose.sets).toBe(3); expect(r.cardioMinutes).toBe(15);
-    const all = [...ids(r, "A"), ...ids(r, "B")];
-    expect(all.some((i) => i === "AHU-E14" || i === "AHU-E15")).toBe(true);
+    const A = ids(r, "A"), B = ids(r, "B");
+    expect(A).toEqual(expect.arrayContaining(["AHU-E01", "AHU-E20", "AHU-E08"])); // sentadilla, peso muerto rumano, press de hombro
+    expect(A.some((i) => i === "AHU-E24" || i === "AHU-E22")).toBe(true); // zancada o elevación lateral
+    expect(B).toEqual(expect.arrayContaining(["AHU-E04", "AHU-E07"])); // press inclinado, remo
+    expect(B.some((i) => ["AHU-E06", "AHU-E13", "AHU-E14"].includes(i))).toBe(true); // jalón o dominada
+    expect(A.filter((i) => B.includes(i))).toEqual([]); // días distintos, nada repetido entre A y B
+  });
+  it("I1 en gimnasio no usa ejercicios de peso corporal como relleno", () => {
+    const r = plan(gym({ experienceLevel: "active_6m_plus", minutes: 60 }));
+    for (const i of [...ids(r, "A"), ...ids(r, "B")]) expect(["AHU-E16", "AHU-E17", "AHU-E18", "AHU-E19", "AHU-E21", "AHU-E26"]).not.toContain(i);
+  });
+  it("dominadas y fondos sin asistencia: solo si la persona dice que ya los hace (también en A1)", () => {
+    const sin = plan(gym({ experienceLevel: "active_6m_plus", minutes: 60 }));
+    const all = [...ids(sin, "A"), ...ids(sin, "B")];
+    expect(all).not.toContain("AHU-E14"); expect(all).not.toContain("AHU-E15"); expect(all).toContain("AHU-E13");
+    expect(sin.sessions.B.find((e) => e.id === "AHU-E13")?.upgradeTo).toBe("AHU-E14");
+    const con = plan(gym({ experienceLevel: "active_6m_plus", minutes: 60, knownMovements: ["AHU-E14", "AHU-E15"] }));
+    const all2 = [...ids(con, "A"), ...ids(con, "B")];
+    expect(all2).toContain("AHU-E14"); expect(all2).toContain("AHU-E15");
+    const a1 = plan(gym({ experienceLevel: "active_lt6m", minutes: 60 }));
+    expect([...ids(a1, "A"), ...ids(a1, "B")]).not.toContain("AHU-E14");
+  });
+  it("A0 y retorno: sin fondos, dominadas, remo bajo mesa ni peso muerto (revisión pendiente)", () => {
+    for (const lvl of ["never", "returning"] as const) {
+      for (const a of [gym({ experienceLevel: lvl, minutes: 60, knownMovements: ["AHU-E14", "AHU-E15", "AHU-E02"] }), base({ experienceLevel: lvl, minutes: 60 }), base({ place: "home_none", experienceLevel: lvl, equipment: ["stable_support", "firm_chair", "floor_space"] })]) {
+        const r = plan(a); const all = [...ids(r, "A"), ...ids(r, "B")];
+        for (const bad of ["AHU-E02", "AHU-E14", "AHU-E15", "AHU-E19", "AHU-E20"]) expect(all, `${lvl} ${bad}`).not.toContain(bad);
+      }
+    }
   });
   it("dominadas y fondos no se asignan a quien está aprendiendo", () => {
     const r = plan(gym({ experienceLevel: "never", minutes: 60 }));
@@ -120,6 +148,22 @@ describe("motor personalizado v2 (bloque 3)", () => {
   it("sesión mínima de 15 min: 2 ejercicios con una serie", () => {
     const r = plan(gym());
     expect(r.minimalSessions.A).toHaveLength(2); expect(r.minimalSessions.A.every((e) => e.dose.sets === 1)).toBe(true);
+  });
+  it("rotación semanal: cada semana de Base cambia un complemento por otro equivalente del mismo patrón (y es determinista)", () => {
+    const a = gym({ experienceLevel: "active_lt6m", minutes: 60 });
+    const w = (n: number) => selectPlan(a, { allowDemo: true, week: n });
+    const names = (r: ReturnType<typeof selectPlan>) => (r.status === "proposed" ? [...r.sessions.A, ...r.sessions.B].map((e) => e.id) : []);
+    expect(names(w(0))).not.toEqual(names(w(1)));
+    expect(names(w(0))).toEqual(names(w(0)));
+    // el núcleo no rota
+    const core = (r: ReturnType<typeof selectPlan>) => (r.status === "proposed" ? r.sessions.A.slice(0, 3).map((e) => e.id) : []);
+    expect(core(w(0))).toEqual(core(w(3)));
+  });
+  it("«¿Qué te gustaría reforzar?» agrega su accesorio a la rotación, sin depender del sexo", () => {
+    const g = plan(gym({ minutes: 30, reinforce: "glute" })); expect([...ids(g, "A"), ...ids(g, "B")]).toContain("AHU-E18");
+    const sh = plan(gym({ minutes: 30, reinforce: "shoulders" })); expect([...ids(sh, "A"), ...ids(sh, "B")]).toContain("AHU-E22");
+    const no = plan(gym({ minutes: 30, reinforce: "none" })); expect([...ids(no, "A"), ...ids(no, "B")]).not.toContain("AHU-E22");
+    expect(selectPlan(gym({ minutes: 30, reinforce: "arms", sex: "female" } as never), { allowDemo: true })).toEqual(selectPlan(gym({ minutes: 30, reinforce: "arms", sex: "male" } as never), { allowDemo: true }));
   });
   it("el sexo no cambia los ejercicios", () => {
     expect(selectPlan(gym({ sex: "female" } as never), { allowDemo: true })).toEqual(selectPlan(gym({ sex: "male" } as never), { allowDemo: true }));

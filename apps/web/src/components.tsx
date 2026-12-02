@@ -76,6 +76,6 @@ export function PlateCard({ card, onReveal }: { card: PlateCardT; onReveal?: () 
 
 export function PlateHintView({ hint }: { hint: PlateHint }) {
   if (hint.kind === "ambiguous") return <section className="card clay" aria-label="Aclarar plato"><p>¿Cuál de estos?</p><div className="row">{hint.options.map((o) => <Link key={o.id} className="btn ghost" to={`/comida?plato=${o.id}&tam=M`}>{o.name}</Link>)}</div></section>;
-  if (hint.kind === "variant_unsupported") return <section className="card clay"><p>Para «{hint.label}» te muestro <strong>{hint.name}</strong>, la ficha más cercana.</p><Link className="btn ghost" to={`/comida?plato=${hint.dishId}&tam=M`}>Abrir {hint.name}</Link></section>;
+  if (hint.kind === "variant_unsupported") return <section className="card clay"><p>{/* lint-lang-allow: why */}Todavía no tengo «{hint.label}»; puedes registrar el más parecido: <strong>{hint.name}</strong>.</p><Link className="btn ghost" to={`/comida?plato=${hint.dishId}&tam=M`}>Abrir {hint.name}</Link></section>;
   return <section className="card clay"><p>Ese plato no está en el Constructor. Elige el más parecido de la lista y ajústalo a lo que comiste.</p></section>;
 }

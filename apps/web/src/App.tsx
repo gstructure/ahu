@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from "react";
-import { NavLink, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { PREVIEW, resetPreview } from "@ahu-preview";
 import { tokenStore, trackEvent } from "./api";
 import { useAssessment, useMeta } from "./hooks";
@@ -31,11 +31,12 @@ function PreviewBanner() {
 
 function Shell() {
   const meta = useMeta();
+  const inOnboarding = useLocation().pathname.startsWith("/onboarding"); // durante el onboarding no hay navegación ni logo repetido
   return (
     <div className="app">
       <PreviewBanner />
       <div className="banner" role="note">Alfa de prueba</div>
-      <header className="topbar">
+      {!inOnboarding && <header className="topbar">
         <a className="logo" href="/" aria-label="Ahú, inicio">ahú</a>
         <nav className="nav" aria-label="Principal">
           <NavLink to="/" end>Hoy</NavLink>
@@ -43,7 +44,7 @@ function Shell() {
           <NavLink to="/coach">Coach</NavLink>
           <NavLink to="/progreso">Progreso</NavLink>
         </nav>
-      </header>
+      </header>}
       <Suspense fallback={<Loader size="screen" label="Un momento" />}><Outlet /></Suspense>
     </div>
   );

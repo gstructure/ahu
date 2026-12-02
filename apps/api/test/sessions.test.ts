@@ -188,3 +188,35 @@ describe("progresión con registros reales", () => {
     expect((await prog(t)).load.action).toBe("hold");
   });
 });
+
+describe("v3: rotación semanal y movimientos confirmados", () => {
+  const GYM = { ...COMPLETE, place: "gym", experienceLevel: "active_lt6m", minutes: 60,
+    equipment: ["dumbbells", "adjustable_bench", "stable_support", "seat_with_back", "floor_space", "firm_chair", "cable_pulley", "leg_press", "pullup_bar", "dip_bars", "assisted_pullup"] };
+  async function gymPlan(email: string) {
+    const t = await login(email);
+    await call(t, "PUT", "/assessment", GYM);
+    const p = (await call(t, "POST", "/plan/propose")).json();
+    await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
+    return t;
+  }
+  const ids = (p: { selection: { sessions: Record<"A" | "B", { id: string }[]> } }) => [...p.selection.sessions.A, ...p.selection.sessions.B].map((e) => e.id);
+  it("cada semana de Base cambia un complemento por otro equivalente; el núcleo no cambia", async () => {
+    const t = await gymPlan("rot@a.co");
+    const w0 = (await call(t, "GET", "/plan")).json(); advance(7);
+    const w1 = (await call(t, "GET", "/plan")).json(); advance(7);
+    const w0b = (await call(t, "GET", "/plan")).json();
+    expect(ids(w1)).not.toEqual(ids(w0));
+    expect(w1.selection.sessions.A.slice(0, 3).map((e: { id: string }) => e.id)).toEqual(w0.selection.sessions.A.slice(0, 3).map((e: { id: string }) => e.id));
+    expect(w0b.selection.week).toBe(2);
+  });
+  it("«ya hago dominadas sin asistencia» se aplica desde la siguiente sesión y no acepta ids arbitrarios", async () => {
+    const t = await gymPlan("dom@a.co");
+    const first = (await call(t, "POST", "/sessions")).json();
+    expect(first.snapshot.exercises.some((e: { id: string }) => e.id === "AHU-E14")).toBe(false);
+    expect((await call(t, "POST", "/movements/confirm", { id: "AHU-E01" })).statusCode).toBe(400);
+    expect((await call(t, "POST", "/movements/confirm", { id: "AHU-E14" })).statusCode).toBe(200);
+    await call(t, "POST", `/sessions/${first.id}/close`, { durationSeconds: 60, exercisesCompleted: 0 });
+    const plan = (await call(t, "GET", "/plan")).json();
+    expect(ids(plan)).toContain("AHU-E14");
+  });
+});

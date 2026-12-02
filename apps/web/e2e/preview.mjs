@@ -49,7 +49,7 @@ ok("plan aceptado", true); await shot("02-hoy");
 // Comida: cálculo real del Constructor
 await page.getByRole("link", { name: "Comida", exact: true }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
-ok("comida: 20 platos del catálogo", (await page.locator(".dish-list li").count()) === 20);
+ok("comida: 18 platos en la lista (más 9 de almuerzo ejecutivo) del catálogo", (await page.locator(".dish-list li").count()) === 18);
 await page.locator(".dish-btn", { hasText: "Encebollado" }).click();
 await page.locator('[data-testid="nutrient-block"]').getByText("≈ 460 kcal").waitFor();
 ok("comida: Encebollado Regular = 460 kcal (el mismo cálculo del servidor real)", true);

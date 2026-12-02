@@ -60,7 +60,7 @@ async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean): 
     .where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial"]))).orderBy(desc(workoutSessions.startedAt));
   const nextLetter: "A" | "B" = closed.length % 2 === 0 ? "A" : "B";
   const lastS = closed[0];
-  const prog = plan ? await computeProgression(db, uid) : [];
+  const prog = plan ? await computeProgression(db, uid, now) : [];
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
   const platesWeek = await db.select({ id: plateSelections.id }).from(plateSelections).where(and(eq(plateSelections.userId, uid), gte(plateSelections.createdAt, weekAgo)));
   const accAt = plan?.acceptedAt ?? null;

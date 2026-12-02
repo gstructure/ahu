@@ -5,7 +5,7 @@ export const SIZES: readonly SizeCode[] = ["P", "M", "G", "XG"];
 export const SIZE_LABEL: Record<SizeCode, string> = { P: "Pequeña", M: "Regular", G: "Grande", XG: "Extra grande" };
 
 /** Procedencia del valor. NINGUNA está validada: la revisión del responsable es una compuerta aparte. */
-export type Source = "delta-v1" | "md-derived" | "demo-assumption";
+export type Source = "delta-v1" | "md-derived" | "demo-assumption" | "derived-v3";
 
 export type { Citation } from "./audit.generated";
 import type { Citation } from "./audit.generated";

@@ -81,3 +81,12 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 3. Escribe *me odio cuando llego tarde jaja*: responde normal. *Me metí los dedos después de comer jaja*: se protege igual.
 
 **Pendiente (credenciales).** Coach real en la vista previa y `pnpm coach:eval` siguen esperando las claves de AWS Bedrock (pasos en el bloque 4 de la v2).
+
+## v3 · Bloque 2 — Arreglos de la v2
+**Qué cambió.** El nivel intermedio ahora es un split de verdad (día de hombros y piernas, día de pecho, espalda y brazos). Cada semana cambia un complemento por otro equivalente, así que la promesa del onboarding es cierta. Las dominadas y fondos sin asistencia solo aparecen si dices que ya los haces (botón en la sesión). Al empezar desde cero no salen ejercicios exigentes (fondos, dominadas, remo bajo mesa, peso muerto). El onboarding ya no muestra la explicación de sexo y edad ni la navegación; pide tu estatura (opcional) y une los motivos en un solo mensaje. El almuerzo ejecutivo ahora parte de la preparación más común (apanado, asado, chuleta frita) con una pregunta «¿Cómo venía?», y el coach reconoce «un ejecutivo de pollo».
+
+**Cómo probarlo.**
+1. Vista previa → **Empezar de cero** → en «¿Dónde estás hoy…?» elige «Entreno hace 6 meses o más» y Gimnasio, 3 días y 60 minutos → Armar mi plan: verás el split de hombros y piernas.
+2. En «Tu historia» marca varios motivos: el coach responde con un solo mensaje.
+3. En Hoy: **Almuerzo ejecutivo** → **Pollo** → **Frito o apanado** → **Ya lo comí**.
+4. En el Coach escribe *comí un ejecutivo de pollo* y *almuerzo ejecutivo* (te pregunta cuál fue).

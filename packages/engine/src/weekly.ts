@@ -45,7 +45,7 @@ export function reviewWindow(p: { today: string; signupDay: string; completedWee
 }
 
 export type SessionStatus = "completed" | "partial" | "not_done" | "external";
-export interface PlanSegment { from: string; to: string | null; daysPerWeek: 2 | 3 | null; minutes: 20 | 30 | null }
+export interface PlanSegment { from: string; to: string | null; daysPerWeek: 2 | 3 | 4 | null; minutes: 20 | 30 | 45 | 60 | null }
 export interface WeekInput {
   periodStart: string; periodEnd: string;
   plans: readonly PlanSegment[];

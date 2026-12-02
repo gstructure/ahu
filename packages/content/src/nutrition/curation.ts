@@ -1,3 +1,4 @@
+import { EJECUTIVO_DEFS, EJECUTIVO_SEGUNDOS, type EjecutivoMeta } from "./composed";
 import type { SizeCode } from "./types";
 
 /**
@@ -19,6 +20,8 @@ export interface DishCuration {
   /** Extras que se ofrecen aunque el plato no los incluya (Doc 01: Extra albacora). */
   extras?: { component: string; max: number }[];
   notes?: string[];
+  /** Almuerzo ejecutivo: segundo y preparación. Estos platos no salen en la lista general; se eligen en 4 toques desde «Almuerzo ejecutivo». */
+  ejecutivo?: EjecutivoMeta;
 }
 const q = (p: number, m: number, g: number, xg: number): Record<SizeCode, number> => ({ P: p, M: m, G: g, XG: xg });
 const TRAD = { marginPct: 12, basis: "listed" as const, label: "Plato típico preparado (12 %)" };
@@ -28,13 +31,27 @@ const NOTE_SALAD = "La ensalada acompaña sin sumar energía: no hay dato audita
 const COMP = (id: string, mdId: number, name: string, tag: string, aliases: string[], qty: DishCuration["qty"], soup: boolean, extra: Partial<DishCuration> = {}): DishCuration =>
   ({ id, mdId, name, tag, aliases, soupCompatible: soup, tier: TRAD_INF, qty, notes: ["Plato compuesto de componentes auditados; sin fila propia en la base. En revisión.", ...(extra.notes ?? [])], ...(extra.unsupportedVariants ? { unsupportedVariants: extra.unsupportedVariants } : {}), ...(extra.extras ? { extras: extra.extras } : {}) });
 
+const PREP_WORDS: Record<string, string[]> = { fried: [" apanado", " apanada", " frito", " frita"], stew: [" en seco", " seco"], grilled: [" asado", " asada"], plancha: [" a la plancha"] };
+const DEFAULT_PREP: Record<string, string> = { pollo: "fried", carne: "grilled", chuleta: "fried" }; // la preparación más común donde se compra
+/** Nueve platos de «almuerzo ejecutivo» (segundo × preparación), con datos derivados pendientes de revisión. */
+const EJECUTIVO_CURATION: DishCuration[] = EJECUTIVO_DEFS.map((d) => {
+  const sg = EJECUTIVO_SEGUNDOS.find((x) => x.segundo === d.meta.segundo)!;
+  const pr = sg.preps.find((x) => x.prep === d.meta.prep)!;
+  const isDefault = DEFAULT_PREP[d.meta.segundo] === d.meta.prep;
+  const stems = [`ejecutivo de ${d.meta.segundo}`, `almuerzo ejecutivo de ${d.meta.segundo}`, `ejecutivo con ${d.meta.segundo}`, `almuerzo ejecutivo con ${d.meta.segundo}`];
+  const aliases = [...stems.flatMap((st) => PREP_WORDS[d.meta.prep]!.map((w) => st + w)), ...(isDefault ? stems : []), ...PREP_WORDS[d.meta.prep]!.map((w) => `${d.meta.segundo}${w}`)].filter((x, i, arr) => arr.indexOf(x) === i);
+  return {
+    ...COMP(d.id, d.mdId, `Almuerzo ejecutivo · ${pr.name}`, "Almuerzo", aliases, { arroz: q(1, 2, 3, 4), menestra: q(1, 2, 2, 3), maduro: q(0, 1, 1, 2) }, true, {
+      notes: [NOTE_SALAD, `Preparación «${pr.name}»: el dato de la proteína es derivado (ver componentes de la v3); en revisión.`],
+      ...(d.meta.segundo === "pollo" && isDefault ? { unsupportedVariants: [{ alias: "pescado", label: "Pescado frito" }] } : {}),
+    }),
+    ejecutivo: d.meta,
+    ...(d.meta.segundo === "pollo" && isDefault ? { aliases: [...aliases, "ejecutivo de pescado", "almuerzo ejecutivo de pescado"] } : {}),
+  };
+});
+
 export const DISH_CURATION: readonly DishCuration[] = [
-  COMP("ejecutivo_pollo", 101, "Almuerzo ejecutivo con pollo", "Almuerzo", ["almuerzo ejecutivo", "almuerzo ejecutivo con pollo", "almuerzo de pollo", "pollo con arroz y menestra", "seco ejecutivo de pollo", "pollo apanado"],
-    { arroz: q(1, 2, 3, 4), menestra: q(1, 2, 2, 3), maduro: q(0, 1, 1, 2) }, true,
-    { notes: [NOTE_SALAD, "El pollo apanado (frito) no tiene ficha propia: se toma como pollo a la plancha hasta tener el dato."], unsupportedVariants: [{ alias: "apanado", label: "Pollo apanado (frito)" }] }),
-  COMP("ejecutivo_carne", 102, "Almuerzo ejecutivo con carne asada", "Almuerzo", ["almuerzo ejecutivo con carne", "almuerzo de carne", "carne asada con menestra", "chuleta con arroz"],
-    { arroz: q(1, 2, 3, 4), menestra: q(1, 2, 2, 3), maduro: q(0, 1, 1, 2) }, true,
-    { notes: [NOTE_SALAD, "La chuleta de cerdo y el pescado frito no tienen ficha propia."], unsupportedVariants: [{ alias: "chuleta", label: "Chuleta de cerdo" }, { alias: "pescado frito", label: "Pescado frito" }] }),
+  ...EJECUTIVO_CURATION,
   COMP("arroz_con_pollo", 103, "Arroz con pollo", "Almuerzo", ["arroz con pollo"], { arroz: q(2, 3, 4, 5), maduro: q(0, 1, 1, 1) }, false),
   COMP("pollo_asado", 104, "Pollo asado con arroz y maduro", "Almuerzo", ["pollo asado", "pollo a la brasa", "pollo al horno", "pollo broaster", "broaster"], { arroz: q(1, 1, 2, 2), maduro: q(0, 1, 1, 2) }, false,
     { unsupportedVariants: [{ alias: "broaster", label: "Pollo broaster (frito)" }], notes: ["El pollo broaster es frito: no usa estos datos."] }),

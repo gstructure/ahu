@@ -8,16 +8,17 @@ const sel = (dishId: string, size: SizeCode, over: Partial<PlateSelection> = {})
 const kcal = (s: PlateSelection) => computePlate(s).total.est.kcal;
 const ref = (id: string, size: SizeCode) => dishById(id)!.sizes[size].reference.kcal;
 
-describe("catálogo: 20 platos × 4 tamaños", () => {
-  it("hay 80 fichas: los 12 platos del Doc 01 + 3 de la base + 5 compuestos; el churrasco conserva su nombre y la parrillada tiene ficha propia", () => {
-    expect(NUTRITION_DISHES).toHaveLength(20);
-    expect(NUTRITION_DISHES.flatMap((d) => SIZES.map((s) => d.sizes[s]))).toHaveLength(80);
+describe("catálogo: 27 platos × 4 tamaños", () => {
+  it("hay 108 fichas: 12 del Doc 01 + 3 de la base + 3 compuestos + 9 de almuerzo ejecutivo; el churrasco conserva su nombre y la parrillada tiene ficha propia", () => {
+    expect(NUTRITION_DISHES).toHaveLength(27);
+    expect(NUTRITION_DISHES.filter((d) => d.ejecutivo)).toHaveLength(9);
+    expect(NUTRITION_DISHES.flatMap((d) => SIZES.map((s) => d.sizes[s]))).toHaveLength(108);
     expect(NUTRITION_DISHES.find((d) => d.id === "churrasco")!.name).toBe("Churrasco");
     expect(NUTRITION_DISHES.find((d) => d.id === "parrillada")).toBeTruthy();
-    for (const id of ["ejecutivo_pollo", "ejecutivo_carne", "arroz_con_pollo", "pollo_asado", "parrillada"]) expect(dishById(id)!.review.status).toBe("pending");
+    for (const id of ["ej_pollo_apanado", "ej_carne_asada", "ej_chuleta_frita", "arroz_con_pollo", "pollo_asado", "parrillada"]) expect(dishById(id)!.review.status).toBe("pending");
   });
   it("los tamaños de un plato compuesto suman SUS componentes (sin multiplicador uniforme) y crecen", () => {
-    const d = dishById("ejecutivo_pollo")!;
+    const d = dishById("ej_pollo_apanado")!;
     const kc = SIZES.map((s) => d.sizes[s].reference.kcal);
     expect(kc).toEqual([...kc].sort((a, b) => a - b));
     expect(d.sizes.XG.carved.arroz).toBe(4); expect(d.sizes.P.carved.arroz).toBe(1);
@@ -43,7 +44,8 @@ describe("catálogo: 20 platos × 4 tamaños", () => {
     expect(computePlate(sel("parrillada", "M")).demo).toBe(true); // ficha en revisión → se rotula
   });
   it("sopa solo en secos, guatita, arroz con menestra y almuerzos ejecutivos", () => {
-    expect(NUTRITION_DISHES.filter((d) => d.soupCompatible).map((d) => d.id).sort()).toEqual(["ejecutivo_carne", "ejecutivo_pollo", "guatita", "menestra", "seco_chivo", "seco_pollo"]);
+    expect(NUTRITION_DISHES.filter((d) => d.soupCompatible).map((d) => d.id).filter((id) => !id.startsWith("ej_")).sort()).toEqual(["guatita", "menestra", "seco_chivo", "seco_pollo"]);
+    expect(NUTRITION_DISHES.filter((d) => d.ejecutivo).every((d) => d.soupCompatible)).toBe(true);
   });
 });
 
@@ -231,5 +233,21 @@ describe("reconocimiento de plato por texto (el servidor, no el modelo)", () => 
     expect(matchDish("pizza")).toEqual({ status: "none" });
     expect(matchDish("parrillada")).toMatchObject({ status: "matched", dishId: "parrillada" });
     expect(matchDish("un pollo broaster")).toMatchObject({ status: "variant_unsupported" });
+  });
+  it("v3: «un ejecutivo de pollo/carne/chuleta» se reconoce; «almuerzo ejecutivo» sin segundo pregunta cuál", () => {
+    expect(matchDish("comí un ejecutivo de pollo")).toMatchObject({ status: "matched", dishId: "ej_pollo_apanado" });
+    expect(matchDish("un ejecutivo de carne")).toMatchObject({ status: "matched", dishId: "ej_carne_asada" });
+    expect(matchDish("almuerzo ejecutivo de chuleta")).toMatchObject({ status: "matched", dishId: "ej_chuleta_frita" });
+    expect(matchDish("ejecutivo de pollo en seco")).toMatchObject({ status: "matched", dishId: "ej_pollo_seco" });
+    expect(matchDish("ejecutivo de pollo a la plancha")).toMatchObject({ status: "matched", dishId: "ej_pollo_plancha" });
+    const amb = matchDish("hoy almorcé un almuerzo ejecutivo");
+    expect(amb.status).toBe("ambiguous"); // no asume pollo
+    if (amb.status === "ambiguous") expect(amb.candidates.length).toBeGreaterThanOrEqual(3);
+    expect(matchDish("ejecutivo de pescado")).toMatchObject({ status: "variant_unsupported" });
+  });
+  it("v3: platos comunes sin ficha → «variant_unsupported» con el más parecido (nunca inventados)", () => {
+    for (const t of ["una salchipapa", "comí corviche", "la bandera", "fanesca", "caldo de bola", "una humita", "tonga manabita", "una empanada", "un sánduche de chancho"]) {
+      const m = matchDish(t); expect(m.status, t).toBe("variant_unsupported");
+    }
   });
 });

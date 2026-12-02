@@ -2,14 +2,14 @@ import type { FastifyInstance } from "fastify";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { byId } from "@ahu/content";
-import { decideLoadProgression, decideStageGate, type Exposure, type StageExposure } from "@ahu/engine";
-import { FLAGS, type Stage } from "@ahu/shared";
+import { decideLoadProgression, decideStageGate, selectPlan, type Exposure, type StageExposure } from "@ahu/engine";
+import { AssessmentSchema, FLAGS, type Stage } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { track } from "./telemetry.ts";
 
 const { plans, assessments, workoutSessions, setLogs, userLoads, acceptedChanges, symptomClearances } = schema;
 
-interface SnapEx { id: string; version: number; name: string; stage: Stage; dose: { sets: number; repMin: number; repMax: number }; restSeconds: readonly [number, number]; targetLoad?: { load: number; unit: string } }
+interface SnapEx { id: string; version: number; name: string; stage: Stage; dose: { sets: number; repMin: number; repMax: number }; restSeconds: readonly [number, number]; upgradeTo?: string; targetLoad?: { load: number; unit: string } }
 interface Snapshot { exercises: SnapEx[]; plannedMinutes?: number }
 
 const UnitEnum = z.enum(["per_dumbbell", "total", "machine_selector"]);
@@ -33,11 +33,29 @@ async function currentLoadTargets(db: Db, uid: string) {
 const triAll = (v: (boolean | null)[]): boolean | undefined =>
   v.length === 0 || v.some((x) => x === null) ? undefined : v.every((x) => x === true) ? true : false;
 
+/** Semana de Base (0 = primera) desde que se aceptó el plan. */
+export const weekOfBase = (acceptedAt: Date | null, now: Date): number => (acceptedAt ? Math.max(0, Math.floor((now.getTime() - acceptedAt.getTime()) / (7 * 86_400_000))) : 0);
+
+/**
+ * Selección VIGENTE del plan aceptado: el motor la recalcula con la semana de Base (rota un complemento equivalente por semana)
+ * y con lo que la persona confirmó (p. ej. «ya hago dominadas sin asistencia»). Si ya no se puede armar, queda la guardada.
+ */
+export async function currentSelection(db: Db, uid: string, plan: typeof plans.$inferSelect, now: Date, allowDemo: boolean) {
+  const stored = plan.selection as Record<string, unknown> & { status?: string };
+  if (plan.status !== "accepted") return stored;
+  const [asm] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+  if (!asm) return stored;
+  const parsed = AssessmentSchema.safeParse(asm.data);
+  if (!parsed.success) return stored;
+  const sel = selectPlan(parsed.data, { allowDemo, week: weekOfBase(plan.acceptedAt, now), stageByExercise: await currentStages(db, uid) });
+  return sel.status === "proposed" ? (sel as unknown as typeof stored) : stored;
+}
+
 /** Calcula decisiones de progresión por ejercicio a partir de registros reales. Solo propone; nunca aplica. */
-export async function computeProgression(db: Db, uid: string) {
+export async function computeProgression(db: Db, uid: string, now: Date = new Date(), allowDemo = false) {
   const [plan] = await db.select().from(plans).where(and(eq(plans.userId, uid), eq(plans.status, "accepted"))).limit(1);
   if (!plan) return [];
-  const sel = plan.selection as { sessions: Record<"A" | "B", { id: string }[]>; startStage?: Stage };
+  const sel = (await currentSelection(db, uid, plan, now, allowDemo)) as unknown as { sessions: Record<"A" | "B", { id: string }[]>; startStage?: Stage };
   const [asm] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
   const returning = (asm?.data as { experienceLevel?: string } | undefined)?.experienceLevel === "returning";
   const ids = [...new Set([...sel.sessions.A, ...sel.sessions.B].map((e) => e.id))];
@@ -84,16 +102,20 @@ export async function computeProgression(db: Db, uid: string) {
   });
 }
 
-export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now: () => Date }) {
+export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now: () => Date; allowDemo?: boolean }) {
   const { db, now } = deps;
 
   async function buildSnapshot(uid: string, plan: typeof plans.$inferSelect, letter: "A" | "B", minimal = false): Promise<Snapshot> {
-    const planSel = plan.selection as { sessions: Record<"A" | "B", { id: string }[]>; minimalSessions?: Record<"A" | "B", { id: string }[]>; startStage?: Stage };
-    const planned = minimal && planSel.minimalSessions ? planSel.minimalSessions[letter] : planSel.sessions[letter];
+    const planSel = (await currentSelection(db, uid, plan, now(), deps.allowDemo === true)) as unknown as { sessions: Record<"A" | "B", { id: string; upgradeTo?: string }[]>; minimalSessions?: Record<"A" | "B", { id: string }[]>; startStage?: Stage };
+    const [asm] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+    const known = ((asm?.data as { knownMovements?: string[] } | undefined)?.knownMovements ?? []) as string[];
+    // Si confirmó que ya hace dominadas sin asistencia, la ficha asistida se reemplaza por la normal desde esta sesión.
+    const upgraded = (list: { id: string; upgradeTo?: string }[]) => list.map((e) => (e.upgradeTo && known.includes(e.upgradeTo) ? { id: e.upgradeTo } : e));
+    const planned = minimal && planSel.minimalSessions ? upgraded(planSel.minimalSessions[letter]) : upgraded(planSel.sessions[letter]);
     const stages = await currentStages(db, uid); const targets = await currentLoadTargets(db, uid);
     return { exercises: planned.map(({ id }) => {
       const c = byId(id)!; const stage = stages[id] ?? planSel.startStage ?? "A0";
-      return { id, version: c.version, name: c.name, stage, dose: minimal ? { ...c.doses[stage], sets: 1 } : c.doses[stage], restSeconds: c.restSeconds, ...(targets[id] ? { targetLoad: targets[id] } : {}) };
+      return { id, version: c.version, name: c.name, stage, dose: minimal ? { ...c.doses[stage], sets: 1 } : c.doses[stage], restSeconds: c.restSeconds, ...((planned.find((p) => p.id === id) as { upgradeTo?: string } | undefined)?.upgradeTo ? { upgradeTo: (planned.find((p) => p.id === id) as { upgradeTo: string }).upgradeTo } : {}), ...(targets[id] ? { targetLoad: targets[id] } : {}) };
     }) };
   }
 
@@ -202,12 +224,12 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     return { ok: true };
   });
 
-  app.get("/progression", async (req) => computeProgression(db, req.userId!));
+  app.get("/progression", async (req) => computeProgression(db, req.userId!, now(), deps.allowDemo === true));
 
   // La persona confirma que ya no tiene la molestia: solo entonces se levanta la suspensión de ese ejercicio.
   app.post<{ Params: { exerciseId: string } }>("/progression/:exerciseId/clear-symptom", async (req, reply) => {
     const uid = req.userId!;
-    const cur = (await computeProgression(db, uid)).find((p) => p.exerciseId === req.params.exerciseId);
+    const cur = (await computeProgression(db, uid, now(), deps.allowDemo === true)).find((p) => p.exerciseId === req.params.exerciseId);
     if (!cur) return reply.code(404).send({ error: "NOT_FOUND" });
     if (!cur.symptomHold) return { ok: true, alreadyClear: true };
     await db.insert(symptomClearances).values({ userId: uid, exerciseId: cur.exerciseId, clearedAt: now() });
@@ -227,7 +249,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     return db.transaction(async (tx) => {
       const [prior] = await tx.select().from(acceptedChanges).where(and(eq(acceptedChanges.userId, uid), eq(acceptedChanges.idempotencyKey, key))).limit(1);
       if (prior) return reply.code(200).send({ ...prior, replayed: true });
-      const cur = (await computeProgression(tx as unknown as Db, uid)).find((p) => p.exerciseId === req.params.exerciseId);
+      const cur = (await computeProgression(tx as unknown as Db, uid, now(), deps.allowDemo === true)).find((p) => p.exerciseId === req.params.exerciseId);
       if (!cur) return reply.code(404).send({ error: "NOT_FOUND" });
       let payload: unknown;
       if (body.data.kind === "stage") {
