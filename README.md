@@ -40,6 +40,9 @@ pnpm coach:eval  # batería del coach contra Bedrock real (requiere credenciales
 ```
 El enlace de acceso del usuario `demo@ahu.test` se escribe en `/tmp/ahu-dev-link.txt`. Solo desarrollo.
 
-## Autoridad de reglas
+## Autoridad de reglas (v2)
+Encargo v2 > `docs/NO_NEGOCIABLES.md` > `docs/PRODUCTO.md`. Los documentos 01–06 y el plan original son **referencia histórica** (`docs/historico/`); donde contradigan lo anterior, gana lo anterior. Decisiones: `docs/DECISIONES.md`. Avance explicado: `docs/AVANCE.md`.
+
+## Autoridad de reglas (histórico)
 Doc 04 v0.2 (entrenamiento, aprobado) > Doc 05 (precedencia) > Docs 01/02/03/06. El prototipo v4 es solo referencia visual.
 Sin despliegue público ni invitaciones de usuarios en esta etapa.
