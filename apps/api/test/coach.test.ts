@@ -480,3 +480,33 @@ describe("coach v2: contexto rico y coach de muestra útil", () => {
     expect(m.text).toMatch(/variante/);
   });
 });
+
+describe("bloque 6: límite diario, embudo y costo", () => {
+  it("al llegar al límite diario el coach responde con un mensaje amable (429) y la seguridad NO se limita", async () => {
+    process.env.AHU_COACH_DAILY_CAP = "2";
+    try {
+      const out = () => reply({ scenario: "C", intervention: "ESC", visible_text: "Queda claro. Sigamos cuando quieras." });
+      const { p } = fake([out(), out(), out()]); const app = mk(p); const t = await ready(app, "cap@a.co");
+      expect((await say(app, t, "hola")).statusCode).toBe(200);
+      expect((await say(app, t, "otra")).statusCode).toBe(200);
+      const r = await say(app, t, "una más");
+      expect(r.statusCode).toBe(429); expect(r.json()).toMatchObject({ error: "COACH_DAILY_LIMIT" }); expect(r.json().text).toMatch(/Mañana seguimos/);
+      const s = await say(app, t, "me provoco el vómito después de comer"); // contención: no pasa por el modelo ni por el límite
+      expect(s.statusCode).toBe(200); expect(s.json().kind).toBe("safety");
+    } finally { delete process.env.AHU_COACH_DAILY_CAP; }
+  });
+  it("eventos de embudo: lista cerrada, deduplicados, y coach_first_message se registra una sola vez", async () => {
+    const out = () => reply({ scenario: "C", intervention: "ESC", visible_text: "Queda claro. Sigamos cuando quieras." });
+    const { p } = fake([out(), out()]); const app = mk(p); const t = await ready(app, "fn@a.co");
+    expect((await call(app, t, "POST", "/events", { name: "splash_viewed" })).statusCode).toBe(200);
+    expect((await call(app, t, "POST", "/events", { name: "splash_viewed" })).statusCode).toBe(200);
+    expect((await call(app, t, "POST", "/events", { name: "onboarding_step_completed", step: "historia" })).statusCode).toBe(200);
+    expect((await call(app, t, "POST", "/events", { name: "onboarding_step_completed", step: "mi texto libre" })).statusCode).toBe(400);
+    expect((await call(app, t, "POST", "/events", { name: "otro", texto: "libre" })).statusCode).toBe(400);
+    await say(app, t, "hola"); await say(app, t, "otra");
+    const names = (await db.select().from(schema.events)).map((e) => e.name);
+    expect(names.filter((n) => n === "splash_viewed")).toHaveLength(1);
+    expect(names.filter((n) => n === "coach_first_message")).toHaveLength(1);
+    expect(names).toContain("onboarding_step_completed");
+  });
+});

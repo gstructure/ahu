@@ -34,7 +34,10 @@ export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => v
   return (
     <div className="status" role="alert">
       <p>{offline ? "No pudimos conectar. Revisa tu conexión; tus respuestas guardadas siguen ahí." : "Algo no salió como esperábamos. Tus datos guardados siguen intactos."}</p>
-      {onRetry && <button className="btn ghost" onClick={onRetry}>Reintentar</button>}
+      <div className="row">
+        {onRetry && <button className="btn ghost" onClick={onRetry}>Reintentar</button>}
+        <a className="btn ghost" href="/">Ir a Hoy</a>
+      </div>
     </div>
   );
 }

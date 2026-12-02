@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gte, ne } from "drizzle-orm";
 import { z } from "zod";
 import { DISCLAIMER, OFFER, resourcesFor } from "@ahu/content";
 import { addDays, localDay, reviewWindow } from "@ahu/engine";
+import { coachDailyCap } from "./coach.ts";
 import { schema, type Db } from "./db.ts";
 import { track } from "./telemetry.ts";
 
@@ -60,6 +61,31 @@ export async function alfaMetrics(db: Db, now: Date) {
     firstPlateSaved: ratio(savedPlate.size, entered.size, "guardaron su primer plato / entraron"),
     weeklyReview: ratio([...reviewers].filter((u) => hadSunday.some((x) => x.id === u)).length, hadSunday.length, "cerraron su revisión / ya tuvieron su primer domingo"),
     returnNextWeek: ratio(returned.length, closedNextWeek.length, "con actividad la semana siguiente a su primera revisión (ya terminada) / cerraron su primera revisión"),
+    /** Embudo: cuántas de las personas que entraron llegaron a cada paso. Solo conteos de eventos cerrados (sin texto libre). */
+    funnel: {
+      splashViewed: ratio(usersWith("splash_viewed").size, entered.size, "vieron la pantalla de inicio / entraron"),
+      steps: Object.fromEntries(["cuentame", "historia", "contexto", "semana", "antes"].map((st) => [st, ratio(usersWith("onboarding_step_completed", (p) => p.step === st).size, entered.size, `completaron el paso «${st}» / entraron`)])),
+      onboardingCompleted: ratio(usersWith("onboarding_completed").size, entered.size, "completaron el onboarding / entraron"),
+      planViewed: ratio(usersWith("plan_viewed").size, entered.size, "vieron su plan / entraron"),
+      firstSessionStarted: ratio(usersWith("session_started").size, entered.size, "iniciaron su primera sesión / entraron"),
+      firstSessionCompleted: ratio(activated.size, entered.size, "cerraron una sesión completa o parcial / entraron"),
+      firstPlateSaved: ratio(savedPlate.size, entered.size, "guardaron su primer plato / entraron"),
+      coachFirstMessage: ratio(usersWith("coach_first_message").size, entered.size, "enviaron su primer mensaje al coach / entraron"),
+      weeklyReviewCompleted: ratio(reviewers.size, entered.size, "cerraron una revisión / entraron"),
+    },
+    /** Costo estimado del coach (supuesto de precios por millón de tokens; se ajusta con AHU_COACH_PRICE_IN_USD / AHU_COACH_PRICE_OUT_USD). */
+    coachCost: (() => {
+      const pin = Number(process.env.AHU_COACH_PRICE_IN_USD ?? 3), pout = Number(process.env.AHU_COACH_PRICE_OUT_USD ?? 15);
+      const per = new Map<string, { calls: number; usd: number }>();
+      for (const u of usage) { const r = per.get(u.userId) ?? { calls: 0, usd: 0 }; r.calls += 1; r.usd += ((u.inputTokens ?? 0) * pin + (u.outputTokens ?? 0) * pout) / 1_000_000; per.set(u.userId, r); }
+      const email = (id: string) => us.find((x) => x.id === id)?.email ?? id.slice(0, 8);
+      return {
+        assumption: `USD ${pin} por millón de tokens de entrada y USD ${pout} de salida (supuesto; no es la factura).`,
+        totalUsd: Math.round([...per.values()].reduce((a, b) => a + b.usd, 0) * 1000) / 1000,
+        dailyCap: coachDailyCap(),
+        perUser: [...per.entries()].map(([id, v]) => ({ user: email(id), calls: v.calls, usd: Math.round(v.usd * 1000) / 1000 })).sort((a, b) => b.usd - a.usd).slice(0, 20),
+      };
+    })(),
     offer: {
       eligible: ratio(offers.length, entered.size, "ofertas elegibles / entraron"),
       viewed: ratio(offers.filter((o) => o.shownAt).length, offers.length, "la vieron / elegibles"),

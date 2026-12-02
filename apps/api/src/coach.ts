@@ -23,6 +23,9 @@ const RETENTION_DAYS = 30; // la conversación se conserva 30 días (texto de co
 const HISTORY_ROWS = 6; // 3 turnos de contexto para el modelo
 const MAX_MEMORY = 40;
 const LLM_TIMEOUT_MS = 20_000;
+/** Mensajes al modelo por persona y día (hora de Ecuador). Configurable con AHU_COACH_DAILY_CAP; por defecto 40. */
+export const coachDailyCap = (): number => { const n = Number(typeof process !== "undefined" ? process.env?.AHU_COACH_DAILY_CAP : undefined); return Number.isInteger(n) && n > 0 ? n : 40; };
+const startOfLocalDay = (d: Date): Date => new Date(Date.parse(`${new Date(d.getTime() - 5 * 3600_000).toISOString().slice(0, 10)}T00:00:00Z`) + 5 * 3600_000);
 
 interface CoachDeps { db: Db; now: () => Date; llm: LlmProvider | null; allowDemo: boolean; log: (e: string, d?: Record<string, string | number>) => void }
 
@@ -157,6 +160,10 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
       return { kind: "paused", mode: risk.mode, text: safetyText("paused_mode").text, resources: risk.mode === "support_only" ? resourcesFor("support") : [], disclaimer: risk.mode === "support_only" ? DISCLAIMER : null, demo };
     }
 
+    // 3b) Límite diario de mensajes al modelo (control de costo). La seguridad (arriba) nunca se limita.
+    const usedToday = (await db.select({ id: coachUsage.id }).from(coachUsage).where(and(eq(coachUsage.userId, uid), gte(coachUsage.createdAt, startOfLocalDay(now()))))).length;
+    if (usedToday >= coachDailyCap()) return reply.code(429).send({ error: "COACH_DAILY_LIMIT", text: "Hoy llegamos al límite de mensajes con el coach. Mañana seguimos; tu entrenamiento y tu comida siguen disponibles." });
+
     // 4) Contexto mínimo + historial reciente (solo conversaciones guardadas con consentimiento)
     const memoryOn = await hasConsent(db, uid, "coach_memory");
     const ctx = await buildContext(db, uid, now(), memoryOn);
@@ -220,6 +227,7 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
       { userId: uid, role: "user", text, createdAt: t },
       { userId: uid, role: "coach", text: turn.visible_text, route: turn.route, scenario: turn.scenario, createdAt: new Date(t.getTime() + 1) },
     ]);
+    await track(db, uid, "coach_first_message", {}, "coach_first_message:first");
     const existing = (await db.select({ text: memoryItems.text }).from(memoryItems).where(eq(memoryItems.userId, uid))).map((m) => m.text);
     // Escenarios L/N: tarjeta del plato calculada por el motor (cifras solo si son visibles y no hay D10). Sin ficha: nada inventado (NUT14).
     const wantsPlate = turn.route === "scenario" && (turn.scenario === "L" || turn.scenario === "N");

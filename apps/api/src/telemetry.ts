@@ -9,6 +9,10 @@ import { schema, type Db } from "./db.ts";
  *  - se deduplica por usuario + clave de evento.
  */
 export const EVENT_SCHEMAS = {
+  splash_viewed: z.object({}).strict(),
+  onboarding_step_completed: z.object({ step: z.enum(["cuentame", "historia", "contexto", "semana", "antes"]) }).strict(),
+  plan_viewed: z.object({}).strict(),
+  coach_first_message: z.object({}).strict(),
   onboarding_completed: z.object({}).strict(),
   assessment_started: z.object({}).strict(),
   plan_proposed: z.object({ outcome: z.enum(["proposed", "pending_info", "not_available"]) }).strict(),

@@ -12,6 +12,7 @@ import { registerWeeklyRoutes } from "./weekly.ts";
 import { registerOfferRoutes } from "./offer.ts";
 import { registerGoalRoutes } from "./goal.ts";
 import { registerCohortRoutes } from "./cohort.ts";
+import { registerPrivacyRoutes } from "./privacy.ts";
 import type { LlmProvider } from "./llm.ts";
 import { planOutcome, track } from "./telemetry.ts";
 import { sha, stable } from "./util.ts";
@@ -116,7 +117,21 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
 
     registerSessionRoutes(app, { db, now });
     registerProtectionRoutes(app, { db, now });
-  registerNutritionRoutes(app, { db, now, allowDemo: deps.allowDemo === true });
+  // Eventos de embudo que solo ve el cliente (lista cerrada; sin texto libre ni datos de salud).
+    app.post("/events", async (req, reply) => {
+      const b = z.discriminatedUnion("name", [
+        z.object({ name: z.literal("splash_viewed") }).strict(),
+        z.object({ name: z.literal("plan_viewed") }).strict(),
+        z.object({ name: z.literal("onboarding_step_completed"), step: z.enum(["cuentame", "historia", "contexto", "semana", "antes"]) }).strict(),
+      ]).safeParse(req.body);
+      if (!b.success) return reply.code(400).send({ error: "INVALID_EVENT" });
+      const uid = req.userId!;
+      if (b.data.name === "onboarding_step_completed") await track(db, uid, "onboarding_step_completed", { step: b.data.step }, `onboarding_step:${b.data.step}`);
+      else await track(db, uid, b.data.name, {}, `${b.data.name}:first`);
+      return { ok: true };
+    });
+    registerPrivacyRoutes(app, { db, now });
+    registerNutritionRoutes(app, { db, now, allowDemo: deps.allowDemo === true });
   registerWeeklyRoutes(app, { db, now, allowDemo: deps.allowDemo === true, reviewAnyDay: deps.reviewAnyDay === true, log });
   registerOfferRoutes(app, { db, now });
   registerGoalRoutes(app, { db, now });

@@ -147,3 +147,8 @@ export type GoalPreview = { ok: false; reason: string } | {
   targetKg: number | null; weeks: number; endDate: string; ratePct: number;
   milestones: { index: number; plannedDate: string; isFinal: boolean; targetKg: number | null; bodyFatPct: number | null }[];
 };
+
+/** Eventos de embudo (lista cerrada, sin texto libre). Nunca rompen la pantalla. */
+export const trackEvent = (body: { name: "splash_viewed" | "plan_viewed" } | { name: "onboarding_step_completed"; step: "cuentame" | "historia" | "contexto" | "semana" | "antes" }): void => {
+  api("/events", { method: "POST", body }).catch(() => undefined);
+};

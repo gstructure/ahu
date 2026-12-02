@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { FLAGS } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { adminAllowed } from "./protection.ts";
 import { registerAppRoutes, CONSENT_TEXT_VERSION } from "./routes.ts";
@@ -117,7 +118,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       try { await db.execute(sql`select 1`); return { ok: true }; } catch { return reply.code(503).send({ ok: false }); }
     });
     // Público: la web muestra un aviso visible cuando las fichas son de demostración.
-    app.get("/meta", async () => ({ demoContent: deps.allowDemo === true }));
+    app.get("/meta", async () => ({ demoContent: deps.allowDemo === true, flags: { ...FLAGS } }));
 
     // --- acceso por invitación (magic link). Respuesta uniforme: no revela quién está invitado ---
     app.post("/auth/request-link", async (req, reply) => {

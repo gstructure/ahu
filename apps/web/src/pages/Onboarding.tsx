@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { onboardingComplete, safetyAnswered } from "@ahu/engine";
 import type { Assessment, PriorFailureReason } from "@ahu/shared";
-import { api, newKey, type Plan } from "../api";
+import { api, newKey, trackEvent, type Plan } from "../api";
 import { Logotipo } from "../brand";
 import { CONSENT_TEXT, MISSING_LABELS, doseText, heldNotice, reasonText } from "../copy";
 import { useAssessment, usePlan, useSaveAssessment } from "../hooks";
@@ -57,7 +57,11 @@ export default function Onboarding() {
   const set = (p: Partial<Assessment>) => setDraft((d) => ({ ...d, ...p }));
   const go = (s: Step) => { window.scrollTo?.(0, 0); setStep(s); };
   async function next(patch: Partial<Assessment>, to: Step) {
-    try { await save.mutateAsync(patch); setDraft({}); go(to); } catch { /* ErrorBox */ }
+    try {
+      await save.mutateAsync(patch); setDraft({});
+      if (step === "cuentame" || step === "historia" || step === "contexto" || step === "semana") trackEvent({ name: "onboarding_step_completed", step });
+      go(to);
+    } catch { /* ErrorBox */ }
   }
   const pend = save.isPending;
   const person = { sex: v.sex ?? null, name: v.name ?? null };
@@ -195,6 +199,7 @@ export default function Onboarding() {
         <Btn disabled={!safetyAnswered(v)} onClick={() => {
           const w = num(extra.weight), c = num(extra.waist);
           setDraft((d) => ({ ...d, ...(w !== undefined ? { weightKg: w } : {}), ...(c !== undefined ? { waistCm: c } : {}) }));
+          trackEvent({ name: "onboarding_step_completed", step: "antes" });
           go("cargando");
         }}>Armar mi plan</Btn>
       </main>
@@ -250,6 +255,7 @@ const WEEK_DAYS: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1,
 
 function PlanScreen({ person, v, plan, onRedo, onGoHome, qc }: { person: { sex: "female" | "male" | null; name: string | null }; v: Partial<Assessment>; plan: Plan | null; onRedo: () => void; onGoHome: () => void; qc: ReturnType<typeof useQueryClient> }) {
   const key = useRef(newKey()); const [consent, setConsent] = useState(false);
+  useEffect(() => { if (plan?.status === "proposed") trackEvent({ name: "plan_viewed" }); }, [plan?.status]);
   const accept = useMutation({
     mutationFn: (p: Plan) => api<Plan>(`/plan/${p.id}/accept`, { method: "POST", idempotencyKey: key.current, body: { consentTextVersion: "aviso-1.0", accepted: true } }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["plan"] }); onGoHome(); },

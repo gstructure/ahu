@@ -16,6 +16,7 @@ let seq = 0; const uid = () => `l${++seq}`;
 
 function friendlyError(e: unknown): string {
   if (e instanceof ApiError) {
+    if (e.code === "COACH_DAILY_LIMIT") return (e.body as { text?: string })?.text ?? "Hoy llegamos al límite de mensajes con el coach. Mañana seguimos.";
     if (e.status === 429) return "Estás escribiendo muy rápido. Espera un momento y vuelve a intentarlo.";
     if (e.code === "COACH_UNAVAILABLE") return (e.body as { text?: string })?.text ?? "El coach no respondió. Puedes volver a intentarlo.";
     if (e.code === "COACH_NOT_CONFIGURED") return "El coach no está disponible todavía.";

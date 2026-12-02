@@ -79,7 +79,7 @@ describe("bundle de producción", () => {
 
   it("/api/ready habla con la base; producción no sirve datos de demostración", async () => {
     expect(await (await fetch(`${base}/api/ready`)).json()).toEqual({ ok: true });
-    expect(await (await fetch(`${base}/api/meta`)).json()).toEqual({ demoContent: false });
+    expect(await (await fetch(`${base}/api/meta`)).json()).toMatchObject({ demoContent: false });
   });
 
   it("la API exige sesión y /admin se esconde sin la clave", async () => {

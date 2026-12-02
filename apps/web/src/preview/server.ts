@@ -1,3 +1,4 @@
+import { FLAGS } from "@ahu/shared";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { createDemoProvider } from "../../../api/src/llm.ts";
@@ -13,7 +14,18 @@ const EMAIL = "demo@ahu.test";
 export interface Preview { app: MiniApp; userId: string }
 let booting: Promise<Preview> | null = null;
 
+/** Versión del almacenamiento local de la vista previa: si cambia, se borran los datos de muestra viejos y se arranca limpio. */
+export const PREVIEW_STORAGE_VERSION = "v2-1";
+async function ensureStorageVersion(): Promise<void> {
+  try {
+    if (localStorage.getItem("ahu.preview.v") === PREVIEW_STORAGE_VERSION) return;
+    await resetPreview();
+    localStorage.setItem("ahu.preview.v", PREVIEW_STORAGE_VERSION);
+  } catch { /* sin almacenamiento: se usa en memoria */ }
+}
+
 async function boot(): Promise<Preview> {
+  await ensureStorageVersion();
   const client = new PGlite(DB_NAME);
   await client.waitReady;
   await client.exec("CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
@@ -29,7 +41,7 @@ async function boot(): Promise<Preview> {
   await db.insert(schema.users).values({ email: EMAIL }).onConflictDoNothing();
   const [u] = await db.select().from(schema.users);
   const app = new MiniApp();
-  app.get("/meta", async () => ({ demoContent: true, preview: true }));
+  app.get("/meta", async () => ({ demoContent: true, preview: true, flags: { ...FLAGS } }));
   app.get("/me", async () => ({ id: u!.id, email: EMAIL }));
   // Mismo conjunto de rutas del servidor real, con el coach guionado (demostración) y la revisión disponible cualquier día.
   registerAppRoutes(app as never, { db, now: () => new Date(), allowDemo: true, reviewAnyDay: true, llm: createDemoProvider(), log: (event, data) => console.error("vista previa:", event, data ?? "") });

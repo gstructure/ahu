@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { byId } from "@ahu/content";
 import { decideLoadProgression, decideStageGate, type Exposure, type StageExposure } from "@ahu/engine";
-import type { Stage } from "@ahu/shared";
+import { FLAGS, type Stage } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { track } from "./telemetry.ts";
 
@@ -107,7 +107,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     const done = await db.select({ id: workoutSessions.id }).from(workoutSessions)
       .where(and(eq(workoutSessions.userId, uid), eq(workoutSessions.planId, plan.id), inArray(workoutSessions.status, ["completed", "partial"])));
     const letter: "A" | "B" = done.length % 2 === 0 ? "A" : "B";
-    const minimal = (req.body as { minimal?: boolean } | undefined)?.minimal === true; // versión de 15 minutos
+    const minimal = FLAGS.minimalSession && (req.body as { minimal?: boolean } | undefined)?.minimal === true; // versión de 15 minutos
     const snapshot = await buildSnapshot(uid, plan, letter, minimal);
     try {
       const [s] = await db.insert(workoutSessions).values({ userId: uid, planId: plan.id, letter, status: "in_progress", snapshot, startedAt: now() }).returning();
