@@ -301,3 +301,14 @@ export const beliefMap = pgTable("belief_map", {
   trialUntil: timestamp("trial_until", { withTimezone: true }),
   skippedOn: text("skipped_on"),
 });
+
+export const priceSurvey = pgTable("price_survey", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  tooCheap: numeric("too_cheap", { precision: 6, scale: 2 }),
+  cheap: numeric("cheap", { precision: 6, scale: 2 }),
+  expensive: numeric("expensive", { precision: 6, scale: 2 }),
+  tooExpensive: numeric("too_expensive", { precision: 6, scale: 2 }),
+  skipped: boolean("skipped").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

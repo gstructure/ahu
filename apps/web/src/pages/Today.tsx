@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
-import { useAssessment, useCurrentSession, useEnergyToday, useFlags, useHistory, useMoment, usePlan, useProgression, useProtection, useWeekly } from "../hooks";
+import { useAssessment, useCurrentSession, useEnergyToday, useFlags, useHistory, useMoment, usePlates, usePlan, useProgression, useProtection, useWeekly } from "../hooks";
 import { OfferCard } from "../weekly-ui";
 import { GoalNudge } from "../goal-ui";
 import { HelpResources } from "../components";
@@ -11,6 +11,7 @@ import { DISCLAIMER, byId, resourcesFor } from "@ahu/content";
 import { coachLine, dayLabel, localDay, saludo, weekStart } from "../voice";
 import { useEffect, useRef, useState } from "react";
 import { KnowledgeCard } from "./Aprender";
+import { mondayAfterQuietWeekend } from "@ahu/engine";
 
 export default function Today() {
   const plan = usePlan();
@@ -20,7 +21,7 @@ export default function Today() {
   const protection = useProtection();
   const assessment = useAssessment();
   const weekly = useWeekly();
-  const historyQ = useHistory(); const flags = useFlags(); const energy = useEnergyToday();
+  const historyQ = useHistory(); const flags = useFlags(); const energy = useEnergyToday(); const platesQ = usePlates();
   const qc = useQueryClient();
   const keys = useRef<Record<string, string>>({});
   // "Mantener" descarta la propuesta en esta visita; el servidor no cambia nada sin aceptación.
@@ -67,6 +68,7 @@ export default function Today() {
   const doneCount = history.filter((s) => s.status === "completed" || s.status === "partial").length;
   const nextLetter: "A" | "B" = open ? open.letter : doneCount % 2 === 0 ? "A" : "B";
   const todaySession = planned?.[nextLetter] ?? [];
+  const mondayQuiet = mondayAfterQuietWeekend(localDay(now), history.filter((s) => s.status === "completed" || s.status === "partial" || s.status === "external").map((s) => localDay(new Date(s.startedAt))), (platesQ.data ?? []).map((x) => localDay(new Date(x.createdAt))));
   const wk = weekStart(now);
   const thisWeek = history.filter((s) => (s.status === "completed" || s.status === "partial" || s.status === "external") && localDay(new Date(s.startedAt)) >= wk).length;
   const target = assessment.data?.data.daysPerWeek ?? p?.selection?.calendarPattern?.length ?? 2;
@@ -80,7 +82,7 @@ export default function Today() {
         <>
           <section className="card clay coach-hoy" aria-label="Tu coach" data-testid="coach-hoy">
             <p className="label">Tu coach</p>
-            <p style={{ marginTop: 0 }}>{coachLine({ name, now, sessions: history, nextLetter, hasOpen: !!open })}</p>
+            <p style={{ marginTop: 0 }}>{coachLine({ name, now, sessions: history, nextLetter, hasOpen: !!open, mondayQuiet })}</p>
             <Link className="coach-box" to="/coach?desde=hoy">¿Cómo llegas hoy? <span>Cuéntaselo a tu coach</span></Link>
           </section>
           <MomentCard />
@@ -99,6 +101,7 @@ export default function Today() {
             <Link className="btn primary" to="/sesion">{open ? "Retomar sesión" : "Empezar sesión"}</Link>
             {!open && flags.minimalSession && <p className="hint" style={{ marginTop: 8 }}>¿Poco tiempo? <Link to="/sesion?min=1">Haz la versión de 15 minutos</Link>.</p>}
           </section>
+          <LifeEvents />
           <section className="card" aria-label="¿Qué almorzaste?" data-testid="hoy-almuerzo">
             <p className="label">¿Qué almorzaste?</p>
             <div className="row">
@@ -194,6 +197,31 @@ function MomentCard() {
       <p className="label">Un minuto con tu coach</p>
       <KnowledgeCard card={card} compact />
       <button className="btn ghost" style={{ marginBottom: 12 }} onClick={() => skip.mutate(card.id)}>Saltar por hoy</button>
+    </section>
+  );
+}
+
+const LIFE: [string, string][] = [["tarde", "Salí tarde"], ["sin_gym", "No hay gimnasio"], ["calle", "Comí en la calle"], ["social", "Fin de semana social"], ["sin_ganas", "Estoy sin ganas"]];
+type LifeAction = { type: string; kind: string; to: string; cta: string; line: string; countsAsDay: boolean; alt?: { cta: string; line: string } };
+/** «Se me complicó el día»: una salida de un toque, sin culpa. */
+function LifeEvents() {
+  const [action, setAction] = useState<LifeAction | null>(null); const [rest, setRest] = useState(false);
+  const pick = useMutation({ mutationFn: (type: string) => api<{ action: LifeAction }>("/life-events", { method: "POST", body: { type } }), onSuccess: (r) => { setAction(r.action); setRest(false); } });
+  return (
+    <section className="card" aria-label="Se me complicó el día" data-testid="se-complico">
+      <p className="label">Se me complicó el día</p>
+      <div className="chips" role="group" aria-label="¿Qué pasó?">{LIFE.map(([k, l]) => <button key={k} className="chip" aria-pressed={action?.type === k} disabled={pick.isPending} onClick={() => pick.mutate(k)}>{l}</button>)}</div>
+      {action && (
+        <div role="status" data-testid="se-complico-accion">
+          <p>{rest && action.alt ? action.alt.line : action.line}</p>
+          <div className="row">
+            {!rest && <Link className="btn select" to={action.to}>{action.cta}</Link>}
+            {action.alt && !rest && <button className="btn ghost" onClick={() => setRest(true)}>{action.alt.cta}</button>}
+            {action.countsAsDay && <span className="hint">Cuenta como día cumplido.</span>}
+          </div>
+        </div>
+      )}
+      {pick.isError && <ErrorBox error={pick.error} />}
     </section>
   );
 }

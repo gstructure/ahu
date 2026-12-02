@@ -123,3 +123,20 @@ describe("estimación Navy", () => {
     expect(navyBodyFat({ ...male, hipCm: null })).not.toBeNull();
   });
 });
+
+import { countReturns, mondayAfterQuietWeekend } from "./weekly";
+describe("«Tus regresos» (sin rachas)", () => {
+  it("cuenta sesiones que llegan tras un hueco de 3 días vacíos o más", () => {
+    expect(countReturns(["2026-11-30", "2026-12-01", "2026-12-03"])).toBe(0); // ritmo normal
+    expect(countReturns(["2026-11-30", "2026-12-04"])).toBe(1); // lunes → viernes: 3 días vacíos
+    expect(countReturns(["2026-11-02", "2026-11-10", "2026-11-12", "2026-11-20"])).toBe(2);
+    expect(countReturns(["2026-11-30", "2026-11-30"])).toBe(0); expect(countReturns([])).toBe(0);
+  });
+  it("el lunes tras un fin de semana con poco registro", () => {
+    expect(mondayAfterQuietWeekend("2026-12-07", [], [])).toBe(true);
+    expect(mondayAfterQuietWeekend("2026-12-07", [], ["2026-12-05"])).toBe(true); // un plato
+    expect(mondayAfterQuietWeekend("2026-12-07", ["2026-12-06"], [])).toBe(false); // entrenó el domingo
+    expect(mondayAfterQuietWeekend("2026-12-07", [], ["2026-12-05", "2026-12-06"])).toBe(false);
+    expect(mondayAfterQuietWeekend("2026-12-08", [], [])).toBe(false); // no es lunes
+  });
+});

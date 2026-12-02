@@ -42,3 +42,7 @@ export const useMoment = () => useQuery({ queryKey: ["moment"], queryFn: () => a
 
 export interface EnergyToday { active: boolean; target?: number; eatenKcal?: number; remaining?: number; partial?: boolean; over?: boolean; line?: string; mode?: "calorias" | "macros"; floor?: { kind: string; kcal: number } | null; reasonNote?: string | null; macros?: { target: { proteinG: number; proteinRange: [number, number]; fatG: number; carbsG: number }; eaten: { proteinG: number; carbsG: number; fatG: number } } }
 export const useEnergyToday = () => useQuery({ queryKey: ["energy-today"], queryFn: () => api<EnergyToday>("/energy/today"), staleTime: 15_000 });
+
+export const useReturns = () => useQuery({ queryKey: ["returns"], queryFn: () => api<{ returns: number }>("/returns"), staleTime: 30_000 });
+export const usePlates = () => useQuery({ queryKey: ["plates"], queryFn: () => api<import("./api").SavedPlate[]>("/plates") });
+export const usePriceSurvey = () => useQuery({ queryKey: ["price-survey"], queryFn: () => api<{ available: boolean }>("/price-survey") });

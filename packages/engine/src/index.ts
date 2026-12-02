@@ -11,3 +11,4 @@ export * from "./goal";
 export * from "./onboarding";
 export * from "./knowledge";
 export * from "./energy";
+export * from "./life-events";

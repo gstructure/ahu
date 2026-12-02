@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MEASURES_COPY, REVIEW_COPY } from "@ahu/content";
 import { api, newKey, type ReviewRes } from "../api";
-import { useAssessment, useGoal, useKnowledge, useRefreshWeekly, useWeekly } from "../hooks";
+import { useAssessment, useGoal, useKnowledge, usePriceSurvey, useRefreshWeekly, useWeekly } from "../hooks";
 import { Loader } from "../loader";
 import { GoalCard } from "../goal-ui";
 import { Choice, ErrorBox, Loading } from "../ui";
@@ -57,7 +57,7 @@ export default function Revision() {
   if (weekly.error || !weekly.data) return <main className="shell"><ErrorBox error={weekly.error} onRetry={() => weekly.refetch()} /></main>;
   const d = weekly.data;
 
-  if (result) return <main className="shell"><Done r={result} /><OfferCard /><Link className="btn ghost" to="/">Volver a Hoy</Link></main>;
+  if (result) return <main className="shell"><Done r={result} /><PriceSurveyCard /><OfferCard /><Link className="btn ghost" to="/">Volver a Hoy</Link></main>;
   if (d.window.state === "done" && d.review) return <main className="shell"><Done r={d.review} /><Link className="btn ghost" to="/historial">Ver mis revisiones</Link></main>;
   if (d.window.state === "not_yet" || !d.summary) {
     return (
@@ -184,5 +184,31 @@ export default function Revision() {
         </>
       )}
     </main>
+  );
+}
+
+
+/** Encuesta de precio (Van Westendorp), una sola vez después de la primera revisión. Cuatro respuestas opcionales en USD; sin texto libre. */
+function PriceSurveyCard() {
+  const q = usePriceSurvey(); const qc = useQueryClient();
+  const [v, setV] = useState({ tooCheap: "", cheap: "", expensive: "", tooExpensive: "" }); const [done, setDone] = useState(false);
+  const send = useMutation({
+    mutationFn: (skip: boolean) => api("/price-survey", { method: "POST", body: skip ? { skip: true } : Object.fromEntries(Object.entries(v).filter(([, x]) => x.trim() !== "").map(([k, x]) => [k, parseNum(x)]).filter(([, n]) => n !== undefined)) }),
+    onSuccess: () => { setDone(true); qc.invalidateQueries({ queryKey: ["price-survey"] }); },
+  });
+  if (done) return <section className="card soft" role="status"><p style={{ margin: 0 }}>Gracias: esto nos ayuda a decidir un precio justo. Hoy no se cobra nada: es solo una pregunta.</p></section>;
+  if (!q.data?.available) return null;
+  const F = ({ k, label }: { k: keyof typeof v; label: string }) => <div className="field"><label htmlFor={`ps-${k}`}>{label}</label><input id={`ps-${k}`} inputMode="decimal" value={v[k]} onChange={(e) => setV((o) => ({ ...o, [k]: e.target.value }))} placeholder="USD al mes" autoComplete="off" /></div>;
+  return (
+    <section className="card" aria-label="Encuesta de precio" data-testid="price-survey">
+      <p className="label">Una pregunta de precio (opcional)</p>
+      <p style={{ marginTop: 0 }}>Para decidir un precio justo, cuéntanos qué te parecería. Son cuatro respuestas en dólares al mes; puedes dejar en blanco las que no quieras.</p>
+      <F k="tooCheap" label="¿A qué precio te parecería tan barato que dudarías de la calidad?" />
+      <F k="cheap" label="¿A qué precio te parecería barato, pero buen valor?" />
+      <F k="expensive" label="¿A qué precio te parecería caro, pero lo considerarías?" />
+      <F k="tooExpensive" label="¿A qué precio te parecería tan caro que no lo pagarías?" />
+      {send.isError && <div className="status" role="alert">Revisa que los precios vayan de menor a mayor: muy barato, barato, caro y muy caro.</div>}
+      <div className="row"><button className="btn select" disabled={send.isPending} onClick={() => send.mutate(false)}>Enviar</button><button className="btn ghost" disabled={send.isPending} onClick={() => send.mutate(true)}>Omitir</button></div>
+    </section>
   );
 }

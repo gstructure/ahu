@@ -24,7 +24,7 @@ export default function SessionPage() {
   const [rest, setRest] = useState(0);
 
   const start = useMutation({
-    mutationFn: () => api<Started>("/sessions", { method: "POST", body: { minimal: new URLSearchParams(window.location.hash.split("?")[1] ?? window.location.search).get("min") === "1" } }),
+    mutationFn: () => api<Started>("/sessions", { method: "POST", body: (() => { const q = new URLSearchParams(window.location.hash.split("?")[1] ?? window.location.search); return { minimal: q.get("min") === "1", home: q.get("casa") === "1" }; })() }),
     onSuccess: (s) => {
       setSession(s);
       // Recupera lo ya registrado si la sesión estaba abierta.

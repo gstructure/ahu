@@ -121,3 +121,12 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 1. Vista previa → **Comida** → abre un plato → **Cambiar cómo manejo la comida** → **Ver la respuesta**: «Contar calorías» y «Contar macros» salen deshabilitadas con «Próximamente, en revisión profesional».
 2. Elige «Sin números (la mano)» → **Elijo esta**: el Constructor oculta las cifras. Vuelve a «Referencia por plato» para verlas otra vez.
 3. En «Antes de entrenar» agrega tu estatura (opcional): la usa la meta con hitos y, cuando se apruebe, el conteo.
+
+## v3 · Bloque 6 — «Se me complicó el día», «Tus regresos» y encuesta de precio
+**Qué cambió.** En Hoy hay cinco chips para cuando el día se complica (Salí tarde, No hay gimnasio, Comí en la calle, Fin de semana social, Estoy sin ganas); cada uno lleva a una salida de un toque y una línea sin culpa (versión de 15 minutos, sesión en casa, el plato más parecido, o descansar). En Progreso, «Tus regresos» cuenta las veces que volviste tras un hueco de tres días o más; no hay rachas en ninguna parte, y el lunes después de un fin de semana tranquilo el coach dice «El fin de semana fue fin de semana». Al cerrar tu primera revisión aparece una encuesta de precio opcional (cuatro preguntas en dólares); las medianas se ven en `/admin`. La prueba de tres precios queda apagada: todos ven USD 14,99.
+
+**Cómo probarlo.**
+1. Vista previa → **Empezar de cero** → arma tu plan → en **Hoy** toca **Salí tarde**: aparece «Hacer la versión de 15 minutos». Prueba **No hay gimnasio** → «Entrenar en casa».
+2. Cierra una sesión, espera/usa otro día y vuelve: en **Progreso** aparece «Tus regresos».
+3. En **Hoy** toca **Revisar mi semana**, recórrela y ciérrala: al final aparece la encuesta de precio; llena una o dos respuestas y toca **Enviar**.
+4. En `/admin` (con tu clave) mira «Encuesta de precio (medianas)».

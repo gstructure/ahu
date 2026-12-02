@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { byId } from "@ahu/content";
-import { decideLoadProgression, decideStageGate, selectPlan, type Exposure, type StageExposure } from "@ahu/engine";
+import { HOME_DUMBBELLS_EQUIPMENT, HOME_NONE_EQUIPMENT, decideLoadProgression, decideStageGate, selectPlan, type Exposure, type StageExposure } from "@ahu/engine";
 import { AssessmentSchema, FLAGS, type Stage } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { track } from "./telemetry.ts";
@@ -105,13 +105,23 @@ export async function computeProgression(db: Db, uid: string, now: Date = new Da
 export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now: () => Date; allowDemo?: boolean }) {
   const { db, now } = deps;
 
-  async function buildSnapshot(uid: string, plan: typeof plans.$inferSelect, letter: "A" | "B", minimal = false): Promise<Snapshot> {
+  async function buildSnapshot(uid: string, plan: typeof plans.$inferSelect, letter: "A" | "B", minimal = false, home = false): Promise<Snapshot> {
     const planSel = (await currentSelection(db, uid, plan, now(), deps.allowDemo === true)) as unknown as { sessions: Record<"A" | "B", { id: string; upgradeTo?: string }[]>; minimalSessions?: Record<"A" | "B", { id: string }[]>; startStage?: Stage };
     const [asm] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
     const known = ((asm?.data as { knownMovements?: string[] } | undefined)?.knownMovements ?? []) as string[];
     // Si confirmó que ya hace dominadas sin asistencia, la ficha asistida se reemplaza por la normal desde esta sesión.
     const upgraded = (list: { id: string; upgradeTo?: string }[]) => list.map((e) => (e.upgradeTo && known.includes(e.upgradeTo) ? { id: e.upgradeTo } : e));
-    const planned = minimal && planSel.minimalSessions ? upgraded(planSel.minimalSessions[letter]) : upgraded(planSel.sessions[letter]);
+    // «No hay gimnasio»: la misma sesión, armada por el motor con el equipo de casa (con mancuernas; si no hay variante, con el propio peso).
+    let homeSel: { sessions: Record<"A" | "B", { id: string }[]>; minimalSessions: Record<"A" | "B", { id: string }[]> } | null = null;
+    if (home && asm) {
+      const parsed = AssessmentSchema.safeParse(asm.data);
+      if (parsed.success) for (const [place, eq] of [["home_dumbbells", HOME_DUMBBELLS_EQUIPMENT], ["home_none", HOME_NONE_EQUIPMENT]] as const) {
+        const r = selectPlan({ ...parsed.data, place, equipment: [...eq] }, { allowDemo: deps.allowDemo === true, week: weekOfBase(plan.acceptedAt, now()), stageByExercise: await currentStages(db, uid) });
+        if (r.status === "proposed") { homeSel = r; break; }
+      }
+    }
+    const src = homeSel ?? planSel;
+    const planned = minimal && src.minimalSessions ? upgraded(src.minimalSessions[letter]) : upgraded(src.sessions[letter]);
     const stages = await currentStages(db, uid); const targets = await currentLoadTargets(db, uid);
     return { exercises: planned.map(({ id }) => {
       const c = byId(id)!; const stage = stages[id] ?? planSel.startStage ?? "A0";
@@ -129,8 +139,9 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     const done = await db.select({ id: workoutSessions.id }).from(workoutSessions)
       .where(and(eq(workoutSessions.userId, uid), eq(workoutSessions.planId, plan.id), inArray(workoutSessions.status, ["completed", "partial"])));
     const letter: "A" | "B" = done.length % 2 === 0 ? "A" : "B";
-    const minimal = FLAGS.minimalSession && (req.body as { minimal?: boolean } | undefined)?.minimal === true; // versión de 15 minutos
-    const snapshot = await buildSnapshot(uid, plan, letter, minimal);
+    const body = (req.body ?? {}) as { minimal?: boolean; home?: boolean };
+    const minimal = FLAGS.minimalSession && body.minimal === true; // versión de 15 minutos
+    const snapshot = await buildSnapshot(uid, plan, letter, minimal, body.home === true);
     try {
       const [s] = await db.insert(workoutSessions).values({ userId: uid, planId: plan.id, letter, status: "in_progress", snapshot, startedAt: now() }).returning();
       await track(db, uid, "session_started", { letter }, `session_started:${s!.id}`);

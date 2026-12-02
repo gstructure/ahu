@@ -36,7 +36,8 @@ export interface DaySession { letter: "A" | "B"; status: string; startedAt: stri
  * Una línea armada con datos, sin modelo: lo que la persona hizo y lo que toca hoy.
  * Nunca culpa; una semana sin sesiones se cuenta como punto de partida.
  */
-export function coachLine(p: { name?: string | null | undefined; now: Date; sessions: readonly DaySession[]; nextLetter: "A" | "B"; hasOpen: boolean }): string {
+export function coachLine(p: { name?: string | null | undefined; now: Date; sessions: readonly DaySession[]; nextLetter: "A" | "B"; hasOpen: boolean; mondayQuiet?: boolean }): string {
+  if (p.mondayQuiet && !p.hasOpen) return `El fin de semana fue fin de semana. Hoy toca la sesión ${p.nextLetter}, normal.`;
   if (p.hasOpen) return `Tu sesión ${p.nextLetter} sigue abierta. Puedes retomarla donde la dejaste.`;
   const done = p.sessions.filter((s) => s.status === "completed" || s.status === "partial").sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const last = done[0];

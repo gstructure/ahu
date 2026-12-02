@@ -61,6 +61,11 @@ export default function Admin() {
         {alfa && (() => { const c = (alfa as unknown as { coachCost?: { assumption: string; totalUsd: number; dailyCap: number; perUser: { user: string; calls: number; usd: number }[] } }).coachCost; if (!c) return null;
           return <div data-testid="coach-cost"><p className="label">Costo del coach</p><div className="stat"><span>Total estimado</span><span>USD {c.totalUsd.toFixed(3).replace(".", ",")}</span></div><div className="stat"><span>Límite diario por persona</span><span>{c.dailyCap} mensajes</span></div>
             {c.perUser.map((u) => <div key={u.user} className="stat"><span>{u.user}</span><span>{u.calls} llamadas · USD {u.usd.toFixed(3).replace(".", ",")}</span></div>)}<p className="hint">{c.assumption}</p></div>; })()}
+        {alfa && (() => { const ps = (alfa as unknown as { priceSurvey?: { answered: number; skipped: number; medians: Record<"tooCheap" | "cheap" | "expensive" | "tooExpensive", number | null> } }).priceSurvey; if (!ps) return null;
+          const f = (n: number | null) => (n === null ? "—" : `USD ${n.toFixed(2).replace(".", ",")}`);
+          return <div data-testid="price-survey-admin"><p className="label">Encuesta de precio (medianas)</p><div className="stat"><span>Respondieron / omitieron</span><span>{ps.answered} / {ps.skipped}</span></div>
+            <div className="stat"><span>Tan barato que dudaría</span><span>{f(ps.medians.tooCheap)}</span></div><div className="stat"><span>Barato, buen valor</span><span>{f(ps.medians.cheap)}</span></div>
+            <div className="stat"><span>Caro, pero lo consideraría</span><span>{f(ps.medians.expensive)}</span></div><div className="stat"><span>Tan caro que no lo pagaría</span><span>{f(ps.medians.tooExpensive)}</span></div></div>; })()}
         {alfa && (() => { const bp = (alfa.offer as unknown as { byPrice?: Record<string, { viewed: number; interested: number }> }).byPrice; return bp ? (
           <div aria-label="Prueba de precio" data-testid="price-test"><p className="label">Prueba de precio</p>
             {Object.entries(bp).map(([price, v]) => <div key={price} className="stat"><span>USD {price.replace(".", ",")}</span><span>{v.interested} de {v.viewed} interesadas</span></div>)}</div>) : null; })()}
