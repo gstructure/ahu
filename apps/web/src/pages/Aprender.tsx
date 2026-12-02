@@ -17,7 +17,7 @@ export function KnowledgeCard({ card, onAskCoach, compact = false }: { card: Kno
   const [deep, setDeep] = useState<"" | "one" | "five">("");
   const [pick, setPick] = useState<string | null>(card.state.decision ?? card.recommended?.optionId ?? null);
   const [done, setDone] = useState<string | null>(null);
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["knowledge"] }); qc.invalidateQueries({ queryKey: ["plan"] }); qc.invalidateQueries({ queryKey: ["nut-catalog"] }); qc.invalidateQueries({ queryKey: ["assessment"] }); };
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["knowledge"] }); qc.invalidateQueries({ queryKey: ["plan"] }); qc.invalidateQueries({ queryKey: ["nut-catalog"] }); qc.invalidateQueries({ queryKey: ["nut-compute"] }); qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["assessment"] }); qc.invalidateQueries({ queryKey: ["progression"] }); };
   const seen = useMutation({ mutationFn: () => api(`/knowledge/${card.id}/seen`, { method: "POST" }) });
   useEffect(() => { seen.mutate(); }, [card.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const identify = useMutation({ mutationFn: (a: string) => api(`/knowledge/${card.id}/identify`, { method: "POST", body: { answer: a } }), onSuccess: (_r, a) => setAnswer(a) });

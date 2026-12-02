@@ -2,14 +2,15 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
-import { useAssessment, useCurrentSession, useFlags, useHistory, usePlan, useProgression, useProtection, useWeekly } from "../hooks";
+import { useAssessment, useCurrentSession, useFlags, useHistory, useMoment, usePlan, useProgression, useProtection, useWeekly } from "../hooks";
 import { OfferCard } from "../weekly-ui";
 import { GoalNudge } from "../goal-ui";
 import { HelpResources } from "../components";
 import { ErrorBox, Loading } from "../ui";
 import { DISCLAIMER, byId, resourcesFor } from "@ahu/content";
 import { coachLine, dayLabel, localDay, saludo, weekStart } from "../voice";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { KnowledgeCard } from "./Aprender";
 
 export default function Today() {
   const plan = usePlan();
@@ -82,6 +83,7 @@ export default function Today() {
             <p style={{ marginTop: 0 }}>{coachLine({ name, now, sessions: history, nextLetter, hasOpen: !!open })}</p>
             <Link className="coach-box" to="/coach?desde=hoy">¿Cómo llegas hoy? <span>Cuéntaselo a tu coach</span></Link>
           </section>
+          <MomentCard />
           <section className="card" aria-label="Sesión de hoy" data-testid="hoy-sesion">
             <p className="label">{open ? "Tu sesión sigue abierta" : `Hoy toca: sesión ${nextLetter}`}</p>
             <p style={{ margin: "0 0 4px" }}><strong>{minutes} min</strong> · {todaySession.length} ejercicios</p>
@@ -169,5 +171,21 @@ export default function Today() {
       ))}
       {accept.isError && <ErrorBox error={accept.error} />}
     </main>
+  );
+}
+
+/** «Un minuto con tu coach»: un solo momento de aprendizaje al día, saltable. La tarjeta se queda mientras la miras, aunque ya cuente como hecha. */
+function MomentCard() {
+  const q = useMoment(); const qc = useQueryClient();
+  const [card, setCard] = useState<import("../api").KnowledgeCardView | null>(null); const [skipped, setSkipped] = useState(false);
+  useEffect(() => { if (q.data?.moment && !card) setCard(q.data.moment.card); }, [q.data, card]);
+  const skip = useMutation({ mutationFn: (id: string) => api("/knowledge/moment/skip", { method: "POST", body: { cardId: id } }), onSuccess: () => { setSkipped(true); qc.invalidateQueries({ queryKey: ["moment"] }); } });
+  if (!card || skipped) return null;
+  return (
+    <section aria-label="Un minuto con tu coach" data-testid="momento">
+      <p className="label">Un minuto con tu coach</p>
+      <KnowledgeCard card={card} compact />
+      <button className="btn ghost" style={{ marginBottom: 12 }} onClick={() => skip.mutate(card.id)}>Saltar por hoy</button>
+    </section>
   );
 }

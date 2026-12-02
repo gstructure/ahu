@@ -6,9 +6,10 @@ import type { Assessment, PriorFailureReason } from "@ahu/shared";
 import { api, newKey, trackEvent, type Plan } from "../api";
 import { Logotipo } from "../brand";
 import { CONSENT_TEXT, MISSING_LABELS, doseText, heldNotice, reasonText } from "../copy";
-import { useAssessment, usePlan, useSaveAssessment } from "../hooks";
+import { useAssessment, useKnowledge, usePlan, useSaveAssessment } from "../hooks";
+import { KnowledgeCard } from "./Aprender";
 import { Loader, LoaderSteps } from "../loader";
-import { BASE_STAGE, LUGAR, PRIVACY_FULL, historiaCard, semanaCard } from "../onboarding-copy";
+import { BASE_STAGE, LUGAR, PRIVACY_FULL, creenciasLine, historiaCard, semanaCard } from "../onboarding-copy";
 import { Choice, ErrorBox } from "../ui";
 import { HelpResources } from "../components";
 import { DISCLAIMER, resourcesFor } from "@ahu/content";
@@ -109,6 +110,10 @@ export default function Onboarding() {
 
   if (step === "historia") {
     const reasons = v.priorFailureReasons ?? [];
+    const tried = v.triedMethods ?? []; const heard = v.heardBad ?? [];
+    const toggleIn = <T,>(list: readonly T[], x: T): T[] => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
+    const METHODS: [NonNullable<Assessment["triedMethods"]>[number], string][] = [["calorias", "Contar calorías"], ["keto", "Keto"], ["ayuno", "Ayuno"], ["batidos", "Batidos"], ["rutinas_internet", "Rutinas de internet"], ["gimnasio_solo", "Gimnasio por mi cuenta"], ["nada", "Nada todavía"]];
+    const BELIEFS: [NonNullable<Assessment["heardBad"]>[number], string][] = [["arroz", "El arroz"], ["fruta", "La fruta"], ["papa", "La papa"], ["pan", "El pan"], ["noche", "Comer de noche"], ["nada", "Nada"]];
     const toggle = (r: PriorFailureReason) => set({ priorFailureReasons: reasons.includes(r) ? reasons.filter((x) => x !== r) : [...reasons, r] });
     const REASONS: [PriorFailureReason, string][] = [["no_time", "Me quedé sin tiempo"], ["too_strict", "Era muy estricto"], ["bored", "Me aburrí"], ["injured", "Me lesioné"], ["no_results", "No vi resultados"], ["other", "Otra cosa"]];
     return (
@@ -125,8 +130,22 @@ export default function Onboarding() {
             {REASONS.map(([k, l]) => <Choice key={k} type="checkbox" name="why" checked={reasons.includes(k)} onChange={() => toggle(k)}>{l}</Choice>)}
           </fieldset>
         )}
-        <CoachCard text={historiaCard(v.priorAttempts, reasons, v.place !== "home_none")} />
-        <Btn disabled={!v.priorAttempts} onClick={() => next({ priorAttempts: v.priorAttempts!, priorFailureReasons: v.priorAttempts === "first_time" ? [] : reasons }, "contexto")}>Seguir</Btn>
+        <CoachCard text={[historiaCard(v.priorAttempts, reasons, v.place !== "home_none"), creenciasLine(v.heardBad)].filter(Boolean).join(" ") || null} />
+        {v.priorAttempts && v.priorAttempts !== "first_time" && (
+          <fieldset><legend>¿Qué probaste antes?</legend>
+            {METHODS.map(([k, l]) => <Choice key={k} type="checkbox" name="met" checked={tried.includes(k)} onChange={() => set({ triedMethods: k === "nada" ? (tried.includes("nada") ? [] : ["nada"]) : toggleIn(tried.filter((x) => x !== "nada"), k) })}>{l}</Choice>)}
+          </fieldset>
+        )}
+        {v.priorAttempts && (
+          <fieldset><legend>¿Qué has escuchado que es malo?</legend>
+            {BELIEFS.map(([k, l]) => <Choice key={k} type="checkbox" name="bad" checked={heard.includes(k)} onChange={() => set({ heardBad: k === "nada" ? (heard.includes("nada") ? [] : ["nada"]) : toggleIn(heard.filter((x) => x !== "nada"), k) })}>{l}</Choice>)}
+          </fieldset>
+        )}
+        <Btn disabled={!v.priorAttempts} onClick={async () => {
+          const cards = heard.filter((x): x is Exclude<typeof x, "nada"> => x !== "nada");
+          if (cards.length) await api("/knowledge/beliefs", { method: "POST", body: { heard: cards } }).catch(() => undefined); // las creencias quedan en el mapa para que el coach las retome
+          await next({ priorAttempts: v.priorAttempts!, priorFailureReasons: v.priorAttempts === "first_time" ? [] : reasons, triedMethods: v.priorAttempts === "first_time" ? [] : tried, heardBad: heard }, "contexto");
+        }}>Seguir</Btn>
         {save.isError && <ErrorBox error={save.error} />}
       </main>
     );
@@ -279,6 +298,7 @@ function PlanScreen({ person, v, plan, onRedo, onGoHome, qc }: { person: { sex: 
     <main className="shell" aria-labelledby="t-plan">
       <Bar step="plan" />
       <p className="label">TU PLAN · SEMANA 1 DE BASE</p>
+      <p className="hint" style={{ marginTop: 0 }}>Esto es lo que elegimos para empezar. Puedes cambiarlo cuando quieras.</p>
       <h1 id="t-plan">{person.name}, esta es tu primera semana.</h1>
       <section className="card plan-card" aria-label="Resumen de tu plan">
         <p className="plan-line">{days} días · {v.minutes} min · {LUGAR[v.place ?? ""] ?? ""}</p>
@@ -290,6 +310,7 @@ function PlanScreen({ person, v, plan, onRedo, onGoHome, qc }: { person: { sex: 
       </div>
       <section className="card" aria-label="Sesión A"><p className="label">Sesión A</p>
         <ol style={{ paddingLeft: 20, margin: 0 }}>{A.map((e) => <li key={e.id} style={{ marginBottom: 8 }}><strong>{e.name}</strong><div className="dose">{doseText(e.dose)}</div></li>)}</ol></section>
+      <PlanChoices />
       <details className="panel"><summary>¿Por qué este plan?</summary>
         <ul>{A.map((e) => <li key={e.id}><strong>{e.name}:</strong> {reasonText(e.reason)}</li>)}</ul>
         <p className="hint">{/* lint-lang-allow: why */}Las demostraciones visuales de cada ejercicio están en producción; por ahora verás instrucciones escritas. Esto es un Alfa: lo estamos probando contigo, y Ahú no es atención clínica.</p>
@@ -302,5 +323,33 @@ function PlanScreen({ person, v, plan, onRedo, onGoHome, qc }: { person: { sex: 
       <button className="btn primary" disabled={!consent || accept.isPending} onClick={() => accept.mutate(plan)}>{accept.isPending ? <Loader size="inline" label="Guardando" /> : "Empezar mi semana"}</button>
       <p style={{ marginTop: 12 }}><Link className="btn ghost" to="/">Ahora no</Link></p>
     </main>
+  );
+}
+
+const CHOICES: [string, string][] = [["dec_comida", "Comida"], ["dec_entrenar", "Entrenamiento"], ["dec_cardio", "Cardio"]];
+/** «Lo que elegimos para empezar»: cada bloque se puede entender («¿Por qué?») y cambiar («Elegir otra forma»). Aprender nunca bloquea entrenar. */
+function PlanChoices() {
+  const q = useKnowledge(); const [open, setOpen] = useState<string | null>(null); const [why, setWhy] = useState<string | null>(null);
+  if (!q.data) return null;
+  return (
+    <section className="card" aria-label="Lo que elegimos para empezar" data-testid="plan-choices">
+      {CHOICES.map(([id, label]) => {
+        const c = q.data!.cards.find((x) => x.id === id); if (!c?.options) return null;
+        const cur = c.state.decision ?? c.recommended?.optionId; const o = c.options.find((x) => x.id === cur);
+        return (
+          <div key={id} style={{ marginBottom: 14 }}>
+            <p className="label" style={{ marginBottom: 2 }}>{label}</p>
+            <p style={{ margin: "0 0 6px" }}><strong>{o?.label ?? "—"}</strong>{c.state.decision ? "" : " · lo que haríamos nosotros"}</p>
+            <div className="row">
+              <button className="btn ghost" aria-expanded={why === id} onClick={() => setWhy(why === id ? null : id)}>¿Por qué?</button>
+              <button className="btn ghost" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>Elegir otra forma</button>
+            </div>
+            {why === id && <div className="card soft" role="region" aria-label={`Por qué: ${label}`}><p style={{ marginTop: 0 }}>{c.recommended?.why ?? c.short}</p><p className="hint">{c.short}</p></div>}
+            {open === id && <KnowledgeCard card={c} />}
+          </div>
+        );
+      })}
+      <p className="hint" style={{ marginBottom: 0 }}>Aprender nunca bloquea entrenar: puedes empezar ya y decidir después.</p>
+    </section>
   );
 }

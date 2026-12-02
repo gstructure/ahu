@@ -6,10 +6,14 @@ import { api, newKey, type ComputeRes, type NutCatalog, type PlateControl, type 
 import { NutrientBlock, fmtQty, reasonLabel } from "../components";
 import { Choice, ErrorBox, Loading } from "../ui";
 import { Loader } from "../loader";
-import { useAssessment, useFlags } from "../hooks";
+import { useAssessment, useFlags, useKnowledge } from "../hooks";
+import { KnowledgeCard } from "./Aprender";
 import { localDay } from "../voice";
 
 type Size = "P" | "M" | "G" | "XG";
+/** Componentes con mito: al tocarlos aparece la ficha justo a tiempo. */
+const JIT: Record<string, string> = { arroz: "myth_arroz", menestra: "myth_arroz_menestra", pan: "myth_pan" };
+const DISH_JIT: Record<string, string> = { llapingachos: "myth_papa", fritada: "myth_papa", hornado: "myth_papa", bolon: "myth_pan" };
 const PREP_LABEL: Record<"fried" | "stew" | "grilled" | "plancha", string> = { fried: "Frito o apanado", stew: "En seco", grilled: "Asado", plancha: "A la plancha" };
 const SIZE_NAME: Record<Size, string> = { P: "Pequeña", M: "Regular", G: "Grande", XG: "Extra grande" };
 
@@ -24,7 +28,8 @@ export default function Food() {
   const [micro, setMicro] = useState<{ key: string; text: string } | null>(null);
   const [saved, setSaved] = useState<{ id: string; micro: { key: string; text: string }; eaten: boolean } | null>(null);
   const [exSeg, setExSeg] = useState<"pollo" | "carne" | "chuleta" | null>(null);
-  const assess = useAssessment(); const flags = useFlags();
+  const assess = useAssessment(); const flags = useFlags(); const know = useKnowledge();
+  const [jit, setJit] = useState<string | null>(null); const [decOpen, setDecOpen] = useState(false);
   const whoCooks = assess.data?.data.whoCooks ?? null;
   const keyRef = useRef(newKey());
   const selJson = JSON.stringify(sel);
@@ -95,8 +100,8 @@ export default function Food() {
   const dish = sel ? c.dishes.find((d) => d.id === sel.dishId) : undefined;
   const view = calc.data?.view; const controls = calc.data?.controls ?? [];
   const update = (p: Partial<Sel>, ev?: MicroEvent) => { setSel((s) => (s ? { ...s, ...p } : s)); if (ev) say(ev); };
-  const setQty = (id: string, q: number, ev: MicroEvent) => { setSel((s) => (s ? { ...s, qty: { ...(s.qty ?? {}), [id]: q } } : s)); say(ev); };
-  const setExtra = (id: string, q: number, ev: MicroEvent) => { setSel((s) => (s ? { ...s, extra: { ...(s.extra ?? {}), [id]: q } } : s)); say(ev); };
+  const setQty = (id: string, q: number, ev: MicroEvent) => { setSel((s) => (s ? { ...s, qty: { ...(s.qty ?? {}), [id]: q } } : s)); say(ev); if (JIT[id]) setJit(JIT[id]!); };
+  const setExtra = (id: string, q: number, ev: MicroEvent) => { setSel((s) => (s ? { ...s, extra: { ...(s.extra ?? {}), [id]: q } } : s)); say(ev); if (JIT[id]) setJit(JIT[id]!); };
   const bev = sel?.beverage ?? { status: "unset" as const };
 
   // ------------ lista de platos ------------
@@ -187,11 +192,23 @@ export default function Food() {
         ))}
       </section>
 
+      {(() => {
+        const chips = [...new Set([...(controls.some((k) => k.id === "arroz") || ["seco_pollo", "seco_chivo", "guatita", "menestra", "arroz_con_pollo", "churrasco", "encocado", "cazuela"].includes(dish.id) ? ["myth_arroz"] : []), ...(DISH_JIT[dish.id] ? [DISH_JIT[dish.id]!] : [])])];
+        const cards = chips.map((id) => know.data?.cards.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x);
+        const open = jit ? know.data?.cards.find((x) => x.id === jit) : undefined;
+        return (cards.length > 0 || open) ? (
+          <div data-testid="jit">
+            <div className="chips">{cards.map((c) => <button key={c.id} className="chip" aria-expanded={jit === c.id} onClick={() => setJit(jit === c.id ? null : c.id)}>ⓘ {c.title}</button>)}</div>
+            {open && <KnowledgeCard card={open} compact />}
+          </div>
+        ) : null;
+      })()}
+
       <fieldset>
         <legend>¿Con qué lo bajaste?</legend>
         {c.beverages.map((b) => (
           <Choice key={b.id} type="radio" name="bev" checked={bev.status === "selected" && bev.id === b.id}
-            onChange={() => update({ beverage: { status: "selected", id: b.id as never } }, { type: "beverage" })}>
+            onChange={() => { update({ beverage: { status: "selected", id: b.id as never } }, { type: "beverage" }); if (b.id === "jugo") setJit("myth_jugo"); }}>
             <strong>{b.label}</strong><span className="hint" style={{ display: "block" }}>{b.unit}</span>
           </Choice>
         ))}
@@ -220,8 +237,9 @@ export default function Food() {
         </fieldset>
       )}
 
-      <Summary handGuide={flags.handGuide} view={view} dishName={dish.name} controlLabels={controls.filter((x) => x.kind === "component").map((x) => x.id)} loading={calc.isFetching} c={c} reveal={reveal} onReveal={() => setReveal(true)} onToggle={(v) => prefs.mutate(v)} togglePending={prefs.isPending} />
+      <Summary decOpen={decOpen} onDecision={() => setDecOpen((o) => !o)} handGuide={flags.handGuide} view={view} dishName={dish.name} controlLabels={controls.filter((x) => x.kind === "component").map((x) => x.id)} loading={calc.isFetching} c={c} reveal={reveal} onReveal={() => setReveal(true)} onToggle={(v) => prefs.mutate(v)} togglePending={prefs.isPending} />
 
+      {decOpen && know.data?.cards.find((x) => x.id === "dec_comida") && <KnowledgeCard card={know.data.cards.find((x) => x.id === "dec_comida")!} />}
       <div role="status" aria-live="polite" className="hint" style={{ minHeight: 24 }}>{micro?.text}</div>
       {calc.isError && <ErrorBox error={calc.error} onRetry={() => calc.refetch()} />}
       {save.isError && <ErrorBox error={save.error} onRetry={() => save.mutate(save.variables ?? "will")} />}
@@ -267,7 +285,7 @@ function ControlRow({ k, size, onSet, protectedMode }: { k: PlateControl; size: 
   );
 }
 
-function Summary({ handGuide, view, dishName, controlLabels, loading, c, reveal, onReveal, onToggle, togglePending }: { handGuide: boolean; view: PlateViewT | undefined; dishName: string; controlLabels: string[]; loading: boolean; c: NutCatalog; reveal: boolean; onReveal: () => void; onToggle: (v: boolean) => void; togglePending: boolean }) {
+function Summary({ decOpen, onDecision, handGuide, view, dishName, controlLabels, loading, c, reveal, onReveal, onToggle, togglePending }: { decOpen: boolean; onDecision: () => void; handGuide: boolean; view: PlateViewT | undefined; dishName: string; controlLabels: string[]; loading: boolean; c: NutCatalog; reveal: boolean; onReveal: () => void; onToggle: (v: boolean) => void; togglePending: boolean }) {
   if (!view) return <Loading what="Calculando" />;
   const protectedMode = c.mode === "protected";
   return (
@@ -289,7 +307,7 @@ function Summary({ handGuide, view, dishName, controlLabels, loading, c, reveal,
         {view.dropped.length > 0 && <p className="hint">Quitamos {view.dropped.length} ajuste(s) que no aplican a este plato.</p>}
       </details>
       <div className="row">
-        {!protectedMode && <button className="btn ghost" disabled={togglePending} onClick={() => onToggle(!c.numbersVisible)}>{c.numbersVisible ? "Ver solo la guía, sin cifras" : "Mostrar cifras"}</button>}
+        {!protectedMode && <button className="btn ghost" aria-expanded={decOpen} onClick={() => onDecision()}>Cambiar cómo manejo la comida</button>}
         {!protectedMode && !c.numbersVisible && !reveal && <button className="btn ghost" onClick={onReveal}>Mostrar cifras solo esta vez</button>}
       </div>
     </section>

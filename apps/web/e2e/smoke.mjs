@@ -58,6 +58,8 @@ await shot("02b-cuentame");
 await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: /Mucho gusto, Lucía/ }).waitFor();
 await choose("Es mi primera vez");
+await choose("El arroz");
+ok("onboarding: «¿Qué has escuchado que es malo?» y el coach lo retoma", /Escuchaste que el arroz engorda/.test(await page.getByTestId("coach-card").innerText()));
 await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "¿Dónde estás hoy con el entrenamiento?" }).waitFor();
 await choose("Nunca he entrenado fuerza");
@@ -76,6 +78,7 @@ await page.getByRole("heading", { name: /Lucía, esta es tu primera semana/ }).w
 ok("el plan aparece con la semana y la sesión A y B", (await page.getByText("Sesión A").count()) > 0);
 ok("A0: una serie de 12–15", await page.getByText("1 serie de 12–15 repeticiones").first().isVisible());
 ok("plan: un solo rosa", (await pinkCount()) === 1);
+ok("plan: «lo que elegimos para empezar» con ¿Por qué? y Elegir otra forma en comida, entrenamiento y cardio", (await page.getByTestId("plan-choices").getByRole("button", { name: "¿Por qué?" }).count()) === 3 && (await page.getByTestId("plan-choices").getByRole("button", { name: "Elegir otra forma" }).count()) === 3);
 await shot("05-plan");
 
 // Recargar en el plan lo conserva (INT04)
@@ -89,6 +92,8 @@ ok("aceptar deshabilitado sin consentimiento", await accept.isDisabled());
 await choose("He leído el aviso de riesgos");
 await accept.click();
 await page.getByTestId("hoy-sesion").waitFor();
+await page.getByTestId("momento").waitFor();
+ok("Hoy: «Un minuto con tu coach» muestra UN momento (la creencia del onboarding)", (await page.getByTestId("momento").count()) === 1 && /arroz/i.test(await page.getByTestId("momento").innerText()));
 ok("plan aceptado: Hoy ofrece empezar", true);
 ok("navegación: los enlaces caben en 390 px (incluido «Salir»)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 await shot("06-hoy-aceptado");
@@ -103,6 +108,7 @@ await choose("Lo hice con control");
 await page.getByRole("button", { name: "Guardar serie" }).first().click();
 await page.getByText("Serie guardada ✓").waitFor();
 ok("registrar una serie funciona", true);
+ok("sesión: durante el descanso aparece un dato del ejercicio (y se puede ocultar)", await page.getByTestId("rest-tip").isVisible() && await page.getByRole("button", { name: "Ocultar datos" }).isVisible());
 // Dolor durante la sesión: se detiene y se ofrece ayuda con enlace tel:
 await page.getByRole("button", { name: "Siento dolor o molestia" }).click();
 await page.getByRole("heading", { name: "Detén el ejercicio" }).waitFor();
@@ -164,7 +170,7 @@ await page.getByRole("heading", { name: "Aprende y elige." }).waitFor();
 ok("aprender: hay decisiones y mitos, y las fichas sensibles pendientes no se muestran", (await page.getByText("¿El arroz engorda?").count()) > 0 && (await page.getByText("¿Cómo quieres entrenar?").count()) > 0 && (await page.getByText(/suplementos/i).count()) === 0 && (await page.getByText(/detox/i).count()) === 0);
 await page.getByLabel("Buscar").fill("arroz");
 await page.getByRole("button", { name: /¿El arroz engorda\?/ }).first().click();
-await page.getByTestId("knowledge-card").getByRole("button", { name: "Sí, lo he escuchado" }).click();
+// La creencia ya venía del onboarding: la ficha abre directo en el veredicto (la respuesta inicial se conserva).
 await page.getByTestId("knowledge-card").getByText("Depende").waitFor();
 ok("aprender: Identificar → veredicto y respuesta corta", true);
 await page.getByTestId("knowledge-card").getByRole("button", { name: "Entendido" }).click();
@@ -229,7 +235,10 @@ ok("comida: almuerzo ejecutivo en cuatro toques (Hoy → Pollo → ¿Cómo vení
 // Modo visual: sin cifras en ninguna parte, y persiste al recargar
 await page.getByRole("button", { name: "Armar otro plato" }).click();
 await dishBtn("Seco de pollo").click();
-await page.getByRole("button", { name: "Ver solo la guía, sin cifras" }).click();
+await page.getByRole("button", { name: "Cambiar cómo manejo la comida" }).click();
+await page.getByTestId("knowledge-card").getByRole("button", { name: "Ver la respuesta" }).click();
+await choose("Sin números (la mano)");
+await page.getByTestId("decision-options").getByRole("button", { name: "Elijo esta" }).click();
 await page.locator('[data-testid="visual-guide"]').waitFor();
 await page.getByRole("heading", { name: "Seco de pollo" }).waitFor();
 await page.waitForFunction(() => !document.body.textContent.includes("Azúcar añadida")); // el cálculo anterior (ejecutivo) ya no se muestra
@@ -241,7 +250,10 @@ await dishBtn("Seco de pollo").click();
 await page.locator('[data-testid="visual-guide"]').waitFor();
 ok("modo visual: persiste al recargar", await noNumbers());
 await shot("18-comida-visual");
-await page.getByRole("button", { name: "Mostrar cifras", exact: true }).click();
+await page.getByRole("button", { name: "Cambiar cómo manejo la comida" }).click();
+await page.getByTestId("knowledge-card").getByRole("button", { name: "Ver la respuesta" }).click();
+await choose("Referencia por plato");
+await page.getByTestId("decision-options").getByRole("button", { name: "Elijo esta" }).click();
 await block.waitFor();
 await page.getByRole("link", { name: "Comida", exact: true }).click();
 
@@ -287,6 +299,7 @@ await page.getByTestId("hoy-sesion").waitFor();
 ok("Hoy: sin formulario de peso ni cintura (se actualiza en Progreso)", (await page.locator("#baseline-w").count()) === 0 && (await page.getByTestId("progress-card").count()) === 0);
 ok("Hoy: DÍA · SEMANA, tarjeta del coach, sesión del día, almuerzo y semana", (await page.getByTestId("dia-semana").innerText()).includes("SEMANA 1 DE BASE") && await page.getByTestId("coach-hoy").isVisible() && await page.getByTestId("hoy-almuerzo").isVisible() && await page.getByTestId("hoy-semana").isVisible());
 ok("Hoy: un solo rosa (Empezar sesión)", (await pinkCount()) === 1);
+ok("Hoy: tras resolver o decidir algo hoy no hay otro momento (uno al día)", (await page.getByTestId("momento").count()) === 0);
 const small = await page.evaluate(() => [...document.querySelectorAll("main .btn, main button, main label.choice, main select, main input")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 44; }).map((e) => (e.textContent || e.id || e.tagName).trim().slice(0, 30)));
 ok("accesibilidad: en Hoy todos los botones y campos miden 44 px o más", small.length === 0, small.join(" | "));
 await shot("22b-hoy");
@@ -301,6 +314,10 @@ if (reviewMode) {
   ok("revisión: sin promedio de ingesta ni calorías", !/kcal|promedio/i.test(await page.locator("main").innerText()));
   await shot("23-revision");
   ok("revisión: abre con «Veamos tu semana, {nombre}» y la voz del coach", /Veamos tu semana, Lucía/.test(await page.locator("h1").innerText()) && await page.getByTestId("coach-revision").isVisible());
+  await page.getByRole("button", { name: "Seguir" }).click();
+  await page.getByRole("heading", { name: "Esta semana aprendiste y decidiste" }).waitFor();
+  ok("revisión: «Esta semana aprendiste… y decidiste…» con lo resuelto y lo decidido", (await page.getByRole("region", { name: "Aprendiste" }).count()) + (await page.getByTestId("decided").count()) > 0);
+  ok("revisión: cada decisión se puede mantener, cambiar o probar otra opción dos semanas", (await page.getByRole("button", { name: "Mantener" }).count()) > 0 && (await page.getByRole("link", { name: "Probar otra opción dos semanas" }).count()) > 0);
   await page.getByRole("button", { name: "Seguir" }).click();
   await page.getByRole("heading", { name: "¿Qué ayudó y qué cambió?" }).waitFor();
   await choose("Cambió");
@@ -331,6 +348,7 @@ if (reviewMode) {
 
 await page.getByRole("link", { name: "Progreso", exact: true }).click();
 await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
+ok("Progreso: «Tu base» con piedras por decisión y mito resuelto, sin puntos ni rachas", await page.getByTestId("tu-base").isVisible() && /\d+ de 8/.test(await page.getByTestId("stones").innerText()) && !/días seguidos|racha de|\d+ puntos/i.test(await page.getByTestId("tu-base").innerText()));
 ok("Perfil: medidas, estimación opcional y «Salir»", await page.getByRole("button", { name: "Salir" }).isVisible() && await page.getByRole("button", { name: "Ver estimación" }).isVisible());
 ok("Perfil: un solo rosa o ninguno (las acciones son secundarias)", (await pinkCount()) <= 1);
 ok("navegación: los enlaces caben en 390 px (con Progreso)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
@@ -410,7 +428,7 @@ await page.getByRole("link", { name: "Comida", exact: true }).click();
 await dishBtn("Encebollado").click();
 await page.locator('[data-testid="visual-guide"]').waitFor();
 ok("D10: el Constructor muestra solo la guía visual (aunque las cifras estuvieran activadas)", await noNumbers() && await page.getByText("solo la guía visual, sin cifras y sin sugerencias de cambio").isVisible());
-ok("D10: no hay acciones de recorte ni alternar cifras", (await page.getByRole("button", { name: /^Sin / }).count()) === 0 && (await page.getByRole("button", { name: /Mostrar cifras|Ver solo la guía/ }).count()) === 0);
+ok("D10: no hay acciones de recorte ni alternar cifras", (await page.getByRole("button", { name: /^Sin / }).count()) === 0 && (await page.getByRole("button", { name: /Mostrar cifras|Cambiar cómo manejo/ }).count()) === 0);
 await shot("20-comida-d10");
 await page.getByRole("button", { name: "Lo voy a comer" }).click();
 await page.getByText("Plato guardado.").waitFor();

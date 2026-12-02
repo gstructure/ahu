@@ -36,4 +36,6 @@ export function useRefreshWeekly() {
 
 export const useGoal = () => useQuery({ queryKey: ["goal"], queryFn: () => api<import("./api").GoalRes>("/goal") });
 
-export const useKnowledge = () => useQuery({ queryKey: ["knowledge"], queryFn: () => api<import("./api").KnowledgeRes>("/knowledge") });
+export const useKnowledge = () => useQuery({ queryKey: ["knowledge"], queryFn: () => api<import("./api").KnowledgeRes>("/knowledge"), staleTime: 30_000 });
+
+export const useMoment = () => useQuery({ queryKey: ["moment"], queryFn: () => api<{ moment: { reason: string; card: import("./api").KnowledgeCardView } | null }>("/knowledge/moment"), staleTime: Infinity });

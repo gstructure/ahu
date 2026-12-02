@@ -82,3 +82,30 @@ describe("conocimiento: biblioteca y decisiones", () => {
     expect(comida.options.map((o: { id: string }) => o.id)).toEqual(["mano", "plato"]);
   });
 });
+
+describe("«Un minuto con tu coach» (API)", () => {
+  it("una creencia del onboarding va primero; saltar deja el día sin otro momento; es estable", async () => {
+    const t = await ready("m1@a.co");
+    await call(t, "POST", "/knowledge/beliefs", { heard: ["pan"] });
+    const m = (await call(t, "GET", "/knowledge/moment")).json().moment;
+    expect(m.reason).toBe("belief"); expect(m.card.id).toBe("myth_pan");
+    expect((await call(t, "GET", "/knowledge/moment")).json().moment.card.id).toBe("myth_pan"); // estable en el día
+    expect((await call(t, "POST", "/knowledge/moment/skip", { cardId: "myth_pan" })).statusCode).toBe(200);
+    expect((await call(t, "GET", "/knowledge/moment")).json().moment).toBeNull(); // nunca más de uno al día
+  });
+  it("sin nada previo, la primera decisión del currículo; al resolverla no hay otro hasta mañana", async () => {
+    const t = await ready("m2@a.co");
+    const m = (await call(t, "GET", "/knowledge/moment")).json().moment;
+    expect(m).toMatchObject({ reason: "curriculum" }); expect(m.card.id).toBe("dec_comida");
+    await call(t, "POST", "/knowledge/dec_comida/decide", { option: "plato" });
+    expect((await call(t, "GET", "/knowledge/moment")).json().moment).toBeNull();
+  });
+  it("ligado a lo de ayer: un plato con arroz guardado ayer propone la ficha del arroz", async () => {
+    const t = await ready("m3@a.co");
+    await call(t, "POST", "/plates", { selection: { dishId: "seco_pollo", size: "M", beverage: { status: "none" }, meal: null } }, { "idempotency-key": "plate-m3-0001" });
+    const ids = (await db.select().from(schema.plateSelections)).map((p) => p.id);
+    await db.update(schema.plateSelections).set({ createdAt: new Date(Date.now() - 86_400_000) });
+    expect(ids).toHaveLength(1);
+    expect((await call(t, "GET", "/knowledge/moment")).json().moment).toMatchObject({ reason: "yesterday", card: { id: "myth_arroz" } });
+  });
+});

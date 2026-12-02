@@ -16,7 +16,7 @@ const base = {
 };
 
 /** Catálogo AHU-E01–E12 (Doc 04 v0.2 §6). Texto propio, no reproducción de FBX. */
-export const EXERCISES: readonly ExerciseCard[] = [
+const RAW: readonly Omit<ExerciseCard, "restTips">[] = [
   { ...base, id: "AHU-E01", name: "Sentadilla goblet", pattern: "knee", requires: ["dumbbells"],
     provenance: "Adaptar M92–96/R62; goblet es incorporación propia",
     instruction: "Sostén una mancuerna cerca del pecho, baja con equilibrio a un rango cómodo y sube sin rebote.",
@@ -122,6 +122,38 @@ export const EXERCISES: readonly ExerciseCard[] = [
     instruction: "Boca abajo en el suelo, con los brazos abiertos en T, sube los brazos unos centímetros juntando los omóplatos y baja despacio, sin arquear la zona baja de la espalda.",
     stopRule: "Detente ante dolor o molestia preocupante.", doses: { A0: { sets: 1, repMin: 8, repMax: 12 }, A1: { sets: 2, repMin: 8, repMax: 12 }, I1: I1_ACC }, restSeconds: REST_UPPER },
 ];
+
+/** Durante el descanso, la sesión enseña: por qué este ejercicio, qué se siente bien hecho y por qué este rango. */
+const REST_TIPS: Record<string, string[]> = {
+  "AHU-E01": ["Por qué la sentadilla goblet: la mancuerna al frente te ayuda a mantener el torso derecho y a bajar con equilibrio.", "Bien hecha se siente el trabajo en muslos y glúteos, no en la espalda baja.", "Un rango de 10–15 repeticiones te deja aprender el movimiento sin llegar al límite."],
+  "AHU-E02": ["La trap bar reparte la carga y es una forma cómoda de aprender la bisagra de cadera.", "Bien hecho se siente en glúteos y parte de atrás del muslo, con la espalda larga.", "Pocas repeticiones con control valen más que muchas con prisa."],
+  "AHU-E03": ["La prensa te deja entrenar piernas con la espalda apoyada: ideal para aprender sin cargar la columna.", "Baja hasta donde sientas control y sube sin bloquear las rodillas de golpe.", "Las repeticiones medias dan estímulo sin cansar las articulaciones."],
+  "AHU-E04": ["El press inclinado trabaja pecho y hombro a la vez y es más amable con el hombro que el plano pesado.", "Bien hecho se siente el pecho trabajar y los codos bajan a un ángulo cómodo.", "El rango de 10–12 repeticiones permite técnica limpia con una carga que puedas controlar."],
+  "AHU-E05": ["En el suelo el recorrido se limita solo: es una forma segura de empujar con mancuernas en casa.", "Baja hasta que los codos toquen suave el suelo y sube sin rebotar.", "Con margen de 2–3 repeticiones aprendes el movimiento sin llegar al agotamiento."],
+  "AHU-E06": ["El jalón trabaja la espalda ancha y te prepara para las dominadas.", "Bien hecho se siente la espalda tirar, no el cuello ni los brazos solamente.", "Un rango medio te deja sentir el músculo en cada repetición."],
+  "AHU-E07": ["El remo a un brazo trabaja espalda y deja el torso apoyado y estable.", "Lleva el codo hacia la cadera y siente el omóplato moverse; el torso no gira.", "El rango de 10–12 repeticiones es suficiente para progresar sin perder la técnica."],
+  "AHU-E08": ["El press sentado trabaja los hombros con la espalda apoyada, que ayuda a estabilizarte.", "Bien hecho se siente el hombro y el pecho no se arquea; el rango es cómodo, sin forzar arriba.", "Pesos moderados y más repeticiones cuidan el hombro."],
+  "AHU-E09": ["Las pantorrillas responden a más repeticiones; por eso este ejercicio usa un rango más alto.", "Sube lento hasta la punta y baja estirando, sin rebotes.", "Un apoyo estable te deja concentrarte en el movimiento."],
+  "AHU-E10": ["El curl sentado quita el balanceo y deja el trabajo en el bíceps.", "Bien hecho se siente en el brazo; los codos se quedan cerca del cuerpo.", "Rangos de 10–12 repeticiones son suficientes para un brazo pequeño."],
+  "AHU-E11": ["La extensión en polea trabaja el tríceps, que empuja casi todo lo que haces en press.", "Los codos quedan pegados al cuerpo y solo se mueve el antebrazo.", "Un peso que puedas controlar vale más que uno que te haga balancearte."],
+  "AHU-E12": ["Sentarse y levantarse de una silla es la base de la sentadilla y una función del día a día.", "Sube empujando con los pies al piso y baja controlando; sin dejarte caer.", "Un rango amplio de repeticiones te deja practicar el movimiento con seguridad."],
+  "AHU-E13": ["La máquina asistida te deja practicar la dominada con una ayuda que vas reduciendo.", "Tira llevando los codos hacia abajo; la barbilla pasa la barra sin encoger los hombros.", "Un rango de 6–10 repeticiones con ayuda construye la fuerza para quitar la asistencia."],
+  "AHU-E14": ["La dominada es de los mejores ejercicios de espalda y brazo con el propio peso.", "Bien hecha se siente la espalda tirar y el cuerpo sube sin balancearse.", "Pocas repeticiones buenas valen más que muchas con impulso."],
+  "AHU-E15": ["Los fondos trabajan pecho, hombro y tríceps; por eso piden hombros sanos y buen control.", "Baja solo hasta un rango cómodo; si el hombro molesta, para y cambia al press cerrado.", "Rango corto de repeticiones: la técnica manda."],
+  "AHU-E16": ["Las flexiones inclinadas bajan la carga del empuje para aprender el movimiento sin pesas.", "Cuerpo en línea de la cabeza a los talones y pecho hacia el apoyo.", "A medida que te sea fácil, baja la inclinación del apoyo."],
+  "AHU-E17": ["La sentadilla con tu peso es la mejor forma de aprender el patrón antes de cargar.", "Rodillas siguiendo la dirección de los pies y talones apoyados.", "Más repeticiones con buen control entrenan resistencia y técnica."],
+  "AHU-E18": ["El puente de glúteos activa el glúteo sin cargar la espalda.", "Aprieta arriba un segundo; deberías sentirlo en el glúteo, no en la zona lumbar.", "Rangos altos de repeticiones funcionan bien para este ejercicio."],
+  "AHU-E19": ["El remo bajo la mesa es una tracción horizontal con tu propio peso: asegura primero que la mesa aguante.", "Cuerpo recto y pecho hacia el borde; baja despacio.", "Si es muy difícil, pon los pies más cerca de la mesa para bajar la carga."],
+  "AHU-E20": ["El peso muerto rumano enseña la bisagra de cadera, base de levantar bien del suelo.", "Bien hecho se siente estirar atrás del muslo y la espalda se queda larga y neutra.", "Un rango de 8–12 repeticiones con peso moderado cuida la espalda."],
+  "AHU-E21": ["La zancada estática trabaja una pierna a la vez y mejora el equilibrio.", "El torso queda derecho y la rodilla de adelante sigue la dirección del pie.", "Un rango medio te deja aprender sin cansar la rodilla."],
+  "AHU-E22": ["La elevación lateral aísla el hombro lateral y se hace con poco peso.", "Sube hasta la altura de los hombros sin encogerlos; el control manda sobre el peso.", "Más repeticiones con carga ligera protegen la articulación."],
+  "AHU-E23": ["El press cerrado carga el tríceps y es una alternativa a los fondos cuando el hombro no está listo.", "Codos cerca del cuerpo; baja hasta que toquen suave el suelo.", "Rango medio con peso que controles."],
+  "AHU-E24": ["La zancada con mancuernas suma trabajo de piernas con equilibrio.", "Paso largo, torso derecho y rodilla de adelante sobre el pie.", "Rango medio para cuidar las rodillas."],
+  "AHU-E25": ["El bicho muerto entrena el core sin cargar la columna.", "La zona baja de la espalda se mantiene pegada al suelo mientras mueves brazo y pierna.", "Movimientos lentos valen más que rápidos."],
+  "AHU-E26": ["La elevación en T trabaja los músculos que sostienen los hombros hacia atrás.", "Sube pocos centímetros juntando los omóplatos; no hace falta subir mucho.", "Un rango medio y control bastan para este ejercicio."],
+};
+
+export const EXERCISES: readonly ExerciseCard[] = RAW.map((c) => ({ ...c, restTips: REST_TIPS[c.id] ?? [] }));
 
 export const byId = (id: string): ExerciseCard | undefined => EXERCISES.find((e) => e.id === id);
 export * from "./safety";

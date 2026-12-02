@@ -109,6 +109,8 @@ function ExerciseCard(props: { ex: PlannedEx; sessionId: string; done: boolean; 
   const f = (i: number) => form[i] ?? { reps: "", load: "", unit: "per_dumbbell", margin: false, control: false };
   const patch = (i: number, p: Partial<ReturnType<typeof f>>) => setForm((o) => ({ ...o, [i]: { ...f(i), ...p } }));
 
+  const [tipsOff, setTipsOff] = useState(() => { try { return localStorage.getItem("ahu.restTips") === "off"; } catch { return false; } });
+  const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * 3));
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const confirmMove = useMutation({
     mutationFn: (id: string) => api("/movements/confirm", { method: "POST", body: { id } }),
@@ -164,6 +166,16 @@ function ExerciseCard(props: { ex: PlannedEx; sessionId: string; done: boolean; 
         {ex.upgradeTo && confirmed.has(ex.upgradeTo) && <p className="hint" role="status">Listo: desde la próxima sesión las hacemos sin asistencia.</p>}
       </div>
       {props.rest > 0 && <p role="timer" className="timer" aria-label="Descanso">{fmt(props.rest)}</p>}
+      {props.rest > 0 && card && card.restTips.length > 0 && !tipsOff && (
+        <aside className="card soft" aria-label="Dato del ejercicio" data-testid="rest-tip">
+          <p className="label">Mientras descansas</p>
+          <p style={{ margin: 0 }}>{card.restTips[tipIdx % card.restTips.length]}</p>
+          <div className="row" style={{ marginTop: 8 }}>
+            <button className="btn ghost" onClick={() => setTipIdx((i) => i + 1)}>Otro dato</button>
+            <button className="btn ghost" onClick={() => { try { localStorage.setItem("ahu.restTips", "off"); } catch { /* sin almacenamiento */ } setTipsOff(true); }}>Ocultar datos</button>
+          </div>
+        </aside>
+      )}
       {saveSet.isError && <ErrorBox error={saveSet.error} />}
     </section>
   );
