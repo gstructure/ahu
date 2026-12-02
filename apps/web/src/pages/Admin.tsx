@@ -65,7 +65,7 @@ export default function Admin() {
       </section>
 
       <section className="card" aria-label="Cohorte"><h3>Cohorte ({rows.length})</h3>
-        {rows.length === 0 && <p className="hint">Aún no hay personas invitadas.</p>}
+        {rows.length === 0 && <p className="hint">Sin personas invitadas todavía. {/* lint-lang-allow: why */}</p>}
         {rows.map((r) => (
           <div key={r.email} className="stat" style={{ flexDirection: "column", gap: 4 }}>
             <span><strong>{r.email}</strong> {r.cohort ? `· ${r.cohort}` : ""} · {r.entered ? `entró · última actividad ${day(r.lastActivity)}` : `invitada ${day(r.invitedAt)}`}</span>

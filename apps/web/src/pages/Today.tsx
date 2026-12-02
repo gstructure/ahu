@@ -2,12 +2,13 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
-import { useCurrentSession, usePlan, useProgress, useProgression, useProtection, useWeekly } from "../hooks";
+import { useAssessment, useCurrentSession, usePlan, useProgress, useProgression, useProtection, useWeekly } from "../hooks";
 import { OfferCard, ProgressCard } from "../weekly-ui";
 import { GoalNudge } from "../goal-ui";
 import { HelpResources } from "../components";
 import { ErrorBox, Loading } from "../ui";
 import { DISCLAIMER, byId, resourcesFor } from "@ahu/content";
+import { saludo } from "../voice";
 import { useRef, useState } from "react";
 
 export default function Today() {
@@ -16,6 +17,7 @@ export default function Today() {
   const accepted = plan.data?.status === "accepted";
   const prog = useProgression(accepted);
   const protection = useProtection();
+  const assessment = useAssessment();
   const weekly = useWeekly();
   const progress = useProgress();
   const qc = useQueryClient();
@@ -47,19 +49,19 @@ export default function Today() {
   const open = current.data;
   const proposals = (prog.data ?? []).filter((i) => (i.load.action === "propose" && !kept.has(`l-${i.exerciseId}`)) || (i.stageGate.action === "propose" && !kept.has(`s-${i.exerciseId}`)));
 
-  let title = "Preparemos tu entrenamiento";
-  let body = "Unas preguntas cortas nos ayudan a elegir ejercicios que encajen contigo. Hasta entonces no te mostramos un plan: sería inventarlo.";
-  let cta: { to: string; label: string } = { to: "/evaluacion", label: "Preparar mi entrenamiento" };
+  let title = "Armemos tu plan";
+  let body = "Me faltan unas respuestas para armar tu primera semana. Lo que ya contaste está guardado.";
+  let cta: { to: string; label: string } = { to: "/onboarding", label: "Terminar de armar mi plan" };
   let notice: ReturnType<typeof heldNotice> | null = null;
 
   if (p?.status === "proposed") { title = "Tu propuesta está lista"; body = "Revísala con calma. Nada cambia hasta que la aceptes."; cta = { to: "/propuesta", label: "Revisar propuesta" }; }
-  else if (p && (p.status === "held" || p.status === "not_covered")) { notice = heldNotice(p.selection); title = notice.title; body = notice.body; cta = { to: "/evaluacion", label: "Corregir mis respuestas" }; }
+  else if (p && (p.status === "held" || p.status === "not_covered")) { notice = heldNotice(p.selection); title = notice.title; body = notice.body; cta = { to: "/onboarding", label: "Revisar mis respuestas" }; }
   else if (accepted && open) { title = "Tu sesión sigue abierta"; body = "Puedes retomarla donde la dejaste."; cta = { to: "/sesion", label: "Retomar sesión" }; }
   else if (accepted) { title = "Hoy toca cuerpo completo"; body = "Si te apetece, empieza. Si hoy no se puede, también cuenta decidirlo."; cta = { to: "/sesion", label: "Empezar sesión" }; }
 
   return (
     <main className="shell">
-      <p className="label">Hoy</p>
+      <p className="label" data-testid="saludo">{saludo(new Date(), assessment.data?.data.name)}</p>
       <h1>{title}</h1>
       <p>{body}</p>
       {notice?.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className="btn primary" to={cta.to}>{cta.label}</Link>}

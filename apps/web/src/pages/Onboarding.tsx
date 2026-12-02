@@ -1,90 +1,299 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import type { Assessment } from "@ahu/shared";
-import { useAssessment, useSaveAssessment } from "../hooks";
-import { NO_EQUIPMENT_NOTICE } from "../copy";
-import { Choice, ErrorBox, Loading, Progress } from "../ui";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { onboardingComplete, safetyAnswered } from "@ahu/engine";
+import type { Assessment, PriorFailureReason } from "@ahu/shared";
+import { api, newKey, type Plan } from "../api";
+import { Logotipo } from "../brand";
+import { CONSENT_TEXT, MISSING_LABELS, doseText, heldNotice, reasonText } from "../copy";
+import { useAssessment, usePlan, useSaveAssessment } from "../hooks";
+import { Loader, LoaderSteps } from "../loader";
+import { LUGAR, PRIVACY_FULL, PRIVACY_SHORT, historiaCard, semanaCard } from "../onboarding-copy";
+import { Choice, ErrorBox } from "../ui";
+import { HelpResources } from "../components";
+import { DISCLAIMER, resourcesFor } from "@ahu/content";
 
-/** Onboarding de cuatro pantallas: objetivo → contexto → frecuencia y minutos → Hoy. Cada paso se guarda. */
+type Step = "bienvenida" | "cuentame" | "historia" | "contexto" | "semana" | "antes" | "cargando" | "plan";
+const BAR: Step[] = ["cuentame", "historia", "contexto", "semana", "antes", "plan"]; // barra de 6 segmentos (Apéndice A)
+
+function Bar({ step }: { step: Step }) {
+  const i = BAR.indexOf(step);
+  return <div className="progress" role="img" aria-label={`Paso ${i + 1} de ${BAR.length}`}>{BAR.map((s, k) => <i key={s} className={k <= i ? "on" : ""} />)}</div>;
+}
+const CoachCard = ({ text }: { text: string | null }) => (text ? <div className="card clay" role="note" data-testid="coach-card"><p className="label">Tu coach</p><p style={{ margin: 0 }}>{text}</p></div> : null);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** A qué paso volver si la persona recarga o regresa: el primero con respuestas pendientes (los borradores se guardan en cada paso). */
+function resume(v: Partial<Assessment>, plan: Plan | null | undefined): Step {
+  if (!v.name || !v.sex || !v.ageYears) return "cuentame";
+  if (!v.priorAttempts) return "historia";
+  if (!v.experienceLevel || !v.place || !v.whoCooks) return "contexto";
+  if (!v.daysPerWeek || !v.minutes) return "semana";
+  if (!safetyAnswered(v)) return "antes";
+  return plan ? "plan" : "cargando";
+}
+
 export default function Onboarding() {
   const { data, isLoading, error, refetch } = useAssessment();
+  const planQ = usePlan();
   const save = useSaveAssessment();
-  const nav = useNavigate();
-  const [step, setStep] = useState(0);
+  const nav = useNavigate(); const qc = useQueryClient();
+  const [step, setStep] = useState<Step | null>(null);
   const [draft, setDraft] = useState<Partial<Assessment>>({});
+  const [extra, setExtra] = useState<{ weight: string; waist: string }>({ weight: "", waist: "" });
+  const started = useRef(false);
 
-  if (isLoading) return <main className="shell"><Loading /></main>;
+  useEffect(() => {
+    if (started.current || isLoading || planQ.isLoading || !data) return;
+    started.current = true;
+    const v = data.data as Partial<Assessment>;
+    // La Bienvenida abre el recorrido de quien llega por primera vez (sin nombre guardado).
+    setStep(!v.name ? "bienvenida" : resume(v, planQ.data && planQ.data.status !== "superseded" ? planQ.data : null));
+  }, [data, isLoading, planQ.isLoading, planQ.data]);
+
   if (error) return <main className="shell"><ErrorBox error={error} onRetry={() => refetch()} /></main>;
-  const v: Partial<Assessment> = { ...data?.data, ...draft };
+  if (!step || !data) return <Loader size="screen" label="Preparando" />;
+  const v: Partial<Assessment> = { ...(data.data as Partial<Assessment>), ...draft };
   const set = (p: Partial<Assessment>) => setDraft((d) => ({ ...d, ...p }));
+  const go = (s: Step) => { window.scrollTo?.(0, 0); setStep(s); };
+  async function next(patch: Partial<Assessment>, to: Step) {
+    try { await save.mutateAsync(patch); setDraft({}); go(to); } catch { /* ErrorBox */ }
+  }
+  const pend = save.isPending;
+  const person = { sex: v.sex ?? null, name: v.name ?? null };
+  const nameOk = !!v.name && v.name.trim().length > 0;
+  const ageOk = typeof v.ageYears === "number" && v.ageYears >= 18 && v.ageYears <= 100;
+  const Btn = ({ children, ...p }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) =>
+    <button className="btn primary" onClick={p.onClick} disabled={p.disabled || pend}>{pend ? <Loader size="inline" label="Guardando" /> : children}</button>;
 
-  async function next(patch: Partial<Assessment>, last = false) {
-    try { await save.mutateAsync(patch); setDraft({}); if (last) nav("/", { replace: true }); else setStep((s) => s + 1); } catch { /* ErrorBox */ }
+  if (step === "bienvenida") {
+    return (
+      <main className="shell" aria-labelledby="t-bv">
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}><Logotipo on="papel" height={26} /><span className="label">DE MOAI</span></div>
+        <div className="welcome-art" aria-hidden="true"><Loader size="screen" label="" /></div>
+        <h1 id="t-bv">Tu base. Todos los días.</h1>
+        <p>Los moai de Rapa Nui se sostienen sobre una plataforma de piedra: el ahu. Ahú es eso para ti, la base que te sostiene mientras cambias.</p>
+        <p>Entrenamiento a tu medida, comida de aquí y un coach para los días difíciles. Sin culpa. Con plan.</p>
+        <button className="btn primary" onClick={() => go("cuentame")}>Empecemos</button>
+      </main>
+    );
   }
 
-  const ageOk = typeof v.ageYears === "number" && v.ageYears >= 18 && v.ageYears <= 100;
+  if (step === "cuentame") {
+    return (
+      <main className="shell" aria-labelledby="t-c">
+        <Bar step={step} />
+        <p className="label">Tu coach</p>
+        <h1 id="t-c">Hola. Antes de armar nada, quiero conocerte.</h1>
+        <p>Son seis pasos cortos. Lo que me cuentes cambia tu plan.</p>
+        <div className="field"><label htmlFor="ob-name">¿Cómo te llamas?</label>
+          <input id="ob-name" autoComplete="given-name" maxLength={40} value={v.name ?? ""} onChange={(e) => set({ name: e.target.value })} style={{ width: "100%", minHeight: 48, padding: "0 12px", borderRadius: 12, border: "2px solid var(--linea)", font: "inherit" }} /></div>
+        <fieldset><legend>Sexo</legend>
+          <div className="row">
+            <Choice type="radio" name="sex" checked={v.sex === "female"} onChange={() => set({ sex: "female" })}>Mujer</Choice>
+            <Choice type="radio" name="sex" checked={v.sex === "male"} onChange={() => set({ sex: "male" })}>Hombre</Choice>
+          </div></fieldset>
+        <div className="field"><label htmlFor="age">¿Qué edad tienes?</label>
+          <input id="age" type="number" inputMode="numeric" min={0} max={120} value={v.ageYears ?? ""} onChange={(e) => set(e.target.value === "" ? { ageYears: undefined } : { ageYears: Number(e.target.value) })} /></div>
+        {typeof v.ageYears === "number" && v.ageYears < 18 && <div className="status" role="status">Ahú, por ahora, es solo para personas adultas. Gracias por tu interés; vuelve cuando cumplas 18.</div>}
+        <p className="hint">{PRIVACY_SHORT}</p>
+        <details className="panel"><summary>Leer el aviso de privacidad</summary>{PRIVACY_FULL.map((t) => <p key={t}>{t}</p>)}</details>
+        <Btn disabled={!nameOk || !v.sex || !ageOk} onClick={() => next({ name: v.name!.trim(), sex: v.sex!, ageYears: v.ageYears! }, "historia")}>Seguir</Btn>
+        {save.isError && <ErrorBox error={save.error} />}
+      </main>
+    );
+  }
+
+  if (step === "historia") {
+    const reasons = v.priorFailureReasons ?? [];
+    const toggle = (r: PriorFailureReason) => set({ priorFailureReasons: reasons.includes(r) ? reasons.filter((x) => x !== r) : [...reasons, r] });
+    const REASONS: [PriorFailureReason, string][] = [["no_time", "Me quedé sin tiempo"], ["too_strict", "Era muy estricto"], ["bored", "Me aburrí"], ["injured", "Me lesioné"], ["no_results", "No vi resultados"], ["other", "Otra cosa"]];
+    return (
+      <main className="shell" aria-labelledby="t-h">
+        <Bar step={step} />
+        <h1 id="t-h">Mucho gusto, {v.name}. ¿Ya intentaste antes?</h1>
+        <fieldset><legend className="sr">¿Ya intentaste antes?</legend>
+          <Choice type="radio" name="att" checked={v.priorAttempts === "many"} onChange={() => set({ priorAttempts: "many" })}>Sí, varias veces</Choice>
+          <Choice type="radio" name="att" checked={v.priorAttempts === "once"} onChange={() => set({ priorAttempts: "once" })}>Una vez</Choice>
+          <Choice type="radio" name="att" checked={v.priorAttempts === "first_time"} onChange={() => set({ priorAttempts: "first_time", priorFailureReasons: [] })}>Es mi primera vez</Choice>
+        </fieldset>
+        {(v.priorAttempts === "many" || v.priorAttempts === "once") && (
+          <fieldset><legend>¿Qué pasó la última vez? Elige las que apliquen</legend>
+            {REASONS.map(([k, l]) => <Choice key={k} type="checkbox" name="why" checked={reasons.includes(k)} onChange={() => toggle(k)}>{l}</Choice>)}
+          </fieldset>
+        )}
+        <CoachCard text={historiaCard(v.priorAttempts, reasons)} />
+        <Btn disabled={!v.priorAttempts} onClick={() => next({ priorAttempts: v.priorAttempts!, priorFailureReasons: v.priorAttempts === "first_time" ? [] : reasons }, "contexto")}>Seguir</Btn>
+        {save.isError && <ErrorBox error={save.error} />}
+      </main>
+    );
+  }
+
+  if (step === "contexto") {
+    const LEVELS: [NonNullable<Assessment["experienceLevel"]>, string][] = [["never", "Nunca he entrenado fuerza"], ["returning", "Estoy volviendo después de una pausa"], ["active_lt6m", "Entreno ahora, menos de 6 meses seguidos"], ["active_6m_plus", "Llevo 6 meses o más sin parar"]];
+    return (
+      <main className="shell" aria-labelledby="t-x">
+        <Bar step={step} />
+        <h1 id="t-x">¿Dónde estás hoy con el entrenamiento?</h1>
+        <fieldset><legend className="sr">Tu experiencia</legend>
+          {LEVELS.map(([k, l]) => <Choice key={k} type="radio" name="lvl" checked={v.experienceLevel === k} onChange={() => set({ experienceLevel: k })}>{l}</Choice>)}
+        </fieldset>
+        <fieldset><legend>¿Dónde entrenas?</legend>
+          <Choice type="radio" name="place" checked={v.place === "gym"} onChange={() => set({ place: "gym" })}>Gimnasio</Choice>
+          <Choice type="radio" name="place" checked={v.place === "home_dumbbells"} onChange={() => set({ place: "home_dumbbells" })}>Casa con pesas</Choice>
+          <Choice type="radio" name="place" checked={v.place === "home_none"} onChange={() => set({ place: "home_none" })}>Casa sin equipo</Choice>
+        </fieldset>
+        <fieldset><legend>¿Quién cocina en tu casa?</legend>
+          {([["me", "Yo"], ["other", "Otra persona"], ["shared", "Compartido"], ["buy_out", "Compro fuera"]] as const).map(([k, l]) => <Choice key={k} type="radio" name="cooks" checked={v.whoCooks === k} onChange={() => set({ whoCooks: k })}>{l}</Choice>)}
+        </fieldset>
+        <Btn disabled={!v.experienceLevel || !v.place || !v.whoCooks} onClick={() => next({ experienceLevel: v.experienceLevel!, place: v.place!, whoCooks: v.whoCooks! }, "semana")}>Seguir</Btn>
+        {save.isError && <ErrorBox error={save.error} />}
+      </main>
+    );
+  }
+
+  if (step === "semana") {
+    return (
+      <main className="shell" aria-labelledby="t-s">
+        <Bar step={step} />
+        <h1 id="t-s">¿Cuánto tiempo le das a esto?</h1>
+        <p>Elige lo que de verdad cabe en tu semana. Si cambia, lo ajustamos el domingo.</p>
+        <fieldset><legend>Días por semana</legend><div className="row">
+          {([2, 3, 4] as const).map((d) => <label key={d} className="choice" style={{ flex: 1, justifyContent: "center" }}><input type="radio" name="days" checked={v.daysPerWeek === d} onChange={() => set({ daysPerWeek: d })} /><span className="big">{d}</span></label>)}
+        </div></fieldset>
+        <fieldset><legend>Minutos por sesión</legend><div className="row">
+          {([20, 30, 45, 60] as const).map((m) => <label key={m} className="choice" style={{ flex: 1, justifyContent: "center" }}><input type="radio" name="mins" checked={v.minutes === m} onChange={() => set({ minutes: m })} /><span className="big">{m}</span></label>)}
+        </div></fieldset>
+        <CoachCard text={semanaCard(v.daysPerWeek, v.minutes)} />
+        <Btn disabled={!v.daysPerWeek || !v.minutes} onClick={() => next({ daysPerWeek: v.daysPerWeek!, minutes: v.minutes! }, "antes")}>Seguir</Btn>
+        {save.isError && <ErrorBox error={save.error} />}
+      </main>
+    );
+  }
+
+  if (step === "antes") {
+    const female = v.sex === "female";
+    const Q = ({ id, label, k }: { id: string; label: string; k: "concerningSymptoms" | "knownConditionOrProfessionalRestriction" | "currentPain" | "pregnancyOrPostpartum" }) => (
+      <fieldset className="card"><legend className="sr">{label}</legend><p style={{ marginTop: 0 }}>{label}</p>
+        <div className="row"><Choice type="radio" name={id} checked={v[k] === "yes"} onChange={() => set({ [k]: "yes" })}>Sí</Choice><Choice type="radio" name={id} checked={v[k] === "no"} onChange={() => set({ [k]: "no" })}>No</Choice></div></fieldset>
+    );
+    const num = (s: string) => { const n = Number(s.replace(",", ".")); return s.trim() && Number.isFinite(n) ? n : undefined; };
+    return (
+      <main className="shell" aria-labelledby="t-a">
+        <Bar step={step} />
+        <h1 id="t-a">Cuatro preguntas para cuidarte.</h1>
+        <Q id="q1" k="concerningSymptoms" label="Con el esfuerzo, ¿has sentido molestia en el pecho, falta de aire inusual o mareo?" />
+        <Q id="q2" k="knownConditionOrProfessionalRestriction" label="¿Tienes una condición del corazón, metabólica o renal, o una indicación profesional sobre cómo ejercitarte?" />
+        <Q id="q3" k="currentPain" label="¿Tienes dolor o una lesión ahora mismo?" />
+        {female && <Q id="q4" k="pregnancyOrPostpartum" label="¿Estás embarazada o en posparto?" />}
+        <h2>Tu punto de partida</h2>
+        <p className="hint">Para ver tu camino. Puedes dejarlo para después.</p>
+        <div className="grid2">
+          <div className="field"><label htmlFor="ob-w">Peso (kg)</label><input id="ob-w" inputMode="decimal" value={extra.weight} onChange={(e) => setExtra((x) => ({ ...x, weight: e.target.value }))} autoComplete="off" /></div>
+          <div className="field"><label htmlFor="ob-c">Cintura (cm)</label><input id="ob-c" inputMode="decimal" value={extra.waist} onChange={(e) => setExtra((x) => ({ ...x, waist: e.target.value }))} autoComplete="off" /></div>
+        </div>
+        <Btn disabled={!safetyAnswered(v)} onClick={() => {
+          const w = num(extra.weight), c = num(extra.waist);
+          setDraft((d) => ({ ...d, ...(w !== undefined ? { weightKg: w } : {}), ...(c !== undefined ? { waistCm: c } : {}) }));
+          go("cargando");
+        }}>Armar mi plan</Btn>
+      </main>
+    );
+  }
+
+  if (step === "cargando") {
+    return <Preparing v={v} onDone={() => { setDraft({}); go("plan"); }} onBack={() => go("antes")} />;
+  }
+
+  // step === "plan"
+  return <PlanScreen person={person} v={v} plan={planQ.data ?? null} onRedo={() => go("cuentame")} onGoHome={() => nav("/", { replace: true })} qc={qc} />;
+}
+
+/** «Armando tu plan»: pasos REALES del servidor, nada de esperas inventadas (mínimo 900 ms para que se lea). */
+function Preparing({ v, onDone, onBack }: { v: Partial<Assessment>; onDone: () => void; onBack: () => void }) {
+  const qc = useQueryClient(); const save = useSaveAssessment();
+  const [done, setDone] = useState([false, false, false]); const [fail, setFail] = useState<unknown>(null);
+  const ran = useRef(false);
+  useEffect(() => {
+    if (ran.current) return; ran.current = true;
+    const mark = (i: number) => setDone((d) => d.map((x, k) => (k === i ? true : x)));
+    (async () => {
+      const t0 = Date.now();
+      try {
+        await save.mutateAsync({ concerningSymptoms: v.concerningSymptoms!, knownConditionOrProfessionalRestriction: v.knownConditionOrProfessionalRestriction!, currentPain: v.currentPain!,
+          ...(v.sex === "female" ? { pregnancyOrPostpartum: v.pregnancyOrPostpartum! } : {}), ...(v.weightKg !== undefined ? { weightKg: v.weightKg } : {}), ...(v.waistCm !== undefined ? { waistCm: v.waistCm } : {}) });
+        if (v.weightKg !== undefined || v.waistCm !== undefined) {
+          await api("/body/baseline", { method: "PUT", body: { ...(v.weightKg !== undefined ? { weightKg: v.weightKg } : {}), ...(v.waistCm !== undefined ? { waistCm: v.waistCm } : {}) } }).catch(() => undefined); // opcional: nunca bloquea
+        }
+        mark(0);
+        const plan = await api<Plan>("/plan/propose", { method: "POST" }); qc.setQueryData(["plan"], plan); mark(1);
+        await qc.fetchQuery({ queryKey: ["plan"], queryFn: () => api<Plan | null>("/plan"), staleTime: 0 }); mark(2);
+        await sleep(Math.max(0, 900 - (Date.now() - t0)));
+        onDone();
+      } catch (e) { setFail(e); }
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const lugar = LUGAR[v.place ?? ""] ?? "tu equipo";
   return (
-    <main className="shell">
-      <Progress step={step} total={4} />
-      {step === 0 && (
-        <section aria-labelledby="t0">
-          <p className="label">Tu objetivo</p>
-          <h1 id="t0">Perder grasa, a tu ritmo.</h1>
-          <p>Entrenamiento guiado, comida de aquí y un coach para los días difíciles. Sin culpa y sin prohibiciones. No prometemos kilos en un plazo.</p>
-          <p className="hint">Esto es un Alfa: lo estamos probando contigo. Ahú no es atención clínica.</p>
-          <label htmlFor="age"><strong>¿Qué edad tienes?</strong></label>
-          <input id="age" type="number" inputMode="numeric" min={0} max={120} value={v.ageYears ?? ""} onChange={(e) => set(e.target.value === "" ? {} : { ageYears: Number(e.target.value) })} />
-          {typeof v.ageYears === "number" && v.ageYears < 18 && <div className="status" role="status">El Alfa es solo para adultos. Gracias por tu interés.</div>}
-          <div style={{ marginTop: 16 }}><button className="btn primary" disabled={!ageOk || save.isPending} onClick={() => next({ ageYears: v.ageYears! })}>Empezar</button></div>
-        </section>
-      )}
-      {step === 1 && (
-        <section aria-labelledby="t1">
-          <p className="label">Tu contexto</p>
-          <h1 id="t1">Cuéntanos dónde y con quién.</h1>
-          <fieldset>
-            <legend>¿Dónde entrenas?</legend>
-            <Choice type="radio" name="place" checked={v.place === "gym"} onChange={() => set({ place: "gym" })}>Gimnasio</Choice>
-            <Choice type="radio" name="place" checked={v.place === "home_dumbbells"} onChange={() => set({ place: "home_dumbbells" })}>Casa con mancuernas</Choice>
-            <Choice type="radio" name="place" checked={v.place === "home_none"} onChange={() => set({ place: "home_none" })}>Casa sin equipo</Choice>
-          </fieldset>
-          {v.place === "home_none" && <div className="status" role="status">{NO_EQUIPMENT_NOTICE} Puedes seguir y usar el resto de la app.</div>}
-          <fieldset>
-            <legend>¿Quién cocina en tu casa?</legend>
-            {([["me", "Yo"], ["other", "Otra persona"], ["shared", "Compartido"], ["buy_out", "Compro fuera"]] as const).map(([k, l]) => (
-              <Choice key={k} type="radio" name="cooks" checked={v.whoCooks === k} onChange={() => set({ whoCooks: k })}>{l}</Choice>
-            ))}
-          </fieldset>
-          <button className="btn primary" disabled={!v.place || !v.whoCooks || save.isPending} onClick={() => next({ place: v.place!, whoCooks: v.whoCooks! })}>Siguiente</button>
-        </section>
-      )}
-      {step === 2 && (
-        <section aria-labelledby="t2">
-          <p className="label">Tu semana</p>
-          <h1 id="t2">¿Cuánto tiempo tienes?</h1>
-          <fieldset>
-            <legend>Días de fuerza por semana</legend>
-            <Choice type="radio" name="days" checked={v.daysPerWeek === 2} onChange={() => set({ daysPerWeek: 2 })}>2 días</Choice>
-            <Choice type="radio" name="days" checked={v.daysPerWeek === 3} onChange={() => set({ daysPerWeek: 3 })}>3 días</Choice>
-          </fieldset>
-          <fieldset>
-            <legend>Minutos por sesión</legend>
-            <Choice type="radio" name="mins" checked={v.minutes === 20} onChange={() => set({ minutes: 20 })}>20 minutos</Choice>
-            <Choice type="radio" name="mins" checked={v.minutes === 30} onChange={() => set({ minutes: 30 })}>30 minutos</Choice>
-            <p className="hint">Por ahora solo hay sesiones de 20 y de 30 minutos.</p>
-          </fieldset>
-          <button className="btn primary" disabled={!v.daysPerWeek || !v.minutes || save.isPending} onClick={() => next({ daysPerWeek: v.daysPerWeek!, minutes: v.minutes! }, false)}>Siguiente</button>
-        </section>
-      )}
-      {step === 3 && (
-        <section aria-labelledby="t3">
-          <p className="label">Listo</p>
-          <h1 id="t3">Ya estás dentro.</h1>
-          <p>Lo siguiente es preparar tu entrenamiento: unas preguntas cortas para elegir ejercicios que encajen contigo. Puedes salir y volver cuando quieras; lo que contestes se guarda.</p>
-          <button className="btn primary" onClick={() => nav("/", { replace: true })}>Ir a Hoy</button>
-        </section>
-      )}
-      {save.isError && <ErrorBox error={save.error} />}
+    <main className="shell" aria-labelledby="t-p" data-testid="preparing">
+      <div style={{ display: "flex", justifyContent: "center", padding: "8px 0" }}><Loader size="card" label="Armando tu plan" /></div>
+      <h1 id="t-p">Armando tu plan, {v.name}</h1>
+      <LoaderSteps steps={[{ label: "Revisando tus respuestas", done: done[0]! }, { label: `Eligiendo ejercicios para tu ${lugar}`, done: done[1]! }, { label: "Ordenando tu semana", done: done[2]! }]} />
+      <p className="label">TU BASE SE ESTÁ ARMANDO</p>
+      {fail !== null && <><ErrorBox error={fail} onRetry={onBack} /></>}
+    </main>
+  );
+}
+
+const WEEK = ["L", "M", "X", "J", "V", "S", "D"];
+const WEEK_DAYS: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4] };
+
+function PlanScreen({ person, v, plan, onRedo, onGoHome, qc }: { person: { sex: "female" | "male" | null; name: string | null }; v: Partial<Assessment>; plan: Plan | null; onRedo: () => void; onGoHome: () => void; qc: ReturnType<typeof useQueryClient> }) {
+  const key = useRef(newKey()); const [consent, setConsent] = useState(false);
+  const accept = useMutation({
+    mutationFn: (p: Plan) => api<Plan>(`/plan/${p.id}/accept`, { method: "POST", idempotencyKey: key.current, body: { consentTextVersion: "aviso-1.0", accepted: true } }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["plan"] }); onGoHome(); },
+  });
+  if (!plan) return <Loader size="screen" label="Un momento" />;
+  const sel = plan.selection;
+  if (plan.status !== "proposed") {
+    const n = heldNotice(sel);
+    return (
+      <main className="shell" aria-labelledby="t-held">
+        <h1 id="t-held">{n.title}</h1><p>{n.body}</p>
+        {sel.screening.missing.length > 0 && <div className="card clay"><p className="label">Pendiente</p><ul>{sel.screening.missing.map((m) => <li key={m}>{MISSING_LABELS[m] ?? m}</li>)}</ul></div>}
+        {n.urgent && <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} />}
+        <div className="row"><button className="btn primary" onClick={onGoHome}>Ir a Hoy</button><button className="btn ghost" onClick={onRedo}>Revisar mis respuestas</button></div>
+      </main>
+    );
+  }
+  const A = sel.sessions?.A ?? []; const days = v.daysPerWeek ?? sel.calendarPattern?.length ?? 2; const pattern = sel.calendarPattern ?? [];
+  const slots = WEEK_DAYS[days] ?? WEEK_DAYS[2]!; const sets = A[0]?.dose.sets ?? 1;
+  return (
+    <main className="shell" aria-labelledby="t-plan">
+      <Bar step="plan" />
+      <p className="label">TU PLAN · SEMANA 1 DE BASE</p>
+      <h1 id="t-plan">{person.name}, esta es tu primera semana.</h1>
+      <section className="card plan-card" aria-label="Resumen de tu plan">
+        <p className="plan-line">{days} días · {v.minutes} min · {LUGAR[v.place ?? ""] ?? ""}</p>
+        <p style={{ margin: 0 }}>Arrancas con {sets} {sets === 1 ? "serie" : "series"} por ejercicio y vas subiendo cuando tu cuerpo lo pide.</p>
+      </section>
+      <div className="week" role="list" aria-label="Tu semana">
+        {WEEK.map((d, i) => { const k = slots.indexOf(i); const letter = k >= 0 ? pattern[k] ?? "" : i === 6 ? "REV" : ""; return <div key={d} role="listitem" className={`wd ${k >= 0 ? "on" : ""}`}><b>{d}</b><span>{letter}</span></div>; })}
+      </div>
+      <section className="card" aria-label="Sesión A"><p className="label">Sesión A</p>
+        <ol style={{ paddingLeft: 20, margin: 0 }}>{A.map((e) => <li key={e.id} style={{ marginBottom: 8 }}><strong>{e.name}</strong><div className="dose">{doseText(e.dose)}</div></li>)}</ol></section>
+      <details className="panel"><summary>¿Por qué este plan?</summary>
+        <ul>{A.map((e) => <li key={e.id}><strong>{e.name}:</strong> {reasonText(e.reason)}</li>)}</ul>
+        <p className="hint">{/* lint-lang-allow: why */}Las demostraciones visuales de cada ejercicio están en producción; por ahora verás instrucciones escritas. Esto es un Alfa: lo estamos probando contigo, y Ahú no es atención clínica.</p>
+      </details>
+      <div className="card soft">
+        <Choice type="checkbox" name="consent" checked={consent} onChange={setConsent}>He leído el aviso de riesgos y decido participar de forma voluntaria.</Choice>
+        <details className="panel"><summary>Leer el aviso</summary>{CONSENT_TEXT.map((t) => <p key={t}>{t}</p>)}</details>
+      </div>
+      {accept.isError && <ErrorBox error={accept.error} onRetry={() => accept.mutate(plan)} />}
+      <button className="btn primary" disabled={!consent || accept.isPending} onClick={() => accept.mutate(plan)}>{accept.isPending ? <Loader size="inline" label="Guardando" /> : "Empezar mi semana"}</button>
+      <p style={{ marginTop: 12 }}><Link className="btn ghost" to="/">Ahora no</Link></p>
     </main>
   );
 }

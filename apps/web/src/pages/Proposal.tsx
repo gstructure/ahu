@@ -41,7 +41,7 @@ export default function Proposal() {
 
   if (isLoading) return <main className="shell"><Loading what="Revisando tus respuestas" /></main>;
   if (error) return <main className="shell"><ErrorBox error={error} onRetry={() => refetch()} /></main>;
-  if (!plan) return <main className="shell"><p>Aún no hay propuesta.</p><Link className="btn primary" to="/evaluacion">Preparar mi entrenamiento</Link></main>;
+  if (!plan) return <main className="shell"><p>Tu propuesta aparecerá cuando termines tus respuestas.</p><Link className="btn primary" to="/onboarding">Terminar de armar mi plan</Link></main>;
 
   const sel = plan.selection;
   if (plan.status !== "proposed") {
@@ -52,7 +52,7 @@ export default function Proposal() {
         {sel.screening.missing.length > 0 && (
           <div className="card clay"><p className="label">Pendiente</p><ul>{sel.screening.missing.map((m) => <li key={m}>{MISSING_LABELS[m] ?? m}</li>)}</ul></div>
         )}
-        {n.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className="btn primary" to="/evaluacion">Corregir mis respuestas</Link>}
+        {n.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className="btn primary" to="/onboarding">Corregir mis respuestas</Link>}
       </main>
     );
   }
@@ -64,10 +64,10 @@ export default function Proposal() {
       <h1>Dos sesiones que se alternan.</h1>
       <p>Nos contaste dónde entrenas, tu equipo y tu tiempo. Las primeras sesiones sirven para comprobar si la dificultad y la duración te encajan: empezamos suave, con una serie por ejercicio.</p>
       {sel.sessions && <><SessionBlock letter="A" items={sel.sessions.A} why={why} /><SessionBlock letter="B" items={sel.sessions.B} why={why} /></>}
-      <p className="hint">Las demostraciones visuales de cada ejercicio aún están en producción; por ahora verás instrucciones escritas.</p>
+      <details className="panel"><summary>¿Por qué este plan?</summary><p className="hint">Las demostraciones visuales de cada ejercicio están en producción; por ahora verás instrucciones escritas. {/* lint-lang-allow: why */}</p></details>
       <div className="row" style={{ marginBottom: 18 }}>
         <button className="btn ghost" onClick={() => setWhy((w) => !w)} aria-pressed={why}>{why ? "Ocultar razones" : "Ver por qué"}</button>
-        <Link className="btn ghost" to="/evaluacion">Corregir mis respuestas</Link>
+        <Link className="btn ghost" to="/onboarding">Corregir mis respuestas</Link>
       </div>
 
       <section className="card soft" aria-labelledby="aviso">

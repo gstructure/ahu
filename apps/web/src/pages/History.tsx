@@ -28,7 +28,7 @@ export default function History() {
           <h2>Tus sesiones</h2>
         </section>
       )}
-      {(data ?? []).length === 0 && <p>Aún no hay sesiones. Cuando empieces, aparecerán aquí.</p>}
+      {(data ?? []).length === 0 && <p>Tu primera sesión aparecerá aquí.</p>}
       <ul style={{ listStyle: "none", padding: 0 }}>
         {(data ?? []).map((s) => (
           <li key={s.id} className="card">

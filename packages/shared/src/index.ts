@@ -19,7 +19,24 @@ export const ExperienceHistory = z.enum([
 export type ExperienceHistory = z.infer<typeof ExperienceHistory>;
 
 /** Evaluación (Doc 03 Q01–Q15, reducida a lo que cambia una decisión). Campos ausentes = pendientes. */
+/** Onboarding v2 (encargo §5.2): lo que la persona cuenta conversando. Las preguntas de salud viven en los campos de abajo. */
+export const Sex = z.enum(["female", "male"]);
+export type Sex = z.infer<typeof Sex>;
+export const PriorAttempts = z.enum(["many", "once", "first_time"]);
+export type PriorAttempts = z.infer<typeof PriorAttempts>;
+export const PriorFailureReason = z.enum(["no_time", "too_strict", "bored", "injured", "no_results", "other"]);
+export type PriorFailureReason = z.infer<typeof PriorFailureReason>;
+export const ExperienceLevel = z.enum(["never", "returning", "active_lt6m", "active_6m_plus"]);
+export type ExperienceLevel = z.infer<typeof ExperienceLevel>;
+
 export const AssessmentSchema = z.object({
+  name: z.string().trim().min(1).max(40).optional(),
+  sex: Sex.optional(),
+  priorAttempts: PriorAttempts.optional(),
+  priorFailureReasons: z.array(PriorFailureReason).max(6).optional(),
+  experienceLevel: ExperienceLevel.optional(),
+  weightKg: z.number().min(25).max(300).optional(),                      // punto de partida (opcional)
+  waistCm: z.number().min(40).max(200).optional(),
   ageYears: z.number().int().min(0).max(120).optional(),                 // Q01
   pregnancyOrPostpartum: TriState.optional(),                            // Q03
   concerningSymptoms: TriState.optional(),                               // Q06
@@ -31,8 +48,8 @@ export const AssessmentSchema = z.object({
   knownMovements: z.array(z.string()).default([]),
   place: Place.optional(),
   equipment: z.array(Equipment).default([]),                             // Q11
-  daysPerWeek: z.union([z.literal(2), z.literal(3)]).optional(),         // Q12
-  minutes: z.union([z.literal(20), z.literal(30)]).optional(),           // 15 y 45 sin ficha
+  daysPerWeek: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(), // Q12
+  minutes: z.union([z.literal(20), z.literal(30), z.literal(45), z.literal(60)]).optional(),
   whoCooks: z.enum(["me", "other", "shared", "buy_out"]).optional(),     // contexto del onboarding (no cambia el plan de fuerza)
   excludedExerciseIds: z.array(z.string()).default([]),                  // Q14 (preferencia ≠ seguridad)
 });

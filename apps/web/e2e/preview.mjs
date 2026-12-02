@@ -26,29 +26,23 @@ const shot = (n) => page.screenshot({ path: `${SHOTS}/${n}.png` });
 const T = 60_000; page.setDefaultTimeout(T);
 
 await page.goto(BASE + "/");
-await page.getByLabel("¿Qué edad tienes?").waitFor({ timeout: 90_000 });
+await page.getByRole("heading", { name: "Tu base. Todos los días." }).waitFor({ timeout: 90_000 });
 ok("la vista previa arranca sola, sin inicio de sesión, y avisa que corre en el navegador", await page.getByTestId("preview-banner").isVisible());
-await page.getByLabel("¿Qué edad tienes?").fill("34");
-await page.getByRole("button", { name: "Empezar", exact: true }).click();
-await page.getByText("Gimnasio").waitFor();
-await choose("Casa con mancuernas"); await choose("Compartido");
-await page.getByRole("button", { name: "Siguiente" }).click();
-await choose("3 días"); await choose("30 minutos");
-await page.getByRole("button", { name: "Siguiente" }).click();
-await page.getByRole("button", { name: "Ir a Hoy" }).click();
-await page.getByRole("heading", { name: "Preparemos tu entrenamiento" }).waitFor();
-await page.getByRole("link", { name: "Preparar mi entrenamiento" }).click();
-await page.getByText("Primero, cómo estás.").waitFor();
-for (const name of ["symp", "cond", "preg", "pain"]) await page.locator(`input[name="${name}"][value="no"]`).check();
-await choose("Ninguna"); await page.getByRole("button", { name: "Siguiente" }).click();
-await choose("Nunca he entrenado fuerza"); await page.getByRole("button", { name: "Siguiente" }).click();
-for (const l of ["Mancuernas", "Banco ajustable", "Un apoyo estable", "Asiento con respaldo", "Espacio en el suelo"]) await choose(l);
-await page.getByRole("button", { name: "Siguiente" }).click();
-await page.getByRole("button", { name: "Ver mi propuesta" }).click();
-await page.getByRole("heading", { name: "Dos sesiones que se alternan." }).waitFor();
-ok("el motor real arma la propuesta (sesión A y B)", (await page.getByText("Sesión A").count()) > 0 && (await page.getByText("Sesión B").count()) > 0);
-await shot("01-propuesta");
-await choose("He leído los límites y riesgos"); await page.getByRole("button", { name: "Aceptar y ver mi plan" }).click();
+await shot("00-bienvenida");
+await page.getByRole("button", { name: "Empecemos" }).click();
+await page.getByLabel("¿Cómo te llamas?").fill("Lucía"); await choose("Mujer"); await page.getByLabel("¿Qué edad tienes?").fill("34");
+await page.getByRole("button", { name: "Seguir" }).click();
+await choose("Es mi primera vez"); await page.getByRole("button", { name: "Seguir" }).click();
+await choose("Nunca he entrenado fuerza"); await choose("Casa con pesas"); await choose("Compartido");
+await page.getByRole("button", { name: "Seguir" }).click();
+await choose("3"); await choose("30"); await page.getByRole("button", { name: "Seguir" }).click();
+await page.getByRole("heading", { name: "Cuatro preguntas para cuidarte." }).waitFor();
+for (const q of await page.locator("fieldset.card").all()) await q.locator("label.choice", { hasText: /^No$/ }).click();
+await page.getByRole("button", { name: "Armar mi plan" }).click();
+await page.getByRole("heading", { name: /Lucía, esta es tu primera semana/ }).waitFor();
+ok("el motor real arma el plan", (await page.getByText("Sesión A").count()) > 0);
+await shot("01-plan");
+await choose("He leído el aviso de riesgos"); await page.getByRole("button", { name: "Empezar mi semana" }).click();
 await page.getByRole("heading", { name: "Hoy toca cuerpo completo" }).waitFor();
 ok("plan aceptado", true); await shot("02-hoy");
 
@@ -95,6 +89,7 @@ ok("meta: tarjeta «Tu siguiente hito» con barra y fecha estimada", /Fecha esti
 // Persistencia: recargar conserva a la persona (IndexedDB)
 await page.reload();
 await page.getByRole("heading", { name: "Tu perfil" }).waitFor();
+await page.getByTestId("goal-card").waitFor();
 ok("recargar conserva los datos de este navegador", await page.getByTestId("goal-card").isVisible());
 
 // D10 v2: frases reales (no solo las de los documentos) activan la protección también en la vista previa
@@ -112,7 +107,7 @@ await shot("07-d10");
 // Empezar de cero
 page.once("dialog", (d) => d.accept());
 await page.getByRole("button", { name: "Empezar de cero" }).click();
-await page.getByLabel("¿Qué edad tienes?").waitFor({ timeout: 90_000 });
+await page.getByRole("heading", { name: "Tu base. Todos los días." }).waitFor({ timeout: 90_000 });
 ok("«Empezar de cero» borra a la persona de demostración", true);
 ok("sin errores de consola", errors.length === 0, errors.slice(0, 2).join(" | "));
 await browser.close(); server.close();
