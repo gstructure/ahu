@@ -53,7 +53,11 @@ export const AssessmentSchema = z.object({
   daysPerWeek: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(), // Q12
   minutes: z.union([z.literal(20), z.literal(30), z.literal(45), z.literal(60)]).optional(),
   whoCooks: z.enum(["me", "other", "shared", "buy_out"]).optional(),     // contexto del onboarding (no cambia el plan de fuerza)
-  excludedExerciseIds: z.array(z.string()).default([]),                  // Q14 (preferencia ≠ seguridad)
+  excludedExerciseIds: z.array(z.string()).default([]),
+  /** Estatura (cm), opcional: la piden la meta con hitos y el conteo de calorías. */
+  heightCm: z.number().min(120).max(220).optional(),
+  /** «¿Qué te gustaría reforzar?»: entra a la rotación de accesorios; no depende del sexo. */
+  reinforce: z.enum(["glute", "arms", "shoulders", "core", "none"]).optional(),                  // Q14 (preferencia ≠ seguridad)
 });
 export type Assessment = z.infer<typeof AssessmentSchema>;
 
@@ -75,7 +79,7 @@ export interface ExerciseCard {
   id: string; // AHU-E01…
   version: number;
   name: string;
-  pattern: "knee" | "hip" | "push" | "pull" | "calf" | "arms";
+  pattern: "knee" | "hip" | "push" | "pull" | "calf" | "arms" | "core" | "shoulder";
   /** Equipo que debe estar disponible (todos). */
   requires: Equipment[];
   /** Procedencia (Doc 04 §6): conservar/adaptar/añadir. */

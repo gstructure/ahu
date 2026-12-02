@@ -44,3 +44,18 @@ Los platos compuestos no tienen fila propia en la base: su referencia suma compo
 - **Modo visual y D10:** el servidor no envía cifras (catálogo, cálculo, historial ni tarjeta del coach). Bajo D10 tampoco hay acciones de recorte ni frases de ahorro.
 - El historial conserva el cálculo y la versión del catálogo con que se guardó.
 - El modelo del coach **no escribe cifras**: la tarjeta del plato la calcula el motor.
+
+## v3: preparaciones del almuerzo ejecutivo (pendientes de R-01)
+No hay datos auditados de fritura, apanado ni seco. Se derivaron 7 componentes (por 60 g de porción cocida) y quedan en la clave `comp:v3`:
+
+| Componente | Derivación | kcal | P | C | G |
+|---|---|---|---|---|---|
+| pollo apanado o frito | pechuga auditada + ≈10 g de rebozado + ≈7 g de aceite absorbido | 186 | 19 | 7 | 9,1 |
+| pollo en seco | pechuga + refrito y salsa (≈4 g de aceite, verduras) | 132 | 17,5 | 3 | 5,5 |
+| pollo asado | pechuga + ≈2 g de grasa de piel y parrilla | 112 | 18 | 0 | 4,4 |
+| carne frita | carne asada auditada + ≈5 g de aceite | 152 | 16,5 | 0 | 9,5 |
+| carne en seco | carne asada + refrito y salsa | 144 | 16,5 | 2,5 | 7,5 |
+| chuleta frita | cerdo magro cocido + rebozado ligero + aceite | 179 | 16 | 4 | 11 |
+| chuleta a la plancha | cerdo magro cocido | 125 | 16,5 | 0 | 6,5 |
+
+Los 9 platos de almuerzo ejecutivo (segundo × preparación) usan estas proteínas con arroz, menestra y maduro; la preparación más común es la base y la plancha una variante. Hace falta que R-01 confirme los valores o los reemplace por una fuente.

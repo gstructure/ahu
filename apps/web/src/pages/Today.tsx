@@ -106,7 +106,7 @@ export default function Today() {
         <>
           <h2 style={{ marginTop: 0 }}>{title}</h2>
           <p>{body}</p>
-          {notice?.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className="btn primary" to={cta.to}>{cta.label}</Link>}
+          {notice?.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className={notice ? "btn select" : "btn primary"} to={cta.to}>{cta.label}</Link>}
           <p style={{ marginTop: 12 }} className="row"><Link className="btn ghost" to="/comida">Armar un plato</Link><Link className="btn ghost" to="/coach">Hablar con el coach</Link></p>
         </>
       )}

@@ -109,6 +109,11 @@ function ExerciseCard(props: { ex: PlannedEx; sessionId: string; done: boolean; 
   const f = (i: number) => form[i] ?? { reps: "", load: "", unit: "per_dumbbell", margin: false, control: false };
   const patch = (i: number, p: Partial<ReturnType<typeof f>>) => setForm((o) => ({ ...o, [i]: { ...f(i), ...p } }));
 
+  const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
+  const confirmMove = useMutation({
+    mutationFn: (id: string) => api("/movements/confirm", { method: "POST", body: { id } }),
+    onSuccess: (_r, id) => setConfirmed((c) => new Set(c).add(id)),
+  });
   const saveSet = useMutation({
     mutationFn: ({ i, symptom }: { i: number; symptom?: boolean }) => {
       const x = f(i);
@@ -153,6 +158,10 @@ function ExerciseCard(props: { ex: PlannedEx; sessionId: string; done: boolean; 
         <button className="btn ghost" onClick={() => { props.onDone(); }} aria-pressed={props.done}>{props.done ? "Ejercicio hecho ✓" : "Marcar como hecho"}</button>
         <button className="btn ghost" onClick={() => saveSet.mutate({ i: 0, symptom: true })}>Siento dolor o molestia</button>
         <Link className="btn ghost" to="/coach?desde=sesion">Hablar con mi coach</Link>
+        {ex.upgradeTo && !confirmed.has(ex.upgradeTo) && (
+          <button className="btn ghost" onClick={() => confirmMove.mutate(ex.upgradeTo!)} disabled={confirmMove.isPending}>Ya las hago sin asistencia</button>
+        )}
+        {ex.upgradeTo && confirmed.has(ex.upgradeTo) && <p className="hint" role="status">Listo: desde la próxima sesión las hacemos sin asistencia.</p>}
       </div>
       {props.rest > 0 && <p role="timer" className="timer" aria-label="Descanso">{fmt(props.rest)}</p>}
       {saveSet.isError && <ErrorBox error={saveSet.error} />}

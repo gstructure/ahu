@@ -44,7 +44,7 @@ export const newKey = () => (crypto.randomUUID?.() ?? `${Date.now()}-${Math.rand
 
 // ---- tipos de respuesta (espejo del servidor) ----
 export interface AssessmentRes { version: number; data: Partial<Assessment>; changed?: boolean }
-export interface PlannedEx { id: string; name: string; stage: "A0" | "A1"; dose: { sets: number; repMin: number; repMax: number }; restSeconds: [number, number]; reason: string; targetLoad?: { load: number; unit: string } }
+export interface PlannedEx { id: string; name: string; stage: "A0" | "A1" | "I1"; upgradeTo?: string; dose: { sets: number; repMin: number; repMax: number }; restSeconds: [number, number]; reason: string; targetLoad?: { load: number; unit: string } }
 export interface Selection {
   status: "proposed" | "held" | "not_covered";
   reason?: string;
@@ -91,7 +91,7 @@ export interface Nut { kcal: number; protein_g: number; carbs_g: number; fat_g: 
 export interface NutCatalog {
   servable: boolean; demo: boolean; catalogVersion: string; referenceLabel: string; allergenNote: string; numbersVisible: boolean;
   mode: "standard" | "protected"; effects: { suppressReductive: boolean };
-  dishes: { id: string; name: string; variant: string | null; tag: string; soupCompatible: boolean; includes: string; reviewPending?: boolean; sizes: { size: "P" | "M" | "G" | "XG"; label: string; visual: string }[] }[];
+  dishes: { id: string; name: string; variant: string | null; tag: string; soupCompatible: boolean; includes: string; reviewPending?: boolean; ejecutivo?: { segundo: "pollo" | "carne" | "chuleta"; prep: "fried" | "stew" | "grilled" | "plancha" } | null; sizes: { size: "P" | "M" | "G" | "XG"; label: string; visual: string }[] }[];
   beverages: { id: string; label: string; unit: string; visual: string; hasSweetener: boolean }[];
   soups: { id: string; label: string; unit: string; visual: string }[];
   edu: { id: string; title: string; text: string; action: string; detail: string }[];
@@ -126,7 +126,7 @@ export interface ReviewRes {
 }
 export interface WeeklyWindow { state: "not_yet" | "open" | "pending_overdue" | "done"; weekStart: string | null; periodStart: string | null; periodEnd: string | null; short: boolean; observedDays: number }
 export interface WeeklyCurrent {
-  window: WeeklyWindow; protected: boolean; agreements: { id: string; text: string; status: string }[];
+  window: WeeklyWindow; anyDay?: boolean; protected: boolean; agreements: { id: string; text: string; status: string }[];
   measures: { available: boolean; numbersVisible: boolean };
   summary: WeekSummary | null; review: ReviewRes | null; progress: ProgressRes | null;
 }

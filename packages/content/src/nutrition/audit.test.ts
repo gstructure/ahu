@@ -8,7 +8,9 @@ describe("citas por valor del JSON auditado (insumo del proveedor, no aprobació
   it("los 12 platos, 4 bebidas y 2 sopas traen cita; los componentes citados también (salvo el chifle derivado)", () => {
     expect(NUTRITION_DISHES.every((d) => d.citation.source && d.citation.detail)).toBe(true);
     expect([...BEVERAGES, ...SOUPS].every((x) => x.citation)).toBe(true);
-    expect(Object.values(COMPONENTS).filter((c) => !c.citation).map((c) => c.id)).toEqual(["chifle"]);
+    // Sin cita del proveedor: el chifle (derivado de la base) y los componentes derivados de la v3, todos `pending` en review.ts (clave comp:v3).
+    expect(Object.values(COMPONENTS).filter((c) => !c.citation && c.source !== "derived-v3").map((c) => c.id)).toEqual(["chifle"]);
+    expect(Object.values(COMPONENTS).filter((c) => c.source === "derived-v3").map((c) => c.id).sort()).toEqual(["carne_frita", "carne_seca", "chuleta_frita", "chuleta_plancha", "pollo_apanado", "pollo_asado", "pollo_seco"]);
   });
   it("ajustes adoptados: encocado 696 y cazuela 512 kcal (Regular), jugo 126 kcal con 24 g de azúcar", () => {
     const d = (id: string) => NUTRITION_DISHES.find((x) => x.id === id)!;

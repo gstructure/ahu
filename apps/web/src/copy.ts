@@ -19,7 +19,7 @@ export function restText(r: [number, number]): string {
   const f = (s: number) => (s >= 60 ? `${Math.round(s / 60)} min` : `${s} s`);
   return `Descanso: ${f(r[0])}–${f(r[1])}, o el que necesites`;
 }
-export const stageText = (s: "A0" | "A1") => (s === "A0" ? "Aprendizaje" : "Consolidación");
+export const stageText = (s: "A0" | "A1" | "I1") => (s === "A0" ? "Aprendizaje" : s === "A1" ? "Consolidación" : "Intermedio");
 
 /** Explicación por código de razón (plantilla; el coach con IA llegará después, sobre las mismas decisiones). */
 export function reasonText(code: string): string {
@@ -31,6 +31,8 @@ export function reasonText(code: string): string {
     PULL: "Una tracción con el equipo que tienes disponible.",
     CALF: "Un complemento de pantorrillas con apoyo estable.",
     ARMS: "Un complemento de brazos, opcional según tu tiempo.",
+    SHOULDER: "Un complemento de hombros para equilibrar el empuje.",
+    CORE: "Un ejercicio de core sin carga, para sostener todo lo demás.",
   };
   return map[pattern] ?? "Elegido según tu equipo, tu tiempo y lo que contaste.";
 }

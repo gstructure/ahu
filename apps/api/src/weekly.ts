@@ -116,7 +116,7 @@ export function registerWeeklyRoutes(app: FastifyInstance, deps: Deps) {
     const uid = req.userId!;
     const [win, gate, prot] = [await windowFor(uid), await bodyGate(db, uid), await getProtection(db, uid)];
     const agreements = await db.select().from(memoryItems).where(and(eq(memoryItems.userId, uid), eq(memoryItems.kind, "agreement"), ne(memoryItems.status, "discarded"))).orderBy(desc(memoryItems.createdAt)).limit(10);
-    const base = { window: win, protected: prot.mode !== "standard", agreements: agreements.map((a) => ({ id: a.id, text: a.text, status: a.status })), measures: { available: gate.allowed, numbersVisible: gate.numbersVisible } };
+    const base = { window: win, anyDay: deps.reviewAnyDay === true, protected: prot.mode !== "standard", agreements: agreements.map((a) => ({ id: a.id, text: a.text, status: a.status })), measures: { available: gate.allowed, numbersVisible: gate.numbersVisible } };
     if (!win.weekStart) return { ...base, summary: null, review: null, progress: null };
     if (win.state === "done") {
       const [r] = await db.select().from(weeklyReviews).where(and(eq(weeklyReviews.userId, uid), eq(weeklyReviews.weekStart, win.weekStart))).limit(1);

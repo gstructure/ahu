@@ -10,6 +10,7 @@ import { useAssessment, useFlags } from "../hooks";
 import { localDay } from "../voice";
 
 type Size = "P" | "M" | "G" | "XG";
+const PREP_LABEL: Record<"fried" | "stew" | "grilled" | "plancha", string> = { fried: "Frito o apanado", stew: "En seco", grilled: "Asado", plancha: "A la plancha" };
 const SIZE_NAME: Record<Size, string> = { P: "Pequeña", M: "Regular", G: "Grande", XG: "Extra grande" };
 
 export default function Food() {
@@ -22,7 +23,7 @@ export default function Food() {
   const [reveal, setReveal] = useState(false);
   const [micro, setMicro] = useState<{ key: string; text: string } | null>(null);
   const [saved, setSaved] = useState<{ id: string; micro: { key: string; text: string }; eaten: boolean } | null>(null);
-  const [pick, setPick] = useState<"ejecutivo" | null>(null);
+  const [exSeg, setExSeg] = useState<"pollo" | "carne" | "chuleta" | null>(null);
   const assess = useAssessment(); const flags = useFlags();
   const whoCooks = assess.data?.data.whoCooks ?? null;
   const keyRef = useRef(newKey());
@@ -34,7 +35,7 @@ export default function Food() {
   // Preselección desde el coach: /comida?plato=encebollado&tam=G
   useEffect(() => {
     const d = params.get("plato"); const t = params.get("tam") as Size | null;
-    if (d === "ejecutivo") { setPick("ejecutivo"); return; }
+    if (d === "ejecutivo") return; // la tarjeta «Almuerzo ejecutivo» ya está en la lista
     if (d === "ayer") {
       const list = plates.data ?? []; if (!list.length) return;
       const yest = localDay(new Date(Date.now() - 86_400_000));
@@ -105,8 +106,8 @@ export default function Food() {
     const usual = top && top[1] >= 2 ? hist.find((p) => p.dishId === top[0]) : undefined;
     const yest = hist.find((p) => localDay(new Date(p.createdAt)) === localDay(new Date(Date.now() - 86_400_000)));
     const dishName = (id: string) => c.dishes.find((d) => d.id === id)?.name ?? id;
-    const exec = c.dishes.filter((d) => d.id.startsWith("ejecutivo_"));
-    const startExec = (id: string) => { setPick(null); setSel({ dishId: id, size: "M", beverage: { status: "selected", id: "jugo" as never }, meal: "soup_and_second", soup: { status: "selected", id: "sopa_almuerzo" as never } }); };
+    const exec = c.dishes.filter((d) => d.ejecutivo);
+    const startExec = (id: string) => { setExSeg(null); setSel({ dishId: id, size: "M", beverage: { status: "selected", id: "jugo" as never }, meal: "soup_and_second", soup: { status: "selected", id: "sopa_almuerzo" as never } }); };
     return (
       <main className="shell">
         <p className="label">Comida</p>
@@ -115,8 +116,15 @@ export default function Food() {
         {exec.length > 0 && (
           <section className="card" aria-label="Almuerzo ejecutivo" data-testid="ejecutivo">
             <p className="label">Almuerzo ejecutivo</p>
-            <p style={{ marginTop: 0 }}>Sopa + segundo + jugo. ¿Cuál fue el segundo?</p>
-            <div className="row">{exec.map((d) => <button key={d.id} className={pick === "ejecutivo" ? "btn select" : "btn ghost"} onClick={() => startExec(d.id)}>{d.id === "ejecutivo_pollo" ? "Pollo" : "Carne asada"}</button>)}</div>
+            <p style={{ marginTop: 0 }}>Sopa + segundo + jugo. {exSeg ? "¿Cómo venía?" : "¿Cuál fue el segundo?"}</p>
+            {!exSeg ? (
+              <div className="row">{(["pollo", "carne", "chuleta"] as const).map((sg) => <button key={sg} className="btn select" onClick={() => setExSeg(sg)}>{sg === "pollo" ? "Pollo" : sg === "carne" ? "Carne" : "Chuleta"}</button>)}</div>
+            ) : (
+              <div className="row" data-testid="ejecutivo-prep">
+                {exec.filter((d) => d.ejecutivo!.segundo === exSeg).map((d) => <button key={d.id} className="btn select" onClick={() => startExec(d.id)}>{PREP_LABEL[d.ejecutivo!.prep]}</button>)}
+                <button className="btn ghost" onClick={() => setExSeg(null)}>Cambiar el segundo</button>
+              </div>
+            )}
           </section>
         )}
         {(yest || usual) && (
@@ -126,7 +134,7 @@ export default function Food() {
           </div>
         )}
         <ul className="dish-list" aria-label="Platos">
-          {c.dishes.map((d) => (
+          {c.dishes.filter((d) => !d.ejecutivo).map((d) => (
             <li key={d.id}><button className="btn ghost dish-btn" onClick={() => setSel({ dishId: d.id, size: "M", beverage: { status: "unset" }, meal: null })}>
               <span><strong>{d.name}</strong><span className="hint" style={{ display: "block" }}>{d.tag}{d.reviewPending ? " · en revisión" : ""}</span></span></button></li>
           ))}
