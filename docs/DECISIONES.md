@@ -24,3 +24,14 @@
 - Regla nueva en `lint:lang`: frases autolimitantes prohibidas salvo `lint-lang-allow`; los archivos aún sin migrar están en `PENDING_MIGRATION` y se vacían en los bloques 3–5.
 - Peso y cintura iniciales son opcionales; si se dejan en blanco, la tarjeta «Desde tu inicio» los pide después.
 - e2e (`smoke.mjs`, `preview.mjs`) actualizados al flujo nuevo; el reinicio de la vista previa vuelve a la Bienvenida.
+
+## Bloque 3 (motor de entrenamiento personalizado)
+- `Stage` pasa a `A0 | A1 | I1`. La etapa de partida sale de `experienceLevel` (`startStage`): never→A0, returning→A0, active_lt6m→A1, active_6m_plus→I1. Se guarda en el plan (`selection.startStage`) y la API la usa cuando una persona aún no tiene cambios de etapa aceptados.
+- «A0 corto»: quien vuelve tras una pausa sube de A0 a A1 con 2 exposiciones en 7 días (en vez de 4 en 14). Las puertas A0→A1 y A1→I1 siguen siendo propuestas que la persona acepta.
+- Casa sin equipo ya no es «no cubierto»: hay plan de peso corporal (E09, E12, E16–E19, E21). Si el núcleo no se puede armar con el equipo declarado, sigue sin inventar rutina.
+- A ≠ B en los tres lugares; ningún ejercicio se repite dentro de una sesión; dominadas y fondos (E14, E15) exigen etapa A1 o superior.
+- Minutos: 20 núcleo; 30 +2 complementos; 45 +1 accesorio y cardio opcional de 15 min; 60 +2 accesorios y cardio opcional. Interpreté «+15 cardio» como una caminata ligera opcional al final (no entra en la dosis de fuerza). Sesión mínima de 15 min como botón en Hoy («versión de 15 minutos»).
+- P-CARGA v2: tope de 5 % (10 % en mancuernas de ≤ 10 kg). Si el salto disponible lo supera: `ADD_VOLUME` (serie extra una vez; si no, más repeticiones). Reemplaza al antiguo «no compatible» cuando existe una carga siguiente.
+- Banderas (`packages/shared/src/flags.ts`): `exerciseTextOnly` muestra fichas aprobadas sin recursos visuales. Los textos de seguridad NO dependen de banderas.
+- Equipo nuevo: `pullup_bar`, `dip_bars`, `assisted_pullup` (se asumen en «Gimnasio»).
+- Los tests de sesiones usan E09 (talones), que está en A y B, en lugar de E01 (B ahora empieza con bisagra de cadera).

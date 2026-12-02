@@ -25,3 +25,13 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 3. Toca **Empecemos** → escribe tu nombre, elige sexo y edad → **Seguir**.
 4. Responde cada paso con **Seguir**; en «Antes de entrenar» contesta las preguntas y toca **Armar mi plan**.
 5. Mira «¿Por qué este plan?», marca el aviso y toca **Empezar mi semana**: llegas a Hoy con tu nombre.
+
+## Bloque 3 — Un plan que se parece a ti
+**Qué cambió.** El plan ya no es el mismo para todas las personas. Si nunca has entrenado, empiezas aprendiendo con 1 serie; si vuelves tras una pausa, subes más rápido; si ya entrenas, arrancas con 2 o 3 series y ejercicios como dominadas o fondos. Puedes elegir 2, 3 o 4 días y 20, 30, 45 o 60 minutos, y «Casa sin equipo» ahora sí tiene plan. Los días A y B ya son distintos entre sí. En Hoy hay una «versión de 15 minutos» para los días apretados. Los ejercicios nuevos están marcados con revisión pendiente (`docs/REVISION_ENTRENAMIENTO.md`).
+
+**Cómo probarlo.**
+1. Abre la vista previa → **Empezar de cero** → **Empecemos**.
+2. En «¿Dónde estás hoy con el entrenamiento?» elige **Entreno hace 6 meses o más** y **Gimnasio**; en la semana, 3 días y 60 minutos.
+3. Toca **Armar mi plan**: verás 3 series y el mensaje de nivel intermedio. Repite con «Nunca he entrenado fuerza» y compara.
+4. Prueba también **Casa sin equipo**.
+5. Ya en Hoy, toca **Haz la versión de 15 minutos**.

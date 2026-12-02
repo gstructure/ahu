@@ -1,0 +1,23 @@
+# Revisión del entrenamiento (fichas nuevas del bloque 3)
+
+Estas fichas están escritas con instrucciones en texto y marcadas como **revisión pendiente**. Se muestran en la app con esa etiqueta (bandera `exerciseTextOnly` en `packages/shared/src/flags.ts`) porque Ahú está en Alfa; no se hacen pasar por validadas. Quien revise (R-01 u otra persona del equipo de entrenamiento) debe confirmar instrucciones, rangos y la regla de seguridad de cada una.
+
+| Ficha | Ejercicio | Dónde se usa | Qué revisar |
+|---|---|---|---|
+| AHU-E13 | Dominadas asistidas en máquina | Gimnasio, sesión A | Que la asistencia sea ajustable y la instrucción sea clara |
+| AHU-E14 | Dominadas | Gimnasio, sesión B (solo desde A1) | Rango 5–8 / 5–10 y que no se ofrezca a quien está aprendiendo |
+| AHU-E15 | Fondos en paralelas | Gimnasio, sesión A (solo desde A1) | Posición de hombros y rango cómodo |
+| AHU-E16 | Flexiones inclinadas | Casa | Apoyo estable y progresión de inclinación |
+| AHU-E17 | Sentadilla con peso corporal | Casa sin equipo | Rango 10–15 |
+| AHU-E18 | Puente de glúteos | Casa | Rango 10–15 |
+| AHU-E19 | Remo invertido bajo una mesa firme | Casa | **Seguridad de la mesa** (que aguante el peso de la persona) |
+| AHU-E20 | Peso muerto rumano con mancuernas | Gimnasio y casa con pesas | Postura neutra de la espalda y rango |
+| AHU-E21 | Zancada estática | Casa sin equipo | Equilibrio y rango |
+
+Dosis nuevas de la etapa **I1** (intermedio, 3 series) para las fichas E01–E12: solo se aplican a quien declara entrenar hace 6 meses o más.
+
+## Reglas del motor que conviene revisar
+- Etapa de partida: nunca entrenó → A0 · vuelve tras una pausa → A0 con puerta corta (2 exposiciones en 7 días) · entrena hace menos de 6 meses → A1 · entrena hace 6 meses o más → I1.
+- Duración: 20 min = núcleo (3 ejercicios); 30 = + 2 complementos; 45 = + 1 accesorio y 15 min de caminata opcional; 60 = + 2 accesorios y 15 min de caminata opcional. Sesión mínima de 15 min: 2 ejercicios, 1 serie.
+- Progresión de carga: si el siguiente salto supera 5 % (10 % en mancuernas de hasta 10 kg), no se sube la carga: se sugiere una serie extra y, si ya se hizo, más repeticiones.
+- Ningún ejercicio cambia por el sexo de la persona.

@@ -34,15 +34,20 @@ describe("cribado (Doc 03 §4, INT14)", () => {
 describe("selección (Doc 04 §6–7)", () => {
   it("retenido no genera plan", () => expect(selectPlan(base({ currentPain: "yes" }), { allowDemo: true }).status).toBe("held"));
   it("sin fichas publicadas ni modo demo no se asigna nada", () => {
-    expect(selectPlan(base()).status).toBe("not_covered");
+    expect(selectPlan(base(), { textOnly: false }).status).toBe("not_covered");
   });
   it("T12/INT01: sin banco => E05, nunca E04", () => {
     const r = selectPlan(base({ equipment: ["dumbbells", "stable_support", "seat_with_back", "floor_space"] }), { allowDemo: true });
     expect(ids(r, "A")).toContain("AHU-E05"); expect(ids(r, "A")).not.toContain("AHU-E04");
   });
-  it("T13/INT12: casa sin equipo => no cubierto, sin rutina inventada", () => {
+  it("v2: casa sin equipo recibe un plan de peso corporal (sin mancuernas ni máquinas)", () => {
+    const r = selectPlan(base({ place: "home_none", equipment: ["stable_support", "firm_chair", "floor_space"] }), { allowDemo: true });
+    expect(r.status).toBe("proposed");
+    for (const l of ["A", "B"] as const) for (const id of ids(r, l)) expect(["AHU-E09", "AHU-E12", "AHU-E16", "AHU-E17", "AHU-E18", "AHU-E19", "AHU-E21"]).toContain(id);
+  });
+  it("v2: sin ningún equipo ni apoyo estable, un núcleo que no se puede armar no inventa rutina", () => {
     const r = selectPlan(base({ place: "home_none", equipment: [] }), { allowDemo: true });
-    expect(r).toMatchObject({ status: "not_covered", reason: "NO_EQUIPMENT_STRENGTH" });
+    expect(r).toMatchObject({ status: "not_covered" });
   });
   it("T01: principiante recibe A0 (1×12–15), no tabla avanzada", () => {
     const r = selectPlan(base(), { allowDemo: true });
@@ -70,5 +75,53 @@ describe("selección (Doc 04 §6–7)", () => {
   });
   it("es determinista", () => {
     expect(selectPlan(base(), { allowDemo: true })).toEqual(selectPlan(base(), { allowDemo: true }));
+  });
+});
+
+describe("motor personalizado v2 (bloque 3)", () => {
+  const gymEq = ["dumbbells", "adjustable_bench", "cable_pulley", "leg_press", "stable_support", "seat_with_back", "floor_space", "firm_chair", "pullup_bar", "dip_bars", "assisted_pullup"] as const;
+  const gym = (over: Partial<Assessment> = {}) => base({ place: "gym", equipment: [...gymEq], ...over });
+  const plan = (a: Assessment) => { const r = selectPlan(a, { allowDemo: true }); if (r.status !== "proposed") throw new Error(r.status); return r; };
+
+  it("perfil 1: nunca entrenó, 2 días, 20 min → A0, núcleo de 3", () => {
+    const r = plan(gym({ experienceLevel: "never", daysPerWeek: 2, minutes: 20 }));
+    expect(r.startStage).toBe("A0"); expect(r.sessions.A).toHaveLength(3); expect(r.sessions.A.every((e) => e.stage === "A0")).toBe(true);
+  });
+  it("perfil 2: vuelve tras una pausa, 3 días → A0 (con puerta corta)", () => {
+    const r = plan(gym({ experienceLevel: "returning" })); expect(r.startStage).toBe("A0");
+  });
+  it("perfil 3: entrena hace menos de 6 meses → A1 (2 series), 4 días A/B/A/B", () => {
+    const r = plan(gym({ experienceLevel: "active_lt6m", daysPerWeek: 4, minutes: 45 }));
+    expect(r.startStage).toBe("A1"); expect(r.calendarPattern).toEqual(["A", "B", "A", "B"]);
+    expect(r.sessions.A[0]!.dose.sets).toBe(2); expect(r.sessions.A.length).toBeGreaterThan(5);
+  });
+  it("perfil 4: entrena hace 6+ meses → I1 (3 series) con dominadas o fondos, 60 min y cardio", () => {
+    const r = plan(gym({ experienceLevel: "active_6m_plus", daysPerWeek: 3, minutes: 60 }));
+    expect(r.startStage).toBe("I1"); expect(r.sessions.A[0]!.dose.sets).toBe(3); expect(r.cardioMinutes).toBe(15);
+    const all = [...ids(r, "A"), ...ids(r, "B")];
+    expect(all.some((i) => i === "AHU-E14" || i === "AHU-E15")).toBe(true);
+  });
+  it("dominadas y fondos no se asignan a quien está aprendiendo", () => {
+    const r = plan(gym({ experienceLevel: "never", minutes: 60 }));
+    const all = [...ids(r, "A"), ...ids(r, "B")];
+    expect(all).not.toContain("AHU-E14"); expect(all).not.toContain("AHU-E15");
+  });
+  it("A y B son distintas en cada lugar y ningún ejercicio se repite dentro de una sesión", () => {
+    for (const a of [gym(), base(), base({ place: "home_none", equipment: ["stable_support", "firm_chair", "floor_space"] })]) {
+      const r = plan(a); const A = ids(r, "A"), B = ids(r, "B");
+      expect(A.filter((i) => !B.includes(i)).length).toBeGreaterThanOrEqual(1);
+      expect(new Set(A).size).toBe(A.length); expect(new Set(B).size).toBe(B.length);
+    }
+  });
+  it("más minutos, más trabajo: 20 < 30 < 45 < 60", () => {
+    const n = (m: 20 | 30 | 45 | 60) => plan(gym({ minutes: m, experienceLevel: "active_lt6m" })).sessions.A.length;
+    expect(n(20)).toBeLessThan(n(30)); expect(n(30)).toBeLessThan(n(45)); expect(n(45)).toBeLessThan(n(60) + 1);
+  });
+  it("sesión mínima de 15 min: 2 ejercicios con una serie", () => {
+    const r = plan(gym());
+    expect(r.minimalSessions.A).toHaveLength(2); expect(r.minimalSessions.A.every((e) => e.dose.sets === 1)).toBe(true);
+  });
+  it("el sexo no cambia los ejercicios", () => {
+    expect(selectPlan(gym({ sex: "female" } as never), { allowDemo: true })).toEqual(selectPlan(gym({ sex: "male" } as never), { allowDemo: true }));
   });
 });

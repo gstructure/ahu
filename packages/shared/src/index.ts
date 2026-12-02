@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FLAGS } from "./flags";
 
 /** Tri-estado: "no sé" y omitido NUNCA se convierten en "no" (Doc 05 §5). */
 export const TriState = z.enum(["yes", "no", "unknown", "skipped"]);
@@ -10,6 +11,7 @@ export type Place = z.infer<typeof Place>;
 export const Equipment = z.enum([
   "dumbbells", "adjustable_bench", "stable_support", "firm_chair", "cable_pulley",
   "leg_press", "trap_bar", "seat_with_back", "calf_step", "floor_space",
+  "pullup_bar", "dip_bars", "assisted_pullup",
 ]);
 export type Equipment = z.infer<typeof Equipment>;
 
@@ -58,7 +60,9 @@ export type Assessment = z.infer<typeof AssessmentSchema>;
 export const ScreeningRoute = z.enum(["E1", "E2", "E3", "E4", "E5"]);
 export type ScreeningRoute = z.infer<typeof ScreeningRoute>;
 
-export type Stage = "A0" | "A1";
+/** A0 = aprendizaje; A1 = principiante con base; I1 = intermedio. */
+export type Stage = "A0" | "A1" | "I1";
+export const STAGE_ORDER: readonly Stage[] = ["A0", "A1", "I1"];
 export type ContentStatus = "draft" | "reviewed" | "published" | "retired";
 
 export interface Dose {
@@ -87,8 +91,10 @@ export interface ExerciseCard {
 }
 
 /** Una ficha es asignable a usuarios reales solo si está publicada y tiene recursos. */
-export function isAssignable(card: ExerciseCard, opts: { allowDemo: boolean }): boolean {
+export function isAssignable(card: ExerciseCard, opts: { allowDemo: boolean; textOnly?: boolean }): boolean {
   if (card.status === "published") return card.assets.demo && card.assets.prep;
-  return opts.allowDemo && card.status === "reviewed";
+  // Contenido aprobado sin recursos visuales: solo con instrucciones escritas y etiqueta de revisión pendiente (bandera).
+  return (opts.allowDemo || (opts.textOnly ?? FLAGS.exerciseTextOnly)) && card.status === "reviewed";
 }
 export * from "./coach";
+export * from "./flags";

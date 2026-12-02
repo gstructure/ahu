@@ -51,6 +51,9 @@ export interface Selection {
   screening: { route: "E1" | "E2" | "E3" | "E4" | "E5"; codes: string[]; missing: string[] };
   sessions?: Record<"A" | "B", PlannedEx[]>;
   calendarPattern?: ("A" | "B")[];
+  startStage?: "A0" | "A1" | "I1";
+  minimalSessions?: Record<"A" | "B", PlannedEx[]>;
+  cardioMinutes?: number;
 }
 export interface Plan { id: string; status: "proposed" | "held" | "not_covered" | "accepted" | "superseded"; route: string; selection: Selection }
 export interface SessionRow {

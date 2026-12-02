@@ -280,10 +280,10 @@ describe("propuestas: propuesto ≠ aceptado", () => {
     expect((await say(app2, t2, "tengo poco tiempo")).json().proposal.payload.minutes).toBe(20);
   });
 
-  it("si no hay variante publicada para la combinación, no cambia nada (NOT_APPLICABLE)", async () => {
+  it("si el catálogo no cubre la combinación (equipo insuficiente), no cambia nada (NOT_APPLICABLE)", async () => {
     const { p } = fake([reply({ scenario: "A", intervention: "PRA", visible_text: "Puedo proponerte dos sesiones. ¿Lo dejamos así?", proposed_action: action() })]);
     const app = mk(p, { allowDemo: false }); const t = await ready(app, "a@a.co", { plan: false });
-    await call(app, t, "PUT", "/assessment", COMPLETE);
+    await call(app, t, "PUT", "/assessment", { ...COMPLETE, equipment: ["floor_space"] });
     const r = await propose(app, t);
     const a = await call(app, t, "POST", `/coach/proposals/${r.proposal.id}/accept`, undefined, { "idempotency-key": "coach-key-0003" });
     expect(a.statusCode).toBe(409); expect(a.json().error).toBe("NOT_APPLICABLE");

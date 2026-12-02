@@ -65,6 +65,7 @@ export default function Today() {
       <h1>{title}</h1>
       <p>{body}</p>
       {notice?.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className="btn primary" to={cta.to}>{cta.label}</Link>}
+      {accepted && !open && !notice && <p className="hint" style={{ marginTop: 8 }}>¿Poco tiempo? <Link to="/sesion?min=1">Haz la versión de 15 minutos</Link>.</p>}
       <p style={{ marginTop: 12 }} className="row"><Link className="btn ghost" to="/comida">Armar un plato</Link><Link className="btn ghost" to="/coach">Hablar con el coach</Link></p>
 
       {(weekly.data?.window.state === "open" || weekly.data?.window.state === "pending_overdue") && (
