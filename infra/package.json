@@ -3,22 +3,25 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "description": "Infraestructura de Ah\u00fa en AWS (CDK). Nada se despliega solo: ver docs/DESPLIEGUE_AWS.md.",
+  "description": "Infraestructura de Ahú en AWS (CDK). Nada se despliega solo: ver docs/DESPLIEGUE_AWS.md.",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "synth": "cdk synth --quiet",
-    "cdk": "cdk"
+    "cdk": "cdk",
+    "coach-preview:synth": "cdk --app \"tsx bin/coach-preview.ts\" synth --quiet",
+    "coach-preview:deploy": "cdk --app \"tsx bin/coach-preview.ts\" deploy AhuCoachRelay --require-approval never"
   },
   "dependencies": {
     "aws-cdk-lib": "^2.170.0",
     "constructs": "^10.4.2"
   },
   "devDependencies": {
+    "@types/node": "22.9.0",
     "aws-cdk": "^2.1000.0",
+    "esbuild": "0.24.0",
     "tsx": "4.19.2",
     "typescript": "5.6.3",
-    "vitest": "2.1.8",
-    "@types/node": "22.9.0"
+    "vitest": "2.1.8"
   }
 }

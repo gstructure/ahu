@@ -149,6 +149,9 @@ importers:
       aws-cdk:
         specifier: ^2.1000.0
         version: 2.1149.0
+      esbuild:
+        specifier: 0.24.0
+        version: 0.24.0
       tsx:
         specifier: 4.19.2
         version: 4.19.2

@@ -3,7 +3,7 @@
 Amplify solo sirve páginas, pero Ahú tiene truco: la **vista previa** corre el servidor REAL de la app (las mismas rutas, el mismo motor y la misma base Postgres, compilada a WebAssembly con PGlite) **dentro del navegador**. No hay servidor, base de datos ni correo de verdad: los datos de la demostración viven solo en el navegador de quien la abre (se guardan al recargar) y no se envían a ningún lado.
 
 - **Qué se puede probar:** onboarding, evaluación, propuesta, sesiones guiadas, Constructor de plato, coach (guionado, no es IA real), «Desde tu inicio», revisión dominical (disponible cualquier día), meta con hitos y oferta ilustrativa. Cada persona que abre el enlace es una persona de demostración distinta y **«Empezar de cero»** (franja de arriba) la borra.
-- **Qué NO es:** no sirve para invitar a nadie ni para guardar datos reales; no envía correos; el coach no usa Claude; no se puede abrir `/admin`.
+- **Qué NO es:** no sirve para invitar a nadie ni para guardar datos reales; no envía correos; el coach no usa Claude salvo que se active el relevo (ver `docs/COACH_VISTA_PREVIA.md`); no se puede abrir `/admin`.
 - **Rutas con `#`:** la vista previa usa direcciones como `…amplifyapp.com/#/comida` para que Amplify no necesite reglas de redirección.
 
 ## Cómo se publica

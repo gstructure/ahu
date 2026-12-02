@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_FLAGS, type Assessment } from "@ahu/shared";
 import { api, tokenStore, type AssessmentRes, type CoachState, type HelpResource, type Plan, type ProgressionItem, type SessionRow } from "./api";
 
-export const useMeta = () => useQuery({ queryKey: ["meta"], queryFn: () => api<{ demoContent: boolean; flags?: Partial<import("@ahu/shared").Flags> }>("/meta"), staleTime: Infinity });
+export const useMeta = () => useQuery({ queryKey: ["meta"], queryFn: () => api<{ demoContent: boolean; coachRelay?: boolean; flags?: Partial<import("@ahu/shared").Flags> }>("/meta"), staleTime: Infinity });
 /** Banderas de funciones del servidor (por defecto, todas encendidas mientras llega la respuesta). */
 export const useFlags = (): import("@ahu/shared").Flags => ({ ...DEFAULT_FLAGS, ...(useMeta().data?.flags ?? {}) });
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<{ id: string; email: string }>("/me"), retry: false, enabled: !!tokenStore.current() });

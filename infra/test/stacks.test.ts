@@ -2,6 +2,7 @@ import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { AhuApp } from "../lib/app-stack";
+import { AhuCoachRelay } from "../lib/coach-relay-stack";
 import { AhuData } from "../lib/data-stack";
 import { AhuGithub } from "../lib/github-stack";
 import { loadSettings } from "../lib/settings";
@@ -118,5 +119,20 @@ describe("GitHub: despliegue sin llaves", () => {
     const stmts = Object.values(t.gh.findResources("AWS::IAM::Policy")).flatMap((p) => p.Properties.PolicyDocument.Statement);
     const text = JSON.stringify(stmts);
     expect(text).toContain("role/cdk-*"); expect(text).not.toContain('"Action":"*"'); expect(text).not.toContain("AdministratorAccess");
+  });
+});
+
+describe("relevo del coach para la vista previa", () => {
+  const app = new App();
+  const stack = new AhuCoachRelay(app, "AhuCoachRelay", { env: ENV, modelId: "us.anthropic.claude-sonnet-4-6", bedrockRegion: "us-east-1", allowedOrigin: "https://main.x.amplifyapp.com" });
+  const r = Template.fromStack(stack);
+  it("función con URL pública solo para POST desde la vista previa y con tope de concurrencia", () => {
+    r.hasResourceProperties("AWS::Lambda::Url", { AuthType: "NONE", Cors: Match.objectLike({ AllowMethods: ["POST"], AllowOrigins: ["https://main.x.amplifyapp.com"] }) });
+    r.hasResourceProperties("AWS::Lambda::Function", { ReservedConcurrentExecutions: 5 });
+  });
+  it("su rol solo puede invocar ese modelo, sin comodines", () => {
+    const pol = JSON.stringify(r.findResources("AWS::IAM::Policy"));
+    expect(pol).toContain("bedrock:InvokeModel"); expect(pol).toContain("foundation-model/anthropic.claude-sonnet-4-6");
+    expect(pol).not.toMatch(/"Resource":\s*"\*"/);
   });
 });

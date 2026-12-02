@@ -1,0 +1,214 @@
+{
+  "/AhuCoachRelay": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "<anonymous> (/home/user/ahu/infra/bin/coach-preview.ts:8:1)",
+        "...node internals..."
+      ]
+    },
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "AhuCoachRelay.template.json"
+    }
+  ],
+  "/AhuCoachRelay/RelayUrl": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RelayUrl"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new AhuCoachRelay (/home/user/ahu/infra/lib/coach-relay-stack.ts:44:5)",
+        "<anonymous> (/home/user/ahu/infra/bin/coach-preview.ts:8:1)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AhuCoachRelay/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "....pnpm...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/AhuCoachRelay/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "....pnpm...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/AhuCoachRelay/Relay/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Relay3F9A082A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new NodejsFunction in .pnpm...",
+        "new AhuCoachRelay (/home/user/ahu/infra/lib/coach-relay-stack.ts:28:16)",
+        "<anonymous> (/home/user/ahu/infra/bin/coach-preview.ts:8:1)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AhuCoachRelay/Relay/invoke-function-url": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RelayinvokefunctionurlC2152ECE"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...NodejsFunction.addFunctionUrl in .pnpm...",
+        "new AhuCoachRelay (/home/user/ahu/infra/lib/coach-relay-stack.ts:40:20)",
+        "<anonymous> (/home/user/ahu/infra/bin/coach-preview.ts:8:1)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AhuCoachRelay/Relay/invoke-function": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RelayinvokefunctionB6F125F8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...NodejsFunction.addFunctionUrl in .pnpm...",
+        "new AhuCoachRelay (/home/user/ahu/infra/lib/coach-relay-stack.ts:40:20)",
+        "<anonymous> (/home/user/ahu/infra/bin/coach-preview.ts:8:1)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AhuCoachRelay/LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8a/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8aFD4BFC8A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new NodejsFunction in .pnpm...",
+        "new AhuCoachRelay (/home/user/ahu/infra/lib/coach-relay-stack.ts:28:16)",
+        "<anonymous> (/home/user/ahu/infra/bin/coach-preview.ts:8:1)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AhuCoachRelay/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "....pnpm, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/AhuCoachRelay/Relay/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RelayServiceRoleA21B8CED"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new NodejsFunction in .pnpm...",
+        "new AhuCoachRelay (/home/user/ahu/infra/lib/coach-relay-stack.ts:28:16)",
+        "<anonymous> (/home/user/ahu/infra/bin/coach-preview.ts:8:1)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AhuCoachRelay/Relay/LogRetention/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RelayLogRetention7B6921D7"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new NodejsFunction in .pnpm...",
+        "new AhuCoachRelay (/home/user/ahu/infra/lib/coach-relay-stack.ts:28:16)",
+        "<anonymous> (/home/user/ahu/infra/bin/coach-preview.ts:8:1)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AhuCoachRelay/Relay/FunctionUrl/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RelayFunctionUrl28A1F924"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...NodejsFunction.addFunctionUrl in .pnpm...",
+        "new AhuCoachRelay (/home/user/ahu/infra/lib/coach-relay-stack.ts:40:20)",
+        "<anonymous> (/home/user/ahu/infra/bin/coach-preview.ts:8:1)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AhuCoachRelay/LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8a/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8aServiceRole9741ECFB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new NodejsFunction in .pnpm...",
+        "new AhuCoachRelay (/home/user/ahu/infra/lib/coach-relay-stack.ts:28:16)"
+      ]
+    }
+  ],
+  "/AhuCoachRelay/Relay/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RelayServiceRoleDefaultPolicy76900CA9"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...NodejsFunction.addToRolePolicy in .pnpm...",
+        "new AhuCoachRelay (/home/user/ahu/infra/lib/coach-relay-stack.ts:36:8)",
+        "<anonymous> (/home/user/ahu/infra/bin/coach-preview.ts:8:1)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/AhuCoachRelay/LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8a/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8aServiceRoleDefaultPolicyADDA7DEB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "....pnpm...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ]
+}
