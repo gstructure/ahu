@@ -222,3 +222,42 @@ Generado por `apps/api/scripts/review-knowledge.ts` desde `packages/content/src/
 - **Cinco minutos:** La guía de ejercicio distingue entre fatiga muscular (que cede en uno o dos días) y dolor articular o punzante (que es una señal de alarma). Entrenar con margen, buena técnica y progresión gradual reduce el riesgo de lesión sin perder resultados. En Ahú, si reportas dolor, paramos la progresión de ese ejercicio hasta que me digas que ya pasó.
 - **Ejemplo de Ecuador:** Agujetas en las piernas al día siguiente de la primera sentadilla son normales; un dolor fuerte en la rodilla, no.
 - **Fuentes:** [ACSM · Guías de actividad física](https://www.acsm.org/education-resources/trending-topics-resources/physical-activity-guidelines) · [OMS · Actividad física](https://www.who.int/news-room/fact-sheets/detail/physical-activity)
+
+## Cuando el coach habla primero (banco de momentos)
+
+Los elige el motor (`selectCoachMoment`), uno al día, sin llamar al modelo, solo al abrir la app (nunca como notificación). Prioridad: regreso, lunes, complicación del día, «Un minuto». Bajo D10 solo salen los que no hablan de comida. Ninguno menciona ausencia, rachas ni «te extrañamos» (el linter lo verifica). Todas están `pending`: R-01 las aprueba cambiando `review` en `packages/content/src/coach-moments.ts`.
+
+### minuto — Hoy · Una vez al día, como máximo
+- `minuto_1` (habla de comida; se oculta en D10): ¿Lo vemos en un minuto? Es sobre «{title}». — _pending_
+- `minuto_2` (habla de comida; se oculta en D10): Un minuto con tu coach: «{title}». Tú decides si lo abrimos. — _pending_
+- `minuto_3` (habla de comida; se oculta en D10): Hoy toca un tema corto: «{title}». Por hoy, solo eso. — _pending_
+- `minuto_4` (habla de comida; se oculta en D10): Escuchaste algo sobre «{title}». Veamos qué dice la evidencia, en un minuto. — _pending_
+
+### lunes — Hoy, el lunes · Después de un fin de semana con poco registro
+- `lunes_1`: El fin de semana fue fin de semana. Hoy toca la sesión {letter}, normal. — _pending_
+- `lunes_2`: Lunes sin castigo: hoy toca tu sesión {letter}, tal como estaba. Por hoy, solo eso. — _pending_
+- `lunes_3`: Empieza la semana. Hoy toca tu sesión {letter}; lo del fin de semana ya pasó. — _pending_
+- `lunes_4`: No se cobra el fin de semana. Hoy: sesión {letter}, y listo. — _pending_
+
+### regreso — Progreso y Hoy · Al volver tras 3 días o más sin sesión
+- `regreso_1`: Volviste. Es tu regreso número {n}: lo que importa es volver. — _pending_
+- `regreso_2`: Regreso número {n}. No empiezas de cero: retomas con lo que ya hiciste. — _pending_
+- `regreso_3`: Volviste, y eso es lo que cuenta. Van {n} regresos. — _pending_
+- `regreso_4`: Otro regreso, el {n}. Hoy, solo la sesión; lo demás puede esperar. — _pending_
+
+### complicacion — Hoy · Cuando la persona toca un chip de «Se me complicó el día»
+- `complicacion_1`: Salir tarde pasa. Hoy va la versión de 15 minutos y cuenta como día cumplido. — _pending_
+- `complicacion_2`: Un día complicado no es un día perdido. Hoy elegimos lo que sí cabe. — _pending_
+- `complicacion_3`: Se complicó, y está bien. Lo que sí cabe hoy cuenta. — _pending_
+- `complicacion_4`: Hay días así. Hacemos lo pequeño y mañana sigue el plan normal. — _pending_
+
+### revision — Revisión · Una vez por semana
+- `revision_1` (habla de comida; se oculta en D10): Esta semana aprendiste {learned} y elegiste {decided}. ¿Te funcionó? — _pending_
+- `revision_2` (habla de comida; se oculta en D10): Mirando la semana: aprendiste {learned}; decidiste {decided}. ¿Lo mantenemos o lo cambiamos? — _pending_
+- `revision_3` (habla de comida; se oculta en D10): Aprendiste {learned}. Decidiste {decided}. Tú dices si seguimos así o probamos otra opción dos semanas. — _pending_
+
+### piedra — Progreso · Tu base · Al tomar una decisión o resolver un mito
+- `piedra_1`: Una piedra más en tu base. Van {n} de {total}. — _pending_
+- `piedra_2`: Sumaste una piedra. {n} de {total}. — _pending_
+- `piedra_3`: Tu base crece: {n} de {total} piedras. — _pending_
+- `piedra_4`: Otra piedra, la {n} de {total}. Sin prisa. — _pending_

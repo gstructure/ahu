@@ -6,6 +6,7 @@ import { join, extname } from "node:path";
 const BANNED = [
   /\bevita(r|s)?\b/i, /\bprohibid[oa]s?\b/i, /comida limpia/i, /quemar lo que comiste/i,
   /portarte bien/i, /\bpecado\b/i, /arruinaste todo/i, /rompiste tu racha/i,
+  /te extra(?:ñ|n)amos/i, /\bdías? sin (?:entrenar|venir|registrar)\b/i, /\bllevas \d+ días? sin\b/i, /\bhace (?:mucho|días) que no (?:vienes|entrenas|abres)\b/i, /\bperdiste (?:tu|la) (?:racha|constancia)\b/i,
   /sin excusas/i, /sin dolor no hay resultado/i, /sin ansiedad/i, /versión más ligera/i,
 ];
 // v2 (encargo §5.7): el texto principal nunca habla de lo que Ahú no hace. Los límites, avisos y fuentes viven en un «¿Por qué?» o en

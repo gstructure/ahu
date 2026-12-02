@@ -127,3 +127,18 @@ export function dailyMoment(i: MomentInput): { cardId: string; reason: MomentRea
   if (!pool.length) return null;
   return { cardId: pool[hash(i.today) % pool.length]!, reason: "myth" };
 }
+
+
+// ---------------- Momentos en que el coach habla primero (Manual del Coach v0.2 §7) ----------------
+export type SelectedMoment = { id: "regreso" | "lunes" | "complicacion" | "minuto"; cardId?: string; reason?: MomentReason };
+/**
+ * Un solo momento al día, determinista. Prioridad del manual: regreso, lunes, complicación y luego «Un minuto con tu coach».
+ * Bajo protección D10 se suprimen los momentos ligados a comida, peso o conteo («Un minuto»): quedan regreso, lunes y complicación (versiones neutras).
+ */
+export function selectCoachMoment(i: { returned: boolean; mondayQuiet: boolean; lifeEventToday: boolean; learning: { cardId: string; reason: MomentReason } | null; d10: boolean }): SelectedMoment | null {
+  if (i.returned) return { id: "regreso" };
+  if (i.mondayQuiet) return { id: "lunes" };
+  if (i.lifeEventToday) return { id: "complicacion" };
+  if (i.learning && !i.d10) return { id: "minuto", cardId: i.learning.cardId, reason: i.learning.reason };
+  return null;
+}

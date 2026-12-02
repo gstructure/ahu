@@ -107,6 +107,17 @@ export function countReturns(days: readonly string[], minEmptyDays = 3): number 
   for (let i = 1; i < d.length; i++) if (daysBetween(d[i - 1]!, d[i]!) - 1 >= minEmptyDays) n++;
   return n;
 }
+/**
+ * ¿Hoy es un regreso? Tras 3 o más días sin sesión: el día en que hace una sesión, o el día en que abre la app aún sin sesión.
+ * `n` es el número de ese regreso (el que se muestra). Sin rachas.
+ */
+export function returnToday(today: string, sessionDays: readonly string[], minEmptyDays = 3): { returned: boolean; n: number } {
+  const d = [...new Set(sessionDays)].sort(); const had = d.includes(today);
+  const last = d.filter((x) => x < today).at(-1);
+  const gap = last ? daysBetween(last, today) - 1 >= minEmptyDays : false;
+  const base = countReturns(d);
+  return { returned: gap, n: gap && !had ? base + 1 : base };
+}
 /** ¿El lunes llega después de un fin de semana con poco registro (ninguna sesión y a lo sumo un plato)? */
 export function mondayAfterQuietWeekend(today: string, sessionDays: readonly string[], plateDays: readonly string[]): boolean {
   if (weekdayIndex(today) !== 0) return false;

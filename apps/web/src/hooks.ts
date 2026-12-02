@@ -40,6 +40,9 @@ export const useKnowledge = () => useQuery({ queryKey: ["knowledge"], queryFn: (
 
 export const useMoment = () => useQuery({ queryKey: ["moment"], queryFn: () => api<{ moment: { reason: string; card: import("./api").KnowledgeCardView } | null }>("/knowledge/moment"), staleTime: Infinity });
 
+export type CoachMoment = { id: "regreso" | "lunes" | "complicacion" | "minuto"; text: string };
+export const useCoachMoment = () => useQuery({ queryKey: ["coach-moment"], queryFn: () => api<{ moment: CoachMoment | null }>("/coach-moment"), staleTime: Infinity });
+
 export interface EnergyToday { active: boolean; target?: number; eatenKcal?: number; remaining?: number; partial?: boolean; over?: boolean; line?: string; mode?: "calorias" | "macros"; floor?: { kind: string; kcal: number } | null; reasonNote?: string | null; macros?: { target: { proteinG: number; proteinRange: [number, number]; fatG: number; carbsG: number }; eaten: { proteinG: number; carbsG: number; fatG: number } } }
 export const useEnergyToday = () => useQuery({ queryKey: ["energy-today"], queryFn: () => api<EnergyToday>("/energy/today"), staleTime: 15_000 });
 
