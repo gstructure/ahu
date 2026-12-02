@@ -169,3 +169,28 @@ describe("motor personalizado v2 (bloque 3)", () => {
     expect(selectPlan(gym({ sex: "female" } as never), { allowDemo: true })).toEqual(selectPlan(gym({ sex: "male" } as never), { allowDemo: true }));
   });
 });
+
+describe("decisiones del pilar «Aprender para elegir» cambian el plan", () => {
+  const gymEq = ["dumbbells", "adjustable_bench", "cable_pulley", "leg_press", "stable_support", "seat_with_back", "floor_space", "firm_chair", "pullup_bar", "dip_bars", "assisted_pullup"] as const;
+  const gymA = (o: Partial<Assessment> = {}) => base({ place: "gym", equipment: [...gymEq], experienceLevel: "active_lt6m", daysPerWeek: 3, minutes: 45, ...o });
+  const run = (a: Assessment) => { const r = selectPlan(a, { allowDemo: true }); if (r.status !== "proposed") throw new Error(r.status); return r; };
+  it("torso y pierna: sesión A de piernas y B de torso", () => {
+    const r = run(gymA({ trainingStyle: "upper_lower" })); expect(r.trainingStyle).toBe("upper_lower");
+    const A = r.sessions.A.map((e) => e.id), B = r.sessions.B.map((e) => e.id);
+    expect(A).toEqual(expect.arrayContaining(["AHU-E01", "AHU-E20"])); expect(B).toEqual(expect.arrayContaining(["AHU-E04"]));
+    expect(A).not.toContain("AHU-E04");
+  });
+  it("split por grupos con base: hombros y piernas / pecho, espalda y brazos", () => {
+    const r = run(gymA({ trainingStyle: "split" })); expect(r.trainingStyle).toBe("split"); expect(r.sessions.A.map((e) => e.id)).toContain("AHU-E08");
+  });
+  it("un principiante de 2 días pide split y recibe cuerpo completo (no es elegible)", () => {
+    expect(run(gymA({ experienceLevel: "never", daysPerWeek: 2, trainingStyle: "split" })).trainingStyle).toBe("full_body");
+    expect(run(gymA({ daysPerWeek: 2, trainingStyle: "upper_lower" })).trainingStyle).toBe("full_body");
+  });
+  it("cardio: ninguno quita los 15 minutos; intervalos solo con base y cribado sin señales", () => {
+    expect(run(gymA({ cardio: "none" })).cardioMinutes).toBe(0);
+    expect(run(gymA({ cardio: "bike" })).cardioKind).toBe("bike");
+    expect(run(gymA({ cardio: "intervals" })).cardioKind).toBe("intervals");
+    expect(run(gymA({ cardio: "intervals", experienceLevel: "never" })).cardioKind).toBe("walk");
+  });
+});

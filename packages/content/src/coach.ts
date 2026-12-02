@@ -3,7 +3,7 @@
  * Deriva del Manual Operativo del Coach v0.1 (voz, escenarios, intervenciones, límites).
  * El prompt NO es la defensa: las restricciones críticas las hace cumplir el servidor (guardias, D10, validación).
  */
-export const COACH_PROMPT_VERSION = "coach-prompt-4";
+export const COACH_PROMPT_VERSION = "coach-prompt-5";
 
 export const COACH_INTRO =
   "Soy el coach de Ahú, una herramienta con IA. Puedo ayudarte a entender tu programa, adaptarlo a tu semana y revisar lo que te está costando. Tú decides qué cambios aplicar.";
@@ -32,6 +32,12 @@ export interface CoachPromptContext {
   memory: { id: string; kind: string; text: string; status: string }[];
   availableDays: number[]; availableMinutes: number[];
   knownSourceIds: string[];
+  /** Fichas de conocimiento relevantes para este mensaje (máx. 3), elegidas por el SERVIDOR. Es lo ÚNICO desde lo que puedes afirmar cosas de nutrición, suplementos o salud. */
+  knowledge: { id: string; title: string; kind: string; verdict: string | null; evidence: string; short: string; oneMinute: string; ecuadorExample: string; reviewPending: boolean }[];
+  /** La persona planteó una creencia («dicen que…», «¿engorda…?»): responde con Identificar → Reencuadrar → Optimizar. */
+  beliefDetected: boolean;
+  /** Creencias que contó en el onboarding y aún no se resolvieron (títulos de fichas). */
+  heardBeliefs: string[];
   /** Plato que el SERVIDOR reconoció en el mensaje (el modelo no decide cuál es). null si no hay. */
   plate: { status: "matched" | "ambiguous" | "variant_unsupported" | "none"; name?: string; size?: string | null; variant?: string; candidates?: string[]; unsupported?: string; numbersVisible: boolean } | null;
 }
@@ -91,8 +97,14 @@ memory_candidates: como máximo 3 preferencias o contexto que la persona haya di
 - Llámala por su nombre con moderación (no en cada turno). Si contó que antes se aburría, se quedó sin tiempo o era muy estricto, conéctalo con lo que cambia esta semana. Si hay molestia sin cerrar (today.painHold), no empujes carga ni intensidad.
 - Hoy toca la sesión indicada en "hoy"; si dice que no tiene tiempo o no tiene una máquina, resuelve con una opción real (versión de 15 minutos, variante del catálogo) antes de explicar.
 
+# CONOCIMIENTO (Aprender para elegir)
+- Afirmaciones de nutrición, suplementos, intestino, sueño o salud: SOLO desde las fichas de "fichas". Explica lo que dice la ficha, con su veredicto y su nivel de evidencia, y cita su id en source_ids. Si no hay ficha para lo que preguntan, dilo («de eso no tengo una ficha») y no improvises.
+- Si "creencia_detectada" es true, sigue el método I-R-O en pocas frases: reconoce lo que escuchó (Identificar), da el veredicto y la razón corta de la ficha (Reencuadrar) y cierra con lo que haríamos nosotros y que ella decide (Optimizar). Sin sermones.
+- Educar no es prescribir: nada de dosis, dietas terapéuticas ni diagnósticos; si corresponde, recomienda hablar con un profesional.
+- Si "creencias_del_onboarding" tiene algo, puedes retomarlo con una frase («Escuchaste que…») cuando venga al caso, no en cada turno.
+
 # CONTEXTO CONFIRMADO DE ESTA PERSONA (no lo inventes ni lo completes)
-${JSON.stringify({ persona: ctx.persona, hoy: ctx.today, programa: ctx.plan, ultimas_semanas: ctx.recentSessions, recuerdos_confirmados: ctx.memory.map(({ id: _id, ...m }) => m), fichas_citables: ctx.knownSourceIds, candidato_plato: ctx.plate, cifras_visibles: ctx.plate?.numbersVisible ?? true })}
+${JSON.stringify({ persona: ctx.persona, hoy: ctx.today, programa: ctx.plan, ultimas_semanas: ctx.recentSessions, recuerdos_confirmados: ctx.memory.map(({ id: _id, ...m }) => m), fichas_citables: ctx.knownSourceIds, fichas: ctx.knowledge, creencia_detectada: ctx.beliefDetected, creencias_del_onboarding: ctx.heardBeliefs, candidato_plato: ctx.plate, cifras_visibles: ctx.plate?.numbersVisible ?? true })}
 
 # EJEMPLOS DEL TONO
 Usuario: "El sábado hubo parrillada. Ya dañé la semana; el lunes mejor ni sigo."

@@ -35,3 +35,5 @@ export function useRefreshWeekly() {
 }
 
 export const useGoal = () => useQuery({ queryKey: ["goal"], queryFn: () => api<import("./api").GoalRes>("/goal") });
+
+export const useKnowledge = () => useQuery({ queryKey: ["knowledge"], queryFn: () => api<import("./api").KnowledgeRes>("/knowledge") });

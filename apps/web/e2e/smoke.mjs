@@ -154,6 +154,32 @@ await page.getByRole("button", { name: /Borrar: En casa cocina otra persona/ }).
 ok("coach: lo recordado es visible y borrable", true);
 await shot("14-coach-memoria");
 
+// ---------- Aprender para elegir ----------
+await page.getByLabel("Escribe tu mensaje").fill("dicen que la papa es mala");
+await page.getByRole("button", { name: "Enviar" }).click();
+await page.getByTestId("chat-ficha").waitFor();
+ok("coach: ante una creencia responde con la ficha (I-R-O) y la abre en el chat", /papa/i.test(await page.getByTestId("chat-ficha").innerText()));
+await page.getByRole("tab", { name: "Aprender" }).click();
+await page.getByRole("heading", { name: "Aprende y elige." }).waitFor();
+ok("aprender: hay decisiones y mitos, y las fichas sensibles pendientes no se muestran", (await page.getByText("¿El arroz engorda?").count()) > 0 && (await page.getByText("¿Cómo quieres entrenar?").count()) > 0 && (await page.getByText(/suplementos/i).count()) === 0 && (await page.getByText(/detox/i).count()) === 0);
+await page.getByLabel("Buscar").fill("arroz");
+await page.getByRole("button", { name: /¿El arroz engorda\?/ }).first().click();
+await page.getByTestId("knowledge-card").getByRole("button", { name: "Sí, lo he escuchado" }).click();
+await page.getByTestId("knowledge-card").getByText("Depende").waitFor();
+ok("aprender: Identificar → veredicto y respuesta corta", true);
+await page.getByTestId("knowledge-card").getByRole("button", { name: "Entendido" }).click();
+await page.getByText("Resuelto ✓").waitFor();
+await page.getByRole("button", { name: "← Todas las fichas" }).click();
+await page.getByLabel("Buscar").fill("cardio");
+await page.getByRole("button", { name: /¿Qué cardio\?/ }).first().click();
+await page.getByTestId("knowledge-card").getByRole("button", { name: "Ver la respuesta" }).click();
+await page.getByTestId("decision-options").waitFor();
+await page.getByTestId("decision-options").getByRole("button", { name: "Elijo esta" }).click();
+await page.getByText(/^Listo: /).waitFor();
+ok("aprender: «Elijo esta» aplica la decisión y lo dice", true);
+await shot("14b-aprender");
+await page.getByRole("tab", { name: "Hablar" }).click();
+
 // ---------- Comida: Constructor de plato ----------
 const block = page.locator('[data-testid="nutrient-block"]');
 const dishBtn = (name) => page.locator(".dish-btn", { hasText: name });

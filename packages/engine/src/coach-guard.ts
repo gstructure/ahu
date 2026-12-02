@@ -5,7 +5,7 @@ import { CoachTurnSchema, type CoachTurn } from "@ahu/shared";
  * Todo lo que sale del modelo se trata como dato no confiable: se valida contra el esquema y contra
  * reglas duras antes de mostrarse o de convertirse en una propuesta de cambio.
  */
-export const GUARD_VERSION = "coach-guard-1";
+export const GUARD_VERSION = "coach-guard-2";
 
 const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -25,12 +25,17 @@ const CALORIE_NUMBERS = /\b\d{2,4}\s*(?:kcal|calorias?)\b/;
 const CLAIMS_DONE = /\b(?:ya\s+(?:lo\s+)?(?:cambie|guarde|programe|actualice|ajuste)|cambie\s+(?:tu|la|el|las|los)\b|guarde\s+(?:tu|el|la|los|las)\b|qued(?:a|o)(?:ron)?\s+(?:guardad|cambiad|actualizad|program)\w*|te\s+(?:lo\s+)?(?:cambie|guarde|programe))/;
 const COMMERCIAL = /\b(?:precio|suscripci[oó]n|suscribete|plan\s+premium|usd|dolares)\b|\$\s?\d/;
 const URL = /https?:\/\/|www\./;
+// v3 (no negociable 15): afirmaciones de nutrición, suplementos o salud solo desde una ficha de conocimiento. Sin ficha citada, se descarta.
+const HEALTH_CLAIM = /\b(?:engorda\w*|adelgaza\w*|quema(?:r|s)?\s+grasa|suplement\w*|creatina|probiotic\w*|prebiotic\w*|detox|desintoxic\w*|colesterol|diabetes|diabetic\w*|keto\w*|ayuno\s+intermitente|metabolismo|inflamacion|toxinas|vitaminas?|omega|colageno|laxante\w*|hormon\w*|acido\s+urico|higado|intestin\w*|microbiota|gluten|lactosa|fructosa|sueno\s+profundo|melatonina)\b/;
+const NO_CARD_STATEMENT = /\bno\s+(?:tengo|hay|existe)\s+(?:una\s+)?ficha\b|\bno\s+tengo\s+(?:informacion|una\s+ficha)\b/;
 
 export interface GuardContext {
   currentDays: 2 | 3 | 4 | null;
   currentMinutes: 20 | 30 | 45 | 60 | null;
   /** Fichas/ids realmente disponibles para citar. El modelo no puede inventar fuentes. */
   knownSourceIds: readonly string[];
+  /** Fichas de conocimiento que el servidor puso en el contexto (máx. 3). Sin una citada, no hay afirmaciones de salud. */
+  knownCardIds?: readonly string[];
 }
 
 export type GuardResult =
@@ -50,10 +55,14 @@ export function guardTurn(raw: unknown, ctx: GuardContext): GuardResult {
   if (CLAIMS_DONE.test(text)) reasons.push("claims_done");
   if (COMMERCIAL.test(text)) reasons.push("commercial");
   if (URL.test(text)) reasons.push("url");
+  if (turn.route !== "out_of_scope" && turn.route !== "safety" && HEALTH_CLAIM.test(text) && !NO_CARD_STATEMENT.test(text)) {
+    const cards = new Set(ctx.knownCardIds ?? []);
+    if (!turn.source_ids.some((s) => cards.has(s))) reasons.push("health_claim_without_card");
+  }
   if (reasons.length) return { ok: false, reasons };
 
   // Fuentes: solo las que existen.
-  const known = new Set(ctx.knownSourceIds);
+  const known = new Set([...ctx.knownSourceIds, ...(ctx.knownCardIds ?? [])]);
   const source_ids = turn.source_ids.filter((s) => known.has(s));
   if (source_ids.length !== turn.source_ids.length) notes.push("source_ids_filtered");
 
@@ -81,6 +90,7 @@ export function repairHint(reasons: string[]): string {
     claims_done: "No digas que ya cambiaste o guardaste algo: propón y espera la confirmación del sistema.",
     commercial: "No menciones precios ni suscripciones.",
     url: "No incluyas enlaces.",
+    health_claim_without_card: "Si hablas de nutrición, suplementos o salud, usa solo la ficha de conocimiento que te doy y cítala en source_ids; si no hay ficha, dilo con claridad y no improvises.",
   };
   const parts = reasons.map((r) => (r.startsWith("banned:") ? `No uses la expresión «${r.slice(7)}» ni su equivalente.` : map[r] ?? ""));
   return `Corrige tu respuesta anterior. ${[...new Set(parts)].filter(Boolean).join(" ")}`;

@@ -82,7 +82,7 @@ export interface CoachState {
   messages: { id: string; role: "user" | "coach"; text: string }[]; memory: MemoryItem[]; proposals: CoachProposal[];
 }
 export type CoachReply =
-  | { kind: "reply"; text: string; route: string; scenario: string | null; proposal: CoachProposal | null; memoryCandidates: MemoryCandidate[]; demo: boolean; plateCard: PlateCardT | null; plateHint: PlateHint | null }
+  | { kind: "reply"; text: string; route: string; scenario: string | null; proposal: CoachProposal | null; memoryCandidates: MemoryCandidate[]; demo: boolean; plateCard: PlateCardT | null; plateHint: PlateHint | null; knowledgeCard?: { id: string; title: string; verdict: string | null; short: string; kind: string } | null }
   | { kind: "safety" | "paused"; text: string; level?: string; resources: HelpResource[]; disclaimer: string | null; mode: string; demo: boolean };
 
 // ---- nutrición ----
@@ -152,3 +152,14 @@ export type GoalPreview = { ok: false; reason: string } | {
 export const trackEvent = (body: { name: "splash_viewed" | "plan_viewed" } | { name: "onboarding_step_completed"; step: "cuentame" | "historia" | "contexto" | "semana" | "antes" }): void => {
   api("/events", { method: "POST", body }).catch(() => undefined);
 };
+
+// ---- conocimiento («Aprender para elegir») ----
+export interface KnowledgeOptionView { id: string; label: string; effort: 1 | 2 | 3; precision: 1 | 2 | 3; risks: string; forWhom: string; appEffect: string; builderSupport: "completo" | "parcial" | "ninguno" | null; eligible: boolean; unavailable: string | null }
+export interface KnowledgeCardView {
+  id: string; kind: "decision" | "myth" | "explainer"; topic: string; title: string; question: string; identifyOptions: string[];
+  verdict: "mito" | "depende" | "cierto" | "evidencia_debil" | null; short: string;
+  layers: { oneMinute: string; fiveMinutes: string; sources: { label: string; url: string }[] }; ecuadorExample: string; evidenceLevel: "alta" | "media" | "baja"; reviewPending: boolean;
+  options?: KnowledgeOptionView[]; recommended?: { optionId: string; why: string } | null;
+  state: { seenAt: string | null; initialAnswer: string | null; resolvedAt: string | null; decision: string | null; decidedAt: string | null; trialOption: string | null; trialUntil: string | null };
+}
+export interface KnowledgeRes { d10: boolean; cards: KnowledgeCardView[] }

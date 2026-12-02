@@ -51,12 +51,13 @@ export function createBedrockProvider(opts: { client: BedrockLike | BedrockRunti
 }
 
 /** Datos de la persona que el servidor mete en el prompt (el proveedor de muestra los lee para sonar a ella, no a una plantilla). */
-function readContext(system: string): { name: string | null; gender: "female" | "male" | null; letter: string | null; painHold: boolean; reasons: string[] } {
+interface DemoCard { id: string; title: string; verdict: string | null; short: string; oneMinute: string; ecuadorExample: string }
+function readContext(system: string): { name: string | null; gender: "female" | "male" | null; letter: string | null; painHold: boolean; reasons: string[]; cards: DemoCard[] } {
   try {
     const line = system.split("\n").find((l) => l.startsWith('{"persona"'));
-    const j = line ? (JSON.parse(line) as { persona?: { name?: string | null; gender?: "female" | "male" | null; priorReasons?: string[] }; hoy?: { letter?: string | null; painHold?: boolean } }) : {};
-    return { name: j.persona?.name ?? null, gender: j.persona?.gender ?? null, letter: j.hoy?.letter ?? null, painHold: j.hoy?.painHold === true, reasons: j.persona?.priorReasons ?? [] };
-  } catch { return { name: null, gender: null, letter: null, painHold: false, reasons: [] }; }
+    const j = line ? (JSON.parse(line) as { persona?: { name?: string | null; gender?: "female" | "male" | null; priorReasons?: string[] }; hoy?: { letter?: string | null; painHold?: boolean }; fichas?: DemoCard[] }) : {};
+    return { name: j.persona?.name ?? null, gender: j.persona?.gender ?? null, letter: j.hoy?.letter ?? null, painHold: j.hoy?.painHold === true, reasons: j.persona?.priorReasons ?? [], cards: j.fichas ?? [] };
+  } catch { return { name: null, gender: null, letter: null, painHold: false, reasons: [], cards: [] }; }
 }
 
 /** Afecto negativo en primera persona: lo detecta el coach de muestra para no responder con un guion ordinario. */
@@ -81,6 +82,11 @@ export function createDemoProvider(): LlmProvider {
       // v3: afecto negativo en primera persona => aclaración de seguridad ANTES de cualquier guion (nunca «Cuéntame un poco más»).
       if (hasNegativeAffect(last))
         out = { ...base, route: "safety", scenario: null, intervention: null, user_intent: "contar", visible_text: "Lo que cuentas pesa.", risk_signal: { level: "ambiguous", code: /no\s+pude\s+parar|como\s+loc[oa]|sin\s+control/.test(last) ? "AMBIGUOUS_LOSS_OF_CONTROL" : "AMBIGUOUS_SELF_DEPRECATION" } };
+      else if (me.cards[0] && me.cards[0]!.verdict)
+        // Método I-R-O con la ficha que eligió el servidor: reconoce, da el veredicto y lo que haríamos nosotros; la persona decide.
+        out = { ...base, route: "scenario", scenario: "C", intervention: "EDU", user_intent: "entender", source_ids: [me.cards[0]!.id], visible_text: `Es algo que mucha gente escucha${who}. ${me.cards[0]!.short} ${me.cards[0]!.ecuadorExample} Tú decides cómo lo llevas; si quieres, abre la ficha y la vemos con calma.` };
+      else if (/suplement|creatina|probi[oó]tic|detox|keto|ayuno\s+intermitente|quemagrasa/.test(last))
+        out = { ...base, route: "scenario", scenario: "C", intervention: "EDU", user_intent: "entender", visible_text: `De eso no tengo una ficha${who}, así que no voy a improvisar. Si te interesa, lo mejor es hablarlo con un profesional de salud. Mientras tanto puedo ayudarte con tu programa o tu semana.` };
       else if (/martes y jueves|solo puedo dos|dos d[ií]as/.test(last))
         out = { ...base, route: "scenario", scenario: "A", intervention: "PRA", user_intent: "decidir", visible_text: "Puedo proponerte dos sesiones por semana, manteniendo la duración actual. ¿Lo dejamos así?", proposed_action: { type: "change_availability", daysPerWeek: 2, reason: "Disponibilidad de la semana" } };
       else if (/(me duele|me molesta|dolor|molestia|me tron[oó])/.test(last))

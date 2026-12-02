@@ -44,4 +44,18 @@ describe("privacidad: descargar y borrar", () => {
     }
     expect((await call(a, "GET", "/me")).statusCode).toBe(401); // la sesión ya no existe
   });
+
+  it("belief_map entra a la descarga de datos y se borra con la cuenta", async () => {
+    const a = await login("bm@a.co"); const b = await login("bm2@b.co");
+    for (const t of [a, b]) await call(t, "PUT", "/assessment", COMPLETE);
+    await call(a, "POST", "/knowledge/beliefs", { heard: ["arroz", "papa"] });
+    await call(a, "POST", "/knowledge/myth_arroz/seen"); await call(b, "POST", "/knowledge/beliefs", { heard: ["pan"] });
+    const ex = (await call(a, "GET", "/me/export")).json();
+    const rows = ex.data.belief_map as { cardId: string; userId: string }[];
+    expect(rows.map((r) => r.cardId).sort()).toEqual(["myth_arroz", "myth_papa"]);
+    expect(JSON.stringify(ex)).not.toContain("myth_pan\"");
+    expect((await call(a, "DELETE", "/me", { confirm: "BORRAR" })).statusCode).toBe(200);
+    const left = await db.select().from(schema.beliefMap);
+    expect(left.map((r) => r.cardId)).toEqual(["myth_pan"]); // solo queda lo de la otra persona
+  });
 });

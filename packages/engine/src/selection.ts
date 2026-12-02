@@ -30,6 +30,9 @@ export type SelectionResult =
       minimalSessions: Record<SessionLetter, PlannedExercise[]>;
       /** Cardio ligero opcional (caminata) que se suma en sesiones de 45 y 60 min. */
       cardioMinutes: number;
+      cardioKind: "walk" | "bike" | "intervals" | "none";
+      /** Estilo vigente (puede diferir del pedido si no es elegible). */
+      trainingStyle: "full_body" | "upper_lower" | "split";
       startStage: Stage;
       /** Semana de Base (0 = primera) usada para rotar complementos. */
       week: number;
@@ -81,6 +84,18 @@ const SLOTS_I1: Partial<Record<Place3, Record<SessionLetter, Day>>> = {
   home_dumbbells: {
     A: { core: [["AHU-E01", "AHU-E12"], ["AHU-E20"], ["AHU-E08", "AHU-E22"]], extras: [["AHU-E24"], ["AHU-E22", "AHU-E24"], ["AHU-E09"]], accessories: [["AHU-E25"]] },
     B: { core: [["AHU-E04", "AHU-E05"], ["AHU-E19", "AHU-E07"], ["AHU-E07"]], extras: [["AHU-E23"], ["AHU-E10"], ["AHU-E25"]], accessories: [["AHU-E16"]] },
+  },
+};
+
+/** Torso y pierna: día A piernas, día B torso. */
+const SLOTS_UL: Partial<Record<Place3, Record<SessionLetter, Day>>> = {
+  gym: {
+    A: { core: [["AHU-E01", "AHU-E03"], ["AHU-E20", "AHU-E03"], ["AHU-E24", "AHU-E12"]], extras: [["AHU-E09"], ["AHU-E25"]], accessories: [["AHU-E18"]] },
+    B: { core: [["AHU-E04", "AHU-E05"], ["AHU-E14", "AHU-E13", "AHU-E06"], ["AHU-E08", "AHU-E22"]], extras: [["AHU-E07"], ["AHU-E10", "AHU-E11"]], accessories: [["AHU-E23", "AHU-E15"]] },
+  },
+  home_dumbbells: {
+    A: { core: [["AHU-E01", "AHU-E12"], ["AHU-E20", "AHU-E18"], ["AHU-E24", "AHU-E21"]], extras: [["AHU-E09"], ["AHU-E25"]], accessories: [["AHU-E17"]] },
+    B: { core: [["AHU-E04", "AHU-E05"], ["AHU-E19", "AHU-E07"], ["AHU-E08", "AHU-E22"]], extras: [["AHU-E07", "AHU-E10"], ["AHU-E23"]], accessories: [["AHU-E16"]] },
   },
 };
 
@@ -139,9 +154,17 @@ export function selectPlan(a: Assessment, opts: SelectOptions = {}): SelectionRe
   const allowDemo = opts.allowDemo ?? false;
   const place: Place3 = a.place === "gym" ? "gym" : a.place === "home_none" ? "home_none" : "home_dumbbells";
   const start = startStage(a.experienceLevel);
-  const table = (start === "I1" ? SLOTS_I1[place] : undefined) ?? SLOTS[place];
+  // Estilo de entrenamiento (decisión «¿Cómo quieres entrenar?»). Sin elección: intermedio → split; el resto, cuerpo completo.
+  // Torso y pierna y split piden 3 o más días y base (A1+); si no se cumple, cuerpo completo.
+  const wanted = a.trainingStyle ?? (start === "I1" ? "split" : "full_body");
+  const styleOk = wanted === "full_body" || ((a.daysPerWeek ?? 2) >= 3 && rank(start) >= rank("A1") && place !== "home_none");
+  const style = styleOk ? wanted : "full_body";
+  const table = (style === "split" ? SLOTS_I1[place] : style === "upper_lower" ? SLOTS_UL[place] : undefined) ?? SLOTS[place];
   const minutes = (a.minutes ?? 30) as 20 | 30 | 45 | 60;
   const budget = { ...BUDGET[minutes] };
+  const cleared = a.concerningSymptoms === "no" && a.knownConditionOrProfessionalRestriction === "no";
+  const cardioKind: "walk" | "bike" | "intervals" | "none" = a.cardio === "none" ? "none" : a.cardio === "intervals" && !(rank(start) >= rank("A1") && cleared) ? "walk" : (a.cardio ?? "walk");
+  if (cardioKind === "none") budget.cardioMinutes = 0;
   if (start === "I1" && minutes >= 45) budget.extras = 3; // el split intermedio lleva tres complementos
   const week = Math.max(0, Math.floor(opts.week ?? 0));
   const stageFor = (id: string): Stage => opts.stageByExercise?.[id] ?? start;
@@ -171,7 +194,7 @@ export function selectPlan(a: Assessment, opts: SelectOptions = {}): SelectionRe
   }
 
   const calendarPattern: SessionLetter[] = a.daysPerWeek === 4 ? ["A", "B", "A", "B"] : a.daysPerWeek === 3 ? ["A", "B", "A"] : ["A", "B"];
-  return { status: "proposed", screening, sessions, minimalSessions: minimal, cardioMinutes: budget.cardioMinutes, startStage: start, calendarPattern, week, version: SELECTION_VERSION };
+  return { status: "proposed", screening, sessions, minimalSessions: minimal, cardioMinutes: budget.cardioMinutes, cardioKind, trainingStyle: style, startStage: start, calendarPattern, week, version: SELECTION_VERSION };
 }
 
 export { EXERCISES };
