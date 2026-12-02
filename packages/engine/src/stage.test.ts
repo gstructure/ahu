@@ -27,5 +27,15 @@ describe("puerta A0→A1 (Doc 04 §5)", () => {
     expect(decideStageGate(four({ reps: [9] }), "A0", 12).code).toBe("OUT_OF_RANGE");
     expect(decideStageGate(four({ reps: [null] }), "A0", 12).code).toBe("INSUFFICIENT_DATA");
   });
-  it("ya en A1 no propone", () => expect(decideStageGate(four(), "A1", 10).code).toBe("ALREADY_A1"));
+  it("en A1 sin exposiciones propias no propone I1", () => expect(decideStageGate(four(), "A1", 10).code).toBe("NOT_ENOUGH_EXPOSURES"));
+  it("en I1 no hay etapa siguiente", () => expect(decideStageGate(four(), "I1", 10).code).toBe("ALREADY_TOP"));
+  it("A1 → I1: cuatro exposiciones en A1 proponen la siguiente etapa", () => {
+    const h = [0, 5, 10, 15].map((n) => ex(n, { stage: "A1", reps: [10] }));
+    expect(decideStageGate(h, "A1", 10)).toMatchObject({ code: "PROPOSE_I1", to: "I1" });
+  });
+  it("quien vuelve de una pausa sube con 2 exposiciones en 7 días (A0 corto)", () => {
+    const h = [ex(0), ex(8)];
+    expect(decideStageGate(h, "A0", 12, { returning: true })).toMatchObject({ code: "PROPOSE_A1" });
+    expect(decideStageGate(h, "A0", 12).code).toBe("NOT_ENOUGH_EXPOSURES");
+  });
 });

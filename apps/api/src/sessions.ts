@@ -7,7 +7,7 @@ import type { Stage } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { track } from "./telemetry.ts";
 
-const { plans, workoutSessions, setLogs, userLoads, acceptedChanges, symptomClearances } = schema;
+const { plans, assessments, workoutSessions, setLogs, userLoads, acceptedChanges, symptomClearances } = schema;
 
 interface SnapEx { id: string; version: number; name: string; stage: Stage; dose: { sets: number; repMin: number; repMax: number }; restSeconds: readonly [number, number]; targetLoad?: { load: number; unit: string } }
 interface Snapshot { exercises: SnapEx[]; plannedMinutes?: number }
@@ -37,7 +37,9 @@ const triAll = (v: (boolean | null)[]): boolean | undefined =>
 export async function computeProgression(db: Db, uid: string) {
   const [plan] = await db.select().from(plans).where(and(eq(plans.userId, uid), eq(plans.status, "accepted"))).limit(1);
   if (!plan) return [];
-  const sel = plan.selection as { sessions: Record<"A" | "B", { id: string }[]> };
+  const sel = plan.selection as { sessions: Record<"A" | "B", { id: string }[]>; startStage?: Stage };
+  const [asm] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+  const returning = (asm?.data as { experienceLevel?: string } | undefined)?.experienceLevel === "returning";
   const ids = [...new Set([...sel.sessions.A, ...sel.sessions.B].map((e) => e.id))];
   const stages = await currentStages(db, uid);
   const closed = await db.select().from(workoutSessions)
@@ -50,7 +52,7 @@ export async function computeProgression(db: Db, uid: string) {
 
   return ids.map((id) => {
     const card = byId(id)!;
-    const stage = stages[id] ?? "A0";
+    const stage = stages[id] ?? sel.startStage ?? "A0";
     const dose = card.doses[stage];
     const groups = new Map<string, typeof logs>();
     for (const l of logs.filter((x) => x.exerciseId === id)) groups.set(l.sessionId, [...(groups.get(l.sessionId) ?? []), l]);
@@ -77,7 +79,7 @@ export async function computeProgression(db: Db, uid: string) {
     const loadDecision = decideLoadProgression(loadExposures, {
       repRange: [dose.repMin, dose.repMax], plannedSets: dose.sets, availableLoads: available.get(id) ?? [], symptomHold,
     });
-    const stageDecision = decideStageGate(stageExposures, stage, card.doses.A0.repMin);
+    const stageDecision = decideStageGate(stageExposures, stage, card.doses[stage].repMin, { returning });
     return { exerciseId: id, stage, dose, load: loadDecision, loadUnit: loadExposures.at(-1)?.unit ?? null, stageGate: stageDecision, symptomHold };
   });
 }
@@ -85,12 +87,13 @@ export async function computeProgression(db: Db, uid: string) {
 export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now: () => Date }) {
   const { db, now } = deps;
 
-  async function buildSnapshot(uid: string, plan: typeof plans.$inferSelect, letter: "A" | "B"): Promise<Snapshot> {
-    const planned = (plan.selection as { sessions: Record<"A" | "B", { id: string }[]> }).sessions[letter];
+  async function buildSnapshot(uid: string, plan: typeof plans.$inferSelect, letter: "A" | "B", minimal = false): Promise<Snapshot> {
+    const planSel = plan.selection as { sessions: Record<"A" | "B", { id: string }[]>; minimalSessions?: Record<"A" | "B", { id: string }[]>; startStage?: Stage };
+    const planned = minimal && planSel.minimalSessions ? planSel.minimalSessions[letter] : planSel.sessions[letter];
     const stages = await currentStages(db, uid); const targets = await currentLoadTargets(db, uid);
     return { exercises: planned.map(({ id }) => {
-      const c = byId(id)!; const stage = stages[id] ?? "A0";
-      return { id, version: c.version, name: c.name, stage, dose: c.doses[stage], restSeconds: c.restSeconds, ...(targets[id] ? { targetLoad: targets[id] } : {}) };
+      const c = byId(id)!; const stage = stages[id] ?? planSel.startStage ?? "A0";
+      return { id, version: c.version, name: c.name, stage, dose: minimal ? { ...c.doses[stage], sets: 1 } : c.doses[stage], restSeconds: c.restSeconds, ...(targets[id] ? { targetLoad: targets[id] } : {}) };
     }) };
   }
 
@@ -104,7 +107,8 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     const done = await db.select({ id: workoutSessions.id }).from(workoutSessions)
       .where(and(eq(workoutSessions.userId, uid), eq(workoutSessions.planId, plan.id), inArray(workoutSessions.status, ["completed", "partial"])));
     const letter: "A" | "B" = done.length % 2 === 0 ? "A" : "B";
-    const snapshot = await buildSnapshot(uid, plan, letter);
+    const minimal = (req.body as { minimal?: boolean } | undefined)?.minimal === true; // versión de 15 minutos
+    const snapshot = await buildSnapshot(uid, plan, letter, minimal);
     try {
       const [s] = await db.insert(workoutSessions).values({ userId: uid, planId: plan.id, letter, status: "in_progress", snapshot, startedAt: now() }).returning();
       await track(db, uid, "session_started", { letter }, `session_started:${s!.id}`);
@@ -228,7 +232,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
       let payload: unknown;
       if (body.data.kind === "stage") {
         if (cur.stageGate.action !== "propose") return reply.code(409).send({ error: "NOT_PROPOSED", code: cur.stageGate.code });
-        payload = { from: cur.stage, to: "A1" };
+        payload = { from: cur.stage, to: cur.stageGate.code === "PROPOSE_I1" ? "I1" : "A1" };
       } else {
         if (cur.load.action !== "propose" || cur.load.to !== body.data.to) return reply.code(409).send({ error: "STALE_PROPOSAL", code: cur.load.code });
         const unit = cur.loadUnit; // la unidad sale de las exposiciones que originaron la propuesta (determinista)

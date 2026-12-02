@@ -4,7 +4,7 @@ import type { Assessment, Equipment } from "@ahu/shared";
  * Del onboarding conversacional (encargo v2 §5.2) a los campos que usan el cribado y la selección.
  * Solo RELLENA lo que falta: lo que la persona respondió de forma explícita nunca se pisa. Determinista y sin modelo.
  */
-export const GYM_EQUIPMENT: readonly Equipment[] = ["dumbbells", "adjustable_bench", "stable_support", "firm_chair", "cable_pulley", "leg_press", "trap_bar", "seat_with_back", "calf_step", "floor_space"];
+export const GYM_EQUIPMENT: readonly Equipment[] = ["dumbbells", "adjustable_bench", "stable_support", "firm_chair", "cable_pulley", "leg_press", "trap_bar", "seat_with_back", "calf_step", "floor_space", "pullup_bar", "dip_bars", "assisted_pullup"];
 export const HOME_DUMBBELLS_EQUIPMENT: readonly Equipment[] = ["dumbbells", "stable_support", "firm_chair", "floor_space"];
 export const HOME_NONE_EQUIPMENT: readonly Equipment[] = ["stable_support", "firm_chair", "floor_space"];
 

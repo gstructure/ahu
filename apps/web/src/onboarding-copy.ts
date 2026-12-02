@@ -37,3 +37,10 @@ export const PRIVACY_FULL = [
 ];
 
 export const LUGAR: Record<string, string> = { gym: "gimnasio", home_dumbbells: "casa con pesas", home_none: "casa sin equipo" };
+
+/** Etapa «Base»: cómo se cuenta el arranque según de dónde viene la persona. */
+export const BASE_STAGE: Record<"A0" | "A1" | "I1", string> = {
+  A0: "Empiezas en Base: aprender cada movimiento con calma, 1 serie por ejercicio. Cuando se sienta firme, subimos juntos.",
+  A1: "Empiezas en Base con 2 series: ya tienes cierta costumbre y tu plan lo reconoce.",
+  I1: "Empiezas en un nivel intermedio: 3 series por ejercicio y ejercicios más exigentes. Si algo pesa demasiado, lo bajamos.",
+};

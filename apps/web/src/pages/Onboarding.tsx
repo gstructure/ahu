@@ -8,7 +8,7 @@ import { Logotipo } from "../brand";
 import { CONSENT_TEXT, MISSING_LABELS, doseText, heldNotice, reasonText } from "../copy";
 import { useAssessment, usePlan, useSaveAssessment } from "../hooks";
 import { Loader, LoaderSteps } from "../loader";
-import { LUGAR, PRIVACY_FULL, PRIVACY_SHORT, historiaCard, semanaCard } from "../onboarding-copy";
+import { BASE_STAGE, LUGAR, PRIVACY_FULL, PRIVACY_SHORT, historiaCard, semanaCard } from "../onboarding-copy";
 import { Choice, ErrorBox } from "../ui";
 import { HelpResources } from "../components";
 import { DISCLAIMER, resourcesFor } from "@ahu/content";
@@ -268,7 +268,7 @@ function PlanScreen({ person, v, plan, onRedo, onGoHome, qc }: { person: { sex: 
     );
   }
   const A = sel.sessions?.A ?? []; const days = v.daysPerWeek ?? sel.calendarPattern?.length ?? 2; const pattern = sel.calendarPattern ?? [];
-  const slots = WEEK_DAYS[days] ?? WEEK_DAYS[2]!; const sets = A[0]?.dose.sets ?? 1;
+  const slots = WEEK_DAYS[days] ?? WEEK_DAYS[2]!;
   return (
     <main className="shell" aria-labelledby="t-plan">
       <Bar step="plan" />
@@ -276,7 +276,8 @@ function PlanScreen({ person, v, plan, onRedo, onGoHome, qc }: { person: { sex: 
       <h1 id="t-plan">{person.name}, esta es tu primera semana.</h1>
       <section className="card plan-card" aria-label="Resumen de tu plan">
         <p className="plan-line">{days} días · {v.minutes} min · {LUGAR[v.place ?? ""] ?? ""}</p>
-        <p style={{ margin: 0 }}>Arrancas con {sets} {sets === 1 ? "serie" : "series"} por ejercicio y vas subiendo cuando tu cuerpo lo pide.</p>
+        <p style={{ margin: 0 }}>{BASE_STAGE[sel.startStage ?? "A0"]}</p>
+        {(sel.cardioMinutes ?? 0) > 0 && <p className="hint">Si te queda energía, suma {sel.cardioMinutes} minutos de caminata ligera al final.</p>}
       </section>
       <div className="week" role="list" aria-label="Tu semana">
         {WEEK.map((d, i) => { const k = slots.indexOf(i); const letter = k >= 0 ? pattern[k] ?? "" : i === 6 ? "REV" : ""; return <div key={d} role="listitem" className={`wd ${k >= 0 ? "on" : ""}`}><b>{d}</b><span>{letter}</span></div>; })}

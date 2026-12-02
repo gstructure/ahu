@@ -1,3 +1,4 @@
+import type { Stage } from "@ahu/shared";
 /**
  * P-CARGA — progresión de carga (Doc 04 v0.2 §8.2, aprobado; precedencia Doc 05 §2.3).
  *
@@ -7,6 +8,10 @@
  */
 
 export const LOAD_INCREASE_CAP = 0.05; // hasta 5 % de la carga actual (Doc 05 §2, resolución 3)
+/** Mancuernas de hasta 10 kg: los saltos disponibles son grandes, así que se acepta hasta 10 %. */
+export const LIGHT_DUMBBELL_CAP = 0.1;
+export const LIGHT_DUMBBELL_MAX_KG = 10;
+const MAX_EXTRA_SETS = 1;
 
 export type LoadUnit = "per_dumbbell" | "total" | "machine_selector";
 
@@ -14,7 +19,7 @@ export type LoadUnit = "per_dumbbell" | "total" | "machine_selector";
 export interface Exposure {
   exerciseId: string; // p. ej. "AHU-E04"
   exerciseVersion: number;
-  stage: "A0" | "A1";
+  stage: Stage;
   equipmentId: string; // mismo equipo/máquina para ser comparable
   load: number;
   unit: LoadUnit;
@@ -29,6 +34,8 @@ export interface Exposure {
 export interface ProgressionContext {
   repRange: readonly [number, number]; // p. ej. [10, 12]
   plannedSets: number;
+  /** Series de la etapa antes de añadir volumen (para limitar a una serie extra). Por defecto, `plannedSets`. */
+  baseSets?: number;
   /** Cargas disponibles ordenadas ascendente, en la misma unidad que `load`. Vacío = desconocido. */
   availableLoads: readonly number[];
   /** Hay síntomas reportados sin confirmación posterior de la persona: la progresión sigue suspendida. */
@@ -40,7 +47,9 @@ export type ProgressionDecision =
   | { code: "SYMPTOMS_SUSPEND"; action: "hold" }
   | { code: "HOLD_LOAD"; action: "hold"; suggestAddRep: boolean }
   | { code: "PROPOSE_INCREASE"; action: "propose"; from: number; to: number; pct: number }
-  | { code: "NO_COMPATIBLE_INCREMENT"; action: "hold" };
+  | { code: "NO_COMPATIBLE_INCREMENT"; action: "hold" }
+  /** El salto de carga supera el tope: se progresa con más repeticiones y, si ya no caben, con una serie extra. */
+  | { code: "ADD_VOLUME"; action: "hold"; option: "reps" | "set"; blockedTo: number; pct: number };
 
 function comparable(a: Exposure, b: Exposure): boolean {
   return (
@@ -91,7 +100,12 @@ export function decideLoadProgression(
   if (next === undefined) return { code: "NO_COMPATIBLE_INCREMENT", action: "hold" };
 
   const pct = (next - last.load) / last.load;
-  if (pct > LOAD_INCREASE_CAP + 1e-9) return { code: "NO_COMPATIBLE_INCREMENT", action: "hold" };
+  const cap = last.unit === "per_dumbbell" && next <= LIGHT_DUMBBELL_MAX_KG ? LIGHT_DUMBBELL_CAP : LOAD_INCREASE_CAP;
+  if (pct > cap + 1e-9) {
+    // Ya está en el techo del rango: primero se suma una serie (una vez); si no, más repeticiones dentro de un margen corto.
+    const option = ctx.plannedSets < (ctx.baseSets ?? ctx.plannedSets) + MAX_EXTRA_SETS ? "set" : "reps";
+    return { code: "ADD_VOLUME", action: "hold", option, blockedTo: next, pct };
+  }
 
   return { code: "PROPOSE_INCREASE", action: "propose", from: last.load, to: next, pct };
 }

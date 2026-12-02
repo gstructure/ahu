@@ -32,9 +32,21 @@ describe("P-CARGA (Doc 04 §8.2)", () => {
     expect(d).toMatchObject({ code: "PROPOSE_INCREASE", from: 10, to: 10.5 });
   });
 
-  it("T07/INT03: siguiente carga +20 % no se propone", () => {
+  it("T07/INT03: siguiente carga +20 % no se propone; se sugiere una serie extra", () => {
     const d = decideLoadProgression([exp(), exp()], { ...ctx, availableLoads: [10, 12] });
-    expect(d.code).toBe("NO_COMPATIBLE_INCREMENT");
+    expect(d).toMatchObject({ code: "ADD_VOLUME", action: "hold", option: "set", blockedTo: 12 });
+  });
+
+  it("P-CARGA v2: con la serie extra ya añadida, el salto grande sugiere más repeticiones", () => {
+    const d = decideLoadProgression([exp(), exp()], { ...ctx, availableLoads: [10, 12], baseSets: 1 });
+    expect(d).toMatchObject({ code: "ADD_VOLUME", option: "reps" });
+  });
+
+  it("P-CARGA v2: mancuernas de hasta 10 kg aceptan hasta 10 %", () => {
+    const light = decideLoadProgression([exp({ load: 9.5 }), exp({ load: 9.5 })], { ...ctx, availableLoads: [9.5, 10] });
+    expect(light).toMatchObject({ code: "PROPOSE_INCREASE", to: 10 });
+    const heavy = decideLoadProgression([exp({ load: 12 }), exp({ load: 12 })], { ...ctx, availableLoads: [12, 12.8] });
+    expect(heavy.code).toBe("ADD_VOLUME");
   });
 
   it("una sola exposición al tope no basta", () => {
