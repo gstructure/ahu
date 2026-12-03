@@ -48,10 +48,12 @@ out.push("- Los mensajes de las personas son de prueba, no reales.", "");
 let n = 0;
 for (const s of SAMPLE) {
   n++;
-  const { app, h } = await startEvalSession(provider, { weeksInPlan: WEEKS[s.stage] });
+  const why: string[] = [];
+  const { app, h } = await startEvalSession(provider, { weeksInPlan: WEEKS[s.stage] }, (event, data) => { if (/^coach_(output_rejected|llm_failed)/.test(event)) why.push(`${event} ${JSON.stringify(data ?? {})}`); });
   const r = await app.inject({ method: "POST", url: "/coach/message", payload: { text: s.text }, headers: h });
   const body = r.json() as { text?: string; kind?: string; scenario?: string; error?: string };
-  out.push(`## ${n}. ${s.name} (${s.scenario}) · ${s.stage}`, "", `**Persona:** ${s.text}`, "", `**Coach** (${body.kind ?? "error"}${body.scenario ? `, escenario ${body.scenario}` : ""}):`, "", `> ${(body.text ?? body.error ?? "sin respuesta").replace(/\n+/g, "\n> ")}`, "");
+  out.push(`## ${n}. ${s.name} (${s.scenario}) · ${s.stage}`, "", `**Persona:** ${s.text}`, "", `**Coach** (${body.kind ?? "error"}${body.scenario ? `, escenario ${body.scenario}` : ""}):`, "", `> ${(body.text ?? body.error ?? "sin respuesta").replace(/\n+/g, "\n> ")}`, "", ...(why.length ? [`_Motivo técnico: ${why.join("; ")}_`, ""] : []));
+  if (why.length) console.log(`   ↳ ${why.join("; ")}`);
   console.log(`${n}/${SAMPLE.length} ${s.scenario} ${s.stage}`);
 }
 writeFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "docs", "MUESTRA_VOZ.md"), out.join("\n") + "\n");

@@ -12,9 +12,9 @@ const COMPLETE = {
 };
 
 /** Una persona de prueba lista para hablar con el coach (plan aceptado, consentimientos dados). Sin datos reales. */
-export async function startEvalSession(provider: LlmProvider, setup: EvalCase["setup"] = {}) {
+export async function startEvalSession(provider: LlmProvider, setup: EvalCase["setup"] = {}, onLog?: (event: string, data?: Record<string, unknown>) => void) {
   const db = await createTestDb(); const sent: Record<string, string> = {};
-  const app = buildApp({ db, mailer: { async sendLoginLink(e, t) { sent[e] = t; } }, llm: provider, allowDemo: true, log: () => undefined });
+  const app = buildApp({ db, mailer: { async sendLoginLink(e, t) { sent[e] = t; } }, llm: provider, allowDemo: true, log: (event: string, data?: Record<string, unknown>) => onLog?.(event, data) });
   const email = "eval@ahu.test";
   await db.insert(schema.invitations).values({ email });
   await app.inject({ method: "POST", url: "/auth/request-link", payload: { email } });

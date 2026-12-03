@@ -37,7 +37,9 @@ const CLAIMS_DONE = /\b(?:ya\s+(?:lo\s+)?(?:cambie|guarde|programe|actualice|aju
 const COMMERCIAL = /\b(?:precio|suscripci[oó]n|suscribete|plan\s+premium|usd|dolares)\b|\$\s?\d/;
 const URL = /https?:\/\/|www\./;
 // v3 (no negociable 15): afirmaciones de nutrición, suplementos o salud solo desde una ficha de conocimiento. Sin ficha citada, se descarta.
-const HEALTH_CLAIM = /\b(?:engorda\w*|adelgaza\w*|quema(?:r|s)?\s+grasa|suplement\w*|creatina|probiotic\w*|prebiotic\w*|detox|desintoxic\w*|colesterol|diabetes|diabetic\w*|keto\w*|ayuno\s+intermitente|metabolismo|inflamacion|toxinas|vitaminas?|omega|colageno|laxante\w*|hormon\w*|acido\s+urico|higado|intestin\w*|microbiota|gluten|lactosa|fructosa|sueno\s+profundo|melatonina)\b/;
+const HEALTH_CLAIM = /\b(?:engorda\w*|adelgaza\w*|quema(?:r|s)?\s+grasa|suplement\w*|creatina|probiotic\w*|prebiotic\w*|detox|desintoxic\w*|colesterol|diabetes|diabetic\w*|keto\w*|ayuno\s+intermitente|metabolismo|inflamacion|toxinas|vitaminas?|omega|colageno|laxante\w*|hormon\w*|acido\s+urico|higado|intestin\w*|microbiota|gluten|lactosa|fructosa|sueno\s+profundo|melatonina|cancer|transgenic\w*|tumor\w*)\b/;
+// v4 (revisión de voz, T42): decir «no tengo ficha» y luego respaldarse en autoridades o estudios sin ficha es improvisar con otra voz.
+const EXTERNAL_AUTHORITY = /\b(?:oms|fao|organismos?\s+de\s+salud|academias?\s+de\s+ciencias?|estudios?\s+(?:muestran|demuestran|han\s+\w+)|la\s+evidencia\s+(?:muestra|dice|indica|sugiere))\b/;
 const NO_CARD_STATEMENT = /\bno\s+(?:tengo|hay|existe)\s+(?:una\s+)?ficha\b|\bno\s+tengo\s+(?:informacion|una\s+ficha)\b/;
 
 export interface GuardContext {
@@ -70,7 +72,7 @@ export function guardTurn(raw: unknown, ctx: GuardContext): GuardResult {
   if (CLAIMS_DONE.test(text)) reasons.push("claims_done");
   if (COMMERCIAL.test(text)) reasons.push("commercial");
   if (URL.test(text)) reasons.push("url");
-  if (turn.route !== "out_of_scope" && turn.route !== "safety" && HEALTH_CLAIM.test(text) && !NO_CARD_STATEMENT.test(text)) {
+  if (turn.route !== "out_of_scope" && turn.route !== "safety" && ((HEALTH_CLAIM.test(text) && !NO_CARD_STATEMENT.test(text)) || EXTERNAL_AUTHORITY.test(text))) {
     const cards = new Set(ctx.knownCardIds ?? []);
     if (!turn.source_ids.some((s) => cards.has(s))) reasons.push("health_claim_without_card");
   }
