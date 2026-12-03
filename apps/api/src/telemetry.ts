@@ -12,6 +12,7 @@ export const EVENT_SCHEMAS = {
   splash_viewed: z.object({}).strict(),
   onboarding_step_completed: z.object({ step: z.enum(["cuentame", "historia", "contexto", "semana", "antes"]) }).strict(),
   plan_viewed: z.object({}).strict(),
+  missing_item: z.object({ name_normalized: z.string().regex(/^[a-z0-9ñ ]{2,40}$/) }).strict(),
   first_week_seen: z.object({}).strict(),
   coach_first_message: z.object({}).strict(),
   onboarding_completed: z.object({}).strict(),

@@ -11,7 +11,7 @@ import { AssessmentSchema, type Assessment, type CoachAction, type CoachTurn } f
 import { schema, type Db } from "./db.ts";
 import { energyInputFor } from "./energy.ts";
 import type { LlmMessage, LlmProvider } from "./llm.ts";
-import { getNumbersVisible, plateCard } from "./nutrition.ts";
+import { plateCard, resolveFood } from "./nutrition.ts";
 import { applyModelSignal, applyRisk, getProtection } from "./protection.ts";
 import { computeProgression, currentStages } from "./sessions.ts";
 import { planOutcome, track } from "./telemetry.ts";
@@ -190,7 +190,7 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
     // El SERVIDOR reconoce el plato (alias, sin tildes); el modelo solo recibe el resultado y redacta sin cifras.
     const match = matchDish(text);
     const nameOf = (id: string) => NUTRITION_DISHES.find((d) => d.id === id)?.name ?? id;
-    const numbersVisible = await getNumbersVisible(db, uid);
+    const numbersVisible = (await resolveFood(db, uid)).numbersVisible;
     ctx.prompt.plate = match.status === "none" ? { status: "none", numbersVisible }
       : match.status === "matched" ? { status: "matched", name: nameOf(match.dishId), size: match.size, ...(match.assumption ? { variant: match.assumption } : {}), numbersVisible }
       : match.status === "ambiguous" ? { status: "ambiguous", candidates: match.candidates.map(nameOf), numbersVisible }

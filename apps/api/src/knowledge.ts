@@ -29,7 +29,7 @@ export async function knowledgeProfile(db: Db, uid: string, energyEligible = fal
 }
 
 /** Guarda una nueva versión de la evaluación con un parche (las decisiones cambian la app al instante). */
-async function patchAssessment(db: Db, uid: string, patch: Partial<Assessment>): Promise<void> {
+export async function patchAssessment(db: Db, uid: string, patch: Partial<Assessment>): Promise<void> {
   const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
   if (!a) return;
   const merged = AssessmentSchema.parse({ ...(a.data as object), ...patch });

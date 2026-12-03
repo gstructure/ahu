@@ -60,6 +60,28 @@ ok("plan aceptado", true); await shot("02-hoy");
 
 // Comida: cálculo real del Constructor
 await page.getByRole("link", { name: "Comer", exact: true }).click();
+await page.getByTestId("guide-elegir").waitFor();
+ok("guía: Comer abre el paso 1 (elegir) con «Cocinan en casa / Compro fuera» y sin lista larga", await page.getByRole("radio", { name: "Compro fuera" }).isVisible() && (await page.locator(".dish-list li").count()) <= 4);
+await page.getByRole("button", { name: /Armar por partes/ }).click();
+await page.getByLabel("¿Qué tiene tu plato?").fill("arroz, pollo y ensalada de chochos");
+await page.getByRole("button", { name: "Separar por partes" }).click();
+await page.getByTestId("parte-desconocida").waitFor();
+await page.getByRole("radio", { name: "Más (el doble)" }).first().check();
+await page.getByRole("button", { name: "Seguir con este plato" }).click();
+await page.getByTestId("guide-aprende").waitFor();
+await page.getByTestId("tab-mano").waitFor();
+ok("guía: mano sin gramos, y la parte desconocida queda sin cifras", await page.getByTestId("tab-mano").isVisible() && !/\d+\s*g\b/.test(await page.getByTestId("tab-mano").innerText()) && await page.getByText(/todavía no lo tengo/).isVisible());
+await page.getByRole("tab", { name: "Calorías" }).click();
+await page.getByTestId("tab-calorias").getByText(/≈ \d+ kcal/).waitFor();
+await page.getByRole("button", { name: /Elegir Calorías/ }).click();
+await page.getByText(/Guardado\. El conteo diario/).waitFor();
+ok("guía: «Elegir Calorías» queda como referencia por plato mientras la revisión profesional sigue pendiente", true);
+await page.getByRole("button", { name: "Seguir", exact: true }).click();
+await page.getByTestId("guide-guarda").waitFor();
+await page.getByRole("button", { name: "Solo practicar, no guardar" }).click();
+await page.getByTestId("guide-done").waitFor();
+ok("guía: practicar no guarda nada", (await page.getByText("No guardamos nada").count()) === 1);
+await page.getByRole("button", { name: "Registrar otro plato" }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
 ok("comida: 18 platos en la lista (más 9 de almuerzo ejecutivo) del catálogo", (await page.locator(".dish-list li").count()) === 18);
 await page.locator(".dish-btn", { hasText: "Encebollado" }).click();
