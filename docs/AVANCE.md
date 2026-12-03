@@ -167,3 +167,7 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 ## v5 · Bloque 1 — Aceptar y seguir
 **Qué cambió.** Ahora hay una sola pantalla para revisar tu plan: «Tu primera semana». Tocas los días que quieres entrenar, ves qué toca cada uno y sigues con «Me queda bien»; después un solo aviso («Antes de empezar, tres cosas») y la pantalla «¡Tu semana está lista!». Ya no aparece el cuadro «Nada cambia hasta que la aceptes» después de aceptar.
 **Cómo probar.** En `https://main.d2hzg36ktv0er3.amplifyapp.com/` (usa «Reiniciar» en Acerca de esta prueba si ya tienes datos): termina el onboarding → en «Tu primera semana» toca un día para quitarlo y otro para ponerlo → «Ver ejercicios» → «Me queda bien» → «Acepto y empiezo» → «¡Tu semana está lista!» → «Mejor después, ir a Hoy». Recarga: no vuelve a aparecer la revisión ni el puente.
+
+## v5 · Bloque 2 — Navegación y avisos
+**Qué cambió.** Abajo hay cuatro puertas con ícono y palabra: Hoy, Comer, Coach y Yo. «Progreso» ahora es Yo. Los dos avisos de arriba se convirtieron en un botón pequeño «Vista previa» que abre «Acerca de esta prueba». Dentro de Yo hay «Privacidad y datos» con lo que de verdad recibe el coach.
+**Cómo probar.** En `https://main.d2hzg36ktv0er3.amplifyapp.com/`: toca «Vista previa» (arriba a la derecha) → lee la hoja → «Entendido». Toca Comer, Coach, Yo y Hoy en la barra de abajo. En Yo → «Ver privacidad y datos»: revisa la lista «Lo que recibe el coach con IA». En el entrenamiento y en «Tu primera semana» la barra de abajo no aparece.

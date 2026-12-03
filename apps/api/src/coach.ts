@@ -45,7 +45,7 @@ export function summarize(action: CoachAction): string {
 }
 
 /** Contexto MÍNIMO para el modelo: sin respuestas de salud (síntomas, condiciones, lesiones, embarazo). */
-async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean, text = ""): Promise<{ prompt: CoachPromptContext; guard: GuardContext }> {
+export async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean, text = ""): Promise<{ prompt: CoachPromptContext; guard: GuardContext }> {
   const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
   const data = (a?.data ?? {}) as Partial<Assessment>;
   const [plan] = await db.select().from(plans).where(and(eq(plans.userId, uid), eq(plans.status, "accepted"))).limit(1);

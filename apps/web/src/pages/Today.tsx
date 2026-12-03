@@ -104,9 +104,9 @@ export default function Today() {
           <section className="card" aria-label="¿Qué almorzaste?" data-testid="hoy-almuerzo">
             <p className="label">¿Qué almorzaste?</p>
             <div className="row">
-              <Link className="btn select" to="/comida?plato=ejecutivo">Almuerzo ejecutivo</Link>
-              <Link className="btn ghost" to="/comida?plato=ayer">Lo mismo que ayer</Link>
-              <Link className="btn ghost" to="/comida">Otro plato</Link>
+              <Link className="btn select" to="/comer?plato=ejecutivo">Almuerzo ejecutivo</Link>
+              <Link className="btn ghost" to="/comer?plato=ayer">Lo mismo que ayer</Link>
+              <Link className="btn ghost" to="/comer">Otro plato</Link>
             </div>
           </section>
           <section className="card soft" aria-label="Tu semana" data-testid="hoy-semana">
@@ -119,7 +119,7 @@ export default function Today() {
           <h2 style={{ marginTop: 0 }}>{title}</h2>
           <p>{body}</p>
           {notice?.urgent ? <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} /> : <Link className={notice ? "btn select" : "btn primary"} to={cta.to}>{cta.label}</Link>}
-          <p style={{ marginTop: 12 }} className="row"><Link className="btn ghost" to="/comida">Armar un plato</Link><Link className="btn ghost" to="/coach">Hablar con el coach</Link></p>
+          <p style={{ marginTop: 12 }} className="row"><Link className="btn ghost" to="/comer">Armar un plato</Link><Link className="btn ghost" to="/coach">Hablar con el coach</Link></p>
         </>
       )}
 

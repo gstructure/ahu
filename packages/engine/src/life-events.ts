@@ -33,9 +33,9 @@ export function lifeAction(type: LifeEventType, ctx: LifeContext): LifeAction {
     case "sin_gym":
       return { type, kind: "home_session", to: "/sesion?casa=1", cta: "Entrenar en casa", line: "Sin gimnasio, hoy hacemos la sesión en casa con mancuernas o tu peso corporal.", countsAsDay: true, alt: REST_ALT };
     case "calle":
-      return { type, kind: "dish_shortcut", to: "/comida?plato=ejecutivo", cta: "Registrar el plato más parecido", line: "Comer en la calle es parte de la vida. Elige el plato que más se parezca y listo.", countsAsDay: false };
+      return { type, kind: "dish_shortcut", to: "/comer?plato=ejecutivo", cta: "Registrar el plato más parecido", line: "Comer en la calle es parte de la vida. Elige el plato que más se parezca y listo.", countsAsDay: false };
     case "social":
-      return { type, kind: "dish_shortcut", to: "/comida?plato=parrillada", cta: "Registrar lo del fin de semana", line: "El fin de semana fue fin de semana. Registra lo que quieras y el lunes seguimos, normal.", countsAsDay: false };
+      return { type, kind: "dish_shortcut", to: "/comer?plato=parrillada", cta: "Registrar lo del fin de semana", line: "El fin de semana fue fin de semana. Registra lo que quieras y el lunes seguimos, normal.", countsAsDay: false };
     case "sin_ganas":
       return { type, kind: "minimal_session", to: ctx.minimalSessionEnabled ? "/sesion?min=1" : "/", cta: ctx.minimalSessionEnabled ? "Probar 15 minutos" : "Hoy cuenta como descanso", line: "Sin ganas también pasa. Prueba 15 minutos; si no se da, hoy descansas y no pasa nada.", countsAsDay: true, alt: REST_ALT };
   }

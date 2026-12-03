@@ -27,7 +27,10 @@ const T = 60_000; page.setDefaultTimeout(T);
 
 await page.goto(BASE + "/");
 await page.getByRole("heading", { name: "Tu base. Todos los días." }).waitFor({ timeout: 90_000 });
-ok("la vista previa arranca sola, sin inicio de sesión, y avisa que corre en el navegador", await page.getByTestId("preview-banner").isVisible());
+await page.getByTestId("preview-banner").click();
+ok("la vista previa arranca sola, sin inicio de sesión, y «Acerca de esta prueba» avisa que corre en el navegador", /navegador/.test(await page.getByRole("dialog", { name: "Acerca de esta prueba" }).innerText()));
+await page.keyboard.press("Escape");
+ok("la hoja se cierra con Escape", (await page.getByRole("dialog").count()) === 0);
 await shot("00-bienvenida");
 await page.getByRole("button", { name: "Empecemos" }).click();
 await page.getByLabel("¿Cómo te llamas?").fill("Lucía"); await choose("Mujer"); await page.getByLabel("¿Qué edad tienes?").fill("34");
@@ -50,7 +53,7 @@ await page.getByTestId("hoy-sesion").waitFor();
 ok("plan aceptado", true); await shot("02-hoy");
 
 // Comida: cálculo real del Constructor
-await page.getByRole("link", { name: "Comida", exact: true }).click();
+await page.getByRole("link", { name: "Comer", exact: true }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
 ok("comida: 18 platos en la lista (más 9 de almuerzo ejecutivo) del catálogo", (await page.locator(".dish-list li").count()) === 18);
 await page.locator(".dish-btn", { hasText: "Encebollado" }).click();
@@ -69,7 +72,7 @@ await page.getByLabel("Referencia: Encebollado").waitFor();
 ok("coach: la tarjeta del plato trae la cifra del motor (Encebollado grande ≈ 630 kcal)", await page.getByLabel("Referencia: Encebollado").getByText("≈ 630 kcal").isVisible()); await shot("04-coach");
 
 // Revisión, medidas y meta (revisión disponible cualquier día en la vista previa)
-await page.getByRole("link", { name: "Progreso", exact: true }).click();
+await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c").fill("90");
 await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
 await page.getByTestId("progress-card").getByText("Inicio: 92,8 kg").waitFor();
@@ -87,7 +90,7 @@ await choose("Mantener todo igual");
 await page.getByRole("button", { name: "Cerrar mi semana" }).click();
 await page.getByTestId("review-feedback").waitFor();
 const fbTxt = await page.getByTestId("review-feedback").innerText(); ok("revisión: mensaje del coach con hechos (-0,8 kg)", /-0,8 kg/.test(fbTxt), fbTxt.slice(0, 160)); await shot("05-revision");
-await page.getByRole("link", { name: "Progreso", exact: true }).click();
+await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
 await page.locator("#pf-sex").selectOption("male"); await page.locator("#pf-h").fill("175"); await page.locator("#pf-h").blur();
 await page.locator("#goal-kg").fill("85"); await page.getByRole("button", { name: "Ver mis hitos" }).click();
@@ -115,6 +118,7 @@ await shot("07-d10");
 
 // Empezar de cero
 page.once("dialog", (d) => d.accept());
+await page.getByTestId("preview-banner").click();
 await page.getByRole("button", { name: "Empezar de cero" }).click();
 await page.getByRole("heading", { name: "Tu base. Todos los días." }).waitFor({ timeout: 90_000 });
 ok("«Empezar de cero» borra a la persona de demostración", true);

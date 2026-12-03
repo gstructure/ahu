@@ -46,7 +46,7 @@ export default function FirstWeek() {
           <div className="coin" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /></svg></div>
           <p>Ahora veamos un almuerzo que <b>sí comes</b>. Son 3 toques.</p>
         </div>
-        <button type="button" className="btn primary big" onClick={() => nav("/comida", { replace: true })}>Ver mi comida</button>
+        <button type="button" className="btn primary big" onClick={() => nav("/comer", { replace: true })}>Ver mi comida</button>
         <Link className="link-btn" style={{ alignSelf: "center", textDecoration: "none", display: "inline-flex", alignItems: "center" }} to="/" replace>Mejor después, ir a Hoy</Link>
       </div>
     </div>

@@ -6,7 +6,7 @@ describe("«Se me complicó el día»", () => {
   it("cada chip lleva a una acción real y determinista", () => {
     expect(lifeAction("tarde", ctx)).toMatchObject({ kind: "minimal_session", to: "/sesion?min=1", countsAsDay: true });
     expect(lifeAction("sin_gym", ctx)).toMatchObject({ kind: "home_session", to: "/sesion?casa=1" });
-    expect(lifeAction("calle", ctx)).toMatchObject({ kind: "dish_shortcut", to: "/comida?plato=ejecutivo" });
+    expect(lifeAction("calle", ctx)).toMatchObject({ kind: "dish_shortcut", to: "/comer?plato=ejecutivo" });
     expect(lifeAction("social", ctx)).toMatchObject({ kind: "dish_shortcut" });
     expect(lifeAction("sin_ganas", ctx)).toMatchObject({ kind: "minimal_session", alt: { kind: "rest" } });
     for (const t of LIFE_EVENT_TYPES) expect(lifeAction(t, ctx)).toEqual(lifeAction(t, ctx));
