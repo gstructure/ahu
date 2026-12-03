@@ -54,6 +54,7 @@ export interface Selection {
   startStage?: "A0" | "A1" | "I1";
   minimalSessions?: Record<"A" | "B", PlannedEx[]>;
   cardioMinutes?: number;
+  painArea?: string;
 }
 export interface Plan { id: string; acceptedAt?: string | null; status: "proposed" | "held" | "not_covered" | "accepted" | "superseded"; route: string; selection: Selection }
 export interface SessionRow {

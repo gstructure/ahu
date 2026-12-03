@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AssessmentSchema, type Assessment } from "@ahu/shared";
 import { selectPlan } from "./selection";
 import { screen } from "./screening";
+import { byId } from "@ahu/content";
 
 const base = (over: Partial<Assessment> = {}): Assessment =>
   AssessmentSchema.parse({
@@ -23,6 +24,25 @@ describe("cribado (Doc 03 §4, INT14)", () => {
     expect(screen(base({ currentPain: undefined })).route).toBe("E2");
   });
   it("T09: dolor actual retiene (E3)", () => expect(screen(base({ currentPain: "yes" })).route).toBe("E3"));
+  it("dolor ≠ lesión: una molestia muscular con zona sigue adelante; punzante, articular o lesión retienen", () => {
+    expect(screen(base({ currentPain: "yes", painKind: "soreness", painArea: "foot_ankle" })).route).toBe("E1");
+    expect(screen(base({ currentPain: "yes", painKind: "soreness", painArea: "foot_ankle" })).codes).toContain("PAIN_AREA_AVOIDED");
+    for (const painKind of ["joint_or_sharp", "diagnosed"] as const) expect(screen(base({ currentPain: "yes", painKind, painArea: "knee" })).route).toBe("E3");
+    expect(screen(base({ currentPain: "yes", painKind: "soreness" })).route).toBe("E3"); // sin zona: no se asume
+    expect(screen(base({ currentPain: "yes", painKind: "soreness", painArea: "other" })).route).toBe("E3");
+    expect(screen(base({ currentPain: "yes", pastInjuryStatus: "active", painKind: "soreness", painArea: "knee" })).route).toBe("E1"); // la molestia muscular no es lesión activa
+  });
+  it("con molestia en una zona, el plan evita los ejercicios que la cargan y nunca se retiene por eso", () => {
+    const avoid: Record<string, string[]> = { foot_ankle: ["knee", "calf"], knee: ["knee"], hip: ["hip", "knee"], low_back: ["hip", "pull"], shoulder: ["push", "shoulder", "pull"], elbow_wrist: ["push", "arms", "pull"], neck_upper_back: ["shoulder", "pull"] };
+    for (const place of ["gym", "home_dumbbells", "home_none"] as const) for (const [painArea, patterns] of Object.entries(avoid)) {
+      const r = selectPlan(base({ place, ...(place === "gym" ? { equipment: ["dumbbells", "adjustable_bench", "stable_support", "firm_chair", "cable_pulley", "leg_press", "seat_with_back", "calf_step", "floor_space"] } : place === "home_none" ? { equipment: ["stable_support", "firm_chair", "floor_space"] } : {}), currentPain: "yes", painKind: "soreness", painArea: painArea as never }), { allowDemo: true });
+      expect(r.status, `${place}/${painArea}`).toBe("proposed");
+      if (r.status === "proposed") {
+        expect(r.painArea).toBe(painArea);
+        for (const l of ["A", "B"] as const) { expect(r.sessions[l].length).toBeGreaterThan(0); for (const e of r.sessions[l]) expect(patterns).not.toContain(byId(e.id)!.pattern); }
+      }
+    }
+  });
   it("T10: lesión antigua resuelta no excluye", () => expect(screen(base({ pastInjuryStatus: "resolved" })).route).toBe("E1"));
   it("E4 urgencia prevalece", () => expect(screen(base({ acuteSymptomsNow: true, ageYears: 10 })).route).toBe("E4"));
   it("menores y posparto: fuera del Alfa (E5)", () => {

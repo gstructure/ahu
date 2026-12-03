@@ -46,6 +46,9 @@ export const AssessmentSchema = z.object({
   knownConditionOrProfessionalRestriction: TriState.optional(),          // Q07/Q10
   currentPain: TriState.optional(),                                      // Q08
   pastInjuryStatus: z.enum(["none", "resolved", "active", "unknown"]).optional(), // Q09
+  /** Si hay dolor ahora: dónde (zona) y de qué tipo. Solo una molestia muscular, con zona, deja armar el plan evitando esa zona. */
+  painArea: z.enum(["foot_ankle", "knee", "hip", "low_back", "shoulder", "elbow_wrist", "neck_upper_back", "other"]).optional(),
+  painKind: z.enum(["soreness", "joint_or_sharp", "diagnosed"]).optional(),
   experience: ExperienceHistory.optional(),                              // Q04/Q05
   knownMovements: z.array(z.string()).default([]),
   place: Place.optional(),

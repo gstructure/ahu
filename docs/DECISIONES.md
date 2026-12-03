@@ -203,3 +203,10 @@
 
 - **Qué pasó:** al desplegar el relevo, AWS rechazó `ReservedConcurrentExecutions=5`: la cuenta es nueva y su cupo total de ejecuciones simultáneas es 10, con un mínimo de 10 sin reservar.
 - **Decisión:** el tope de 5 pasa a ser opcional (`AHU_RELAY_MAX_CONCURRENCY`). Sin él, el cupo de la cuenta (10) ya limita el gasto, y siguen los topes de tamaño y tokens por llamada. Si AWS sube el cupo, se puede reservar un tope propio.
+
+## Dolor no es lesión: cuestionario de dos preguntas y plan que evita la zona (2026-12-03)
+
+- **Qué pasó:** en la prueba del fundador, marcar «dolor o lesión» retenía el plan sin preguntar nada más (cribado E3). Un dolor de tobillo no es una lesión, y cerrar la puerta ahí pierde a la persona.
+- **Decisión:** la pregunta pasa a «¿Algún dolor o molestia ahora mismo?». Si es sí, se pregunta **dónde** (zona) y **cómo** (molestia muscular · punzante/articular/con hinchazón/que empeora · lesión diagnosticada). Solo una **molestia muscular con zona conocida** deja armar el plan, **evitando los patrones que cargan esa zona** (`PAIN_AVOID` en `selection.ts`, criterio conservador). Lo demás retiene (E3) con un mensaje claro y el coach disponible. Sin detalle o con zona «otra», retiene: la incertidumbre no se asigna por defecto.
+- **Quién decide:** reglas deterministas (no el modelo). La tabla zona→patrones queda `pending` de revisión R-01 con el resto del contenido de seguridad.
+- **Pendiente de producto:** que el coach libre explore el dolor en conversación antes de retener (hoy lo hace el cuestionario). Se afina con el alfa.
