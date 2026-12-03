@@ -385,7 +385,7 @@ function SizeArt({ size }: { size: Size }) {
   const fill: Record<Size, number> = { P: 0.45, M: 0.62, G: 0.8, XG: 0.95 };
   const r = 18 * fill[size];
   return (
-    <svg width="40" height="40" viewBox="0 0 40 40" role="img" aria-label={`Plato ${SIZE_NAME[size].toLowerCase()}`} style={{ verticalAlign: "middle", marginRight: 8 }}>
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" focusable="false" style={{ verticalAlign: "middle", marginRight: 8 }}>
       <circle cx="20" cy="20" r="18" fill="none" stroke="var(--tinta-2, #4a544e)" strokeWidth="1.5" />
       <circle cx="20" cy="20" r={r} fill="var(--selva-suave, #cfe3d9)" stroke="var(--selva, #1f5a45)" strokeWidth="1.5" />
     </svg>

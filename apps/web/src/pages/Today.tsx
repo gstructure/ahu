@@ -89,7 +89,7 @@ export default function Today() {
     <main className="shell">
       {accepted && <p className="label" data-testid="dia-semana">{dayLabel(now, p?.acceptedAt)}</p>}
       <h1 data-testid="saludo" style={{ marginTop: 0 }}>{saludo(now, name)}</h1>
-      {accepted && !notice && <p data-testid="coach-linea" style={{ marginTop: 0 }}>{moment && moment.id !== "minuto" ? moment.text : coachLine({ name, now, sessions: history, nextLetter, hasOpen: !!open })}</p>}
+      {accepted && !notice && <p data-testid="coach-linea" style={{ marginTop: 0 }}>{coachLine({ name, now, sessions: history, nextLetter, hasOpen: !!open })}</p>}
       {accepted && !notice && <WeekRow days={stones} />}
 
       {quiet && <ProtectionCard />}
@@ -99,8 +99,12 @@ export default function Today() {
       )}
       {sheet && <CantToday onClose={() => setSheet(false)} onRest={() => { try { localStorage.setItem(restKey(today), "1"); } catch { /* sin almacenamiento */ } setRested(true); }} />}
 
-      {accepted && !notice && (moment?.id === "minuto" || momentQ.isLoading) && (
-        <div className={`slot-pregunta${momentQ.isLoading ? " reserve" : ""}`}>{moment?.id === "minuto" && <MomentCard intro={moment.text} />}</div>
+      {accepted && !notice && (!!moment || momentQ.isLoading) && (
+        <div className={`slot-pregunta${momentQ.isLoading ? " reserve" : ""}`}>
+          {moment?.id === "minuto" && <MomentCard intro={moment.text} />}
+          {/* Los momentos del coach (regreso, día difícil…) van aquí, debajo de la tarea: lo que carga después nunca mueve el botón principal. */}
+          {moment && moment.id !== "minuto" && <section className="card clay" aria-label="Del coach" data-testid="momento-voz"><p style={{ margin: 0 }}>{moment.text}</p></section>}
+        </div>
       )}
       {!accepted && !notice && <p style={{ marginTop: 12 }} className="row"><Link className="btn ghost" to="/comer">Armar un plato</Link><Link className="btn ghost" to="/coach">Hablar con el coach</Link></p>}
 

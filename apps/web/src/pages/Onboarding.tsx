@@ -49,6 +49,9 @@ export default function Onboarding() {
     setStep(!v.name ? "bienvenida" : resume(v, planQ.data && planQ.data.status !== "superseded" ? planQ.data : null));
   }, [data, isLoading, planQ.isLoading, planQ.data]);
 
+  // Foco al título en cada paso: quien usa lector de pantalla o teclado arranca arriba del paso nuevo.
+  useEffect(() => { if (step) document.querySelector<HTMLElement>("main h1")?.focus(); }, [step]);
+
   if (error) return <main className="shell"><ErrorBox error={error} onRetry={() => refetch()} /></main>;
   if (!step || !data) return <Loader size="screen" label="Preparando" />;
   const v: Partial<Assessment> = { ...(data.data as Partial<Assessment>), ...draft };
@@ -73,7 +76,7 @@ export default function Onboarding() {
       <main className="shell" aria-labelledby="t-bv">
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}><Logotipo on="papel" height={26} /><span className="label">DE MOAI</span></div>
         <div className="welcome-art" aria-hidden="true"><Loader size="screen" label="" /></div>
-        <h1 id="t-bv">Tu base. Todos los días.</h1>
+        <h1 id="t-bv" tabIndex={-1}>Tu base. Todos los días.</h1>
         <p>Los moai de Rapa Nui se sostienen sobre una plataforma de piedra: el ahu. Ahú es eso para ti, la base que te sostiene mientras cambias.</p>
         <p>Entrenamiento a tu medida, comida de aquí y un coach para los días difíciles. Sin culpa. Con plan.</p>
         <button className="btn primary" onClick={() => go("cuentame")}>Empecemos</button>
@@ -86,7 +89,7 @@ export default function Onboarding() {
       <main className="shell" aria-labelledby="t-c">
         <Bar step={step} />
         <p className="label">Tu coach</p>
-        <h1 id="t-c">Hola. Antes de armar nada, quiero conocerte.</h1>
+        <h1 id="t-c" tabIndex={-1}>Hola. Antes de armar nada, quiero conocerte.</h1>
         <p>Son seis pasos cortos. Lo que me cuentes cambia tu plan.</p>
         <div className="field"><label htmlFor="ob-name">¿Cómo te llamas?</label>
           <input id="ob-name" autoComplete="given-name" maxLength={40} value={v.name ?? ""} onChange={(e) => set({ name: e.target.value })} style={{ width: "100%", minHeight: 48, padding: "0 12px", borderRadius: 12, border: "2px solid var(--linea)", font: "inherit" }} /></div>
@@ -116,7 +119,7 @@ export default function Onboarding() {
     return (
       <main className="shell" aria-labelledby="t-h">
         <Bar step={step} />
-        <h1 id="t-h">Mucho gusto, {v.name}. ¿Ya intentaste antes?</h1>
+        <h1 id="t-h" tabIndex={-1}>Mucho gusto, {v.name}. ¿Ya intentaste antes?</h1>
         <fieldset><legend className="sr">¿Ya intentaste antes?</legend>
           <Choice type="radio" name="att" checked={v.priorAttempts === "many"} onChange={() => set({ priorAttempts: "many" })}>Sí, varias veces</Choice>
           <Choice type="radio" name="att" checked={v.priorAttempts === "once"} onChange={() => set({ priorAttempts: "once" })}>Una vez</Choice>
@@ -153,7 +156,7 @@ export default function Onboarding() {
     return (
       <main className="shell" aria-labelledby="t-x">
         <Bar step={step} />
-        <h1 id="t-x">¿Dónde estás hoy con el entrenamiento?</h1>
+        <h1 id="t-x" tabIndex={-1}>¿Dónde estás hoy con el entrenamiento?</h1>
         <fieldset><legend className="sr">Tu experiencia</legend>
           {LEVELS.map(([k, l]) => <Choice key={k} type="radio" name="lvl" checked={v.experienceLevel === k} onChange={() => set({ experienceLevel: k })}>{l}</Choice>)}
         </fieldset>
@@ -175,7 +178,7 @@ export default function Onboarding() {
     return (
       <main className="shell" aria-labelledby="t-s">
         <Bar step={step} />
-        <h1 id="t-s">¿Cuánto tiempo le das a esto?</h1>
+        <h1 id="t-s" tabIndex={-1}>¿Cuánto tiempo le das a esto?</h1>
         <p>Elige lo que de verdad cabe en tu semana. Si cambia, lo ajustamos el domingo.</p>
         <fieldset><legend>Días por semana</legend><div className="row">
           {([2, 3, 4] as const).map((d) => <label key={d} className="choice" style={{ flex: 1, justifyContent: "center" }}><input type="radio" name="days" checked={v.daysPerWeek === d} onChange={() => set({ daysPerWeek: d })} /><span className="big">{d}</span></label>)}
@@ -200,7 +203,7 @@ export default function Onboarding() {
     return (
       <main className="shell" aria-labelledby="t-a">
         <Bar step={step} />
-        <h1 id="t-a">Cuatro preguntas para cuidarte.</h1>
+        <h1 id="t-a" tabIndex={-1}>Cuatro preguntas para cuidarte.</h1>
         <Q id="q1" k="concerningSymptoms" label="Con el esfuerzo, ¿has sentido molestia en el pecho, falta de aire inusual o mareo?" />
         <Q id="q2" k="knownConditionOrProfessionalRestriction" label="¿Tienes una condición del corazón, metabólica o renal, o una indicación profesional sobre cómo ejercitarte?" />
         <Q id="q3" k="currentPain" label="¿Tienes algún dolor o molestia en el cuerpo ahora mismo?" />
@@ -274,7 +277,7 @@ function Preparing({ v, onDone, onBack }: { v: Partial<Assessment>; onDone: () =
   return (
     <main className="shell" aria-labelledby="t-p" data-testid="preparing">
       <div style={{ display: "flex", justifyContent: "center", padding: "8px 0" }}><Loader size="card" label="Armando tu plan" /></div>
-      <h1 id="t-p">Armando tu plan, {v.name}</h1>
+      <h1 id="t-p" tabIndex={-1}>Armando tu plan, {v.name}</h1>
       <LoaderSteps steps={[{ label: "Revisando tus respuestas", done: done[0]! }, { label: `Eligiendo ejercicios para tu ${lugar}`, done: done[1]! }, { label: "Ordenando tu semana", done: done[2]! }]} />
       <p className="label">TU BASE SE ESTÁ ARMANDO</p>
       {fail !== null && <><ErrorBox error={fail} onRetry={onBack} /></>}
