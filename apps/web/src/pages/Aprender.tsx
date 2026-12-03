@@ -118,8 +118,9 @@ export default function Aprender() {
           </div>
           <ul style={{ listStyle: "none", padding: 0 }} aria-label="Fichas">
             {cards.map((c) => (
-              <li key={c.id}><button className="btn ghost dish-btn" onClick={() => { params.set("ficha", c.id); setParams(params); }}>
-                <span><strong>{c.title}</strong><span className="hint" style={{ display: "block" }}>{c.kind === "decision" ? (c.state.decision ? "Elegida" : "Decisión") : c.verdict ? VERDICT_LABEL[c.verdict] : "Mito"}{c.state.resolvedAt ? " · resuelto" : ""}{c.reviewPending ? " · en revisión" : ""}</span></span></button></li>
+              <li key={c.id}><button className="btn ghost dish-btn card clay" data-testid="ficha-item" onClick={() => { params.set("ficha", c.id); setParams(params); }}>
+                <span>{c.kind === "decision" ? <span className="verdict" data-verdict="decision">{c.state.decision ? "Elegida" : "Decisión"}</span> : <span className="verdict" data-verdict={c.verdict ?? "mito"}>{c.verdict ? VERDICT_LABEL[c.verdict] : "Mito"}</span>} <strong>{c.title}</strong>
+                  <span className="hint" style={{ display: "block" }}>{c.short}{c.state.resolvedAt ? " · resuelto" : ""}{c.reviewPending ? " · en revisión" : ""}</span></span></button></li>
             ))}
             {cards.length === 0 && <li className="hint">No encontré fichas con eso. Prueba con otra palabra.</li>}
           </ul>

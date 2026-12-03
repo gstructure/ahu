@@ -93,7 +93,7 @@ await page.getByText("Plato guardado.").waitFor(); await shot("03-comida");
 // Coach guionado de demostración
 await page.getByRole("link", { name: "Coach", exact: true }).click();
 await page.getByTestId("coach-saludo").waitFor();
-await choose("Acepto hablar con el coach de IA");
+await page.getByRole("button", { name: "Activar coach con IA" }).click();
 await page.getByLabel("Escribe tu mensaje").fill("¿Cuántas calorías tiene un encebollado grande?");
 await page.getByRole("button", { name: "Enviar" }).click();
 await page.getByLabel("Referencia: Encebollado").waitFor();
