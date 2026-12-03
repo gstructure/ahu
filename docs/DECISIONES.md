@@ -210,3 +210,9 @@
 - **Decisión:** la pregunta pasa a «¿Algún dolor o molestia ahora mismo?». Si es sí, se pregunta **dónde** (zona) y **cómo** (molestia muscular · punzante/articular/con hinchazón/que empeora · lesión diagnosticada). Solo una **molestia muscular con zona conocida** deja armar el plan, **evitando los patrones que cargan esa zona** (`PAIN_AVOID` en `selection.ts`, criterio conservador). Lo demás retiene (E3) con un mensaje claro y el coach disponible. Sin detalle o con zona «otra», retiene: la incertidumbre no se asigna por defecto.
 - **Quién decide:** reglas deterministas (no el modelo). La tabla zona→patrones queda `pending` de revisión R-01 con el resto del contenido de seguridad.
 - **Pendiente de producto:** que el coach libre explore el dolor en conversación antes de retener (hoy lo hace el cuestionario). Se afina con el alfa.
+
+## Las agujetas no activan el protocolo de dolor (2026-12-03)
+
+- **Qué pasó:** con el coach real, «Me duelen los músculos de las piernas por los ejercicios que hice ayer» recibió el texto fijo de dolor con el 911. Es una conversación común, y el Manual §9 dice que el cansancio muscular de los días siguientes es normal.
+- **Decisión:** `mentionsTrainingPain` exime la cláusula cuando describe dolor muscular de días siguientes (agujetas, «músculos», adolorido, piernas/brazos/glúteos con «ayer/antier/…») **sin** señales de alarma (punzante, pinchazo, hinchazón, tirón, tronó/crujió, empeora, fuerte, no cede, «al hacer/mover…») y **sin** articulaciones. Una rodilla, un hombro o la espalda siguen con el protocolo. Esas frases pasan al coach, cuyo prompt (regla 9) ya trata el cansancio como normal.
+- **Riesgo asumido:** se prefiere no alarmar por lo común; lo ambiguo con articulación o alarma sigue protegido. Se revisa con el alfa.
