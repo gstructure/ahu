@@ -45,6 +45,12 @@ await page.getByRole("button", { name: "Armar mi plan" }).click();
 await page.getByRole("heading", { name: "Tu primera semana" }).waitFor();
 ok("el motor real arma el plan", (await page.getByText(/Día de|Sesión A/).count()) > 0);
 await shot("01-plan");
+{
+  const FULL = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+  const wd = (new Date(Date.now() - 5 * 3600_000).getUTCDay() + 6) % 7;
+  const todayBtn = page.getByRole("button", { name: new RegExp(`^${FULL[wd]}, `) });
+  if (/libre/.test((await todayBtn.getAttribute("aria-label")) ?? "")) { await page.locator('.day-btn[aria-pressed="true"]').first().click(); await todayBtn.click(); }
+}
 await page.getByRole("button", { name: "Me queda bien" }).click();
 await page.getByRole("button", { name: "Acepto y empiezo" }).click();
 await page.getByRole("heading", { name: "¡Tu semana está lista!" }).waitFor();
