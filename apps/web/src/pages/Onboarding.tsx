@@ -206,7 +206,20 @@ export default function Onboarding() {
         <h1 id="t-a">Cuatro preguntas para cuidarte.</h1>
         <Q id="q1" k="concerningSymptoms" label="Con el esfuerzo, ¿has sentido molestia en el pecho, falta de aire inusual o mareo?" />
         <Q id="q2" k="knownConditionOrProfessionalRestriction" label="¿Tienes una condición del corazón, metabólica o renal, o una indicación profesional sobre cómo ejercitarte?" />
-        <Q id="q3" k="currentPain" label="¿Tienes dolor o una lesión ahora mismo?" />
+        <Q id="q3" k="currentPain" label="¿Tienes algún dolor o molestia en el cuerpo ahora mismo?" />
+        {v.currentPain === "yes" && (
+          <fieldset className="card" data-testid="dolor-detalle"><legend className="sr">Cuéntanos del dolor</legend>
+            <p style={{ marginTop: 0 }}>Un dolor no siempre es una lesión. Cuéntanos un poco para armar tu plan con cuidado.</p>
+            <div className="field"><label htmlFor="ob-pa">¿Dónde es?</label>
+              <select id="ob-pa" value={v.painArea ?? ""} onChange={(e) => set({ painArea: (e.target.value || undefined) as Assessment["painArea"] })}>
+                <option value="">Elige una zona</option>
+                {PAIN_AREAS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select></div>
+            <p>¿Cómo lo sientes?</p>
+            {PAIN_KINDS.map(([k, l]) => <div className="row" key={k}><Choice type="radio" name="painKind" checked={v.painKind === k} onChange={() => set({ painKind: k })}>{l}</Choice></div>)}
+            <p className="hint">Si es una molestia muscular, armamos tu plan evitando esa zona. Si es otra cosa, te lo decimos con claridad y puedes hablarlo con el coach.</p>
+          </fieldset>
+        )}
         {female && <Q id="q4" k="pregnancyOrPostpartum" label="¿Estás embarazada o en posparto?" />}
         <h2>Tu punto de partida</h2>
         <p className="hint">Para ver tu camino. Puedes dejarlo para después.</p>
@@ -233,6 +246,9 @@ export default function Onboarding() {
   return <PlanScreen person={person} v={v} plan={planQ.data ?? null} onRedo={() => go("cuentame")} onGoHome={() => nav("/", { replace: true })} qc={qc} />;
 }
 
+const PAIN_AREAS: [NonNullable<Assessment["painArea"]>, string][] = [["foot_ankle", "Pie o tobillo"], ["knee", "Rodilla"], ["hip", "Cadera"], ["low_back", "Espalda baja"], ["neck_upper_back", "Cuello o espalda alta"], ["shoulder", "Hombro"], ["elbow_wrist", "Codo o muñeca"], ["other", "Otra zona"]];
+const PAIN_KINDS: [NonNullable<Assessment["painKind"]>, string][] = [["soreness", "Es una molestia muscular o de cansancio, y mejora al moverme"], ["joint_or_sharp", "Es un dolor punzante, de articulación, con hinchazón o que empeora"], ["diagnosed", "Es una lesión que ya me diagnosticaron o me atendieron"]];
+
 /** «Armando tu plan»: pasos REALES del servidor, nada de esperas inventadas (mínimo 900 ms para que se lea). */
 function Preparing({ v, onDone, onBack }: { v: Partial<Assessment>; onDone: () => void; onBack: () => void }) {
   const qc = useQueryClient(); const save = useSaveAssessment();
@@ -245,7 +261,7 @@ function Preparing({ v, onDone, onBack }: { v: Partial<Assessment>; onDone: () =
       const t0 = Date.now();
       try {
         await save.mutateAsync({ concerningSymptoms: v.concerningSymptoms!, knownConditionOrProfessionalRestriction: v.knownConditionOrProfessionalRestriction!, currentPain: v.currentPain!,
-          ...(v.sex === "female" ? { pregnancyOrPostpartum: v.pregnancyOrPostpartum! } : {}), ...(v.weightKg !== undefined ? { weightKg: v.weightKg } : {}), ...(v.waistCm !== undefined ? { waistCm: v.waistCm } : {}), ...(v.heightCm !== undefined ? { heightCm: v.heightCm } : {}) });
+          ...(v.currentPain === "yes" ? { painKind: v.painKind!, ...(v.painArea ? { painArea: v.painArea } : {}) } : {}), ...(v.sex === "female" ? { pregnancyOrPostpartum: v.pregnancyOrPostpartum! } : {}), ...(v.weightKg !== undefined ? { weightKg: v.weightKg } : {}), ...(v.waistCm !== undefined ? { waistCm: v.waistCm } : {}), ...(v.heightCm !== undefined ? { heightCm: v.heightCm } : {}) });
         if (v.weightKg !== undefined || v.waistCm !== undefined) {
           await api("/body/baseline", { method: "PUT", body: { ...(v.weightKg !== undefined ? { weightKg: v.weightKg } : {}), ...(v.waistCm !== undefined ? { waistCm: v.waistCm } : {}) } }).catch(() => undefined); // opcional: nunca bloquea
         }
@@ -303,6 +319,7 @@ function PlanScreen({ person, v, plan, onRedo, onGoHome, qc }: { person: { sex: 
       <section className="card plan-card" aria-label="Resumen de tu plan">
         <p className="plan-line">{days} días · {v.minutes} min · {LUGAR[v.place ?? ""] ?? ""}</p>
         <p style={{ margin: 0 }}>{BASE_STAGE[sel.startStage ?? "A0"]}</p>
+        {sel.painArea && <p className="hint" data-testid="plan-dolor">Por tu molestia ({PAIN_AREAS.find(([k]) => k === sel.painArea)?.[1].toLowerCase() ?? "esa zona"}) dejamos fuera los ejercicios que la cargan. Si cambia o empeora, cuéntaselo al coach.</p>}
         {(sel.cardioMinutes ?? 0) > 0 && <p className="hint">Si te queda energía, suma {sel.cardioMinutes} minutos de caminata ligera al final.</p>}
       </section>
       <div className="week" role="list" aria-label="Tu semana">

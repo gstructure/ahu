@@ -20,8 +20,9 @@ export function deriveFromOnboarding(merged: Partial<Assessment>, patch: Partial
   const out: Partial<Assessment> = {};
   if (merged.experience === undefined && merged.experienceLevel) out.experience = EXPERIENCE[merged.experienceLevel];
   if (merged.place && (!merged.equipment?.length || (patch.place !== undefined && patch.equipment === undefined))) out.equipment = equipmentFor(merged.place);
-  if (merged.pastInjuryStatus === undefined) {
-    if (merged.currentPain === "yes") out.pastInjuryStatus = "active";
+  if (merged.currentPain === "yes" && merged.painKind === "soreness" && merged.painArea && merged.pastInjuryStatus === "active") out.pastInjuryStatus = "none"; // molestia muscular: no es lesión
+  else if (merged.pastInjuryStatus === undefined) {
+    if (merged.currentPain === "yes") out.pastInjuryStatus = merged.painKind === "soreness" && merged.painArea ? "none" : "active";
     else if (merged.currentPain === "no") out.pastInjuryStatus = "none";
   }
   if (merged.pregnancyOrPostpartum === undefined && merged.sex === "male") out.pregnancyOrPostpartum = "no"; // la pregunta solo se hace a mujeres
@@ -31,7 +32,7 @@ export function deriveFromOnboarding(merged: Partial<Assessment>, patch: Partial
 /** Pantalla «Antes de entrenar»: ¿ya respondió lo de salud (y lo de embarazo, solo si es mujer)? */
 export function safetyAnswered(a: Partial<Assessment>): boolean {
   const ok = (t: string | undefined) => t === "yes" || t === "no";
-  return ok(a.concerningSymptoms) && ok(a.knownConditionOrProfessionalRestriction) && ok(a.currentPain) && (a.sex === "male" || ok(a.pregnancyOrPostpartum));
+  return ok(a.concerningSymptoms) && ok(a.knownConditionOrProfessionalRestriction) && ok(a.currentPain) && (a.currentPain !== "yes" || (a.painKind !== undefined && (a.painKind !== "soreness" || a.painArea !== undefined))) && (a.sex === "male" || ok(a.pregnancyOrPostpartum));
 }
 
 /** Datos mínimos del onboarding completos (antes de armar el plan). */

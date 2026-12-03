@@ -23,6 +23,14 @@ describe("onboarding → campos del cribado y la selección", () => {
     const a = { ...base, currentPain: "yes" as const }; const filled = { ...a, ...deriveFromOnboarding(a) };
     expect(filled.pastInjuryStatus).toBe("active"); expect(screen(AssessmentSchema.parse(filled)).route).toBe("E3");
   });
+  it("molestia muscular con zona → no es lesión activa y el plan sigue; sin detalle, el dolor se completa antes de armar el plan", () => {
+    const a = { ...base, currentPain: "yes" as const, painKind: "soreness" as const, painArea: "foot_ankle" as const }; const filled = { ...a, ...deriveFromOnboarding(a) };
+    expect(filled.pastInjuryStatus).toBe("none"); expect(screen(AssessmentSchema.parse(filled)).route).toBe("E1");
+    expect(safetyAnswered({ ...base, currentPain: "yes" })).toBe(false);
+    expect(safetyAnswered({ ...base, currentPain: "yes", painKind: "soreness" })).toBe(false);
+    expect(safetyAnswered({ ...base, currentPain: "yes", painKind: "soreness", painArea: "knee" })).toBe(true);
+    expect(safetyAnswered({ ...base, currentPain: "yes", painKind: "joint_or_sharp" })).toBe(true);
+  });
   it("cambiar de lugar recalcula el equipo; si la persona trae equipo propio, se respeta", () => {
     const gymData = { ...base, equipment: equipmentFor("gym") };
     expect(deriveFromOnboarding({ ...gymData, place: "home_dumbbells" }, { place: "home_dumbbells" }).equipment).toEqual(equipmentFor("home_dumbbells"));

@@ -36,6 +36,8 @@ export type SelectionResult =
       startStage: Stage;
       /** Semana de Base (0 = primera) usada para rotar complementos. */
       week: number;
+      /** Zona con molestia que el plan evita (solo si la persona marcó una molestia muscular). */
+      painArea?: NonNullable<Assessment["painArea"]>;
       calendarPattern: SessionLetter[]; // 2 días: A/B · 3: A/B/A · 4: A/B/A/B
       version: string;
     };
@@ -114,11 +116,19 @@ export function startStage(level: Assessment["experienceLevel"]): Stage {
 /** Accesorio elegido en «¿Qué te gustaría reforzar?»: entra a la rotación. No depende del sexo. */
 const REINFORCE_SLOT: Record<string, Slot> = { glute: ["AHU-E18"], arms: ["AHU-E10", "AHU-E11"], shoulders: ["AHU-E22"], core: ["AHU-E25"] };
 
+/** Patrones de movimiento que cargan cada zona con molestia: el plan los evita (criterio conservador, pendiente de revisión R-01). */
+export const PAIN_AVOID: Record<string, readonly string[]> = {
+  foot_ankle: ["knee", "calf"], knee: ["knee"], hip: ["hip", "knee"], low_back: ["hip", "pull"],
+  shoulder: ["push", "shoulder", "pull"], elbow_wrist: ["push", "arms", "pull"], neck_upper_back: ["shoulder", "pull"],
+};
+const painAvoided = (a: Assessment): ReadonlySet<string> => new Set(a.currentPain === "yes" && a.painKind === "soreness" && a.painArea ? PAIN_AVOID[a.painArea] ?? [] : []);
+
 function eligible(slot: Slot, a: Assessment, allowDemo: boolean, textOnly: boolean | undefined, start: Stage, stageFor: (id: string) => Stage, used: ReadonlySet<string>): ExerciseCard[] {
   const out: ExerciseCard[] = [];
   for (const id of slot) {
     const c = byId(id);
     if (!c || !isAssignable(c, { allowDemo, ...(textOnly !== undefined ? { textOnly } : {}) })) continue;
+    if (painAvoided(a).has(c.pattern)) continue; // zona con molestia: se evita, no se bloquea el plan
     if (a.excludedExerciseIds.includes(id)) continue; // preferencia: sustituye, no bloquea
     if (used.has(id)) continue;
     if (!c.requires.every((r) => a.equipment.includes(r))) continue;
@@ -187,14 +197,17 @@ export function selectPlan(a: Assessment, opts: SelectOptions = {}): SelectionRe
       if (isCore && minimal[letter].length < 2) minimal[letter].push({ ...ex, dose: { ...ex.dose, sets: 1 } }); // sesión mínima de 15 min
       return true;
     };
-    for (const slot of def.core) if (!add(slot, true, false)) return { status: "not_covered", reason: place === "home_none" ? "NO_EQUIPMENT_STRENGTH" : "NO_COMPATIBLE_CORE", screening };
+    const avoided = painAvoided(a);
+    // Un movimiento base cuya zona tiene molestia se omite (la sesión lleva menos ejercicios); no se retiene el plan por eso.
+    for (const slot of def.core) if (!add(slot, true, false)) { if (avoided.size && slot.some((id) => avoided.has(byId(id)?.pattern ?? ""))) continue; return { status: "not_covered", reason: place === "home_none" ? "NO_EQUIPMENT_STRENGTH" : "NO_COMPATIBLE_CORE", screening }; }
+    if (!sessions[letter].length) return { status: "not_covered", reason: "NO_COMPATIBLE_CORE", screening };
     const extras = reinforce && minutes >= 30 ? [reinforce, ...def.extras] : def.extras;
     let n = 0; for (const slot of extras) { if (n >= budget.extras) break; if (add(slot, false, true)) n++; }
     n = 0; for (const slot of def.accessories) { if (n >= budget.accessories) break; if (add(slot, false, true)) n++; }
   }
 
   const calendarPattern: SessionLetter[] = a.daysPerWeek === 4 ? ["A", "B", "A", "B"] : a.daysPerWeek === 3 ? ["A", "B", "A"] : ["A", "B"];
-  return { status: "proposed", screening, sessions, minimalSessions: minimal, cardioMinutes: budget.cardioMinutes, cardioKind, trainingStyle: style, startStage: start, calendarPattern, week, version: SELECTION_VERSION };
+  return { status: "proposed", screening, sessions, minimalSessions: minimal, cardioMinutes: budget.cardioMinutes, cardioKind, trainingStyle: style, startStage: start, calendarPattern, week, version: SELECTION_VERSION, ...(painAvoided(a).size && a.painArea ? { painArea: a.painArea } : {}) };
 }
 
 export { EXERCISES };

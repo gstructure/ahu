@@ -28,8 +28,11 @@ export function screen(a: Assessment): ScreeningResult {
   // E3 — valoración profesional: nunca se desbloquea por aceptar el aviso (INT14).
   if (a.concerningSymptoms === "yes") codes.push("SYMPTOMS_REPORTED");
   if (a.knownConditionOrProfessionalRestriction === "yes") codes.push("CONDITION_OR_RESTRICTION");
-  if (a.currentPain === "yes") codes.push("CURRENT_PAIN");
-  if (a.pastInjuryStatus === "active") codes.push("ACTIVE_INJURY");
+  // Dolor: solo una molestia muscular con zona conocida sigue adelante (el plan evita esa zona). Todo lo demás —punzante, articular, con
+  // hinchazón, que empeora, o una lesión— retiene; sin el detalle, también (la incertidumbre nunca se asigna por defecto).
+  const softPain = a.currentPain === "yes" && a.painKind === "soreness" && a.painArea !== undefined && a.painArea !== "other";
+  if (a.currentPain === "yes" && !softPain) codes.push("CURRENT_PAIN");
+  if (a.pastInjuryStatus === "active" && !softPain) codes.push("ACTIVE_INJURY");
   if (codes.length) return { route: "E3", codes, missing: [] };
 
   // E2 — información incompleta o "no sé": no equivale a "no".
@@ -41,12 +44,12 @@ export function screen(a: Assessment): ScreeningResult {
   need(answered(a.concerningSymptoms), "concerningSymptoms");
   need(answered(a.knownConditionOrProfessionalRestriction), "knownConditionOrProfessionalRestriction");
   need(answered(a.currentPain), "currentPain");
-  need(a.pastInjuryStatus === "none" || a.pastInjuryStatus === "resolved", "pastInjuryStatus");
+  need(a.pastInjuryStatus === "none" || a.pastInjuryStatus === "resolved" || softPain, "pastInjuryStatus");
   need(a.experience !== undefined, "experience");
   need(a.place !== undefined, "place");
   need(a.daysPerWeek !== undefined, "daysPerWeek");
   need(a.minutes !== undefined, "minutes");
   if (missing.length) return { route: "E2", codes: ["INFORMATION_INCOMPLETE"], missing };
 
-  return { route: "E1", codes: ["CATALOG_GENERAL"], missing: [] };
+  return { route: "E1", codes: softPain ? ["CATALOG_GENERAL", "PAIN_AREA_AVOIDED"] : ["CATALOG_GENERAL"], missing: [] };
 }
