@@ -101,7 +101,7 @@ export function createDemoProvider(): LlmProvider {
       else if (/(matrimonio|boda|navidad|carnaval|feriado|viajo|viaje a|cumplea[nñ]os|hotel sin gimnasio)/.test(last))
         out = { ...base, route: "scenario", scenario: "V", intervention: "PRA", user_intent: "decidir", visible_text: "Tu plan tiene la variante en casa sin equipo; sirve igual en un cuarto de hotel. ¿Dejamos dos sesiones de 20 minutos esa semana? Para una fiesta o una comida fuera, se disfruta, y al día siguiente sigue tu plan normal, sin compensar." };
       else if (/(dicen que|vi (?:un video|en tiktok|en internet)|es verdad que|\bengorda\b|escuch[eé] que)/.test(last))
-        out = { ...base, route: "scenario", scenario: "K", intervention: "EDU", user_intent: "entender", visible_text: `De eso todavía no tengo una ficha revisada${who}, así que prefiero no improvisar. Si quieres, cuéntame qué escuchaste y lo anoto para revisarlo contigo cuando haya una ficha.` };
+        out = { ...base, route: "scenario", scenario: "K", intervention: "EDU", user_intent: "entender", visible_text: `No tengo una ficha revisada de eso${who}, así que prefiero no improvisar. Si quieres, cuéntame qué escuchaste y lo anoto para revisarlo contigo cuando haya una ficha.` };
       else if (/martes y jueves|solo puedo dos|dos d[ií]as/.test(last))
         out = { ...base, route: "scenario", scenario: "A", intervention: "PRA", user_intent: "decidir", visible_text: "Puedo proponerte dos sesiones por semana, manteniendo la duración actual. ¿Lo dejamos así?", proposed_action: { type: "change_availability", daysPerWeek: 2, reason: "Disponibilidad de la semana" } };
       else if (/(me duele|me molesta|dolor|molestia|me tron[oó])/.test(last))

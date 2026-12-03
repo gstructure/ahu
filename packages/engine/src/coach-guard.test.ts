@@ -119,6 +119,13 @@ describe("v3: el coach enseña solo desde fichas (no negociable 15)", () => {
     expect(guardTurn(turn("De suplementos no tengo una ficha, así que no voy a improvisar; puedo ayudarte con tu programa."), c).ok).toBe(true);
     expect(guardTurn(turn("Eso de las vitaminas está fuera de lo que puedo explicar aquí.", [], "out_of_scope"), c).ok).toBe(true);
   });
+  it("«no tengo ficha» seguido de autoridades o estudios sin ficha se descarta (revisión de voz)", () => {
+    const r = guardTurn(turn("No tengo una ficha revisada de eso. Lo que sí puedo decirte es que la OMS y las academias de ciencias no han encontrado que los transgénicos causen cáncer."), c);
+    expect(r.ok).toBe(false); if (!r.ok) expect(r.reasons).toContain("health_claim_without_card");
+    expect(guardTurn(turn("¿Es verdad que causa cáncer? Los estudios muestran que no."), c).ok).toBe(false);
+    expect(guardTurn(turn("No tengo una ficha revisada de eso, así que prefiero no improvisar. Si te preocupa, un profesional de salud puede orientarte."), c).ok).toBe(true);
+    expect(guardTurn(turn("La fruta entera trae fibra; según la ficha, no es la causa de subir de grasa.", ["myth_arroz"]), c).ok).toBe(true);
+  });
   it("hablar de entrenamiento o ánimo no necesita ficha", () => {
     expect(guardTurn(turn("Hoy toca la sesión A. Con 20 minutos alcanza para lo esencial."), c).ok).toBe(true);
   });

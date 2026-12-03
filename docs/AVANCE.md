@@ -155,3 +155,7 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 ## v4 · Bloque 5 — Documentos
 **Qué cambió.** El manual del coach v0.2 es la fuente oficial y el código lo cita. En «No negociables» se sumaron dos reglas: el coach no da ánimo vacío ni elogia el cuerpo, y respeta la fe de cada persona sin guardarla. En la lista de textos de seguridad hay una tabla que relaciona cada parte del manual con su texto para que la apruebes.
 **Cómo probar.** No hay pantallas nuevas. Lee `docs/NO_NEGOCIABLES.md` (reglas 17 y 18) y la última sección de `docs/REVISION_TEXTOS_SEGURIDAD.md`.
+
+## v4 · Ajustes tras leer la muestra de voz real
+**Qué cambió.** Con las respuestas reales vi tres cosas: quien dice «ya no quiero seguir con esto» recibía la pregunta de comida (ahora se trata como querer dejar el plan, sin protección de comida); ante una creencia sin ficha el coach citaba a la OMS (ahora lo bloquea el servidor y reintenta); y tres respuestas no llegaban sin saber por qué (ahora el documento anota el motivo).
+**Cómo probar.** Vuelve a correr `pnpm coach:voice` (y `pnpm coach:eval`) con tus credenciales: las respuestas 5, 6 y 16 deberían llegar o mostrar «Motivo técnico», las 12 y 13 deberían ser escenario Q, y la 20 no debería nombrar organismos.
