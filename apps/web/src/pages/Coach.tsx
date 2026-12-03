@@ -25,6 +25,9 @@ function friendlyError(e: unknown): string {
   return "Algo no salió como esperábamos. Tu entrenamiento y tu historial siguen disponibles.";
 }
 
+/** Preguntas listas: llenan el campo, no se envían solas. (Voz pendiente de revisión del fundador.) */
+const PROMPTS = ["¿Qué puedo comer antes de entrenar?", "Hoy no tengo tiempo, ¿qué hago?", "Dicen que el arroz engorda, ¿es cierto?"];
+
 function Hablar() {
   const { data: st, isLoading, error, refetch } = useCoach();
   const qc = useQueryClient();
@@ -42,11 +45,9 @@ function Hablar() {
   const [draft, setDraft] = useState(() => new URLSearchParams(window.location.hash.split("?")[1] ?? window.location.search).get("q") ?? "");
   const [proposals, setProposals] = useState<CoachProposal[]>([]);
   const [candidates, setCandidates] = useState<MemoryCandidate[]>([]);
-  const [pendingMem, setPendingMem] = useState<MemoryCandidate | null>(null);
-  const [consentAi, setConsentAi] = useState(false);
-  const [consentMem, setConsentMem] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
+      const [sendError, setSendError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const msgRef = useRef<HTMLTextAreaElement>(null);
   const keys = useRef<Record<string, string>>({});
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -93,7 +94,7 @@ function Hablar() {
   const dismiss = useMutation({ mutationFn: (p: CoachProposal) => api(`/coach/proposals/${p.id}/dismiss`, { method: "POST" }), onSuccess: (_r, p) => setProposals((l) => l.filter((x) => x.id !== p.id)) });
   const saveMem = useMutation({
     mutationFn: (c: MemoryCandidate) => api("/coach/memory", { method: "POST", body: c }),
-    onSuccess: (_r, c) => { setCandidates((l) => l.filter((x) => x.text !== c.text)); setPendingMem(null); qc.invalidateQueries({ queryKey: ["coach"] }); },
+    onSuccess: (_r, c) => { setCandidates((l) => l.filter((x) => x.text !== c.text)); qc.invalidateQueries({ queryKey: ["coach"] }); },
   });
   const delMem = useMutation({ mutationFn: (id: string) => api(`/coach/memory/${id}`, { method: "DELETE" }), onSuccess: () => qc.invalidateQueries({ queryKey: ["coach"] }) });
   const wipe = useMutation({ mutationFn: () => api("/coach/conversation", { method: "DELETE" }), onSuccess: () => { setItems([]); setProposals([]); setCandidates([]); qc.invalidateQueries({ queryKey: ["coach"] }); } });
@@ -146,36 +147,41 @@ function Hablar() {
         </section>
       ))}
 
-      {candidates.map((c) => (
-        <div key={c.text} className="chips" role="group" aria-label={`¿Lo recuerdo? ${c.text}`} data-testid="memory-chip">
-          <span>¿Lo recuerdo? <strong>«{c.text}»</strong></span>
-          <button className="chip" disabled={saveMem.isPending} onClick={() => (st.consents.coach_memory ? saveMem.mutate(c) : setPendingMem(c))}>Sí</button>
-          <button className="chip" onClick={() => setCandidates((l) => l.filter((x) => x.text !== c.text))}>No</button>
-        </div>
-      ))}
-      {pendingMem && (
-        <section className="card soft" aria-label="Permiso de memoria">
-          <p>{st.consentTexts.coach_memory.text}</p>
-          <Choice type="checkbox" name="coach-mem" checked={consentMem} onChange={setConsentMem}>{st.consentTexts.coach_memory.label}</Choice>
-          <button className="btn select" disabled={!consentMem || saveMem.isPending} onClick={async () => { await consent.mutateAsync({ kind: "coach_memory", accepted: true }); saveMem.mutate(pendingMem); }}>Aceptar y recordarlo</button>
+      {candidates.slice(0, 1).map((c) => (
+        <section key={c.text} className="card soft" aria-label="¿Lo recuerdo?" data-testid="memory-chip">
+          <p className="label">Esto es lo que guardaría</p>
+          <p style={{ marginTop: 0 }}><strong>«{c.text}»</strong></p>
+          {!st.consents.coach_memory && <details className="panel"><summary>Qué permites al guardarlo</summary><p>{st.consentTexts.coach_memory.text}</p></details>}
+          <div className="stack">
+            <button className="btn select" disabled={saveMem.isPending || consent.isPending} onClick={async () => { if (!st.consents.coach_memory) await consent.mutateAsync({ kind: "coach_memory", accepted: true }); saveMem.mutate(c); }}>Permitir y guardar esto</button>
+            <button className="btn ghost" onClick={() => { setCandidates((l) => l.filter((x) => x.text !== c.text)); setNotice("Listo: no lo guardamos. Como ya lo escribiste en esta conversación, el coach puede verlo mientras la conversación siga abierta."); }}>Solo para esta conversación</button>
+          </div>
         </section>
-      )}
+      ))}
 
       {paused && <div className="status" role="note">Por ahora estoy en modo de acompañamiento: no hago propuestas ni ajustes. Tu entrenamiento y tu historial siguen disponibles.</div>}
       {paused && st.mode === "support_only" && <HelpResources resources={st.resources} disclaimer={st.disclaimer} />}
 
-      <form onSubmit={(e) => { e.preventDefault(); if (!draft.trim() || send.isPending) return; if (!hasConsent) { consent.mutateAsync({ kind: "coach_ai", accepted: true }).then(() => send.mutate(draft.trim())).catch(() => undefined); } else send.mutate(draft.trim()); }}>
+      {(items ?? []).length === 0 && (
+        <div className="chips" role="group" aria-label="Preguntas para empezar" data-testid="preguntas-listas">
+          {PROMPTS.map((q) => <button key={q} type="button" className="chip" onClick={() => { setDraft(q); msgRef.current?.focus(); }}>{q}</button>)}
+        </div>
+      )}
+      {!hasConsent && (
+        <section className="card clay" aria-label="Activar el coach con IA" data-testid="coach-activacion">
+          <p className="label">Antes de empezar</p>
+          <p style={{ marginTop: 0 }}><strong>{st.provider === "demo" ? "Coach de muestra: responde con guiones, sin modelo real." : "Hablas con una IA (Claude, a través de Amazon Bedrock)."}</strong></p>
+          <p>{st.consentTexts.coach_ai.text}</p>
+          <p className="hint"><Link to="/yo/privacidad">Ver Privacidad y datos</Link> · {st.disclaimer}</p>
+          <button className="btn primary" disabled={consent.isPending} onClick={() => consent.mutate({ kind: "coach_ai", accepted: true })}>Activar coach con IA</button>
+        </section>
+      )}
+      <form onSubmit={(e) => { e.preventDefault(); if (!draft.trim() || send.isPending || !hasConsent) return; send.mutate(draft.trim()); }}>
         <label htmlFor="msg"><strong>Escribe tu mensaje</strong></label>
-        <textarea id="msg" maxLength={1500} value={draft} onChange={(e) => setDraft(e.target.value)} />
-        {!hasConsent && (
-          <div className="card soft" style={{ marginTop: 8 }} data-testid="coach-consent">
-            <Choice type="checkbox" name="coach-ai" checked={consentAi} onChange={setConsentAi}>{st.consentTexts.coach_ai.label}</Choice>
-            <details className="panel"><summary>Leer condiciones</summary><p>{st.consentTexts.coach_ai.text}</p><p className="hint">{st.disclaimer}</p></details>
-          </div>
-        )}
+        <textarea id="msg" ref={msgRef} maxLength={1500} value={draft} onChange={(e) => setDraft(e.target.value)} />
         {sendError && <div className="status" role="alert" style={{ marginTop: 8 }}>{sendError}</div>}
-        <button className="btn primary" style={{ marginTop: 10 }} disabled={!draft.trim() || send.isPending || (!hasConsent && !consentAi)}>{send.isPending ? <Loader size="inline" label="Esperando al coach" /> : "Enviar"}</button>
-        <p className="hint" style={{ marginTop: 10 }}>{st.disclaimer} El coach es una IA y puede equivocarse. Tú decides qué cambios aplicar.</p>
+        <button className={hasConsent ? "btn primary" : "btn select"} style={{ marginTop: 10 }} disabled={!draft.trim() || send.isPending || !hasConsent}>{send.isPending ? <Loader size="inline" label="Esperando al coach" /> : "Enviar"}</button>
+        {hasConsent && <p className="hint" style={{ marginTop: 10 }}>{st.disclaimer} El coach es una IA y puede equivocarse. Tú decides qué cambios aplicar.</p>}
       </form>
 
       <details className="panel">

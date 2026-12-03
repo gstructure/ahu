@@ -260,3 +260,10 @@
 - **Guardar sin duplicados:** el plato del catálogo usa clave de idempotencia; el plato armado se bloquea tras guardarse. Un reintento por corte de red tras guardar podría duplicarlo: riesgo aceptado y bajo.
 - **Atajos honestos:** «Repetir el plato de ayer» solo si hay uno de ayer (hora de Guayaquil); si no, «Repetir el último (fecha)».
 - **Pruebas:** las pruebas de la API que verifican el cálculo ahora piden cifras al iniciar sesión (antes eran el valor por defecto). La guía tiene pruebas propias en `apps/api/test/comer.test.ts` y recorrido en los e2e.
+
+## v5 · Bloque 6 — Coach: Hablar y Aprender (2026-12-03)
+
+- **Activación en una sola tarjeta:** la casilla de consentimiento desapareció. Mientras no haya permiso, una tarjeta dice quién responde (proveedor), qué se envía (el texto versionado del servidor, sin reescribirlo), enlaza a «Privacidad y datos» y tiene el botón **«Activar coach con IA»**. Ese toque es la aceptación explícita (el servidor sigue exigiendo `coach_ai`). El párrafo de aviso ya no se repite: se muestra una vez en la tarjeta y, ya activado, una vez bajo el campo. Sin activar, «Enviar» está desactivado y el único botón rosa es el de activar.
+- **Tres preguntas listas** (voz pendiente de revisión del fundador): llenan el campo y enfocan el cuadro; nunca se envían solas.
+- **Memoria:** se muestra exactamente la frase que se guardaría con **«Permitir y guardar esto»** (si aún no hay permiso de memoria, ese mismo toque lo concede y el texto del permiso está en un desplegable) y **«Solo para esta conversación»**. Esta segunda opción no guarda nada en el servidor y no agrega datos nuevos al envío; el aviso lo dice honestamente: la frase ya está en la conversación, así que el coach puede verla mientras siga abierta.
+- **Aprender:** cada ficha es una tarjeta arcilla con su veredicto (Mito / Depende / Cierto, o «Decisión» / «Elegida») y su frase corta; abre la misma ficha de siempre.
