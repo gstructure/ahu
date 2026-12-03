@@ -10,7 +10,7 @@ import { GoalCard, GoalSetup, RetireGoal } from "../goal-ui";
 import { ErrorBox, Loading } from "../ui";
 import { HistoryList } from "./History";
 import { ReportProblem } from "../support-ui";
-import { MeasureForm, ProgressCard, fmtCm, fmtDay, fmtKg, parseNum } from "../weekly-ui";
+import { MeasureForm, OfferCard, ProgressCard, fmtCm, fmtDay, fmtKg, parseNum } from "../weekly-ui";
 
 export default function Perfil() {
   const nav = useNavigate(); const qc = useQueryClient(); const refresh = useRefreshWeekly();
@@ -79,7 +79,8 @@ export default function Perfil() {
         </>
       )}
       <HistoryList />
-      {offer.data?.eligible && <section className="card"><h3>El plan</h3><Link className="btn select" to="/plan">Conocer el plan</Link></section>}
+      <OfferCard />
+      {offer.data?.eligible && !offer.data.auto && <section className="card"><h3>El plan</h3><Link className="btn select" to="/plan">Conocer el plan</Link></section>}
       <section className="card" aria-label="Privacidad y datos"><h3>Privacidad y datos</h3><p className="hint">Qué guardamos, qué le llega al coach, descargar o borrar.</p><Link className="btn select" to="/yo/privacidad">Ver privacidad y datos</Link></section>
       <ReportProblem />
       <p style={{ marginTop: 18 }}><button className="btn ghost" onClick={() => { tokenStore.clear(); qc.clear(); nav("/entrar"); }}>Salir</button></p>

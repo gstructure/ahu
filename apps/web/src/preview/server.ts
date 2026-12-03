@@ -6,6 +6,7 @@ import { registerAppRoutes } from "../../../api/src/routes.ts";
 import { schema, type Db } from "../../../api/src/db.ts";
 import { MiniApp } from "./mini-app";
 import { createRemoteProvider } from "./remote-llm";
+import { testModeOn } from "./test-mode";
 
 /** Migraciones REALES de la API, incluidas en la vista previa como texto. */
 const MIGRATIONS = import.meta.glob("../../../api/migrations/*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
@@ -47,7 +48,7 @@ async function boot(): Promise<Preview> {
   app.get("/meta", async () => ({ demoContent: true, preview: true, flags: { ...FLAGS }, coachRelay: !!RELAY_URL }));
   app.get("/me", async () => ({ id: u!.id, email: EMAIL }));
   // Mismo conjunto de rutas del servidor real, con el coach guionado (demostración) y la revisión disponible cualquier día.
-  registerAppRoutes(app as never, { db, now: () => new Date(), allowDemo: true, reviewAnyDay: true, llm: RELAY_URL ? createRemoteProvider(RELAY_URL) : createDemoProvider(), log: (event, data) => console.error("vista previa:", event, data ?? "") });
+  registerAppRoutes(app as never, { db, now: () => new Date(), allowDemo: true, reviewAnyDay: () => testModeOn(), llm: RELAY_URL ? createRemoteProvider(RELAY_URL) : createDemoProvider(), log: (event, data) => console.error("vista previa:", event, data ?? "") });
   // Para depurar desde la consola del navegador: await __ahuPreview.inject("GET", "/progress")
   (globalThis as { __ahuPreview?: unknown }).__ahuPreview = { inject: (m: string, url: string, body?: unknown) => app.inject(m, url, { body, userId: u!.id }) };
   return { app, userId: u!.id };

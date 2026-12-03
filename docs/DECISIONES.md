@@ -232,3 +232,13 @@
 - **Avisos de entorno:** «Vista previa» y «Alfa de prueba» apilados se reemplazan por una píldora «Vista previa» que abre la hoja «Acerca de esta prueba» (alcance, si hay relevo, dónde viven los datos, empezar de cero). El interruptor de modo de prueba de la revisión se agrega en el bloque 3.
 - **Privacidad:** `Yo › Privacidad y datos` (`/yo/privacidad`) con el aviso (ahora sin «cuatro preguntas» y con estatura) y la lista de lo que recibe el coach, definida en `@ahu/content` (`COACH_SENDS`). Una prueba exige que cada campo de `buildContext` esté descrito en exactamente un grupo, para que el texto no se desactualice.
 - **Componentes compartidos:** `chrome.tsx` (`Icon`, `BottomNav`, `BottomSheet` con foco atrapado, Escape y retorno de foco).
+
+## v5 · Bloque 3 — Hoy con una sola tarea (2026-12-03)
+
+- **Máquina de estados pura** (`today/nextAction.ts`, hora de Guayaquil): protección o plan retenido → sesión abierta («Retomar») → día de entreno («Empezar») → día libre con guía de comida pendiente («Arma tu almuerzo») → día libre con guía completa («Hoy descansas»). **Decisión propia:** la revisión pendiente reemplaza a «Hoy descansas» (un día libre es el momento de revisar) pero no a un día de entreno ni a la guía pendiente. «Guía pendiente» = todavía no hay ningún plato guardado; el bloque 5 la pasa a un estado en el servidor.
+- **Bajo protección** la tarjeta «Vamos con calma» va antes y el entrenamiento sigue disponible debajo; el botón rosa sigue siendo uno solo.
+- **Sale de Hoy:** el registro del almuerzo (va a Comer), «0 de 3» (Yo), la revisión (solo como tarea en su estado), la oferta (ahora en Yo) y el aviso de meta. Los atajos «Almuerzo ejecutivo/Lo mismo que ayer» se reubican en Comer (bloque 5).
+- **«Hoy no puedo así»:** hoja desde abajo con tres opciones (poco tiempo → 15 min · no estoy en el gimnasio → en casa · necesito descansar → día libre). Usa `/life-events`; se agrega el tipo cerrado `descanso` (cuenta como día cumplido, sin compensar). «Descansar hoy» se recuerda por día en el dispositivo; el evento ya queda contado en el servidor.
+- **`/sesion` ya no crea sesión al abrirse:** solo lee la abierta (`GET /sessions/current`). Crear es cosa de «Empezar»/«Retomar» en Hoy (`useStartSession`, idempotente en el servidor).
+- **Revisión cualquier día:** apagada en la vista previa normal. El servidor acepta `reviewAnyDay` como función; la vista previa la lee del «Modo de prueba» (casilla rotulada en «Acerca de esta prueba», guardada en el navegador).
+- **Pregunta del día:** va en un espacio debajo de la tarjeta principal; mientras carga reserva altura (no mueve nada arriba) y si no hay momento no aparece.

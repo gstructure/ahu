@@ -15,7 +15,7 @@ import { refreshOffer } from "./offer.ts";
 import { track } from "./telemetry.ts";
 
 const { users, plans, assessments, workoutSessions, plateSelections, weeklyReviews, bodyMeasures, bodyProfile, memoryItems } = schema;
-interface Deps { db: Db; now: () => Date; allowDemo: boolean; reviewAnyDay: boolean; log: (e: string, d?: Record<string, string | number>) => void }
+interface Deps { db: Db; now: () => Date; allowDemo: boolean; reviewAnyDay: boolean | (() => boolean); log: (e: string, d?: Record<string, string | number>) => void }
 
 const num = (v: string | null): number | null => (v === null ? null : Number(v));
 const SESSION_STATUSES: SessionStatus[] = ["completed", "partial", "not_done", "external"];
@@ -100,11 +100,12 @@ async function saveMeasure(db: Db, uid: string, kind: "baseline" | "checkin", m:
 export function registerWeeklyRoutes(app: FastifyInstance, deps: Deps) {
   const { db, now } = deps;
   const today = () => localDay(now());
+  const anyDay = (): boolean => (typeof deps.reviewAnyDay === "function" ? deps.reviewAnyDay() : deps.reviewAnyDay === true);
 
   async function windowFor(uid: string, q: Db = db): Promise<ReviewWindow> {
     const [u] = await q.select().from(users).where(eq(users.id, uid)).limit(1);
     const done = await q.select({ w: weeklyReviews.weekStart }).from(weeklyReviews).where(eq(weeklyReviews.userId, uid));
-    return reviewWindow({ today: today(), signupDay: localDay(u!.createdAt), completedWeekStarts: done.map((d) => d.w), anyDay: deps.reviewAnyDay });
+    return reviewWindow({ today: today(), signupDay: localDay(u!.createdAt), completedWeekStarts: done.map((d) => d.w), anyDay: anyDay() });
   }
   /** Una revisión guardada se muestra con su snapshot CONGELADO; las medidas solo si la persona las ve. */
   const presentReview = (r: typeof weeklyReviews.$inferSelect, visible: boolean) => {
@@ -116,7 +117,7 @@ export function registerWeeklyRoutes(app: FastifyInstance, deps: Deps) {
     const uid = req.userId!;
     const [win, gate, prot] = [await windowFor(uid), await bodyGate(db, uid), await getProtection(db, uid)];
     const agreements = await db.select().from(memoryItems).where(and(eq(memoryItems.userId, uid), eq(memoryItems.kind, "agreement"), ne(memoryItems.status, "discarded"))).orderBy(desc(memoryItems.createdAt)).limit(10);
-    const base = { window: win, anyDay: deps.reviewAnyDay === true, protected: prot.mode !== "standard", agreements: agreements.map((a) => ({ id: a.id, text: a.text, status: a.status })), measures: { available: gate.allowed, numbersVisible: gate.numbersVisible } };
+    const base = { window: win, anyDay: anyDay(), protected: prot.mode !== "standard", agreements: agreements.map((a) => ({ id: a.id, text: a.text, status: a.status })), measures: { available: gate.allowed, numbersVisible: gate.numbersVisible } };
     if (!win.weekStart) return { ...base, summary: null, review: null, progress: null };
     if (win.state === "done") {
       const [r] = await db.select().from(weeklyReviews).where(and(eq(weeklyReviews.userId, uid), eq(weeklyReviews.weekStart, win.weekStart))).limit(1);

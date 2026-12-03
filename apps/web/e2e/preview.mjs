@@ -77,7 +77,18 @@ await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c"
 await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
 await page.getByTestId("progress-card").getByText("Inicio: 92,8 kg").waitFor();
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
-await page.getByRole("link", { name: "Revisar mi semana" }).click();
+// La revisión NO está disponible cualquier día en la vista previa normal; se activa con el modo de prueba rotulado.
+const isSunday = new Date(Date.now() - 5 * 3600_000).getUTCDay() === 0;
+if (!isSunday) {
+  await page.evaluate(() => { location.hash = "#/revision"; });
+  await page.getByRole("heading", { name: "Tu revisión se abre el domingo." }).waitFor();
+  ok("vista previa normal: la revisión no se puede hacer cualquier día", true);
+}
+await page.evaluate(() => { location.hash = "#/"; });
+await page.getByTestId("preview-banner").click();
+await page.getByTestId("modo-prueba").locator("input").check();
+await page.getByRole("button", { name: "Entendido" }).click();
+await page.evaluate(() => { location.hash = "#/revision"; });
 await page.getByText("Veamos la semana completa, incluido el fin de semana.").waitFor();
 await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "Esta semana aprendiste y decidiste" }).waitFor();

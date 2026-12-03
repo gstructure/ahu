@@ -28,7 +28,7 @@ declare module "fastify" { interface FastifyRequest { userId?: string } }
 export const CONSENT_TEXT_VERSION = "aviso-1.0"; // aprobado por Mgtr. Guillermo Suco el 2026-12-01; revisión jurídica favorable confirmada por el responsable (Doc 03 §9)
 
 export interface AppRoutesDeps {
-  db: Db; now: () => Date; allowDemo?: boolean; reviewAnyDay?: boolean; llm?: LlmProvider | null;
+  db: Db; now: () => Date; allowDemo?: boolean; reviewAnyDay?: boolean | (() => boolean); llm?: LlmProvider | null;
   log: (event: string, data?: Record<string, string | number>) => void;
 }
 
@@ -171,7 +171,7 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
     registerEnergyRoutes(app, { db, now });
     registerLifeRoutes(app, { db, now });
     registerNutritionRoutes(app, { db, now, allowDemo: deps.allowDemo === true });
-  registerWeeklyRoutes(app, { db, now, allowDemo: deps.allowDemo === true, reviewAnyDay: deps.reviewAnyDay === true, log });
+  registerWeeklyRoutes(app, { db, now, allowDemo: deps.allowDemo === true, reviewAnyDay: typeof deps.reviewAnyDay === "function" ? deps.reviewAnyDay : deps.reviewAnyDay === true, log });
   registerOfferRoutes(app, { db, now });
   registerGoalRoutes(app, { db, now });
   registerCohortRoutes(app, { db, now });
