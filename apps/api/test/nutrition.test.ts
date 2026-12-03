@@ -13,7 +13,10 @@ type App = ReturnType<typeof mk>;
 async function login(a: App, email: string) {
   await db.insert(schema.invitations).values({ email }).onConflictDoNothing();
   await a.inject({ method: "POST", url: "/auth/request-link", payload: { email } });
-  return (await a.inject({ method: "POST", url: "/auth/verify", payload: { token: sent[email] } })).json().token as string;
+  const token = (await a.inject({ method: "POST", url: "/auth/verify", payload: { token: sent[email] } })).json().token as string;
+  // v5: un perfil nuevo empieza en Mano (sin cifras); estas pruebas verifican el cálculo, así que piden cifras como lo haría quien las eligió.
+  await a.inject({ method: "PUT", url: "/nutrition/prefs", payload: { numbersVisible: true }, headers: { authorization: `Bearer ${token}` } });
+  return token;
 }
 const call = (a: App, t: string, method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: unknown, headers: Record<string, string> = {}) =>
   a.inject({ method, url, payload: payload as object, headers: { authorization: `Bearer ${t}`, ...headers } });

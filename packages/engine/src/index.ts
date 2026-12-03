@@ -12,3 +12,4 @@ export * from "./onboarding";
 export * from "./knowledge";
 export * from "./energy";
 export * from "./life-events";
+export * from "./parts";

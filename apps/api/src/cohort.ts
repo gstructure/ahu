@@ -181,5 +181,17 @@ export function registerCohortRoutes(app: FastifyInstance, deps: { db: Db; now: 
     return r.length ? { closed: true } : reply.code(404).send({ error: "NOT_FOUND" });
   });
 
+  // Platos que la gente intentó armar y todavía no están en la base: cuántas personas distintas pidió cada uno (sin quién).
+  app.get("/admin/missing-items", async () => {
+    const rows = await db.select({ props: events.props, at: events.createdAt }).from(events).where(eq(events.name, "missing_item"));
+    const by = new Map<string, { people: number; last: Date }>();
+    for (const r of rows) {
+      const n = (r.props as { name_normalized?: string }).name_normalized; if (!n) continue;
+      const cur = by.get(n);
+      by.set(n, { people: (cur?.people ?? 0) + 1, last: !cur || r.at > cur.last ? r.at : cur.last });
+    }
+    return [...by.entries()].map(([name, v]) => ({ name, people: v.people, lastAt: v.last })).sort((a, b) => b.people - a.people || a.name.localeCompare(b.name));
+  });
+
   app.get("/admin/alfa", async () => alfaMetrics(db, now()));
 }

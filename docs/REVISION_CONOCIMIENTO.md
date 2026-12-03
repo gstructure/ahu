@@ -261,3 +261,11 @@ Los elige el motor (`selectCoachMoment`), uno al día, sin llamar al modelo, sol
 - `piedra_2`: Sumaste una piedra. {n} de {total}. — _pending_
 - `piedra_3`: Tu base crece: {n} de {total} piedras. — _pending_
 - `piedra_4`: Otra piedra, la {n} de {total}. Sin prisa. — _pending_
+
+## Pendientes del bloque 5 (v5): Comer
+
+Todo esto está en la pantalla pero **pendiente de aprobación (R-01)**; nada de aquí se ha dado por revisado:
+
+- **Medidas con la mano** (palma = proteína, puño = carbohidrato, pulgar = grasa, vegetales sin medida; la menestra cuenta como carbohidrato con proteína, una vez). Las cantidades de cada parte en «Armar por partes» (Poco = la mitad · Normal · Más = el doble) también.
+- **Textos de las pestañas Macros y Calorías** del paso «Aprende tu plato» y el mensaje «el conteo diario llega cuando el equipo de nutrición termine su revisión».
+- **Partes sin cifras:** la lista de partes que la gente pide y no existe (panel `/admin`) alimenta nuevos componentes; cada uno entra como `pending` con fuente.

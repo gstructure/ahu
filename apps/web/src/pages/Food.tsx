@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { effectsOf, pickMicrocopy, type MicroEvent } from "@ahu/engine";
+import { HAND_OF, effectsOf, pickMicrocopy, type MicroEvent } from "@ahu/engine";
 import { api, newKey, type ComputeRes, type NutCatalog, type PlateControl, type PlateViewT, type SavedPlate, type Sel } from "../api";
 import { NutrientBlock, fmtQty, reasonLabel } from "../components";
 import { Choice, ErrorBox, Loading } from "../ui";
 import { Loader } from "../loader";
 import { useAssessment, useEnergyToday, useFlags, useKnowledge } from "../hooks";
 import { KnowledgeCard } from "./Aprender";
+import FoodGuide, { CustomPlates, useGuide } from "./FoodGuide";
 import { localDay } from "../voice";
 
 type Size = "P" | "M" | "G" | "XG";
@@ -28,6 +29,7 @@ export default function Food() {
   const [micro, setMicro] = useState<{ key: string; text: string } | null>(null);
   const [saved, setSaved] = useState<{ id: string; micro: { key: string; text: string }; eaten: boolean } | null>(null);
   const [exSeg, setExSeg] = useState<"pollo" | "carne" | "chuleta" | null>(null);
+  const guide = useGuide(); const [direct, setDirect] = useState(false); const [guideOpen, setGuideOpen] = useState(false);
   const assess = useAssessment(); const flags = useFlags(); const know = useKnowledge(); const energy = useEnergyToday();
   const [jit, setJit] = useState<string | null>(null); const [decOpen, setDecOpen] = useState(false);
   const whoCooks = assess.data?.data.whoCooks ?? null;
@@ -104,6 +106,17 @@ export default function Food() {
   const setExtra = (id: string, q: number, ev: MicroEvent) => { setSel((s) => (s ? { ...s, extra: { ...(s.extra ?? {}), [id]: q } } : s)); say(ev); if (JIT[id]) setJit(JIT[id]!); };
   const bev = sel?.beverage ?? { status: "unset" as const };
 
+  // ------------ guía (v5): primera vez o retomar; «Registrar directamente» la deja en pausa ------------
+  const g = guide.data; const bypass = !!params.get("plato") || direct;
+  if (!sel && !bypass) {
+    if (guide.isLoading) return <main className="shell"><Loading what="Preparando Comer" /></main>;
+    // Una vez abierta, la guía se queda hasta que la persona salga (si no, al completarse se desmontaría y perdería su pantalla final).
+    if (g && (guideOpen || (g.status !== "completed" && !g.deferredAt))) {
+      if (!guideOpen) setTimeout(() => setGuideOpen(true), 0);
+      return <FoodGuide cat={c} guide={g} onDirect={() => { setGuideOpen(false); setDirect(true); }} onFreeConstructor={(s) => { setGuideOpen(false); setSel(s); }} />;
+    }
+  }
+
   // ------------ lista de platos ------------
   if (!sel || !dish) {
     const hist = plates.data ?? [];
@@ -132,9 +145,14 @@ export default function Food() {
             )}
           </section>
         )}
-        {(yest || usual) && (
+        {g && (
+          <div className="card clay" data-testid="retomar-guia"><p style={{ marginTop: 0 }}>{g.status === "completed" ? "¿Quieres repasar cómo mirar tu plato? Son tres pasos cortos." : "Te falta la guía de tu plato: son tres pasos cortos."}</p>
+            <button className="btn select" onClick={() => { api("/nutrition/guide", { method: "PUT", body: { status: "in_progress" } }).then(() => { qc.invalidateQueries({ queryKey: ["nut-guide"] }); setGuideOpen(true); setDirect(false); }).catch(() => undefined); }}>{g.status === "completed" ? "Repasar la guía" : "Retomar la guía"}</button></div>
+        )}
+        {(yest || usual || hist[0]) && (
           <div className="row" style={{ marginBottom: 8 }}>
-            {yest && <button className="btn select" onClick={() => setSel(yest.view.selection)}>Lo mismo que ayer</button>}
+            {yest ? <button className="btn select" onClick={() => setSel(yest.view.selection)}>Repetir el plato de ayer</button>
+              : hist[0] && <button className="btn select" onClick={() => setSel(hist[0]!.view.selection)}>Repetir el último ({new Date(hist[0].createdAt).toLocaleDateString("es-EC", { day: "numeric", month: "long", timeZone: "America/Guayaquil" })})</button>}
             {usual && <button className="btn ghost" onClick={() => setSel(usual.view.selection)}>Lo de siempre: {dishName(usual.dishId)}</button>}
           </div>
         )}
@@ -144,6 +162,7 @@ export default function Food() {
               <span><strong>{d.name}</strong><span className="hint" style={{ display: "block" }}>{d.tag}{d.reviewPending ? " · en revisión" : ""}</span></span></button></li>
           ))}
         </ul>
+        <CustomPlates />
         <History plates={plates.data ?? []} cat={c} onEaten={(id) => eaten.mutate(id)} onDelete={(id) => del.mutate(id)} />
         <EduCards cards={c.edu} />
       </main>
@@ -237,7 +256,7 @@ export default function Food() {
         </fieldset>
       )}
 
-      <Summary energy={energy.data} decOpen={decOpen} onDecision={() => setDecOpen((o) => !o)} handGuide={flags.handGuide} view={view} dishName={dish.name} controlLabels={controls.filter((x) => x.kind === "component").map((x) => x.id)} loading={calc.isFetching} c={c} reveal={reveal} onReveal={() => setReveal(true)} onToggle={(v) => prefs.mutate(v)} togglePending={prefs.isPending} />
+      <Summary energy={energy.data} decOpen={decOpen} onDecision={() => setDecOpen((o) => !o)} handGuide={flags.handGuide} view={view} dishName={dish.name} controlLabels={controls.filter((x) => x.kind === "component").map((x) => { COMP_LABEL[x.id] = x.label.toLowerCase(); return x.id; })} loading={calc.isFetching} c={c} reveal={reveal} onReveal={() => setReveal(true)} onToggle={(v) => prefs.mutate(v)} togglePending={prefs.isPending} />
 
       {decOpen && know.data?.cards.find((x) => x.id === "dec_comida") && <KnowledgeCard card={know.data.cards.find((x) => x.id === "dec_comida")!} />}
       <div role="status" aria-live="polite" className="hint" style={{ minHeight: 24 }}>{micro?.text}</div>
@@ -373,21 +392,22 @@ function SizeArt({ size }: { size: Size }) {
   );
 }
 
-const HAND: Record<string, string> = { pollo: "palma", carne: "palma", huevo: "palma", huevoduro: "palma", queso: "palma", albacora: "palma", arroz: "puño", maduro: "puño", patacon: "puño", chifle: "puño", pan: "puño", menestra: "puño", aguacate: "pulgar" };
-/** Brújula sin conteo: referencia visual con la mano. No es una meta numérica. */
+/** Brújula sin conteo: referencia visual con la mano, solo con lo que este plato de verdad trae. No es una meta numérica. */
 function HandGuide({ dishName, ids, core }: { dishName: string; ids: string[]; core: boolean }) {
   const groups = { palma: [] as string[], puño: [] as string[], pulgar: [] as string[] };
-  for (const id of ids) { const g = HAND[id]; if (g) groups[g as keyof typeof groups].push(id); }
+  for (const id of ids) { const g = HAND_OF[id]; if (g) groups[g].push(COMP_LABEL[id] ?? id); }
+  const WHAT = { palma: "la proteína", puño: "el carbohidrato", pulgar: "la grasa" } as const;
+  const has = (["palma", "puño", "pulgar"] as const).filter((h) => groups[h].length);
   return (
     <div data-testid="hand-guide" className="card clay">
       <p className="label">Guía con tu mano · {dishName}</p>
       <ul>
-        <li><strong>Palma</strong>: la proteína (carne, pollo, pescado, huevo).</li>
-        <li><strong>Puño</strong>: el carbohidrato (arroz, menestra, maduro, papa).</li>
-        <li><strong>Pulgar</strong>: la grasa (aguacate, aceite, aderezo).</li>
+        {has.map((h) => <li key={h}><strong>{h[0]!.toUpperCase() + h.slice(1)}</strong>: {WHAT[h]} ({groups[h].join(", ")}).</li>)}
+        {core && <li>El resto del plato viene en la ficha de referencia.</li>}
         <li><strong>Vegetales</strong>: sin medida; llena lo que quede del plato.</li>
       </ul>
       {core && <p className="hint">Es una referencia visual para mirar tu plato, no una meta.</p>}
     </div>
   );
 }
+const COMP_LABEL: Record<string, string> = {};

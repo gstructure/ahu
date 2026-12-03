@@ -2,19 +2,20 @@ import type { FastifyInstance } from "fastify";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import {
-  ALLERGEN_NOTE, BEVERAGES, EDU_CARDS, NUTRITION_CATALOG_VERSION, NUTRITION_DISHES, REFERENCE_LABEL, SIZES, SIZE_LABEL, SOUPS,
+  ALLERGEN_NOTE, BEVERAGES, COMPONENTS, EDU_CARDS, NUTRITION_CATALOG_VERSION, NUTRITION_DISHES, REFERENCE_LABEL, SIZES, SIZE_LABEL, SOUPS,
   nutritionServable, pendingNutritionReview, type SizeCode,
 } from "@ahu/content";
 import {
-  computePlate, effectsOf, pickMicrocopy, plateControls, plateView, roundForDisplay,
+  HAND_OF, ENERGY, analyzeParts, computeParts, computePlate, effectsOf, norm, pickMicrocopy, plateControls, plateView, qtyOptions, roundForDisplay,
   type PlateResult, type PlateSelection, type PlateView,
 } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { getProtection } from "./protection.ts";
 import { track } from "./telemetry.ts";
+import { patchAssessment } from "./knowledge.ts";
 import { refreshOffer } from "./offer.ts";
 
-const { userPrefs, plateSelections } = schema;
+const { userPrefs, plateSelections, customPlates, assessments } = schema;
 
 interface Deps { db: Db; now: () => Date; allowDemo: boolean }
 
@@ -39,6 +40,20 @@ export async function getNumbersVisible(db: Db, uid: string): Promise<boolean> {
   return p?.numbersVisible ?? true;
 }
 
+export type FoodMode = "mano" | "plato" | "calorias" | "macros";
+/**
+ * Resolución ÚNICA de cómo se ve la comida (v5): D10 → solo Mano, sin cifras, sin importar nada más. Si no, manda la preferencia explícita
+ * (o el modo elegido en la decisión); un perfil nuevo empieza en Mano. Las medidas del cuerpo siguen usando `getNumbersVisible`.
+ */
+export async function resolveFood(db: Db, uid: string): Promise<{ foodMode: FoodMode; numbersVisible: boolean; d10: boolean }> {
+  if ((await getProtection(db, uid)).mode !== "standard") return { foodMode: "mano", numbersVisible: false, d10: true };
+  const [p] = await db.select().from(userPrefs).where(eq(userPrefs.userId, uid)).limit(1);
+  const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+  const chosen = (a?.data as { foodMode?: FoodMode } | undefined)?.foodMode;
+  const numbersVisible = p ? p.numbersVisible : chosen ? chosen !== "mano" : false;
+  return { foodMode: numbersVisible ? (chosen && chosen !== "mano" ? chosen : "plato") : "mano", numbersVisible, d10: false };
+}
+
 /** Vista con redondeo para mostrar. Sin cifras (modo visual o D10), el servidor no las envía. */
 function present(r: PlateResult, numbersVisible: boolean, effects: ReturnType<typeof effectsOf>): PlateView & { display?: { est: unknown; min: unknown; max: unknown } } {
   const v = plateView(r, { numbersVisible, effects });
@@ -49,7 +64,7 @@ function present(r: PlateResult, numbersVisible: boolean, effects: ReturnType<ty
 /** Tarjeta del plato para el coach (escenarios L y N): la hace el MOTOR; el modelo no escribe cifras. */
 export async function plateCard(db: Db, uid: string, dishId: string, size: SizeCode | null) {
   const effects = effectsOf((await getProtection(db, uid)).mode);
-  const numbersVisible = await getNumbersVisible(db, uid);
+  const numbersVisible = (await resolveFood(db, uid)).numbersVisible;
   const used: SizeCode = size ?? "M";
   const r = computePlate({ dishId, size: used, beverage: { status: "none" }, meal: null });
   const dish = NUTRITION_DISHES.find((d) => d.id === dishId)!;
@@ -66,7 +81,7 @@ export async function plateCard(db: Db, uid: string, dishId: string, size: SizeC
 
 export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
   const { db, now } = deps;
-  const ctx = async (uid: string) => ({ effects: effectsOf((await getProtection(db, uid)).mode), numbersVisible: await getNumbersVisible(db, uid) });
+  const ctx = async (uid: string) => ({ effects: effectsOf((await getProtection(db, uid)).mode), numbersVisible: (await resolveFood(db, uid)).numbersVisible });
   const servable = () => nutritionServable(deps.allowDemo);
   const pending = { error: "NUTRITION_PENDING_REVIEW" };
 
@@ -88,10 +103,98 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
   });
 
   app.put("/nutrition/prefs", async (req) => {
-    const { numbersVisible } = z.object({ numbersVisible: z.boolean() }).parse(req.body);
-    await db.insert(userPrefs).values({ userId: req.userId!, numbersVisible, updatedAt: now() })
-      .onConflictDoUpdate({ target: userPrefs.userId, set: { numbersVisible, updatedAt: now() } });
-    return { numbersVisible };
+    const b = z.object({ numbersVisible: z.boolean().optional(), whoCooks: z.enum(["me", "other", "buy_out"]).optional() }).strict().parse(req.body);
+    const uid = req.userId!;
+    const set = { ...(b.numbersVisible !== undefined ? { numbersVisible: b.numbersVisible } : {}), ...(b.whoCooks ? { whoCooks: b.whoCooks } : {}), updatedAt: now() };
+    await db.insert(userPrefs).values({ userId: uid, ...set }).onConflictDoUpdate({ target: userPrefs.userId, set });
+    return { numbersVisible: (await resolveFood(db, uid)).numbersVisible };
+  });
+
+  // Una sola respuesta para la interfaz: el modo, si hay cifras, y quién cocina. Bajo D10 siempre es Mano.
+  app.get("/nutrition/profile", async (req) => {
+    const uid = req.userId!; const f = await resolveFood(db, uid);
+    const [p] = await db.select().from(userPrefs).where(eq(userPrefs.userId, uid)).limit(1);
+    const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+    const whoCooks = p?.whoCooks ?? (a?.data as { whoCooks?: string } | undefined)?.whoCooks ?? null;
+    return { foodMode: f.foodMode, numbersVisible: f.numbersVisible, protected: f.d10, whoCooks };
+  });
+
+  // «Elegir» en el paso 2 de la guía. Bajo D10 solo Mano. Macros/Calorías sin la revisión de ENERGY aprobada quedan como referencia por plato.
+  app.put("/nutrition/food-mode", async (req, reply) => {
+    const { mode } = z.object({ mode: z.enum(["mano", "macros", "calorias"]) }).strict().parse(req.body);
+    const uid = req.userId!;
+    if ((await getProtection(db, uid)).mode !== "standard" && mode !== "mano") return reply.code(403).send({ error: "FOOD_MODE_PROTECTED" });
+    const effective: FoodMode = mode === "mano" ? "mano" : ENERGY.review.status === "approved" ? mode : "plato";
+    await patchAssessment(db, uid, { foodMode: effective });
+    await db.insert(userPrefs).values({ userId: uid, numbersVisible: effective !== "mano", updatedAt: now() }).onConflictDoUpdate({ target: userPrefs.userId, set: { numbersVisible: effective !== "mano", updatedAt: now() } });
+    return { foodMode: effective, requested: mode, pendingReview: effective !== mode };
+  });
+
+  // ---- estado de la guía (en el servidor: se retoma desde cualquier dispositivo) ----
+  const GuideSchema = z.object({ status: z.enum(["not_started", "in_progress", "completed"]), step: z.enum(["elegir", "aprende", "guarda"]).optional(), deferred: z.boolean().optional() }).strict();
+  app.get("/nutrition/guide", async (req) => {
+    const [p] = await db.select().from(userPrefs).where(eq(userPrefs.userId, req.userId!)).limit(1);
+    return p?.nutritionGuide ?? { status: "not_started", step: "elegir", deferredAt: null };
+  });
+  app.put("/nutrition/guide", async (req) => {
+    const b = GuideSchema.parse(req.body); const uid = req.userId!;
+    const [p] = await db.select().from(userPrefs).where(eq(userPrefs.userId, uid)).limit(1);
+    const prev = p?.nutritionGuide ?? { status: "not_started" as const, step: "elegir" as const, deferredAt: null };
+    const next = { status: b.status, step: b.step ?? prev.step, deferredAt: b.deferred ? now().toISOString() : b.status === "completed" ? null : prev.deferredAt };
+    await db.insert(userPrefs).values({ userId: uid, nutritionGuide: next, updatedAt: now() }).onConflictDoUpdate({ target: userPrefs.userId, set: { nutritionGuide: next, updatedAt: now() } });
+    return next;
+  });
+
+  // ---- Armar por partes: el servidor separa y calcula; el modelo no decide partes ----
+  const partView = (r: ReturnType<typeof computeParts>, show: boolean) => ({
+    numbersHidden: !show, complete: r.complete, unknown: r.unknown,
+    rows: r.rows.map((x) => ({ id: x.id, label: x.label, unit: x.unit, qty: x.qty, hand: HAND_OF[x.id] ?? null, ...(show ? { est: roundForDisplay(x.est) } : {}) })),
+    ...(show && r.rows.length ? { total: { est: roundForDisplay(r.total.est), min: roundForDisplay(r.total.min), max: roundForDisplay(r.total.max) } } : {}),
+  });
+  app.post("/nutrition/parts/analyze", async (req) => {
+    const { text } = z.object({ text: z.string().min(2).max(200) }).strict().parse(req.body);
+    const uid = req.userId!;
+    const parts = analyzeParts(text).slice(0, 8);
+    for (const p of parts) if (!p.componentId && /^[a-z0-9ñ ]{2,40}$/.test(p.normalized)) await track(db, uid, "missing_item", { name_normalized: p.normalized }, `missing_item:${p.normalized}`);
+    return {
+      parts: parts.map((p) => ({ raw: p.raw, normalized: p.normalized, componentId: p.componentId, label: p.componentId ? COMPONENTS[p.componentId]!.label : null, unit: p.componentId ? COMPONENTS[p.componentId]!.unit : null, options: p.componentId ? qtyOptions(p.componentId) : [] })),
+    };
+  });
+  const PartsBody = z.object({
+    parts: z.array(z.object({ id: z.string().max(30), qty: z.number().min(0.5).max(6) }).strict()).max(8),
+    unknown: z.array(z.string().regex(/^[a-z0-9ñ ]{2,40}$/)).max(6).default([]),
+    reveal: z.boolean().optional(),
+  }).strict();
+  app.post("/nutrition/parts/compute", async (req) => {
+    const b = PartsBody.parse(req.body); const { numbersVisible } = await resolveFood(db, req.userId!);
+    const d10 = (await getProtection(db, req.userId!)).mode !== "standard";
+    return partView(computeParts(b.parts.filter((x) => COMPONENTS[x.id]), b.unknown), !d10 && (numbersVisible || b.reveal === true));
+  });
+  const nameOfParts = (parts: { id: string }[], unknown: string[]) => [...parts.map((p) => COMPONENTS[p.id]?.label ?? p.id), ...unknown].join(" + ").slice(0, 80);
+  const presentCustom = (row: typeof customPlates.$inferSelect, numbersVisible: boolean, d10: boolean) => ({
+    id: row.id, name: row.name, createdAt: row.createdAt, eaten: !!row.eatenAt, size: row.size,
+    view: partView(computeParts(row.parts, row.unknown), !d10 && numbersVisible),
+  });
+  app.post("/plates/custom", async (req, reply) => {
+    const b = PartsBody.extend({ name: z.string().min(1).max(80).optional(), ate: z.boolean().optional() }).parse(req.body);
+    const uid = req.userId!; const parts = b.parts.filter((x) => COMPONENTS[x.id]);
+    if (!parts.length && !b.unknown.length) return reply.code(400).send({ error: "EMPTY_PLATE" });
+    const [row] = await db.insert(customPlates).values({ userId: uid, name: b.name?.trim() || nameOfParts(parts, b.unknown), parts, unknown: b.unknown, ...(b.ate ? { eatenAt: now() } : {}), createdAt: now() }).returning();
+    const f = await resolveFood(db, uid);
+    return reply.code(201).send(presentCustom(row!, f.numbersVisible, f.d10));
+  });
+  app.get("/plates/custom", async (req) => {
+    const uid = req.userId!; const f = await resolveFood(db, uid);
+    const rows = await db.select().from(customPlates).where(eq(customPlates.userId, uid)).orderBy(desc(customPlates.createdAt)).limit(30);
+    return rows.map((r) => presentCustom(r, f.numbersVisible, f.d10));
+  });
+  app.post<{ Params: { id: string } }>("/plates/custom/:id/eaten", async (req, reply) => {
+    const r = await db.update(customPlates).set({ eatenAt: now() }).where(and(eq(customPlates.id, req.params.id), eq(customPlates.userId, req.userId!))).returning({ id: customPlates.id });
+    return r.length ? { id: r[0]!.id, eaten: true } : reply.code(404).send({ error: "NOT_FOUND" });
+  });
+  app.delete<{ Params: { id: string } }>("/plates/custom/:id", async (req, reply) => {
+    const r = await db.delete(customPlates).where(and(eq(customPlates.id, req.params.id), eq(customPlates.userId, req.userId!))).returning({ id: customPlates.id });
+    return r.length ? { deleted: true } : reply.code(404).send({ error: "NOT_FOUND" });
   });
 
   // Sin estado: el servidor calcula y decide qué se muestra. `reveal` muestra las cifras SOLO en esta consulta (no cambia la preferencia).

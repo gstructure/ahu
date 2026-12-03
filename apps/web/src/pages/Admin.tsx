@@ -20,11 +20,13 @@ const METRICS: [string, string][] = [["entered", "Entraron"], ["onboarding", "On
 export default function Admin() {
   const [key, setKey] = useState(""); const [authed, setAuthed] = useState(false); const [err, setErr] = useState("");
   const [alfa, setAlfa] = useState<Alfa | null>(null); const [rows, setRows] = useState<Overview[]>([]); const [reports, setReports] = useState<Report[]>([]); const [prot, setProt] = useState<Prot[]>([]);
+  const [missing, setMissing] = useState<{ name: string; people: number; lastAt: string }[]>([]);
   const [emails, setEmails] = useState(""); const [cohort, setCohort] = useState(""); const [msg, setMsg] = useState("");
 
   const load = async (k: string) => {
     try {
       const [a, o, r, p] = await Promise.all([adminApi<Alfa>(k, "/admin/alfa"), adminApi<Overview[]>(k, "/admin/overview"), adminApi<Report[]>(k, "/admin/reports?status=open"), adminApi<Prot[]>(k, "/admin/protection")]);
+      adminApi<typeof missing>(k, "/admin/missing-items").then(setMissing).catch(() => setMissing([]));
       setAlfa(a); setRows(o); setReports(r); setProt(p); setAuthed(true); setErr("");
     } catch { setAuthed(false); setErr("No pudimos entrar. Revisa la clave."); }
   };
@@ -61,6 +63,8 @@ export default function Admin() {
         {alfa && (() => { const c = (alfa as unknown as { coachCost?: { assumption: string; totalUsd: number; dailyCap: number; perUser: { user: string; calls: number; usd: number }[] } }).coachCost; if (!c) return null;
           return <div data-testid="coach-cost"><p className="label">Costo del coach</p><div className="stat"><span>Total estimado</span><span>USD {c.totalUsd.toFixed(3).replace(".", ",")}</span></div><div className="stat"><span>Límite diario por persona</span><span>{c.dailyCap} mensajes</span></div>
             {c.perUser.map((u) => <div key={u.user} className="stat"><span>{u.user}</span><span>{u.calls} llamadas · USD {u.usd.toFixed(3).replace(".", ",")}</span></div>)}<p className="hint">{c.assumption}</p></div>; })()}
+        <div data-testid="missing-items"><p className="label">Partes que la gente no encontró</p>
+          {missing.length === 0 ? <p className="hint">Todavía nadie ha pedido una parte que no tengamos.</p> : missing.map((m) => <div key={m.name} className="stat"><span>{m.name}</span><span>{m.people} {m.people === 1 ? "persona" : "personas"}</span></div>)}</div>
         {alfa && (() => { const ps = (alfa as unknown as { priceSurvey?: { answered: number; skipped: number; medians: Record<"tooCheap" | "cheap" | "expensive" | "tooExpensive", number | null> } }).priceSurvey; if (!ps) return null;
           const f = (n: number | null) => (n === null ? "—" : `USD ${n.toFixed(2).replace(".", ",")}`);
           return <div data-testid="price-survey-admin"><p className="label">Encuesta de precio (medianas)</p><div className="stat"><span>Respondieron / omitieron</span><span>{ps.answered} / {ps.skipped}</span></div>

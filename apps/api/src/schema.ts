@@ -184,6 +184,8 @@ export const coachUsage = pgTable("coach_usage", {
 export const userPrefs = pgTable("user_prefs", {
   userId: uuid("user_id").primaryKey(),
   numbersVisible: boolean("numbers_visible").notNull().default(true),
+  nutritionGuide: jsonb("nutrition_guide").$type<{ status: "not_started" | "in_progress" | "completed"; step: "elegir" | "aprende" | "guarda"; deferredAt: string | null } | null>(),
+  whoCooks: text("who_cooks"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 export const plateSelections = pgTable("plate_selections", {
@@ -312,5 +314,17 @@ export const priceSurvey = pgTable("price_survey", {
   expensive: numeric("expensive", { precision: 6, scale: 2 }),
   tooExpensive: numeric("too_expensive", { precision: 6, scale: 2 }),
   skipped: boolean("skipped").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Platos armados por partes: cada parte conocida lleva su componente y cantidad; las desconocidas se guardan SIN cifras. */
+export const customPlates = pgTable("custom_plates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  name: text("name").notNull(),
+  parts: jsonb("parts").$type<{ id: string; qty: number }[]>().notNull(),
+  unknown: jsonb("unknown").$type<string[]>().notNull().default([]),
+  size: text("size").notNull().default("M"),
+  eatenAt: timestamp("eaten_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
