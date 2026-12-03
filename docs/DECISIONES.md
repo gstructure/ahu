@@ -195,3 +195,6 @@
 - **Pendiente para invitar:** corrida completa `pnpm coach:eval` (50 casos) con el modelo real y cero errores críticos (no negociable 12).
 ## Prueba de la encuesta de precio dependía de la hora real (2026-12-03)
 - Cinco pruebas de «encuesta de precio (Van Westendorp)» fallaron en CI al cambiar el día real (UTC-5): el reloj de la prueba está fijo en 2026-12-02, pero el alta del usuario toma la hora real, así que la persona quedaba registrada «en el futuro» y la primera revisión semanal no abría. No era un error del producto. La prueba ahora fecha el alta una semana antes de su reloj.
+
+## Despliegue del relevo: `esbuild` en la raíz (2026-12-03)
+- `coach-preview:deploy` falló con «Command "esbuild" not found»: el empaquetado de la función (NodejsFunction) ejecuta `pnpm exec esbuild` en la raíz del repo y `esbuild` solo estaba declarado en `infra` y `apps/api`. Se agrega como dependencia de desarrollo de la raíz (misma versión, 0.24.0). Verificado: el empaquetado del relevo genera `index.js` de 64 kB.

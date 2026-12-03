@@ -30,6 +30,7 @@
     "coach:voice": "pnpm --filter @ahu/api coach:voice"
   },
   "devDependencies": {
+    "esbuild": "0.24.0",
     "typescript": "5.6.3"
   }
 }
