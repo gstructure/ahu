@@ -18,7 +18,8 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 let expect404 = false; // el panel responde 404 a una clave equivocada a propósito (no revela que existe)
-page.on("console", (m) => { if (m.type() === "error" && !(expect404 && /404/.test(m.text()))) errors.push(m.text()); });
+let expect403 = false; // el servidor rechaza a propósito elegir Macros/Calorías bajo D10
+page.on("console", (m) => { if (m.type() === "error" && !(expect404 && /404/.test(m.text())) && !(expect403 && /403/.test(m.text()))) errors.push(m.text()); });
 const throttled = [];
 page.on("response", (r) => { if (r.status() === 429) throttled.push(r.url().replace(/^.*\/api/, "")); });
 const choose = (t) => page.locator("label.choice", { hasText: t }).first().click();
@@ -29,6 +30,24 @@ const pinkCount = () => page.evaluate(() => {
   const hex = (c) => "#" + c.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
   return [...document.querySelectorAll("button, a")].filter((e) => hex(getComputedStyle(e).backgroundColor).toLowerCase() === pink.toLowerCase()).length;
 });
+
+/** Auditoría de accesibilidad de la pantalla actual (sin dependencias): preguntas con una sola leyenda, nombres naturales, dibujos decorativos ocultos, un solo h1 y avisos en vivo sin anidar. */
+const audit = async (name) => {
+  const issues = await page.evaluate(() => {
+    const out = [];
+    const nameOf = (e) => (e.getAttribute("aria-label") || e.getAttribute("aria-labelledby") && [...e.getAttribute("aria-labelledby").split(" ")].map((i) => document.getElementById(i)?.textContent ?? "").join(" ") || (e.labels && [...e.labels].map((l) => l.textContent).join(" ")) || e.innerText || e.textContent || e.getAttribute("title") || "").trim();
+    for (const r of document.querySelectorAll("input[type=radio]")) { const f = r.closest("fieldset"); if (!f || !f.querySelector(":scope > legend")) out.push(`pregunta sin leyenda (${r.name || "?"})`); }
+    for (const f of document.querySelectorAll("fieldset")) if (f.querySelector(":scope > legend") && (f.getAttribute("aria-label") || f.getAttribute("aria-labelledby"))) out.push("leyenda doble: " + f.querySelector(":scope > legend").textContent.trim().slice(0, 30));
+    for (const sv of document.querySelectorAll("svg")) if (!sv.getAttribute("role") && sv.getAttribute("aria-hidden") !== "true" && !sv.closest("[aria-hidden=true]")) out.push("dibujo sin ocultar");
+    for (const sv of document.querySelectorAll("svg[role=img]")) { const lab = sv.getAttribute("aria-label") || ""; const sib = sv.parentElement?.textContent?.replace(/\s+/g, " ").toLowerCase() ?? ""; if (lab && sib.includes(lab.toLowerCase().replace(/^plato /, ""))) out.push("dibujo que repite el texto: " + lab); }
+    for (const e of document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea")) if (!nameOf(e)) out.push(`sin nombre: <${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}>`);
+    for (const e of document.querySelectorAll("[role=status], [aria-live]")) { const up = e.parentElement?.closest("[aria-live], [role=log], [role=status], [role=alert]"); if (up) out.push("aviso en vivo anidado"); }
+    const h1 = document.querySelectorAll("h1").length; if (h1 !== 1) out.push(`h1: ${h1}`);
+    for (const e of document.querySelectorAll("button, a[href]")) { const b = e.getBoundingClientRect(); if (b.width > 0 && b.height > 0 && (b.height < 40 || b.width < 40) && !e.closest("p, li, label") && !e.classList.contains("link-btn")) out.push(`área chica (${Math.round(b.width)}×${Math.round(b.height)}): ${nameOf(e).slice(0, 25)}`); }
+    return [...new Set(out)];
+  });
+  ok(`a11y: ${name}`, issues.length === 0, issues.slice(0, 6).join(" | "));
+};
 
 const PRESET = process.env.AHU_E2E_TOKEN; // contra el bundle de producción no hay archivo de enlace: se siembra un token
 try { rmSync(LINK); } catch {}
@@ -120,6 +139,7 @@ ok("accesibilidad: en Hoy todos los botones y campos miden 44 px o más", small.
 // Sesión guiada
 await page.getByRole("button", { name: "Empezar", exact: true }).click();
 await page.getByText(/Ejercicio 1 de/).waitFor();
+await audit("Sesión · un ejercicio a la vez");
 ok("sesión: un ejercicio a la vez con barra de progreso y «Algo me duele» siempre visible", (await page.getByRole("progressbar").count()) === 1 && await page.getByTestId("algo-me-duele").isVisible());
 await shot("07-sesion");
 await page.getByText("Anotar repeticiones y carga (opcional)").click();
@@ -190,6 +210,7 @@ await page.getByTestId("chat-ficha").waitFor();
 ok("coach: ante una creencia responde con la ficha (I-R-O) y la abre en el chat", /papa/i.test(await page.getByTestId("chat-ficha").innerText()));
 await page.getByRole("tab", { name: "Aprender" }).click();
 await page.getByRole("heading", { name: "Aprende y elige." }).waitFor();
+await audit("Coach · Aprender");
 ok("aprender: cada ficha es una tarjeta con su veredicto (Mito / Depende / Cierto) o «Decisión»", (await page.getByTestId("ficha-item").count()) > 5 && (await page.getByTestId("ficha-item").first().locator(".verdict").count()) === 1);
 ok("aprender: hay decisiones y mitos, y las fichas sensibles pendientes no se muestran", (await page.getByText("¿El arroz engorda?").count()) > 0 && (await page.getByText("¿Cómo quieres entrenar?").count()) > 0 && (await page.getByText(/suplementos/i).count()) === 0 && (await page.getByText(/detox/i).count()) === 0);
 await page.getByLabel("Buscar").fill("arroz");
@@ -351,6 +372,29 @@ ok("Hoy: sin formulario de peso ni cintura (se actualiza en Progreso)", (await p
 ok("Hoy: tras resolver o decidir algo hoy no hay otro momento (uno al día)", (await page.getByTestId("momento").count()) === 0);
 await shot("22b-hoy");
 
+// ---------- Bloque 8: Hoy a 360 y 390 px (botón principal primero y quieto) y uso con teclado ----------
+for (const w of [360, 390]) {
+  await page.setViewportSize({ width: w, height: 800 });
+  await page.goto(BASE + "/");
+  await page.getByTestId("saludo").waitFor();
+  const PRI = ".main-card .btn.primary, .main-card .btn.big";
+  await page.locator(PRI).first().waitFor();
+  const y0 = (await page.locator(PRI).first().boundingBox()).y;
+  await page.waitForLoadState("networkidle"); await page.waitForTimeout(900); // da tiempo a que cargue la pregunta del día
+  const b1 = await page.locator(PRI).first().boundingBox();
+  const antes = await page.evaluate((sel) => { const p = document.querySelector(sel); const q = document.querySelector(".slot-pregunta, [data-testid=momento]"); return !q || !!(p.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING); }, PRI);
+  ok(`Hoy a ${w} px: el botón principal va primero, se ve sin desplazarte y no se mueve cuando carga la pregunta`, antes && Math.abs(b1.y - y0) < 1 && b1.y + b1.height <= 800, `y ${Math.round(y0)} → ${Math.round(b1.y)}`);
+  ok(`Hoy a ${w} px: sin desplazamiento horizontal`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+}
+await page.setViewportSize({ width: 390, height: 844 });
+{
+  await page.goto(BASE + "/"); await page.getByTestId("saludo").waitFor();
+  let reached = ""; for (let i = 0; i < 12 && !reached; i++) { await page.keyboard.press("Tab"); const t = await page.evaluate(() => document.activeElement?.closest(".main-card") ? document.activeElement.textContent.trim() : ""); if (t) reached = t; }
+  ok("teclado: con Tab se llega al botón principal de Hoy en pocos pasos", reached.length > 0, reached);
+  const nav = await page.evaluate(() => [...document.querySelectorAll(".bottom-nav a")].map((a) => a.getAttribute("tabindex") ?? "0"));
+  ok("teclado: las cuatro puertas se pueden alcanzar con Tab", nav.length === 4 && nav.every((t) => t !== "-1"));
+}
+
 await page.goto(BASE + "/revision");
 await page.locator("main h1").first().waitFor();
 const reviewMode = (await page.getByRole("heading", { name: "Tu revisión se abre el domingo." }).count()) === 0;
@@ -451,6 +495,7 @@ if (reviewMode) {
 {
   await page.getByRole("link", { name: "Privacidad y datos" }).click();
   await page.getByRole("heading", { name: "Privacidad y datos" }).waitFor();
+  await audit("Privacidad y datos");
   ok("privacidad: dice qué recibe el coach", /nombre/i.test(await page.getByTestId("coach-recibe").innerText()) && !/cuatro preguntas/i.test(await page.locator("main").innerText()));
   ok("privacidad: «Descargar mis datos» y «Borrar mi cuenta» en Yo › Privacidad y datos", await page.getByRole("button", { name: "Descargar mis datos" }).isVisible() && await page.getByRole("button", { name: "Borrar mi cuenta" }).isVisible());
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar mis datos" }).click()]);
@@ -525,6 +570,14 @@ await page.getByTestId("saludo").waitFor();
 await shot("11-hoy-apoyo");
 await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
+{
+  expect403 = true;
+  const st = await page.evaluate(async () => { const t = localStorage.getItem("ahu.token"); const r = await fetch("/api/nutrition/food-mode", { method: "PUT", headers: { authorization: `Bearer ${t}`, "content-type": "application/json" }, body: JSON.stringify({ mode: "macros" }) }); return r.status; });
+  expect403 = false;
+  await page.goto(BASE + "/comer?modo=macros&vista=calorias&plato=encebollado"); await page.getByRole("heading", { name: "Encebollado" }).waitFor();
+  ok("D10: Macros y Calorías no existen ni por URL ni por el servidor (403, solo Mano)", st === 403 && (await page.getByRole("tab", { name: /Macros|Calorías/ }).count()) === 0 && await noNumbers());
+  await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
+}
 ok("D10: Perfil no muestra meta, medidas ni oferta (sin rastro)", (await page.getByText("Tu meta").count()) === 0 && (await page.getByText("Desde tu inicio").count()) === 0 && (await page.getByRole("link", { name: "Conocer el plan" }).count()) === 0 && (await page.getByRole("button", { name: "Salir" }).isVisible()));
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByTestId("saludo").waitFor();

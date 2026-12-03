@@ -25,6 +25,25 @@ const choose = (t) => page.locator("label.choice", { hasText: t }).first().click
 const shot = (n) => page.screenshot({ path: `${SHOTS}/${n}.png` });
 const T = 60_000; page.setDefaultTimeout(T);
 
+/** Auditoría de accesibilidad de la pantalla actual (sin dependencias): preguntas con una sola leyenda, nombres naturales, dibujos decorativos ocultos, un solo h1 y avisos en vivo sin anidar. */
+const audit = async (name) => {
+  const issues = await page.evaluate(() => {
+    const out = [];
+    const nameOf = (e) => (e.getAttribute("aria-label") || e.getAttribute("aria-labelledby") && [...e.getAttribute("aria-labelledby").split(" ")].map((i) => document.getElementById(i)?.textContent ?? "").join(" ") || (e.labels && [...e.labels].map((l) => l.textContent).join(" ")) || e.innerText || e.textContent || e.getAttribute("title") || "").trim();
+    for (const r of document.querySelectorAll("input[type=radio]")) { const f = r.closest("fieldset"); if (!f || !f.querySelector(":scope > legend")) out.push(`pregunta sin leyenda (${r.name || "?"})`); }
+    for (const f of document.querySelectorAll("fieldset")) if (f.querySelector(":scope > legend") && (f.getAttribute("aria-label") || f.getAttribute("aria-labelledby"))) out.push("leyenda doble: " + f.querySelector(":scope > legend").textContent.trim().slice(0, 30));
+    for (const sv of document.querySelectorAll("svg")) if (!sv.getAttribute("role") && sv.getAttribute("aria-hidden") !== "true" && !sv.closest("[aria-hidden=true]")) out.push("dibujo sin ocultar");
+    for (const sv of document.querySelectorAll("svg[role=img]")) { const lab = sv.getAttribute("aria-label") || ""; const sib = sv.parentElement?.textContent?.replace(/\s+/g, " ").toLowerCase() ?? ""; if (lab && sib.includes(lab.toLowerCase().replace(/^plato /, ""))) out.push("dibujo que repite el texto: " + lab); }
+    for (const e of document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea")) if (!nameOf(e)) out.push(`sin nombre: <${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}>`);
+    for (const e of document.querySelectorAll("[role=status], [aria-live]")) { const up = e.parentElement?.closest("[aria-live], [role=log], [role=status], [role=alert]"); if (up) out.push("aviso en vivo anidado"); }
+    const h1 = document.querySelectorAll("h1").length; if (h1 !== 1) out.push(`h1: ${h1}`);
+    for (const e of document.querySelectorAll("button, a[href]")) { const b = e.getBoundingClientRect(); if (b.width > 0 && b.height > 0 && (b.height < 40 || b.width < 40) && !e.closest("p, li, label") && !e.classList.contains("link-btn")) out.push(`área chica (${Math.round(b.width)}×${Math.round(b.height)}): ${nameOf(e).slice(0, 25)}`); }
+    return [...new Set(out)];
+  });
+  ok(`a11y: ${name}`, issues.length === 0, issues.slice(0, 6).join(" | "));
+};
+
+
 await page.goto(BASE + "/");
 await page.getByRole("heading", { name: "Tu base. Todos los días." }).waitFor({ timeout: 90_000 });
 await page.getByTestId("preview-banner").click();
@@ -33,16 +52,18 @@ await page.keyboard.press("Escape");
 ok("la hoja se cierra con Escape", (await page.getByRole("dialog").count()) === 0);
 await shot("00-bienvenida");
 await page.getByRole("button", { name: "Empecemos" }).click();
+await page.getByLabel("¿Cómo te llamas?").waitFor(); await audit("Onboarding · quién eres");
 await page.getByLabel("¿Cómo te llamas?").fill("Lucía"); await choose("Mujer"); await page.getByLabel("¿Qué edad tienes?").fill("34");
 await page.getByRole("button", { name: "Seguir" }).click();
-await choose("Es mi primera vez"); await page.getByRole("button", { name: "Seguir" }).click();
-await choose("Nunca he entrenado fuerza"); await choose("Casa con pesas"); await choose("Compartido");
+await choose("Es mi primera vez"); await audit("Onboarding · historia"); await page.getByRole("button", { name: "Seguir" }).click();
+await choose("Nunca he entrenado fuerza"); await choose("Casa con pesas"); await choose("Compartido"); await audit("Onboarding · cómo entrenas");
 await page.getByRole("button", { name: "Seguir" }).click();
-await choose("3"); await choose("30"); await page.getByRole("button", { name: "Seguir" }).click();
-await page.getByRole("heading", { name: "Cuatro preguntas para cuidarte." }).waitFor();
+await choose("3"); await choose("30"); await audit("Onboarding · tiempo"); await page.getByRole("button", { name: "Seguir" }).click();
+await page.getByRole("heading", { name: "Cuatro preguntas para cuidarte." }).waitFor(); await audit("Onboarding · cuatro preguntas");
 for (const q of await page.locator("fieldset.card").all()) await q.locator("label.choice", { hasText: /^No$/ }).click();
 await page.getByRole("button", { name: "Armar mi plan" }).click();
 await page.getByRole("heading", { name: "Tu primera semana" }).waitFor();
+await audit("plan (tu primera semana)");
 ok("el motor real arma el plan", (await page.getByText(/Día de|Sesión A/).count()) > 0);
 await shot("01-plan");
 {
@@ -56,11 +77,12 @@ await page.getByRole("button", { name: "Acepto y empiezo" }).click();
 await page.getByRole("heading", { name: "¡Tu semana está lista!" }).waitFor();
 await page.getByRole("link", { name: /Mejor después/ }).click();
 await page.getByTestId("hoy-sesion").waitFor();
-ok("plan aceptado", true); await shot("02-hoy");
+ok("plan aceptado", true); await shot("02-hoy"); await audit("Hoy");
 
 // Comida: cálculo real del Constructor
 await page.getByRole("link", { name: "Comer", exact: true }).click();
 await page.getByTestId("guide-elegir").waitFor();
+await audit("Comer · paso 1");
 ok("guía: Comer abre el paso 1 (elegir) con «Cocinan en casa / Compro fuera» y sin lista larga", await page.getByRole("radio", { name: "Compro fuera" }).isVisible() && (await page.locator(".dish-list li").count()) <= 4);
 await page.getByRole("button", { name: /Armar por partes/ }).click();
 await page.getByLabel("¿Qué tiene tu plato?").fill("arroz, pollo y ensalada de chochos");
@@ -70,6 +92,8 @@ await page.getByRole("radio", { name: "Más (el doble)" }).first().check();
 await page.getByRole("button", { name: "Seguir con este plato" }).click();
 await page.getByTestId("guide-aprende").waitFor();
 await page.getByTestId("tab-mano").waitFor();
+await audit("Comer · paso 2 (aprende)");
+await page.getByTestId("tab-mano").waitFor();
 ok("guía: mano sin gramos, y la parte desconocida queda sin cifras", await page.getByTestId("tab-mano").isVisible() && !/\d+\s*g\b/.test(await page.getByTestId("tab-mano").innerText()) && await page.getByText(/todavía no lo tengo/).isVisible());
 await page.getByRole("tab", { name: "Calorías" }).click();
 await page.getByTestId("tab-calorias").getByText(/≈ \d+ kcal/).waitFor();
@@ -78,6 +102,7 @@ await page.getByText(/Guardado\. El conteo diario/).waitFor();
 ok("guía: «Elegir Calorías» queda como referencia por plato mientras la revisión profesional sigue pendiente", true);
 await page.getByRole("button", { name: "Seguir", exact: true }).click();
 await page.getByTestId("guide-guarda").waitFor();
+await audit("Comer · paso 3 (guárdalo)");
 await page.getByRole("button", { name: "Solo practicar, no guardar" }).click();
 await page.getByTestId("guide-done").waitFor();
 ok("guía: practicar no guarda nada", (await page.getByText("No guardamos nada").count()) === 1);
@@ -85,6 +110,7 @@ await page.getByRole("button", { name: "Registrar otro plato" }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
 ok("comida: 18 platos en la lista (más 9 de almuerzo ejecutivo) del catálogo", (await page.locator(".dish-list li").count()) === 18);
 await page.locator(".dish-btn", { hasText: "Encebollado" }).click();
+await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor(); await audit("Comer · Constructor");
 await page.locator('[data-testid="nutrient-block"]').getByText("≈ 460 kcal").waitFor();
 ok("comida: Encebollado Regular = 460 kcal (el mismo cálculo del servidor real)", true);
 await choose("Agua"); await page.getByRole("button", { name: "Lo voy a comer" }).click();
@@ -93,6 +119,7 @@ await page.getByText("Plato guardado.").waitFor(); await shot("03-comida");
 // Coach guionado de demostración
 await page.getByRole("link", { name: "Coach", exact: true }).click();
 await page.getByTestId("coach-saludo").waitFor();
+await audit("Coach");
 await page.getByRole("button", { name: "Activar coach con IA" }).click();
 await page.getByLabel("Escribe tu mensaje").fill("¿Cuántas calorías tiene un encebollado grande?");
 await page.getByRole("button", { name: "Enviar" }).click();
@@ -101,6 +128,7 @@ ok("coach: la tarjeta del plato trae la cifra del motor (Encebollado grande ≈ 
 
 // Revisión, medidas y meta (revisión disponible cualquier día en la vista previa)
 await page.getByRole("link", { name: "Yo", exact: true }).click();
+await page.getByRole("heading", { name: "Yo", exact: true }).waitFor(); await page.getByTestId("tu-base").waitFor(); await audit("Yo");
 await page.getByRole("link", { name: "Mi semana y medidas" }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
 await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c").fill("90");
 await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
@@ -121,9 +149,11 @@ await page.evaluate(() => { location.hash = "#/revision"; });
 await page.getByText("Veamos la semana completa, incluido el fin de semana.").waitFor();
 await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "¿Qué te funcionó?" }).waitFor();
+await audit("Revisión · paso 2");
 await choose("Más o menos igual");
 await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "¿Qué mantienes o cambias?" }).waitFor();
+await audit("Revisión · paso 3");
 await choose("Mantener todo igual");
 await page.getByRole("button", { name: "Cerrar mi semana" }).click();
 await page.getByTestId("review-feedback").waitFor();
