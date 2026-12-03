@@ -193,3 +193,5 @@
 - **Observaciones menores que se dejan para esa revisión** (no son errores): describir un plato con ingredientes que no están en la tarjeta (respuesta 3); las respuestas de «quiero dejarlo» son iguales en semana 1 y en semana 5+ (12 y 13); en eventos y viajes falta reasegurar y cerrar con una sola acción (15 y 16); cierre con dos preguntas (14, 16); una errata del modelo (14); una mención a «ausencias» (17).
 - **Qué preguntar en el alfa:** ¿el coach suena a persona que te conoce o a robot?, ¿hubo una respuesta que se sintió lejana o impersonal?, ¿cuál?
 - **Pendiente para invitar:** corrida completa `pnpm coach:eval` (50 casos) con el modelo real y cero errores críticos (no negociable 12).
+## Prueba de la encuesta de precio dependía de la hora real (2026-12-03)
+- Cinco pruebas de «encuesta de precio (Van Westendorp)» fallaron en CI al cambiar el día real (UTC-5): el reloj de la prueba está fijo en 2026-12-02, pero el alta del usuario toma la hora real, así que la persona quedaba registrada «en el futuro» y la primera revisión semanal no abría. No era un error del producto. La prueba ahora fecha el alta una semana antes de su reloj.
