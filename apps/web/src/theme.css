@@ -196,3 +196,16 @@ details.panel summary { min-height: 44px; display: flex; align-items: center; cu
 .sheet-option { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; min-height: 64px; padding: 12px 16px; border: 2px solid var(--linea); border-radius: 14px; background: var(--superficie); color: var(--tinta); font: inherit; cursor: pointer; }
 .sheet-option strong { font-size: 18px; } .sheet-option span { font-size: 14px; color: var(--tinta-2); }
 .sheet-option:focus-visible { outline: 3px solid var(--selva); outline-offset: 2px; }
+
+/* ---- v5 · bloque 4: entrenando, un ejercicio a la vez ---- */
+.session-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.set-dots { display: flex; flex-wrap: wrap; gap: 14px; margin: 16px 0 6px; }
+.set-dot { width: 72px; height: 72px; border-radius: 36px; border: 3px solid var(--selva); background: var(--superficie); color: var(--selva); font: inherit; font-size: 26px; font-weight: 800; cursor: pointer; }
+.set-dot.on { background: var(--selva); color: var(--papel); }
+.set-dot:focus-visible { outline: 3px solid var(--selva); outline-offset: 3px; }
+.set-dot:disabled { cursor: default; }
+.exercise .note { margin: 10px 0; } .exercise .note summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.rest-panel { margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--selva-suave); }
+.exercise-aids { margin-top: 14px; }
+.session-nav { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.session-end { text-align: center; } .stone-big { display: flex; justify-content: center; margin: 12px 0; }

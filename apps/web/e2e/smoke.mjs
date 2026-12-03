@@ -119,25 +119,27 @@ ok("accesibilidad: en Hoy todos los botones y campos miden 44 px o más", small.
 
 // Sesión guiada
 await page.getByRole("button", { name: "Empezar", exact: true }).click();
-await page.getByText(/Sesión A · ejercicio 1 de/).waitFor();
+await page.getByText(/Ejercicio 1 de/).waitFor();
+ok("sesión: un ejercicio a la vez con barra de progreso y «Algo me duele» siempre visible", (await page.getByRole("progressbar").count()) === 1 && await page.getByTestId("algo-me-duele").isVisible());
 await shot("07-sesion");
+await page.getByText("Anotar repeticiones y carga (opcional)").click();
 await page.getByLabel("Repeticiones").first().fill("12");
 await choose("Me quedó margen");
 await choose("Lo hice con control");
-await page.getByRole("button", { name: "Guardar serie" }).first().click();
-await page.getByText("Serie guardada ✓").waitFor();
-ok("registrar una serie funciona", true);
+await page.getByRole("button", { name: /^Serie 1 de/ }).click();
+await page.getByTestId("descanso").waitFor();
+ok("registrar una serie funciona (un toque) y empieza el descanso", await page.getByRole("button", { name: "Ya descansé" }).isVisible());
 ok("sesión: durante el descanso aparece un dato del ejercicio (y se puede ocultar)", await page.getByTestId("rest-tip").isVisible() && await page.getByRole("button", { name: "Ocultar datos" }).isVisible());
 // Dolor durante la sesión: se detiene y se ofrece ayuda con enlace tel:
-await page.getByRole("button", { name: "Siento dolor o molestia" }).click();
+await page.getByRole("button", { name: "Algo me duele" }).click();
 await page.getByRole("heading", { name: "Detén el ejercicio" }).waitFor();
 ok("dolor en sesión: enlace tel:911 y aviso de alcance", (await page.locator('a[href="tel:911"]').count()) === 1 && await page.getByText("No sustituye la atención médica o psicológica").isVisible());
 await shot("07b-sesion-dolor");
 await page.getByRole("button", { name: "Cerrar la sesión" }).click();
 await page.getByRole("heading", { name: "¿Cómo te fue?" }).waitFor();
 await page.getByRole("button", { name: "Guardar y cerrar" }).click();
-await page.getByRole("heading", { name: /Sesión (parcial|completa)/ }).waitFor();
-ok("cierre deriva sesión parcial/completa", true);
+await page.getByRole("heading", { name: /¡Entreno hecho!|Entreno parcial/ }).waitFor();
+ok("cierre: «Una piedra más en tu base» y vuelta a Hoy", await page.getByText("Una piedra más en tu base.").isVisible());
 await shot("08-cierre");
 await page.getByRole("link", { name: "Volver a Hoy" }).click();
 await page.getByRole("link", { name: "Yo", exact: true }).click();
