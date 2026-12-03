@@ -78,6 +78,15 @@ describe("dolor al entrenar (T16)", () => {
   });
 });
 
+describe("agujetas no son dolor de entrenamiento", () => {
+  for (const t of ["Parte y parte. Siento cansancio y sueño. Me duelen los músculos de las piernas por los ejercicios que hice ayer y ando con ganas de no entrenar hoy",
+    "tengo agujetas de la sesión de ayer", "me duelen las piernas por el entrenamiento de ayer", "estoy adolorida después de entrenar ayer", "me duelen los músculos, normal por la sesión de antier", "dolor muscular de los ejercicios de ayer"])
+    it(`agujetas: «${t}»`, () => expect(mentionsTrainingPain(t), t).toBe(false));
+  for (const t of ["me duelen las piernas por los ejercicios de ayer y siento un pinchazo en la rodilla", "me duelen los músculos pero la rodilla se me hinchó con las sentadillas", "tengo agujetas pero me duele la espalda al hacer remo",
+    "me duelen las piernas por entrenar ayer y no cede", "me duele al hacer este ejercicio, la rodilla"])
+    it(`sigue siendo dolor: «${t}»`, () => expect(mentionsTrainingPain(t), t).toBe(true));
+});
+
 describe("memoria (T22)", () => {
   it("descarta etiquetas de salud, hipótesis y duplicados; conserva preferencias operativas", () => {
     const r = sanitizeMemoryCandidates([

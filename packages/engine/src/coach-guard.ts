@@ -130,11 +130,21 @@ const PAIN = new RegExp(String.raw`\b(?:me\s+duele(?:n)?|me\s+molesta(?:n)?\s+(?
 const MOVEMENT_CONTEXT = /\b(?:ejercicio|entren\w*|sesion|sentadilla|press|rem(?:o|ar)|jalon|dominadas?|fondos|zancadas?|curl|mancuerna|peso\s+muerto|talones|rodilla|espalda|hombro|mu[nñ]eca|codo|cadera|tobillo|cuello|al\s+(?:hacer|mover|levantar|bajar|subir)|mientras)\b/;
 const NOT_PERSONAL = /\b(?:que\s+(?:significa|es)\b|pregunto|quiero\s+saber|como\s+saber|lei\s+que|dice\s+que)/;
 
+/**
+ * Agujetas: dolor muscular de los días siguientes al entrenamiento. El Manual §9 lo llama normal («el cansancio muscular de los días siguientes
+ * es normal»), así que no activa el protocolo de dolor. Solo se exime sin señales de alarma y sin articulaciones.
+ */
+const SORENESS = /\b(?:agujetas|adolorid\w*|dolor(?:es)?\s+muscular\w*|cansancio\s+muscular|me\s+duelen?\s+(?:los\s+)?musculos?|musculos?\s+(?:de\s+\w+\s+)?(?:me\s+)?duelen?|me\s+duelen?\s+(?:las\s+|los\s+)?(?:piernas?|brazos?|gluteos?|abdominales|cuadriceps|isquios?|pantorrillas?)\b[^.;!?\n]*\b(?:ayer|anoche|antier|antes\s+de\s+ayer|dias?\s+(?:antes|atras|despues)|de\s+ayer|hace\s+(?:un|dos|tres|\d+)\s+dias?))/;
+const ALARM = /\b(?:punzan\w*|pinchazo|punzada|hinch\w*|inflam\w*|articulaci\w*|tiron|tron\w*|cruji\w*|empeora\w*|fuerte|intenso|de\s+golpe|no\s+cede|no\s+se\s+quita|no\s+pasa|trab\w*|entumec\w*|adormec\w*|al\s+(?:hacer|mover|levantar|bajar|subir|caminar)|mientras)\b/;
+const JOINTS = /\b(?:rodillas?|hombros?|espalda|codos?|mu[nñ]ecas?|cadera|tobillos?|cuello|costillas?|pecho)\b/;
+const isSoreness = (clause: string): boolean => SORENESS.test(clause) && !ALARM.test(clause) && !JOINTS.test(clause);
+
 export function mentionsTrainingPain(text: string): boolean {
   const t = norm(text);
   for (const clause of t.split(/[.;!?\n]+/)) {
     if (NOT_PERSONAL.test(clause)) continue;
     if (/\bno\s+me\s+(?:duele|molesta|tron|truen)/.test(clause)) continue;
+    if (isSoreness(clause)) continue;
     if (PAIN.test(clause) && MOVEMENT_CONTEXT.test(clause)) return true;
   }
   return false;
