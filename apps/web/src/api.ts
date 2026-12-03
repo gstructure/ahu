@@ -56,7 +56,7 @@ export interface Selection {
   cardioMinutes?: number;
   painArea?: string;
 }
-export interface Plan { id: string; acceptedAt?: string | null; status: "proposed" | "held" | "not_covered" | "accepted" | "superseded"; route: string; selection: Selection }
+export interface Plan { id: string; acceptedAt?: string | null; trainingDays?: number[] | null; status: "proposed" | "held" | "not_covered" | "accepted" | "superseded"; route: string; selection: Selection }
 export interface SessionRow {
   id: string; letter: "A" | "B"; status: "in_progress" | "partial" | "completed" | "not_done" | "external" | "unknown";
   snapshot: { exercises: PlannedEx[] }; startedAt: string; closedAt: string | null; durationSeconds: number | null;

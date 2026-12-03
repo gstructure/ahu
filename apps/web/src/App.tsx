@@ -9,7 +9,8 @@ import { Splash } from "./splash";
 import Login from "./pages/Login";
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 import Today from "./pages/Today";
-const Proposal = lazy(() => import("./pages/Proposal"));
+const Proposal = lazy(() => import("./training/TrainingPlanReview"));
+const FirstWeek = lazy(() => import("./pages/FirstWeek"));
 const SessionPage = lazy(() => import("./pages/Session"));
 const CoachPage = lazy(() => import("./pages/Coach"));
 const Food = lazy(() => import("./pages/Food"));
@@ -85,6 +86,7 @@ export default function App() {
         <Route path="/" element={<Today />} />
         <Route path="/evaluacion" element={<Navigate to="/onboarding" replace />} />
         <Route path="/propuesta" element={<Proposal />} />
+        <Route path="/primera-semana" element={<FirstWeek />} />
         <Route path="/sesion" element={<SessionPage />} />
         <Route path="/comida" element={<Food />} />
         <Route path="/coach" element={<CoachPage />} />

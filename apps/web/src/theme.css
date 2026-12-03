@@ -137,3 +137,33 @@ details.panel summary { min-height: 44px; display: flex; align-items: center; cu
 .verdict[data-verdict="depende"] { background: var(--arcilla-suave); color: var(--arcilla); }
 .verdict[data-verdict="evidencia_debil"] { background: var(--arcilla-suave); color: var(--arcilla); }
 .chip[aria-pressed="true"], .chip[aria-selected="true"] { background: var(--selva); color: var(--papel); }
+
+/* ---- v5 · «Un paso a la vez»: pantallas de aceptación ---- */
+.step-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.step-top .label { margin: 0; }
+.back-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 22px; background: var(--superficie); color: var(--tinta); border: 1px solid var(--linea); cursor: pointer; padding: 0; }
+.week-pick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; }
+.day-btn { min-height: 64px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; background: var(--superficie); color: var(--tinta-2); border: 2px solid var(--linea); cursor: pointer; font: 700 13px/1 var(--font-text); }
+.day-btn .tag { font: 500 12px/1 var(--font-data); }
+.day-btn[aria-pressed="true"] { background: var(--selva); color: #fff; border-color: var(--selva); }
+.count-text { color: var(--selva); font-weight: 700; font-size: 14px; margin: 0 0 14px; }
+.day-card { display: flex; gap: 14px; align-items: center; background: var(--superficie); border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; }
+.day-card .letter { width: 52px; height: 52px; flex: none; border-radius: 16px; background: var(--selva); color: #fff; display: flex; align-items: center; justify-content: center; font: 800 26px/1 var(--font-display); }
+.day-card .letter.b { background: var(--noche); }
+.day-card p { margin: 0; } .day-card .name { font-weight: 700; font-size: 17px; } .day-card .sub { font-size: 14px; color: var(--tinta-2); margin-top: 2px; }
+.link-btn { min-height: 44px; border: 0; background: none; padding: 0; color: var(--selva); font: 700 15px/1 var(--font-text); text-decoration: underline; cursor: pointer; }
+.pillar { display: flex; gap: 14px; align-items: flex-start; background: var(--superficie); border-radius: 18px; padding: 16px; margin-bottom: 12px; }
+.pillar .ico { width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--selva-suave); color: var(--selva); display: flex; align-items: center; justify-content: center; }
+.pillar p { margin: 0; } .pillar .t { font-weight: 700; font-size: 17px; } .pillar .d { margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--tinta-2); }
+.full-notice { background: var(--superficie); border-radius: 14px; padding: 12px 16px; font-size: 13px; line-height: 1.5; color: var(--tinta-2); max-height: 220px; overflow-y: auto; margin-bottom: 12px; }
+.cta-col { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.cta-col .center { display: flex; align-items: center; justify-content: center; min-height: 44px; color: var(--selva); font-weight: 700; font-size: 15px; text-decoration: none; }
+.ready { min-height: 100dvh; background: var(--selva); color: #fff; display: flex; flex-direction: column; padding: 40px 24px 28px; gap: 20px; }
+.ready h1 { font-size: 40px; line-height: 1; color: #fff; }
+.ready .hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; }
+.ready .hero p { margin: 0; font-size: 18px; line-height: 1.45; color: var(--selva-suave); max-width: 300px; }
+.ready .hero p b { color: #fff; }
+.ready .sheet { background: var(--papel); color: var(--tinta); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.ready .sheet .row-ico { display: flex; gap: 12px; align-items: center; } .ready .sheet .row-ico p { margin: 0; font-size: 16px; line-height: 1.4; }
+.ready .sheet .coin { width: 44px; height: 44px; flex: none; border-radius: 22px; background: var(--arcilla-suave); color: var(--selva); display: flex; align-items: center; justify-content: center; }
+.btn.big { min-height: 58px; font-size: 18px; border-radius: 16px; }

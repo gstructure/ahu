@@ -29,3 +29,16 @@ Español ecuatoriano natural, tuteo. Bolón, encebollado, almuerzo, yapa, chifle
 
 ## Identidad visual
 Un solo elemento rosa por pantalla (la acción principal). 60 papel · 30 selva · 8 arcilla · 2 elefante. Bricolage Grotesque 800 en titulares, Schibsted Grotesk en el texto, JetBrains Mono en etiquetas y datos. Texto mínimo de 15–17 px en móvil. Sin rojo en todo el sistema.
+
+## Interfaz
+
+Seis reglas para toda pantalla (encargo v5):
+
+1. **Una pantalla, una tarea, un botón rosa** (`#D81B60`): lo que hay que hacer ahora.
+2. **Cuatro puertas**: Hoy, Comer, Coach, Yo (barra inferior con ícono y palabra).
+3. **Colores con sentido**: rosa = ahora; selva `#1F5A45` = hecho o elegido; arcilla `#F3E6DA` = aprender.
+4. **Piedras, no rachas**: el avance se acumula, nunca se pierde; las piedras se distinguen también por forma, no solo por color.
+5. **Dos o menos opciones sueltas**: si hay más, van en una hoja que sube desde abajo.
+6. **Tocar enseña**: los datos y las explicaciones viven detrás de un toque, no apilados.
+
+Marca: papel `#F7F5F0`, texto `#1C2420`, gris `#4A544E`, selva `#1F5A45`, noche `#0F2A22`, arcilla `#F3E6DA`, verde claro `#E3EDE7`, elefante `#D81B60`. Tipografías: Bricolage Grotesque 800 (títulos), Schibsted Grotesk (texto), JetBrains Mono (cifras). Áreas táctiles ≥ 44 px y contraste ≥ 4,5:1.

@@ -63,7 +63,7 @@ describe("evaluación y propuesta", () => {
     await call(t, "PUT", "/assessment", { ageYears: 34 });
     const p = (await call(t, "POST", "/plan/propose")).json();
     expect(p).toMatchObject({ status: "held", route: "E2" });
-    const acc = await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": "key-12345678" });
+    const acc = await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": "key-12345678" });
     expect(acc.statusCode).toBe(409); // INT14: el aviso no desbloquea
   });
   it("evaluación completa => propuesta con ejercicios", async () => {
@@ -84,11 +84,11 @@ describe("aceptación", () => {
   it("exige consentimiento explícito y clave de idempotencia", async () => {
     const { t, p } = await proposed();
     expect((await call(t, "POST", `/plan/${p.id}/accept`, { accepted: false }, { "idempotency-key": "key-12345678" })).statusCode).toBe(400);
-    expect((await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true })).statusCode).toBe(400);
+    expect((await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true })).statusCode).toBe(400);
   });
   it("INT05: reintento con la misma clave produce un solo cambio", async () => {
     const { t, p } = await proposed();
-    const body = { consentTextVersion: "v1", accepted: true as const };
+    const body = { consentTextVersion: "aviso-1.0", accepted: true as const };
     const h = { "idempotency-key": "key-12345678" };
     const r1 = await call(t, "POST", `/plan/${p.id}/accept`, body, h);
     const r2 = await call(t, "POST", `/plan/${p.id}/accept`, body, h);
@@ -97,10 +97,36 @@ describe("aceptación", () => {
     expect(await db.select().from(schema.consents)).toHaveLength(1);
     expect(await db.select().from(schema.planAcceptances)).toHaveLength(1);
   });
+  it("v5: una versión vieja del aviso se rechaza y el texto vigente viene de /consent-text", async () => {
+    const { t, p } = await proposed();
+    const r = await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v0", accepted: true }, { "idempotency-key": "key-12345678" });
+    expect(r.statusCode).toBe(409);
+    expect(r.json()).toMatchObject({ error: "CONSENT_VERSION_MISMATCH", currentVersion: "aviso-1.0" });
+    const c = (await call(t, "GET", "/consent-text")).json();
+    expect(c.version).toBe("aviso-1.0"); expect(c.text.length).toBeGreaterThan(2);
+  });
+  it("v5: los días elegidos se validan, se guardan y los devuelve GET /plan", async () => {
+    const { t, p } = await proposed();
+    const need = (p.selection.calendarPattern as unknown[]).length;
+    const h = { "idempotency-key": "key-12345678" };
+    const bad = await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true, trainingDays: [1, 1] }, h);
+    expect(bad.statusCode).toBe(400);
+    expect((await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true, trainingDays: [0, 1, 2, 3, 4, 5].slice(0, need + 1) }, h)).json()).toMatchObject({ error: "TRAINING_DAYS_MISMATCH" });
+    const days = [1, 3, 5, 6].slice(0, need);
+    const ok = await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true, trainingDays: days }, h);
+    expect(ok.json()).toMatchObject({ status: "accepted", trainingDays: days });
+    expect((await call(t, "GET", "/plan")).json()).toMatchObject({ status: "accepted", trainingDays: days });
+  });
+  it("v5: el puente «semana lista» se ve una sola vez", async () => {
+    const { t } = await proposed();
+    expect((await call(t, "GET", "/first-week")).json()).toEqual({ seen: false });
+    await call(t, "POST", "/first-week/seen"); await call(t, "POST", "/first-week/seen");
+    expect((await call(t, "GET", "/first-week")).json()).toEqual({ seen: true });
+  });
   it("INT06: si la evaluación cambió, la propuesta se revalida (STALE)", async () => {
     const { t, p } = await proposed();
     await call(t, "PUT", "/assessment", { minutes: 20 });
-    const r = await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": "key-87654321" });
+    const r = await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": "key-87654321" });
     expect(r.statusCode).toBe(409); expect(r.json().error).toBe("STALE_PROPOSAL");
     const [row] = await db.select().from(schema.plans).where(eq(schema.plans.id, p.id));
     expect(row!.status).toBe("proposed"); // plan intacto
@@ -114,7 +140,7 @@ describe("aislamiento (INT10)", () => {
     const p = (await call(a, "POST", "/plan/propose")).json();
     expect((await call(b, "GET", "/plan")).json()).toBeNull();
     expect((await call(b, "GET", "/assessment")).json()).toEqual({ version: 0, data: {} });
-    const r = await call(b, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": "key-12345678" });
+    const r = await call(b, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": "key-12345678" });
     expect(r.statusCode).toBe(404);
   });
 });

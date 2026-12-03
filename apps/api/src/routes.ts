@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { AssessmentSchema, type Assessment } from "@ahu/shared";
+import { CONSENT_TEXT } from "@ahu/content";
 import { RULES_VERSION, deriveFromOnboarding, selectPlan } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { currentSelection, currentStages, registerSessionRoutes } from "./sessions.ts";
@@ -113,8 +114,10 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
     app.post<{ Params: { id: string } }>("/plan/:id/accept", async (req, reply) => {
       const key = req.headers["idempotency-key"];
       if (typeof key !== "string" || key.length < 8) return reply.code(400).send({ error: "IDEMPOTENCY_KEY_REQUIRED" });
-      const body = z.object({ consentTextVersion: z.string(), accepted: z.literal(true) }).safeParse(req.body);
+      const body = z.object({ consentTextVersion: z.string(), accepted: z.literal(true), trainingDays: z.array(z.number().int().min(0).max(6)).max(7).optional() }).safeParse(req.body);
       if (!body.success) return reply.code(400).send({ error: "EXPLICIT_CONSENT_REQUIRED" });
+      // Solo vale la versión vigente del aviso: una versión vieja (pestaña abierta antes de un cambio) se rechaza y se recarga el texto.
+      if (body.data.consentTextVersion !== CONSENT_TEXT_VERSION) return reply.code(409).send({ error: "CONSENT_VERSION_MISMATCH", currentVersion: CONSENT_TEXT_VERSION });
       const uid = req.userId!;
 
       return db.transaction(async (tx) => {
@@ -127,10 +130,14 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
         const [plan] = await tx.select().from(plans).where(and(eq(plans.id, req.params.id), eq(plans.userId, uid))).limit(1);
         if (!plan) return reply.code(404).send({ error: "NOT_FOUND" }); // también para planes de otro usuario (INT10)
         if (plan.status !== "proposed") return reply.code(409).send({ error: "NOT_ACCEPTABLE", status: plan.status }); // E2/E3 no se desbloquean (INT14)
+        // Días elegidos: sin repetidos y tantos como días por semana tiene el plan.
+        const need = (plan.selection as { calendarPattern?: unknown[] }).calendarPattern?.length;
+        const days = body.data.trainingDays ? [...new Set(body.data.trainingDays)].sort((a, b) => a - b) : null;
+        if (days && (days.length !== body.data.trainingDays!.length || (need !== undefined && days.length !== need))) return reply.code(400).send({ error: "TRAINING_DAYS_MISMATCH", expected: need ?? null });
         const [cur] = await tx.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
         if (!cur || cur.hash !== plan.assessmentHash) return reply.code(409).send({ error: "STALE_PROPOSAL" }); // INT06
         await tx.update(plans).set({ status: "superseded", supersededAt: now() }).where(and(eq(plans.userId, uid), eq(plans.status, "accepted")));
-        const [acc] = await tx.update(plans).set({ status: "accepted", acceptedAt: now() }).where(eq(plans.id, plan.id)).returning();
+        const [acc] = await tx.update(plans).set({ status: "accepted", acceptedAt: now(), trainingDays: days }).where(eq(plans.id, plan.id)).returning();
         await tx.insert(planAcceptances).values({ userId: uid, planId: plan.id, idempotencyKey: key });
         await tx.insert(consents).values({ userId: uid, kind: "participation", textVersion: body.data.consentTextVersion, planId: plan.id });
         await track(tx as unknown as Db, uid, "plan_accepted", {}, `plan_accepted:${plan.id}`);
@@ -153,6 +160,12 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
       else await track(db, uid, b.data.name, {}, `${b.data.name}:first`);
       return { ok: true };
     });
+    // Puente «¡Tu semana está lista!»: se muestra una sola vez por persona (el servidor recuerda que ya se vio).
+    app.get("/first-week", async (req) => {
+      const [e] = await db.select().from(schema.events).where(and(eq(schema.events.userId, req.userId!), eq(schema.events.name, "first_week_seen"))).limit(1);
+      return { seen: !!e };
+    });
+    app.post("/first-week/seen", async (req) => { await track(db, req.userId!, "first_week_seen", {}, "first_week_seen:first"); return { seen: true }; });
     registerPrivacyRoutes(app, { db, now });
     registerKnowledgeRoutes(app, { db, now, energyEligible });
     registerEnergyRoutes(app, { db, now });
@@ -164,7 +177,7 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
   registerCohortRoutes(app, { db, now });
   registerCoachRoutes(app, { db, now, llm: deps.llm ?? null, allowDemo: deps.allowDemo === true, log });
 
-    app.get("/consent-text", async () => ({ version: CONSENT_TEXT_VERSION, pendingLegalReview: false }));
+    app.get("/consent-text", async () => ({ version: CONSENT_TEXT_VERSION, text: CONSENT_TEXT, pendingLegalReview: false }));
 
     app.setErrorHandler((err, _req, reply) => {
       if (err instanceof z.ZodError) return reply.code(400).send({ error: "INVALID_INPUT", issues: err.issues });

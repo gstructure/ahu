@@ -43,6 +43,8 @@ export const plans = pgTable("plans", {
   rulesVersion: text("rules_version").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  /** Días elegidos para entrenar (0 = lunes); null = reparto por defecto. */
+  trainingDays: jsonb("training_days").$type<number[] | null>(),
   supersededAt: timestamp("superseded_at", { withTimezone: true }),
 });
 export const planAcceptances = pgTable("plan_acceptances", {

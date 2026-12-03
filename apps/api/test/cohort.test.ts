@@ -26,7 +26,7 @@ async function onboard(email: string) {
   await db.update(schema.authSessions).set({ expiresAt: new Date("2030-01-01") });
   await user(t, "PUT", "/assessment", COMPLETE);
   const p = (await user(t, "POST", "/plan/propose")).json();
-  await user(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
+  await user(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
   return t;
 }
 

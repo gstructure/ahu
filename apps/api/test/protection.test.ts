@@ -98,7 +98,7 @@ describe("D10 — estado de protección", () => {
     await call(t, "PUT", "/assessment", COMPLETE);
     const p = (await call(t, "POST", "/plan/propose")).json();
     await check(t, "No ceno para castigarme");
-    const acc = await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": "plan-key-0001" });
+    const acc = await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": "plan-key-0001" });
     expect(acc.statusCode).toBe(200);
     expect((await call(t, "POST", "/sessions")).statusCode).toBe(201);
   });
@@ -136,8 +136,8 @@ describe("telemetría", () => {
     await call(t, "PUT", "/assessment", COMPLETE);
     const p = (await call(t, "POST", "/plan/propose")).json();
     const h = { "idempotency-key": `plan-key-${email}` };
-    await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, h);
-    await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, h); // reintento
+    await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, h);
+    await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, h); // reintento
     const s = (await call(t, "POST", "/sessions")).json();
     await call(t, "POST", "/sessions", {}); // reentrada
     await call(t, "POST", `/sessions/${s.id}/close`, { durationSeconds: 600, exercisesCompleted: 1 });
@@ -183,7 +183,7 @@ describe("telemetría", () => {
     await journey("a@a.co");
     const b = await login("b@b.co"); await call(b, "PUT", "/assessment", COMPLETE);
     const pb = (await call(b, "POST", "/plan/propose")).json();
-    await call(b, "POST", `/plan/${pb.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": "plan-key-b-0001" }); // acepta pero no entrena
+    await call(b, "POST", `/plan/${pb.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": "plan-key-b-0001" }); // acepta pero no entrena
     const c = await login("c@c.co"); await call(c, "PUT", "/assessment", { ...COMPLETE, concerningSymptoms: "yes" }); await call(c, "POST", "/plan/propose");
     const m = (await app.inject({ method: "GET", url: "/admin/metrics", headers: ADMIN })).json();
     expect(m.activation).toMatchObject({ numerator: 1, denominator: 2 });

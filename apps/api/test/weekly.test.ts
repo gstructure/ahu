@@ -31,7 +31,7 @@ async function ready(email = "a@a.co", assessment: object = COMPLETE) {
   await db.update(schema.users).set({ createdAt: clock }).where(eq(schema.users.email, email));
   await call(app, t, "PUT", "/assessment", assessment);
   const p = (await call(app, t, "POST", "/plan/propose")).json();
-  await call(app, t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
+  await call(app, t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
   return t;
 }
 const uidOf = async (email: string) => (await db.select().from(schema.users).where(eq(schema.users.email, email)))[0]!.id;
@@ -102,7 +102,7 @@ describe("revisión dominical: dos semanas simuladas", () => {
     await db.update(schema.users).set({ createdAt: clock }).where(eq(schema.users.email, "b@b.co"));
     await call(app, t, "PUT", "/assessment", COMPLETE);
     const p = (await call(app, t, "POST", "/plan/propose")).json();
-    await call(app, t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": "plan-b-0001" });
+    await call(app, t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": "plan-b-0001" });
     at(LOCAL("2026-12-06"));
     const r = (await call(app, t, "GET", "/weekly/current")).json();
     expect(r.window).toMatchObject({ state: "open", short: true, observedDays: 4 });
