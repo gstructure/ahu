@@ -126,9 +126,14 @@ describe("relevo del coach para la vista previa", () => {
   const app = new App();
   const stack = new AhuCoachRelay(app, "AhuCoachRelay", { env: ENV, modelId: "us.anthropic.claude-sonnet-4-6", bedrockRegion: "us-east-1", allowedOrigin: "https://main.x.amplifyapp.com" });
   const r = Template.fromStack(stack);
-  it("función con URL pública solo para POST desde la vista previa y con tope de concurrencia", () => {
+  it("función con URL pública solo para POST desde la vista previa y sin concurrencia reservada por defecto", () => {
     r.hasResourceProperties("AWS::Lambda::Url", { AuthType: "NONE", Cors: Match.objectLike({ AllowMethods: ["POST"], AllowOrigins: ["https://main.x.amplifyapp.com"] }) });
-    r.hasResourceProperties("AWS::Lambda::Function", { ReservedConcurrentExecutions: 5 });
+    const fn = Object.values(r.findResources("AWS::Lambda::Function"))[0]!;
+    expect(fn.Properties.ReservedConcurrentExecutions).toBeUndefined();
+  });
+  it("con tope opcional, lo reserva", () => {
+    const t2 = Template.fromStack(new AhuCoachRelay(new App(), "R2", { env: ENV, modelId: "us.anthropic.claude-sonnet-4-6", bedrockRegion: "us-east-1", allowedOrigin: "https://main.x.amplifyapp.com", maxConcurrency: 3 }));
+    t2.hasResourceProperties("AWS::Lambda::Function", { ReservedConcurrentExecutions: 3 });
   });
   it("su rol solo puede invocar ese modelo, sin comodines", () => {
     const pol = JSON.stringify(r.findResources("AWS::IAM::Policy"));
