@@ -14,6 +14,7 @@ export const EVENT_SCHEMAS = {
   plan_viewed: z.object({}).strict(),
   missing_item: z.object({ name_normalized: z.string().regex(/^[a-z0-9ñ ]{2,40}$/) }).strict(),
   first_week_seen: z.object({}).strict(),
+  base_celebrated: z.object({}).strict(),
   coach_first_message: z.object({}).strict(),
   onboarding_completed: z.object({}).strict(),
   assessment_started: z.object({}).strict(),

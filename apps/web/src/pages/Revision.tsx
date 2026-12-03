@@ -7,7 +7,7 @@ import { useAssessment, useGoal, useKnowledge, usePriceSurvey, useRefreshWeekly,
 import { Loader } from "../loader";
 import { GoalCard } from "../goal-ui";
 import { Choice, ErrorBox, Loading } from "../ui";
-import { OfferCard, SummaryBlock, fmtDay, parseNum } from "../weekly-ui";
+import { MeasureForm, OfferCard, SummaryBlock, fmtDay, parseNum } from "../weekly-ui";
 import { VERDICT_LABEL } from "./Aprender";
 import { localDay } from "../voice";
 
@@ -32,22 +32,18 @@ export default function Revision() {
   const [weekend, setWeekend] = useState<"same" | "changed" | "skip" | "">("");
   const [next, setNext] = useState<"keep_all" | "change_plan" | "skip" | "">("");
   const [days, setDays] = useState<"" | "2" | "3" | "4">(""); const [mins, setMins] = useState<"" | "20" | "30" | "45" | "60">("");
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1); const know = useKnowledge(); const qcl = useQueryClient(); const assess = useAssessment(); const nm = assess.data?.data.name;
-  const [w, setW] = useState(""); const [c, setC] = useState("");
+  const [step, setStep] = useState<1 | 2 | 3>(1); const know = useKnowledge(); const qcl = useQueryClient(); const assess = useAssessment(); const nm = assess.data?.data.name;
   const [result, setResult] = useState<ReviewRes | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const go = (n: 1 | 2 | 3) => { setStep(n); setTimeout(() => titleRef.current?.focus(), 0); };
 
   const endTrial = useMutation({ mutationFn: (v: { id: string; keep: boolean }) => api(`/knowledge/${v.id}/trial`, { method: "POST", body: { keep: v.keep } }), onSuccess: () => { qcl.invalidateQueries({ queryKey: ["knowledge"] }); qcl.invalidateQueries({ queryKey: ["plan"] }); } });
   const complete = useMutation({
     mutationFn: async () => {
       const d = weekly.data!;
-      const wv = parseNum(w), cv = parseNum(c);
-      const prog = d.progress && d.progress.available ? d.progress : null;
-      const measure = d.measures.available && (wv !== undefined || cv !== undefined)
-        ? { kind: prog?.hasBaseline ? "checkin" : "baseline", values: { ...(wv !== undefined ? { weightKg: wv } : {}), ...(cv !== undefined ? { waistCm: cv } : {}) } } : undefined;
       return api<{ review: ReviewRes }>("/weekly/complete", { method: "POST", idempotencyKey: key.current, body: {
         weekStart: d.window.weekStart, weekend: weekend || "skip", next: next || "skip",
         ...(next === "change_plan" ? { availability: { ...(days ? { daysPerWeek: Number(days) } : {}), ...(mins ? { minutes: Number(mins) } : {}) } } : {}),
-        ...(measure ? { measure } : {}),
       } });
     },
     onSuccess: (r) => { setResult(r.review); refresh(); },
@@ -57,7 +53,7 @@ export default function Revision() {
   if (weekly.error || !weekly.data) return <main className="shell"><ErrorBox error={weekly.error} onRetry={() => weekly.refetch()} /></main>;
   const d = weekly.data;
 
-  if (result) return <main className="shell"><Done r={result} /><PriceSurveyCard /><OfferCard /><Link className="btn ghost" to="/">Volver a Hoy</Link></main>;
+  if (result) return <main className="shell"><Done r={result} /><MeasuresAfter /><PriceSurveyCard /><OfferCard /><Link className="btn ghost" to="/">Volver a Hoy</Link></main>;
   if (d.window.state === "done" && d.review) return <main className="shell"><Done r={d.review} /><Link className="btn ghost" to="/historial">Ver mis revisiones</Link></main>;
   if (d.window.state === "not_yet" || !d.summary) {
     return (
@@ -76,7 +72,6 @@ export default function Revision() {
   const learned = cards.filter((c) => c.kind === "myth" && inWeek(c.state.resolvedAt));
   const decided = cards.filter((c) => c.kind === "decision" && c.state.decision && inWeek(c.state.decidedAt));
   const trials = cards.filter((c) => c.kind === "decision" && c.state.trialOption && c.state.trialUntil && new Date(c.state.trialUntil) <= new Date());
-  const baselineMode = d.measures.available && !(d.progress?.available && d.progress.hasBaseline);
   const planBlocked = next === "change_plan" && !days && !mins;
   const x = d.summary.sessions; const did = x.completed + x.partial + x.external;
   /** Propuesta concreta armada con los datos de la semana (sin modelo). Siempre se puede mantener todo igual. */
@@ -88,10 +83,10 @@ export default function Revision() {
   const Say = ({ children }: { children: React.ReactNode }) => <div className="bubble coach" data-testid="coach-revision">{children}</div>;
   return (
     <main className="shell">
-      <p className="label">{REVIEW_COPY.title} · paso {step} de 4</p>
+      <p className="label">{REVIEW_COPY.title} · paso {step} de 3</p>
       {step === 1 && (
         <>
-          <h1>Veamos tu semana{nm ? `, ${nm}` : ""}.</h1>
+          <h1 ref={titleRef} tabIndex={-1}>Así te fue{nm ? `, ${nm}` : ""}.</h1>
           <Say>{REVIEW_COPY.opening}</Say>
           <p className="label">Del {fmtDay(d.summary.periodStart)} al {fmtDay(d.summary.periodEnd)}</p>
           {d.window.short && <p className="status">{REVIEW_COPY.shortPeriod}</p>}
@@ -108,12 +103,17 @@ export default function Revision() {
             </section>
           )}
           {goal.data?.available === true && goal.data.goal && <GoalCard goal={goal.data.goal} numbersVisible={goal.data.numbersVisible} />}
-          <button className="btn primary" onClick={() => setStep(2)}>Seguir</button>
+          <button className="btn primary" onClick={() => go(2)}>Seguir</button>
         </>
       )}
       {step === 2 && (
         <>
-          <h1>Esta semana aprendiste y decidiste</h1>
+          <h1 ref={titleRef} tabIndex={-1}>¿Qué te funcionó?</h1>
+          <fieldset>
+            <legend>{REVIEW_COPY.weekendQuestion}</legend>
+            {REVIEW_COPY.weekendOptions.map((o) => <Choice key={o.id} type="radio" name="weekend" value={o.id} checked={weekend === o.id} onChange={() => setWeekend(o.id as "same")}>{o.label}</Choice>)}
+          </fieldset>
+          <h2>Esta semana aprendiste y decidiste</h2>
           {(learned.length + decided.length + trials.length) === 0 && <p>Esta semana no hubo fichas nuevas, y está bien: aprender nunca bloquea entrenar.</p>}
           {learned.length > 0 && <section className="card" aria-label="Aprendiste"><p className="label">Aprendiste</p><ul>{learned.map((c) => <li key={c.id}>{c.title} · {c.verdict ? VERDICT_LABEL[c.verdict] : "Mito"}</li>)}</ul></section>}
           {decided.map((c) => {
@@ -133,33 +133,12 @@ export default function Revision() {
               <div className="row"><button className="btn select" onClick={() => endTrial.mutate({ id: c.id, keep: true })}>Quedarme con la prueba</button><button className="btn ghost" onClick={() => endTrial.mutate({ id: c.id, keep: false })}>Volver a la anterior</button></div>
             </section>
           ))}
-          <div className="row"><button className="btn ghost" onClick={() => setStep(1)}>Atrás</button><button className="btn primary" onClick={() => setStep(3)}>Seguir</button></div>
+          <div className="row"><button className="btn ghost" onClick={() => go(1)}>Atrás</button><button className="btn primary" onClick={() => go(3)}>Seguir</button></div>
         </>
       )}
       {step === 3 && (
         <>
-          <h1>¿Qué ayudó y qué cambió?</h1>
-          <fieldset>
-            <legend>{REVIEW_COPY.weekendQuestion}</legend>
-            {REVIEW_COPY.weekendOptions.map((o) => <Choice key={o.id} type="radio" name="weekend" value={o.id} checked={weekend === o.id} onChange={() => setWeekend(o.id as "same")}>{o.label}</Choice>)}
-          </fieldset>
-          {d.measures.available && (
-            <section className="card soft" aria-label="Medidas">
-              <h3>{baselineMode ? MEASURES_COPY.baselineTitle : MEASURES_COPY.checkinTitle}</h3>
-              <p>{baselineMode ? MEASURES_COPY.baselineBody : MEASURES_COPY.checkinBody}</p>
-              {!d.measures.numbersVisible && <p className="hint">{MEASURES_COPY.hidden}</p>}
-              <div className="grid2">
-                <div className="field"><label htmlFor="rv-w">Peso (kg)</label><input id="rv-w" inputMode="decimal" value={w} onChange={(e) => setW(e.target.value)} autoComplete="off" /></div>
-                <div className="field"><label htmlFor="rv-c">Cintura (cm, opcional)</label><input id="rv-c" inputMode="decimal" value={c} onChange={(e) => setC(e.target.value)} autoComplete="off" /></div>
-              </div>
-            </section>
-          )}
-          <div className="row"><button className="btn ghost" onClick={() => setStep(2)}>Atrás</button><button className="btn primary" onClick={() => setStep(4)}>Seguir</button></div>
-        </>
-      )}
-      {step === 4 && (
-        <>
-          <h1>La semana que viene</h1>
+          <h1 ref={titleRef} tabIndex={-1}>¿Qué mantienes o cambias?</h1>
           <Say>{proposal}</Say>
           <fieldset>
             <legend>{REVIEW_COPY.closeQuestion}</legend>
@@ -177,7 +156,7 @@ export default function Revision() {
             </div>
           )}
           <div className="row">
-            <button className="btn ghost" onClick={() => setStep(3)}>Atrás</button>
+            <button className="btn ghost" onClick={() => go(2)}>Atrás</button>
             <button className="btn primary" disabled={complete.isPending || planBlocked} onClick={() => complete.mutate()}>{complete.isPending ? <Loader size="inline" label="Cerrando tu semana" /> : "Cerrar mi semana"}</button>
           </div>
           {complete.isError && <ErrorBox error={complete.error} onRetry={() => complete.mutate()} />}
@@ -209,6 +188,24 @@ function PriceSurveyCard() {
       <F k="tooExpensive" label="¿A qué precio te parecería tan caro que no lo pagarías?" />
       {send.isError && <div className="status" role="alert">Revisa que los precios vayan de menor a mayor: muy barato, barato, caro y muy caro.</div>}
       <div className="row"><button className="btn select" disabled={send.isPending} onClick={() => send.mutate(false)}>Enviar</button><button className="btn ghost" disabled={send.isPending} onClick={() => send.mutate(true)}>Omitir</button></div>
+    </section>
+  );
+}
+
+
+/** Medidas: opcionales y DESPUÉS de cerrar la semana (cerrar nunca depende de pesarse). Si no hay medidas disponibles (protección), no aparece. */
+function MeasuresAfter() {
+  const d = useWeekly().data; const [saved, setSaved] = useState(false);
+  if (!d?.measures.available) return null;
+  const baseline = !(d.progress?.available && d.progress.hasBaseline);
+  if (saved) return <section className="card soft" role="status"><p style={{ margin: 0 }}>Guardado. Tus medidas están en «Yo › Mi semana y medidas».</p></section>;
+  return (
+    <section className="card soft" aria-label="Medidas" data-testid="medidas-despues">
+      <p className="label">Si quieres (opcional)</p>
+      <h3>{baseline ? MEASURES_COPY.baselineTitle : MEASURES_COPY.checkinTitle}</h3>
+      <p>{baseline ? MEASURES_COPY.baselineBody : MEASURES_COPY.checkinBody}</p>
+      {!d.measures.numbersVisible && <p className="hint">{MEASURES_COPY.hidden}</p>}
+      <MeasureForm kind={baseline ? "baseline" : "checkin"} label={baseline ? "Guardar mi punto de partida" : "Guardar medidas de esta semana"} onDone={() => setSaved(true)} />
     </section>
   );
 }

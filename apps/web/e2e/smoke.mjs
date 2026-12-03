@@ -143,6 +143,7 @@ ok("cierre: «Una piedra más en tu base» y vuelta a Hoy", await page.getByText
 await shot("08-cierre");
 await page.getByRole("link", { name: "Volver a Hoy" }).click();
 await page.getByRole("link", { name: "Yo", exact: true }).click();
+await page.getByRole("link", { name: "Mi semana y medidas" }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
 await page.getByText("Sesión A").first().waitFor();
 ok("historial muestra la sesión", true);
 
@@ -331,12 +332,13 @@ await page.getByRole("heading", { name: "Gracias." }).waitFor();
 await page.getByRole("link", { name: "Volver a Hoy" }).click();
 await page.getByTestId("saludo").waitFor();
 await page.getByRole("link", { name: "Yo", exact: true }).click();
-await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
+await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
 ok("oferta: rechazarla no la vuelve a mostrar (tampoco al recargar)", (await page.getByTestId("offer-card").count()) === 0);
-await page.reload(); await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
+await page.reload(); await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
 ok("oferta: sigue sin mostrarse tras recargar", (await page.getByTestId("offer-card").count()) === 0);
 
 await page.getByRole("link", { name: "Yo", exact: true }).click();
+await page.getByRole("link", { name: "Mi semana y medidas" }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
 await page.getByLabel("Guardar mi punto de partida").first().waitFor().catch(() => undefined);
 await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c").fill("90");
 await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
@@ -359,25 +361,28 @@ if (reviewMode) {
   ok("revisión: un solo rosa (Cerrar mi semana)", (await pinkCount()) === 1);
   ok("revisión: sin promedio de ingesta ni calorías", !/kcal|promedio/i.test(await page.locator("main").innerText()));
   await shot("23-revision");
-  ok("revisión: abre con «Veamos tu semana, {nombre}» y la voz del coach", /Veamos tu semana, Lucía/.test(await page.locator("h1").innerText()) && await page.getByTestId("coach-revision").isVisible());
+  ok("revisión: abre con «Así te fue, {nombre}» y la voz del coach (paso 1 de 3)", /Así te fue, Lucía/.test(await page.locator("h1").innerText()) && await page.getByText(/paso 1 de 3/).isVisible() && await page.getByTestId("coach-revision").isVisible());
   await page.getByRole("button", { name: "Seguir" }).click();
-  await page.getByRole("heading", { name: "Esta semana aprendiste y decidiste" }).waitFor();
+  await page.getByRole("heading", { name: "¿Qué te funcionó?" }).waitFor();
+  ok("revisión: el foco pasa al título en cada paso", await page.waitForFunction(() => document.activeElement?.tagName === "H1", null, { timeout: 3000 }).then(() => true, () => false));
   ok("revisión: «Esta semana aprendiste… y decidiste…» con lo resuelto y lo decidido", (await page.getByRole("region", { name: "Aprendiste" }).count()) + (await page.getByTestId("decided").count()) > 0);
   ok("revisión: cada decisión se puede mantener, cambiar o probar otra opción dos semanas", (await page.getByRole("button", { name: "Mantener" }).count()) > 0 && (await page.getByRole("link", { name: "Probar otra opción dos semanas" }).count()) > 0);
-  await page.getByRole("button", { name: "Seguir" }).click();
-  await page.getByRole("heading", { name: "¿Qué ayudó y qué cambió?" }).waitFor();
   await choose("Cambió");
-  await page.getByRole("heading", { name: "Medidas de esta semana" }).waitFor();
-  await page.locator("#rv-w").fill("92,0"); await page.locator("#rv-c").fill("89");
+  ok("revisión: las medidas ya no se piden antes de cerrar", (await page.locator("#rv-w").count()) === 0);
   await page.getByRole("button", { name: "Seguir" }).click();
-  await page.getByRole("heading", { name: "La semana que viene" }).waitFor();
+  await page.getByRole("heading", { name: "¿Qué mantienes o cambias?" }).waitFor();
   ok("revisión: propuesta concreta para la semana siguiente (aceptar o mantener)", /Mi propuesta/.test(await page.getByTestId("coach-revision").innerText()));
   await choose("Mantener todo igual");
   await page.getByRole("button", { name: "Cerrar mi semana" }).click();
   await page.getByTestId("review-feedback").waitFor();
   const fb = await page.getByTestId("review-feedback").innerText();
-  ok("revisión: el coach responde con hechos (escenario A) y sin tono de fracaso", /se nota en tus medidas/.test(fb) && /-0,8 kg/.test(fb) && !/fall|mal |culp|fracas/i.test(fb), fb.slice(0, 80));
+  ok("revisión: el coach responde sin tono de fracaso", !/fall|mal |culp|fracas/i.test(fb), fb.slice(0, 80));
   await shot("24-revision-cierre");
+  await page.getByTestId("medidas-despues").waitFor();
+  ok("revisión: las medidas son opcionales y llegan después del cierre", await page.getByTestId("medidas-despues").getByText("Si quieres (opcional)").isVisible());
+  await page.locator("#checkin-w").fill("92,0"); await page.locator("#checkin-c").fill("89");
+  await page.getByRole("button", { name: "Guardar medidas de esta semana" }).click();
+  await page.getByText(/Tus medidas están en/).waitFor();
   await page.getByTestId("price-survey").waitFor();
   ok("encuesta de precio: aparece después de la primera revisión, cuatro respuestas opcionales y sin texto libre", (await page.getByTestId("price-survey").locator("input").count()) === 4 && (await page.getByTestId("price-survey").locator("textarea").count()) === 0);
   await page.locator("#ps-cheap").fill("7"); await page.locator("#ps-expensive").fill("15");
@@ -385,6 +390,7 @@ if (reviewMode) {
   await page.getByText("Gracias: esto nos ayuda a decidir un precio justo").waitFor();
   await page.getByRole("link", { name: "Volver a Hoy" }).click();
   await page.getByRole("link", { name: "Yo", exact: true }).click();
+  await page.getByRole("link", { name: "Mi semana y medidas" }).click();
   await page.waitForFunction(() => /Hoy: 92 kg/.test(document.querySelector('[data-testid="progress-card"]')?.textContent ?? ""));
   const pc = await page.getByTestId("progress-card").innerText();
   ok("Progreso: «Inicio → Hoy» con delta de peso y de cintura desde el inicio", /Inicio: 92,8 kg → Hoy: 92 kg \(-0,8 kg\)/.test(pc) && /Cintura: -1 cm/.test(pc), pc.replace(/\n/g, " | "));
@@ -398,9 +404,14 @@ if (reviewMode) {
 }
 
 await page.getByRole("link", { name: "Yo", exact: true }).click();
-await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
+await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
 ok("Progreso: «Tu base» con piedras por decisión y mito resuelto, sin puntos ni rachas", await page.getByTestId("tu-base").isVisible() && /\d+ de 8/.test(await page.getByTestId("stones").innerText()) && !/días seguidos|racha de|\d+ puntos/i.test(await page.getByTestId("tu-base").innerText()));
-ok("Perfil: medidas, estimación opcional y «Salir»", await page.getByRole("button", { name: "Salir" }).isVisible() && await page.getByRole("button", { name: "Ver estimación" }).isVisible());
+ok("Yo: ocho piedras reales que explican cómo se ganaron, dos datos y tres entradas", (await page.getByTestId("tu-base").locator(".stone-list > li").count()) === 8 && await page.getByTestId("dos-datos").isVisible() && await page.getByRole("link", { name: "Mi semana y medidas" }).isVisible() && await page.getByRole("link", { name: "Mis platos guardados" }).isVisible() && await page.getByRole("link", { name: "Privacidad y datos" }).isVisible());
+await page.getByTestId("tu-base").getByRole("button", { name: /Tu primera semana/ }).click();
+ok("Yo: tocar una piedra dice cómo se ganó", /primera semana/i.test(await page.getByTestId("stone-detail").innerText()));
+ok("Yo: «Salir» a la vista", await page.getByRole("button", { name: "Salir" }).isVisible());
+await page.getByRole("link", { name: "Mi semana y medidas" }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
+ok("Mi semana y medidas: estimación opcional", await page.getByRole("button", { name: "Ver estimación" }).isVisible());
 ok("Perfil: un solo rosa o ninguno (las acciones son secundarias)", (await pinkCount()) <= 1);
 ok("navegación: los enlaces caben en 390 px (con Yo)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 if (reviewMode) {
@@ -435,10 +446,10 @@ if (reviewMode) {
   await page.getByTestId("goal-card").waitFor();
   ok("revisión: el hito activo se ve en la revisión cerrada", true);
   await page.getByRole("link", { name: "Yo", exact: true }).click();
-  await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
+  await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
 }
 {
-  await page.getByRole("link", { name: "Ver privacidad y datos" }).click();
+  await page.getByRole("link", { name: "Privacidad y datos" }).click();
   await page.getByRole("heading", { name: "Privacidad y datos" }).waitFor();
   ok("privacidad: dice qué recibe el coach", /nombre/i.test(await page.getByTestId("coach-recibe").innerText()) && !/cuatro preguntas/i.test(await page.locator("main").innerText()));
   ok("privacidad: «Descargar mis datos» y «Borrar mi cuenta» en Yo › Privacidad y datos", await page.getByRole("button", { name: "Descargar mis datos" }).isVisible() && await page.getByRole("button", { name: "Borrar mi cuenta" }).isVisible());
@@ -513,7 +524,7 @@ await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByTestId("saludo").waitFor();
 await shot("11-hoy-apoyo");
 await page.getByRole("link", { name: "Yo", exact: true }).click();
-await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
+await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
 ok("D10: Perfil no muestra meta, medidas ni oferta (sin rastro)", (await page.getByText("Tu meta").count()) === 0 && (await page.getByText("Desde tu inicio").count()) === 0 && (await page.getByRole("link", { name: "Conocer el plan" }).count()) === 0 && (await page.getByRole("button", { name: "Salir" }).isVisible()));
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByTestId("saludo").waitFor();
