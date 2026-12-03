@@ -48,6 +48,7 @@ await page.goto(BASE + "/");
 await page.getByRole("heading", { name: "Tu base. Todos los días." }).waitFor({ timeout: 90_000 });
 await page.getByTestId("preview-banner").click();
 ok("la vista previa arranca sola, sin inicio de sesión, y «Acerca de esta prueba» avisa que corre en el navegador", /navegador/.test(await page.getByRole("dialog", { name: "Acerca de esta prueba" }).innerText()));
+ok("«Acerca de esta prueba» dice que la app instalada empieza de cero, aparte del navegador", /empieza de cero/.test(await page.getByTestId("about-install").innerText()));
 await page.keyboard.press("Escape");
 ok("la hoja se cierra con Escape", (await page.getByRole("dialog").count()) === 0);
 await shot("00-bienvenida");

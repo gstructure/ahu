@@ -15,6 +15,10 @@ export const EVENT_SCHEMAS = {
   missing_item: z.object({ name_normalized: z.string().regex(/^[a-z0-9ñ ]{2,40}$/) }).strict(),
   first_week_seen: z.object({}).strict(),
   base_celebrated: z.object({}).strict(),
+  // App instalable (bloque 9): conteos agregados, sin datos personales.
+  install_prompt_shown: z.object({}).strict(),
+  install_accepted: z.object({}).strict(),
+  app_opened_standalone: z.object({}).strict(),
   coach_first_message: z.object({}).strict(),
   onboarding_completed: z.object({}).strict(),
   assessment_started: z.object({}).strict(),

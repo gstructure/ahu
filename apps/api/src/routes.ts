@@ -3,7 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { AssessmentSchema, type Assessment } from "@ahu/shared";
 import { CONSENT_TEXT } from "@ahu/content";
-import { RULES_VERSION, deriveFromOnboarding, selectPlan } from "@ahu/engine";
+import { RULES_VERSION, deriveFromOnboarding, localDay, selectPlan } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { currentSelection, currentStages, registerSessionRoutes } from "./sessions.ts";
 import { registerProtectionRoutes } from "./protection.ts";
@@ -153,11 +153,15 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
       const b = z.discriminatedUnion("name", [
         z.object({ name: z.literal("splash_viewed") }).strict(),
         z.object({ name: z.literal("plan_viewed") }).strict(),
+        z.object({ name: z.literal("install_prompt_shown") }).strict(),
+        z.object({ name: z.literal("install_accepted") }).strict(),
+        z.object({ name: z.literal("app_opened_standalone") }).strict(),
         z.object({ name: z.literal("onboarding_step_completed"), step: z.enum(["cuentame", "historia", "contexto", "semana", "antes"]) }).strict(),
       ]).safeParse(req.body);
       if (!b.success) return reply.code(400).send({ error: "INVALID_EVENT" });
       const uid = req.userId!;
       if (b.data.name === "onboarding_step_completed") await track(db, uid, "onboarding_step_completed", { step: b.data.step }, `onboarding_step:${b.data.step}`);
+      else if (b.data.name === "app_opened_standalone") await track(db, uid, "app_opened_standalone", {}, `app_opened_standalone:${localDay(now())}`); // una vez por día
       else await track(db, uid, b.data.name, {}, `${b.data.name}:first`);
       return { ok: true };
     });

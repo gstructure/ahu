@@ -18,8 +18,9 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 let expect404 = false; // el panel responde 404 a una clave equivocada a propósito (no revela que existe)
+let expectOffline = false; // «sin conexión» a propósito: el navegador avisa que no pudo cargar
 let expect403 = false; // el servidor rechaza a propósito elegir Macros/Calorías bajo D10
-page.on("console", (m) => { if (m.type() === "error" && !(expect404 && /404/.test(m.text())) && !(expect403 && /403/.test(m.text()))) errors.push(m.text()); });
+page.on("console", (m) => { if (m.type() === "error" && !(expect404 && /404/.test(m.text())) && !(expect403 && /403/.test(m.text())) && !(expectOffline && /ERR_INTERNET_DISCONNECTED/.test(m.text()))) errors.push(m.text()); });
 const throttled = [];
 page.on("response", (r) => { if (r.status() === 429) throttled.push(r.url().replace(/^.*\/api/, "")); });
 const choose = (t) => page.locator("label.choice", { hasText: t }).first().click();
@@ -492,6 +493,43 @@ if (reviewMode) {
   await page.getByRole("link", { name: "Yo", exact: true }).click();
   await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
 }
+// ---- App instalable (bloque 9): manifiesto, íconos, service worker solo del armazón, sin conexión, entrada en Yo ----
+{
+  const get = async (u) => (await ctx.request.get(BASE + u));
+  const mf = await get("/manifest.webmanifest"); const man = await mf.json();
+  ok("PWA: el manifiesto se sirve como application/manifest+json y sin caché", /application\/manifest\+json/.test(mf.headers()["content-type"] ?? "") && /no-cache/.test(mf.headers()["cache-control"] ?? ""));
+  ok("PWA: nombre Ahú, es-EC, inicio /?fuente=app, standalone, vertical, colores de marca", man.name === "Ahú" && man.short_name === "Ahú" && man.lang === "es-EC" && man.start_url === "/?fuente=app" && man.scope === "/" && man.display === "standalone" && man.orientation === "portrait" && man.background_color === "#F7F5F0" && man.theme_color === "#1F5A45");
+  const icons = await Promise.all(man.icons.map((i) => get(i.src)));
+  ok("PWA: íconos 192/512 y maskable responden 200 como imagen", man.icons.length >= 4 && man.icons.some((i) => /maskable/.test(i.purpose ?? "")) && icons.every((r) => r.status() === 200 && /image\/png/.test(r.headers()["content-type"] ?? "")));
+  const sw = await get("/sw.js");
+  ok("PWA: sw.js existe y se revalida siempre (no-cache)", sw.status() === 200 && /no-cache/.test(sw.headers()["cache-control"] ?? ""));
+  const idx = await get("/index.html");
+  ok("PWA: index.html se revalida siempre", /no-cache/.test(idx.headers()["cache-control"] ?? ""));
+  const head = await (await get("/")).text();
+  ok("PWA: iPhone — metas de app y pantallas de arranque", /apple-mobile-web-app-capable/.test(head) && (head.match(/apple-touch-startup-image/g) ?? []).length >= 4 && /apple-touch-icon/.test(head) && /viewport-fit=cover/.test(head));
+  await page.goto(BASE + "/yo"); await page.getByRole("heading", { level: 1 }).first().waitFor();
+  await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); // la segunda carga ya está controlada por el service worker
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15000 });
+  const caches = await page.evaluate(async () => { const out = []; for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) out.push(new URL(r.url).pathname); return out; });
+  ok("PWA: la memoria del service worker guarda solo el armazón (nada de /api ni datos de la persona)", caches.length > 3 && caches.every((u) => !u.startsWith("/api")) && caches.some((u) => /\.js$/.test(u)), `${caches.length} archivos`);
+  ok("PWA: Yo tiene «Instalar Ahú en tu teléfono» (fijo) y abre los pasos", await page.getByTestId("install-entry").waitFor({ timeout: 15000 }).then(() => true, () => false));
+  await page.getByTestId("install-entry").click();
+  ok("PWA: la hoja explica cómo instalar y se cierra con Esc", await page.getByRole("dialog", { name: /pantalla de inicio/ }).isVisible() && (await page.getByTestId("install-steps-other").isVisible() || await page.getByTestId("install-steps-ios").isVisible()));
+  await page.keyboard.press("Escape");
+  // Sin conexión: pantalla tranquila con el texto de Ahú; al volver la señal, la app sigue.
+  expectOffline = true; await ctx.setOffline(true);
+  await page.reload();
+  await page.getByTestId("offline").waitFor({ timeout: 15000 });
+  ok("PWA: sin conexión, recargar muestra «No hay conexión. Lo que hiciste está guardado; cuando vuelva la señal, seguimos.»", /No hay conexión\. Lo que hiciste está guardado; cuando vuelva la señal, seguimos\./.test(await page.getByTestId("offline").innerText()));
+  await ctx.setOffline(false); expectOffline = false;
+  await page.goto(BASE + "/yo"); await page.getByTestId("install-entry").waitFor({ timeout: 15000 });
+  ok("PWA: con señal otra vez, la app vuelve sola", true);
+  // Instalada (standalone): sin invitación ni entrada de instalar.
+  await page.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => /display-mode:\s*standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false } : mm(q); });
+  await page.reload(); await page.getByTestId("install-done").waitFor({ timeout: 15000 });
+  ok("PWA: abierta como app instalada, Yo dice que ya está en la pantalla de inicio y no ofrece instalar", !(await page.getByTestId("install-entry").count()));
+}
+
 {
   await page.getByRole("link", { name: "Privacidad y datos" }).click();
   await page.getByRole("heading", { name: "Privacidad y datos" }).waitFor();

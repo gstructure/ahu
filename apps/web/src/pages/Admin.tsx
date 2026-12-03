@@ -65,6 +65,9 @@ export default function Admin() {
             {c.perUser.map((u) => <div key={u.user} className="stat"><span>{u.user}</span><span>{u.calls} llamadas · USD {u.usd.toFixed(3).replace(".", ",")}</span></div>)}<p className="hint">{c.assumption}</p></div>; })()}
         <div data-testid="missing-items"><p className="label">Partes que la gente no encontró</p>
           {missing.length === 0 ? <p className="hint">Todavía nadie ha pedido una parte que no tengamos.</p> : missing.map((m) => <div key={m.name} className="stat"><span>{m.name}</span><span>{m.people} {m.people === 1 ? "persona" : "personas"}</span></div>)}</div>
+        {alfa && (() => { const ins = (alfa as unknown as { install?: { promptShown: number; accepted: number; standaloneOpens: number; standalonePeople: number } }).install; if (!ins) return null;
+          return <div data-testid="install-admin"><p className="label">App instalada (conteos, sin datos personales)</p><div className="stat"><span>Invitaciones mostradas</span><span>{ins.promptShown}</span></div><div className="stat"><span>Instalaciones aceptadas</span><span>{ins.accepted}</span></div>
+            <div className="stat"><span>Aperturas desde la app instalada</span><span>{ins.standaloneOpens}</span></div><div className="stat"><span>Personas que la abren instalada</span><span>{ins.standalonePeople}</span></div></div>; })()}
         {alfa && (() => { const ps = (alfa as unknown as { priceSurvey?: { answered: number; skipped: number; medians: Record<"tooCheap" | "cheap" | "expensive" | "tooExpensive", number | null> } }).priceSurvey; if (!ps) return null;
           const f = (n: number | null) => (n === null ? "—" : `USD ${n.toFixed(2).replace(".", ",")}`);
           return <div data-testid="price-survey-admin"><p className="label">Encuesta de precio (medianas)</p><div className="stat"><span>Respondieron / omitieron</span><span>{ps.answered} / {ps.skipped}</span></div>

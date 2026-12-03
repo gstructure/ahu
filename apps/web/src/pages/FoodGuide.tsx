@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HAND_OF } from "@ahu/engine";
 import { api, newKey, type NutCatalog, type Nut, type Sel } from "../api";
 import { Choice, ErrorBox, Loading } from "../ui";
+import { InstallInvite } from "../pwa/InstallUI";
 import { useKnowledge } from "../hooks";
 import { KnowledgeCard } from "./Aprender";
 
@@ -114,6 +115,7 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
         <p className="label">Comer</p>
         <h1 tabIndex={-1} ref={titleRef}>{done.practiced ? "Listo, ya sabes cómo se hace." : done.eaten ? "Plato registrado." : "Plato guardado."}</h1>
         <p>{done.practiced ? "No guardamos nada: era para practicar." : done.eaten ? "Quedó anotado como comido." : "Cuando lo comas, márcalo en «Lo que has guardado»."}</p>
+        <InstallInvite />
         <div className="stack"><Link className="btn primary" to="/">Ir a Hoy</Link><button className="btn ghost" onClick={onDirect}>Registrar otro plato</button></div>
       </main>
     );
