@@ -43,7 +43,8 @@ export const CoachTurnSchema = z.object({
   entities: z.record(z.string().max(40), z.string().max(80)).default({}),
   missing_fields: z.array(z.string().max(40)).max(5).default([]),
   evidence_from_message: z.string().max(300),
-  proposed_action: CoachAction.nullable(),
+  // Una acción mal formada (p. ej. minutos que no existen) se descarta en vez de tirar el turno entero: propuesto ≠ aceptado, y el texto pasa por las demás guardias.
+  proposed_action: CoachAction.nullable().catch(null),
   memory_candidates: z.array(z.object({ kind: z.enum(["preference", "context"]), text: z.string().min(3).max(200) })).max(3).default([]),
   source_ids: z.array(z.string().max(40)).max(5).default([]),
   risk_signal: RiskSignalSchema.default({ level: "none", code: "NONE" }),

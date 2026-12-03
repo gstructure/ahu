@@ -13,7 +13,7 @@ describe("guardias del coach", () => {
   it("una respuesta válida pasa", () => expect(guardTurn(turn(), ctx).ok).toBe(true));
 
   it("esquema inválido: se rechaza (salida inválida no ejecuta nada)", () => {
-    expect(guardTurn({ nada: 1 }, ctx)).toEqual({ ok: false, reasons: ["schema"] });
+    expect(guardTurn({ nada: 1 }, ctx)).toMatchObject({ ok: false, reasons: ["schema"] });
     expect(guardTurn(turn({ route: "inventada" }), ctx).ok).toBe(false);
     expect(guardTurn("texto suelto", ctx).ok).toBe(false);
   });
@@ -49,7 +49,8 @@ describe("guardias del coach", () => {
     expect(ok.ok && ok.turn.proposed_action).toMatchObject({ daysPerWeek: 2 });
     const same = act({ type: "change_availability", daysPerWeek: 3, minutes: 30, reason: "igual" });
     expect(same.ok && same.turn.proposed_action).toBeNull();
-    expect(guardTurn(turn({ scenario: "A", proposed_action: { type: "change_availability", minutes: 15, reason: "x" } }), ctx).ok).toBe(false); // 15 no está en el esquema
+    const fifteen = guardTurn(turn({ scenario: "A", proposed_action: { type: "change_availability", minutes: 15, reason: "x" } }), ctx);
+    expect(fifteen.ok && fifteen.turn.proposed_action).toBeNull(); // 15 no está en el esquema: la propuesta nunca llega; el texto sigue por las demás guardias
     const wrongScenario = act({ type: "change_availability", daysPerWeek: 2, reason: "x" }, "C");
     expect(wrongScenario.ok && wrongScenario.turn.proposed_action).toBeNull();
     const ag = guardTurn(turn({ proposed_action: { type: "save_agreement", text: "Probar la sesión corta el martes" } }), ctx);
@@ -199,5 +200,22 @@ describe("v4: la memoria no guarda religión", () => {
 describe("v4: dolor fuera de D10", () => {
   it("«Se me hinchó la rodilla después de las sentadillas» activa el protocolo de dolor", () => {
     expect(mentionsTrainingPain("Se me hinchó la rodilla después de las sentadillas")).toBe(true);
+  });
+});
+
+describe("v4: una acción inválida no tira el turno; el esquema dice qué campo falló", () => {
+  const base = { route: "scenario", scenario: "E", intervention: "PRA", user_intent: "decidir", evidence_from_message: "x", visible_text: "Para días así está la versión de 15 minutos, en Hoy.", memory_candidates: [], source_ids: [], entities: {}, missing_fields: [], risk_signal: { level: "none", code: "NONE" } };
+  const c = { currentDays: 3 as const, currentMinutes: 30 as const, knownSourceIds: [], knownCardIds: [] };
+  it("minutos que no existen (15) → se descarta la acción, el texto sigue", () => {
+    const r = guardTurn({ ...base, proposed_action: { type: "change_availability", minutes: 15, reason: "poco tiempo" } }, c);
+    expect(r.ok).toBe(true); if (r.ok) { expect(r.turn.proposed_action).toBeNull(); expect(r.notes).toContain("proposed_action_dropped"); }
+  });
+  it("una acción válida se conserva", () => {
+    const r = guardTurn({ ...base, proposed_action: { type: "change_availability", minutes: 20, reason: "poco tiempo" } }, c);
+    expect(r.ok).toBe(true); if (r.ok) expect(r.turn.proposed_action).toMatchObject({ minutes: 20 });
+  });
+  it("un fallo de esquema informa rutas y códigos, no contenido", () => {
+    const r = guardTurn({ ...base, visible_text: "x".repeat(1500), proposed_action: null }, c);
+    expect(r.ok).toBe(false); if (!r.ok) { expect(r.reasons).toEqual(["schema"]); expect(r.detail).toBe("visible_text:too_big"); }
   });
 });
