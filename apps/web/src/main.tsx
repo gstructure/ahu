@@ -9,6 +9,11 @@ import { PREVIEW } from "@ahu-preview";
 import { tokenStore } from "./api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
+import { startInstallWatch } from "./pwa/install";
+import { startServiceWorker } from "./pwa/update";
+
+startInstallWatch();
+void startServiceWorker();
 
 // Vista previa: sin servidor, con rutas en el # (Amplify no necesita reglas de redirección) y una sola persona de demostración.
 const Router = PREVIEW ? HashRouter : BrowserRouter;

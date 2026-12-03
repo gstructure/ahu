@@ -130,6 +130,16 @@ describe("métricas del Alfa: numerador y denominador siempre juntos", () => {
     expect(m.firstPlateSaved).toMatchObject({ numerator: 1, denominator: 2 });
     void tb;
   });
+  it("app instalada: los tres eventos son cerrados, sin datos, y se cuentan sin duplicar", async () => {
+    await invite(["a@a.co", "b@b.co"]); const ta = await onboard("a@a.co"); const tb = await onboard("b@b.co");
+    at("2026-12-07");
+    for (const n of ["install_prompt_shown", "install_prompt_shown", "install_accepted", "app_opened_standalone", "app_opened_standalone"]) expect((await user(ta, "POST", "/events", { name: n })).statusCode).toBe(200);
+    expect((await user(tb, "POST", "/events", { name: "app_opened_standalone" })).statusCode).toBe(200);
+    expect((await user(ta, "POST", "/events", { name: "install_accepted", texto: "libre" })).statusCode).toBe(400); // sin campos extra
+    at("2026-12-08"); await user(ta, "POST", "/events", { name: "app_opened_standalone" }); // otro día = otra apertura
+    const m = (await admin("GET", "/admin/alfa")).json();
+    expect(m.install).toEqual({ promptShown: 1, accepted: 1, standaloneOpens: 3, standalonePeople: 2 });
+  });
   it("la salida no contiene texto de personas ni valores corporales", async () => {
     await invite(["a@a.co"]); const t = await onboard("a@a.co");
     await user(t, "PUT", "/body/baseline", { weightKg: 90 });

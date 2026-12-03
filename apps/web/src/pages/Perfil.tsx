@@ -6,6 +6,7 @@ import { TuBase } from "../base-ui";
 import { ReportProblem } from "../support-ui";
 import { OfferCard } from "../weekly-ui";
 import { localDay } from "../voice";
+import { InstallEntry } from "../pwa/InstallUI";
 
 /** Lunes de la semana en hora de Guayaquil (para contar los entrenos de «esta semana»). */
 const mondayOf = (d: Date) => { const day = localDay(d); const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7; return localDay(new Date(new Date(`${day}T12:00:00Z`).getTime() - dow * 86_400_000)); };
@@ -37,6 +38,7 @@ export default function Perfil() {
         <li><Link className="btn ghost dish-btn" to="/yo/semana"><span><strong>Mi semana y medidas</strong></span></Link></li>
         <li><Link className="btn ghost dish-btn" to="/yo/platos"><span><strong>Mis platos guardados</strong></span></Link></li>
         <li><Link className="btn ghost dish-btn" to="/yo/privacidad"><span><strong>Privacidad y datos</strong></span></Link></li>
+        <li><InstallEntry /></li>
       </ul>
       <OfferCard />
       {offer.data?.eligible && !offer.data.auto && <section className="card"><h3>El plan</h3><Link className="btn select" to="/plan">Conocer el plan</Link></section>}

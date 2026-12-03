@@ -7,6 +7,7 @@ import { useCurrentSession } from "../hooks";
 import { doseText, restText, stageText } from "../copy";
 import { HelpResources } from "../components";
 import { Choice, ErrorBox, Loading } from "../ui";
+import { InstallInvite } from "../pwa/InstallUI";
 import { DISCLAIMER, HELP_RESOURCES } from "@ahu/content";
 
 type Started = SessionRow & { replayed?: boolean; sets?: { exerciseId: string; setIndex: number }[] };
@@ -61,6 +62,7 @@ export default function SessionPage() {
         {trained && <p><strong>Una piedra más en tu base.</strong></p>}
         <p>{result.status === "not_done" ? "No pasa nada: hoy no se pudo. Tu plan sigue igual y no hay nada que compensar." : "Cuenta como día cumplido. Lo que registraste nos sirve para ajustar con datos, no con suposiciones."}</p>
         {result.followUp === "REVIEW_DISCOMFORT" && <div className="status" role="status">Anotamos que sentiste una molestia. Si se repite o te preocupa, consúltalo con un profesional antes de seguir con ese ejercicio.</div>}
+        {trained && <InstallInvite />}
         <Link className="btn primary big" to="/" onClick={() => { qc.invalidateQueries(); }}>Volver a Hoy</Link>
       </main>
     );

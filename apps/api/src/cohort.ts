@@ -87,6 +87,13 @@ export async function alfaMetrics(db: Db, now: Date) {
         perUser: [...per.entries()].map(([id, v]) => ({ user: email(id), calls: v.calls, usd: Math.round(v.usd * 1000) / 1000 })).sort((a, b) => b.usd - a.usd).slice(0, 20),
       };
     })(),
+    /** App instalable: personas que vieron la invitación, que instalaron y aperturas desde la app (una por día). Solo conteos. */
+    install: {
+      promptShown: usersWith("install_prompt_shown").size,
+      accepted: usersWith("install_accepted").size,
+      standaloneOpens: reasons("app_opened_standalone"),
+      standalonePeople: usersWith("app_opened_standalone").size,
+    },
     /** Encuesta de precio (Van Westendorp): medianas por pregunta, en USD. Sin texto libre. */
     priceSurvey: (() => {
       const rows = surveys.filter((r) => !r.skipped);

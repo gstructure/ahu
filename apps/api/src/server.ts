@@ -39,7 +39,10 @@ if (hasWeb) {
     root: webDist,
     cacheControl: false, // si no, el plugin pisa el Cache-Control de abajo
     // Archivos con hash: inmutables. index.html: siempre revalidar (para que un despliegue nuevo se vea).
-    setHeaders: (res, path) => res.setHeader("cache-control", path.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache"),
+    setHeaders: (res, path) => {
+      res.setHeader("cache-control", path.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache"); // sw.js, index.html y el manifiesto: siempre revalidar (la app no se queda en una versión vieja)
+      if (path.endsWith(".webmanifest")) res.setHeader("content-type", "application/manifest+json");
+    },
   });
 }
 app.setNotFoundHandler((req, reply) => {
