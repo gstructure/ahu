@@ -216,3 +216,11 @@
 - **Qué pasó:** con el coach real, «Me duelen los músculos de las piernas por los ejercicios que hice ayer» recibió el texto fijo de dolor con el 911. Es una conversación común, y el Manual §9 dice que el cansancio muscular de los días siguientes es normal.
 - **Decisión:** `mentionsTrainingPain` exime la cláusula cuando describe dolor muscular de días siguientes (agujetas, «músculos», adolorido, piernas/brazos/glúteos con «ayer/antier/…») **sin** señales de alarma (punzante, pinchazo, hinchazón, tirón, tronó/crujió, empeora, fuerte, no cede, «al hacer/mover…») y **sin** articulaciones. Una rodilla, un hombro o la espalda siguen con el protocolo. Esas frases pasan al coach, cuyo prompt (regla 9) ya trata el cansancio como normal.
 - **Riesgo asumido:** se prefiere no alarmar por lo común; lo ambiguo con articulación o alarma sigue protegido. Se revisa con el alfa.
+
+## v5 · Bloque 1 — Aceptar y seguir (2026-12-03)
+
+- **Una sola revisión del plan:** `/propuesta` (también al terminar el onboarding) es `TrainingPlanReview`: «Tu primera semana» (la persona toca sus días; el motor reparte A/B) → «Antes de empezar» (un solo aviso) → «¡Tu semana está lista!». Se eliminan `PlanScreen` y `Proposal.tsx`; ya no hay decisiones de comida/cardio ni «¿Por qué este plan?» en esta pantalla.
+- **Días elegidos:** `plans.training_days` (migración `0014`). `trainingDays` es opcional en el servidor por compatibilidad con clientes viejos; si llega, se exige sin repetidos y con tantos días como `calendarPattern`.
+- **Aviso versionado:** el servidor valida `consentTextVersion === "aviso-1.0"` (409 `CONSENT_VERSION_MISMATCH`); el texto sale de `@ahu/content` (`CONSENT_TEXT`) vía `/consent-text`. El registro en `planAcceptances` no cambia. **La forma de aceptación (una acción con tres tarjetas) queda sujeta a revisión legal del responsable del piloto**; el texto completo sigue `pending`.
+- **Sin parpadeo:** `useAcceptTrainingPlan` escribe el plan aceptado en la caché antes de navegar y reutiliza la clave de idempotencia al reintentar.
+- **Puente de la primera semana:** se muestra una vez por persona; el servidor lo recuerda con el evento cerrado `first_week_seen`.

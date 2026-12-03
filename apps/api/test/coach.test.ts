@@ -46,7 +46,7 @@ async function ready(app: App, email = "a@a.co", opts: { ai?: boolean; memory?: 
   if (opts.plan !== false) {
     await call(app, t, "PUT", "/assessment", COMPLETE);
     const p = (await call(app, t, "POST", "/plan/propose")).json();
-    await call(app, t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
+    await call(app, t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
   }
   if (opts.ai !== false) await call(app, t, "POST", "/coach/consent", { kind: "coach_ai", accepted: true });
   if (opts.memory) await call(app, t, "POST", "/coach/consent", { kind: "coach_memory", accepted: true });
@@ -465,7 +465,7 @@ describe("coach v2: contexto rico y coach de muestra útil", () => {
     const app = mk(p); const t = await ready(app, "ctx@a.co", { plan: false });
     await call(app, t, "PUT", "/assessment", { ...COMPLETE, name: "Lucía", sex: "female", experienceLevel: "returning", priorAttempts: "once", priorFailureReasons: ["bored"] });
     const pr = (await call(app, t, "POST", "/plan/propose")).json();
-    await call(app, t, "POST", `/plan/${pr.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": "plan-ctx-0001" });
+    await call(app, t, "POST", `/plan/${pr.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": "plan-ctx-0001" });
     await say(app, t, "hola");
     const sys = calls[0]!.system;
     expect(sys).toContain('"name":"Lucía"'); expect(sys).toContain('"gender":"female"'); expect(sys).toContain('"priorReasons":["bored"]'); expect(sys).toContain('"letter":"A"');

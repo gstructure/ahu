@@ -56,7 +56,7 @@ export default function Today() {
   let cta: { to: string; label: string } = { to: "/onboarding", label: "Terminar de armar mi plan" };
   let notice: ReturnType<typeof heldNotice> | null = null;
 
-  if (p?.status === "proposed") { title = "Tu propuesta está lista"; body = "Revísala con calma. Nada cambia hasta que la aceptes."; cta = { to: "/propuesta", label: "Revisar propuesta" }; }
+  if (p?.status === "proposed") { title = "Tu propuesta está lista"; body = "Elige tus días y empieza."; cta = { to: "/propuesta", label: "Revisar propuesta" }; }
   else if (p && (p.status === "held" || p.status === "not_covered")) { notice = heldNotice(p.selection); title = notice.title; body = notice.body; cta = { to: "/onboarding", label: "Revisar mis respuestas" }; }
   else if (accepted && open) { title = "Tu sesión sigue abierta"; body = "Puedes retomarla donde la dejaste."; cta = { to: "/sesion", label: "Retomar sesión" }; }
   else if (accepted) { title = "Hoy toca"; body = ""; cta = { to: "/sesion", label: "Empezar sesión" }; }

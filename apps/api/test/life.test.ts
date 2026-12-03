@@ -17,7 +17,7 @@ async function ready(email: string) {
   const t = (await app.inject({ method: "POST", url: "/auth/verify", payload: { token: sent[email] } })).json().token as string;
   await call(t, "PUT", "/assessment", BASE);
   const p = (await call(t, "POST", "/plan/propose")).json();
-  await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
+  await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
   return t;
 }
 beforeEach(async () => { db = await createTestDb(); sent = {}; clock = new Date("2026-12-02T15:00:00Z"); const mailer: Mailer = { async sendLoginLink(e, t) { sent[e] = t; } }; app = buildApp({ db, mailer, allowDemo: true, reviewAnyDay: true, now: () => clock }); });

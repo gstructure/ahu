@@ -29,7 +29,7 @@ async function ready(over: { profile?: boolean; review?: boolean; assessment?: o
   await db.update(schema.users).set({ createdAt: clock }).where(eq(schema.users.email, "a@a.co"));
   await call(t, "PUT", "/assessment", over.assessment ?? COMPLETE);
   const p = (await call(t, "POST", "/plan/propose")).json();
-  await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": "plan-a-0001" });
+  await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": "plan-a-0001" });
   if (over.profile !== false) await call(t, "PUT", "/body/profile", { sex: "male", heightCm: 175 });
   at(START);
   if (over.review !== false) await call(t, "POST", "/weekly/complete", { weekStart: "2026-11-30", weekend: "skip", next: "keep_all", measure: { kind: "baseline", values: { weightKg: 90, waistCm: 92 } } }, { "idempotency-key": "review-key-0001" });

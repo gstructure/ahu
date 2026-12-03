@@ -25,7 +25,7 @@ async function withAcceptedPlan(email = "a@a.co") {
   const t = await login(email);
   await call(t, "PUT", "/assessment", COMPLETE);
   const p = (await call(t, "POST", "/plan/propose")).json();
-  await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
+  await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
   return t;
 }
 /** Sesión parcial que solo registra AHU-E09 (si está en la sesión). */
@@ -196,7 +196,7 @@ describe("v3: rotación semanal y movimientos confirmados", () => {
     const t = await login(email);
     await call(t, "PUT", "/assessment", GYM);
     const p = (await call(t, "POST", "/plan/propose")).json();
-    await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "v", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
+    await call(t, "POST", `/plan/${p.id}/accept`, { consentTextVersion: "aviso-1.0", accepted: true }, { "idempotency-key": `plan-${email}-0001` });
     return t;
   }
   const ids = (p: { selection: { sessions: Record<"A" | "B", { id: string }[]> } }) => [...p.selection.sessions.A, ...p.selection.sessions.B].map((e) => e.id);

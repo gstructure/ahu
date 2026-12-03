@@ -163,3 +163,7 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 ## v4 · Cuatro respuestas del coach que no llegaban
 **Qué cambió.** En la muestra de voz real, cuatro respuestas (tiempo corto y viajes o eventos) no llegaban porque el modelo proponía un cambio de plan con un formato que no existe. Ahora ese cambio se descarta y la respuesta llega igual, sin proponer nada; y si el formato falla por otro campo, el documento dice cuál.
 **Cómo probar.** Repite `pnpm coach:voice` con tus credenciales: las respuestas 5, 6, 15 y 16 deberían llegar. Si alguna no llega, trae «Motivo técnico» con el campo.
+
+## v5 · Bloque 1 — Aceptar y seguir
+**Qué cambió.** Ahora hay una sola pantalla para revisar tu plan: «Tu primera semana». Tocas los días que quieres entrenar, ves qué toca cada uno y sigues con «Me queda bien»; después un solo aviso («Antes de empezar, tres cosas») y la pantalla «¡Tu semana está lista!». Ya no aparece el cuadro «Nada cambia hasta que la aceptes» después de aceptar.
+**Cómo probar.** En `https://main.d2hzg36ktv0er3.amplifyapp.com/` (usa «Reiniciar» en Acerca de esta prueba si ya tienes datos): termina el onboarding → en «Tu primera semana» toca un día para quitarlo y otro para ponerlo → «Ver ejercicios» → «Me queda bien» → «Acepto y empiezo» → «¡Tu semana está lista!» → «Mejor después, ir a Hoy». Recarga: no vuelve a aparecer la revisión ni el puente.

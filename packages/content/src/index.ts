@@ -157,6 +157,7 @@ export const EXERCISES: readonly ExerciseCard[] = RAW.map((c) => ({ ...c, restTi
 
 export const byId = (id: string): ExerciseCard | undefined => EXERCISES.find((e) => e.id === id);
 export * from "./safety";
+export * from "./consent";
 export * from "./coach";
 export * from "./coach-eval-cases";
 export * from "./coach-moments";

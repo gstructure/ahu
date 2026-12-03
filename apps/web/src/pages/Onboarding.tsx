@@ -5,14 +5,11 @@ import { onboardingComplete, safetyAnswered } from "@ahu/engine";
 import type { Assessment, PriorFailureReason } from "@ahu/shared";
 import { api, newKey, trackEvent, type Plan } from "../api";
 import { Logotipo } from "../brand";
-import { CONSENT_TEXT, MISSING_LABELS, doseText, heldNotice, reasonText } from "../copy";
-import { useAssessment, useKnowledge, usePlan, useSaveAssessment } from "../hooks";
-import { KnowledgeCard } from "./Aprender";
+import { useAssessment, usePlan, useSaveAssessment } from "../hooks";
+import TrainingPlanReview from "../training/TrainingPlanReview";
 import { Loader, LoaderSteps } from "../loader";
-import { BASE_STAGE, LUGAR, PRIVACY_FULL, creenciasLine, historiaCard, semanaCard } from "../onboarding-copy";
+import { LUGAR, PRIVACY_FULL, creenciasLine, historiaCard, semanaCard } from "../onboarding-copy";
 import { Choice, ErrorBox } from "../ui";
-import { HelpResources } from "../components";
-import { DISCLAIMER, resourcesFor } from "@ahu/content";
 
 type Step = "bienvenida" | "cuentame" | "historia" | "contexto" | "semana" | "antes" | "cargando" | "plan";
 const BAR: Step[] = ["cuentame", "historia", "contexto", "semana", "antes", "plan"]; // barra de 6 segmentos (Apéndice A)
@@ -243,7 +240,7 @@ export default function Onboarding() {
   }
 
   // step === "plan"
-  return <PlanScreen person={person} v={v} plan={planQ.data ?? null} onRedo={() => go("cuentame")} onGoHome={() => nav("/", { replace: true })} qc={qc} />;
+  return <TrainingPlanReview onRedo={() => go("cuentame")} />;
 }
 
 const PAIN_AREAS: [NonNullable<Assessment["painArea"]>, string][] = [["foot_ankle", "Pie o tobillo"], ["knee", "Rodilla"], ["hip", "Cadera"], ["low_back", "Espalda baja"], ["neck_upper_back", "Cuello o espalda alta"], ["shoulder", "Hombro"], ["elbow_wrist", "Codo o muñeca"], ["other", "Otra zona"]];
@@ -282,91 +279,5 @@ function Preparing({ v, onDone, onBack }: { v: Partial<Assessment>; onDone: () =
       <p className="label">TU BASE SE ESTÁ ARMANDO</p>
       {fail !== null && <><ErrorBox error={fail} onRetry={onBack} /></>}
     </main>
-  );
-}
-
-const WEEK = ["L", "M", "X", "J", "V", "S", "D"];
-const WEEK_DAYS: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4] };
-
-function PlanScreen({ person, v, plan, onRedo, onGoHome, qc }: { person: { sex: "female" | "male" | null; name: string | null }; v: Partial<Assessment>; plan: Plan | null; onRedo: () => void; onGoHome: () => void; qc: ReturnType<typeof useQueryClient> }) {
-  const key = useRef(newKey()); const [consent, setConsent] = useState(false);
-  useEffect(() => { if (plan?.status === "proposed") trackEvent({ name: "plan_viewed" }); }, [plan?.status]);
-  const accept = useMutation({
-    mutationFn: (p: Plan) => api<Plan>(`/plan/${p.id}/accept`, { method: "POST", idempotencyKey: key.current, body: { consentTextVersion: "aviso-1.0", accepted: true } }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["plan"] }); onGoHome(); },
-  });
-  if (!plan) return <Loader size="screen" label="Un momento" />;
-  const sel = plan.selection;
-  if (plan.status !== "proposed") {
-    const n = heldNotice(sel);
-    return (
-      <main className="shell" aria-labelledby="t-held">
-        <h1 id="t-held">{n.title}</h1><p>{n.body}</p>
-        {sel.screening.missing.length > 0 && <div className="card clay"><p className="label">Pendiente</p><ul>{sel.screening.missing.map((m) => <li key={m}>{MISSING_LABELS[m] ?? m}</li>)}</ul></div>}
-        {n.urgent && <HelpResources resources={resourcesFor("urgent")} disclaimer={DISCLAIMER} />}
-        <div className="row"><button className="btn primary" onClick={onGoHome}>Ir a Hoy</button><button className="btn ghost" onClick={onRedo}>Revisar mis respuestas</button></div>
-      </main>
-    );
-  }
-  const A = sel.sessions?.A ?? []; const days = v.daysPerWeek ?? sel.calendarPattern?.length ?? 2; const pattern = sel.calendarPattern ?? [];
-  const slots = WEEK_DAYS[days] ?? WEEK_DAYS[2]!;
-  return (
-    <main className="shell" aria-labelledby="t-plan">
-      <Bar step="plan" />
-      <p className="label">TU PLAN · SEMANA 1 DE BASE</p>
-      <p className="hint" style={{ marginTop: 0 }}>Esto es lo que elegimos para empezar. Puedes cambiarlo cuando quieras.</p>
-      <h1 id="t-plan">{person.name}, esta es tu primera semana.</h1>
-      <section className="card plan-card" aria-label="Resumen de tu plan">
-        <p className="plan-line">{days} días · {v.minutes} min · {LUGAR[v.place ?? ""] ?? ""}</p>
-        <p style={{ margin: 0 }}>{BASE_STAGE[sel.startStage ?? "A0"]}</p>
-        {sel.painArea && <p className="hint" data-testid="plan-dolor">Por tu molestia ({PAIN_AREAS.find(([k]) => k === sel.painArea)?.[1].toLowerCase() ?? "esa zona"}) dejamos fuera los ejercicios que la cargan. Si cambia o empeora, cuéntaselo al coach.</p>}
-        {(sel.cardioMinutes ?? 0) > 0 && <p className="hint">Si te queda energía, suma {sel.cardioMinutes} minutos de caminata ligera al final.</p>}
-      </section>
-      <div className="week" role="list" aria-label="Tu semana">
-        {WEEK.map((d, i) => { const k = slots.indexOf(i); const letter = k >= 0 ? pattern[k] ?? "" : i === 6 ? "REV" : ""; return <div key={d} role="listitem" className={`wd ${k >= 0 ? "on" : ""}`}><b>{d}</b><span>{letter}</span></div>; })}
-      </div>
-      <section className="card" aria-label="Sesión A"><p className="label">Sesión A</p>
-        <ol style={{ paddingLeft: 20, margin: 0 }}>{A.map((e) => <li key={e.id} style={{ marginBottom: 8 }}><strong>{e.name}</strong><div className="dose">{doseText(e.dose)}</div></li>)}</ol></section>
-      <PlanChoices />
-      <details className="panel"><summary>¿Por qué este plan?</summary>
-        <ul>{A.map((e) => <li key={e.id}><strong>{e.name}:</strong> {reasonText(e.reason)}</li>)}</ul>
-        <p className="hint">{/* lint-lang-allow: why */}Las demostraciones visuales de cada ejercicio están en producción; por ahora verás instrucciones escritas. Esto es un Alfa: lo estamos probando contigo, y Ahú no es atención clínica.</p>
-      </details>
-      <div className="card soft">
-        <Choice type="checkbox" name="consent" checked={consent} onChange={setConsent}>He leído el aviso de riesgos y decido participar de forma voluntaria.</Choice>
-        <details className="panel"><summary>Leer el aviso</summary>{CONSENT_TEXT.map((t) => <p key={t}>{t}</p>)}</details>
-      </div>
-      {accept.isError && <ErrorBox error={accept.error} onRetry={() => accept.mutate(plan)} />}
-      <button className="btn primary" disabled={!consent || accept.isPending} onClick={() => accept.mutate(plan)}>{accept.isPending ? <Loader size="inline" label="Guardando" /> : "Empezar mi semana"}</button>
-      <p style={{ marginTop: 12 }}><Link className="btn ghost" to="/">Ahora no</Link></p>
-    </main>
-  );
-}
-
-const CHOICES: [string, string][] = [["dec_comida", "Comida"], ["dec_entrenar", "Entrenamiento"], ["dec_cardio", "Cardio"]];
-/** «Lo que elegimos para empezar»: cada bloque se puede entender («¿Por qué?») y cambiar («Elegir otra forma»). Aprender nunca bloquea entrenar. */
-function PlanChoices() {
-  const q = useKnowledge(); const [open, setOpen] = useState<string | null>(null); const [why, setWhy] = useState<string | null>(null);
-  if (!q.data) return null;
-  return (
-    <section className="card" aria-label="Lo que elegimos para empezar" data-testid="plan-choices">
-      {CHOICES.map(([id, label]) => {
-        const c = q.data!.cards.find((x) => x.id === id); if (!c?.options) return null;
-        const cur = c.state.decision ?? c.recommended?.optionId; const o = c.options.find((x) => x.id === cur);
-        return (
-          <div key={id} style={{ marginBottom: 14 }}>
-            <p className="label" style={{ marginBottom: 2 }}>{label}</p>
-            <p style={{ margin: "0 0 6px" }}><strong>{o?.label ?? "—"}</strong>{c.state.decision ? "" : " · lo que haríamos nosotros"}</p>
-            <div className="row">
-              <button className="btn ghost" aria-expanded={why === id} onClick={() => setWhy(why === id ? null : id)}>¿Por qué?</button>
-              <button className="btn ghost" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>Elegir otra forma</button>
-            </div>
-            {why === id && <div className="card soft" role="region" aria-label={`Por qué: ${label}`}><p style={{ marginTop: 0 }}>{c.recommended?.why ?? c.short}</p><p className="hint">{c.short}</p></div>}
-            {open === id && <KnowledgeCard card={c} />}
-          </div>
-        );
-      })}
-      <p className="hint" style={{ marginBottom: 0 }}>Aprender nunca bloquea entrenar: puedes empezar ya y decidir después.</p>
-    </section>
   );
 }

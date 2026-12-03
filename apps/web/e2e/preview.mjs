@@ -39,10 +39,13 @@ await choose("3"); await choose("30"); await page.getByRole("button", { name: "S
 await page.getByRole("heading", { name: "Cuatro preguntas para cuidarte." }).waitFor();
 for (const q of await page.locator("fieldset.card").all()) await q.locator("label.choice", { hasText: /^No$/ }).click();
 await page.getByRole("button", { name: "Armar mi plan" }).click();
-await page.getByRole("heading", { name: /Lucía, esta es tu primera semana/ }).waitFor();
-ok("el motor real arma el plan", (await page.getByText("Sesión A").count()) > 0);
+await page.getByRole("heading", { name: "Tu primera semana" }).waitFor();
+ok("el motor real arma el plan", (await page.getByText(/Día de|Sesión A/).count()) > 0);
 await shot("01-plan");
-await choose("He leído el aviso de riesgos"); await page.getByRole("button", { name: "Empezar mi semana" }).click();
+await page.getByRole("button", { name: "Me queda bien" }).click();
+await page.getByRole("button", { name: "Acepto y empiezo" }).click();
+await page.getByRole("heading", { name: "¡Tu semana está lista!" }).waitFor();
+await page.getByRole("link", { name: /Mejor después/ }).click();
 await page.getByTestId("hoy-sesion").waitFor();
 ok("plan aceptado", true); await shot("02-hoy");
 

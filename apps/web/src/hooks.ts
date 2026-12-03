@@ -1,6 +1,7 @@
+import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_FLAGS, type Assessment } from "@ahu/shared";
-import { api, tokenStore, type AssessmentRes, type CoachState, type HelpResource, type Plan, type ProgressionItem, type SessionRow } from "./api";
+import { api, newKey, tokenStore, type AssessmentRes, type CoachState, type HelpResource, type Plan, type ProgressionItem, type SessionRow } from "./api";
 
 export const useMeta = () => useQuery({ queryKey: ["meta"], queryFn: () => api<{ demoContent: boolean; coachRelay?: boolean; flags?: Partial<import("@ahu/shared").Flags> }>("/meta"), staleTime: Infinity });
 /** Banderas de funciones del servidor (por defecto, todas encendidas mientras llega la respuesta). */
@@ -49,3 +50,26 @@ export const useEnergyToday = () => useQuery({ queryKey: ["energy-today"], query
 export const useReturns = () => useQuery({ queryKey: ["returns"], queryFn: () => api<{ returns: number }>("/returns"), staleTime: 30_000 });
 export const usePlates = () => useQuery({ queryKey: ["plates"], queryFn: () => api<import("./api").SavedPlate[]>("/plates") });
 export const usePriceSurvey = () => useQuery({ queryKey: ["price-survey"], queryFn: () => api<{ available: boolean }>("/price-survey") });
+
+export const useConsentText = () => useQuery({ queryKey: ["consent-text"], queryFn: () => api<{ version: string; text: string[] }>("/consent-text"), staleTime: Infinity });
+export const useFirstWeek = () => useQuery({ queryKey: ["first-week"], queryFn: () => api<{ seen: boolean }>("/first-week") });
+
+/**
+ * Aceptar el plan de entrenamiento. El plan aceptado que devuelve el servidor se escribe en la caché ANTES de navegar,
+ * así ninguna pantalla vuelve a mostrar la propuesta («Nada cambia hasta que la aceptes») después de aceptar.
+ * La misma intención usa la misma clave: un doble toque o un reintento no duplica. Si el servidor dice STALE_PROPOSAL o la versión del aviso cambió,
+ * el error se devuelve para que la pantalla lo explique; la clave se renueva solo cuando la intención cambia (nueva propuesta).
+ */
+export function useAcceptTrainingPlan() {
+  const qc = useQueryClient();
+  const key = useRef(newKey());
+  const mutation = useMutation({
+    mutationFn: (v: { plan: Plan; trainingDays: number[]; consentTextVersion: string }) =>
+      api<Plan>(`/plan/${v.plan.id}/accept`, { method: "POST", idempotencyKey: key.current, body: { consentTextVersion: v.consentTextVersion, accepted: true, trainingDays: v.trainingDays } }),
+    onSuccess: (accepted) => {
+      qc.setQueryData(["plan"], accepted);
+      for (const k of ["progression", "weekly", "coach", "goal", "offer", "first-week"]) qc.invalidateQueries({ queryKey: [k] });
+    },
+  });
+  return { ...mutation, renewKey: () => { key.current = newKey(); } };
+}

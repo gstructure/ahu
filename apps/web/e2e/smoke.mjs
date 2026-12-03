@@ -74,24 +74,24 @@ for (const q of await page.locator("fieldset.card").all()) await q.locator("labe
 await shot("04-antes");
 await page.getByLabel("Estatura (cm)").fill("172");
 await page.getByRole("button", { name: "Armar mi plan" }).click();
-await page.getByRole("heading", { name: /Lucía, esta es tu primera semana/ }).waitFor();
-ok("el plan aparece con la semana y la sesión A y B", (await page.getByText("Sesión A").count()) > 0);
-ok("A0: una serie de 12–15", await page.getByText("1 serie de 12–15 repeticiones").first().isVisible());
+await page.getByRole("heading", { name: "Tu primera semana" }).waitFor();
+ok("el plan aparece con los días y las sesiones A y B", (await page.getByText("Sesión A").count()) > 0 || (await page.getByText(/Día A|\bA\b/).count()) > 0);
 ok("plan: un solo rosa", (await pinkCount()) === 1);
-await page.getByTestId("plan-choices").waitFor();
-ok("plan: «lo que elegimos para empezar» con ¿Por qué? y Elegir otra forma en comida, entrenamiento y cardio", (await page.getByTestId("plan-choices").getByRole("button", { name: "¿Por qué?" }).count()) === 3 && (await page.getByTestId("plan-choices").getByRole("button", { name: "Elegir otra forma" }).count()) === 3);
 await shot("05-plan");
 
 // Recargar en el plan lo conserva (INT04)
 await page.reload();
-await page.getByRole("heading", { name: /Lucía, esta es tu primera semana/ }).waitFor();
+await page.getByRole("heading", { name: "Tu primera semana" }).waitFor();
 ok("recargar conserva el plan", true);
 
-// Aceptar exige consentimiento explícito
-const accept = page.getByRole("button", { name: "Empezar mi semana" });
-ok("aceptar deshabilitado sin consentimiento", await accept.isDisabled());
-await choose("He leído el aviso de riesgos");
-await accept.click();
+// Paso 1 → paso 2 (un solo consentimiento) → puente «Tu semana está lista»
+await page.getByRole("button", { name: "Me queda bien" }).click();
+await page.getByRole("heading", { name: "Antes de empezar, tres cosas" }).waitFor();
+await shot("05b-acuerdo");
+await page.getByRole("button", { name: "Acepto y empiezo" }).click();
+await page.getByRole("heading", { name: "¡Tu semana está lista!" }).waitFor();
+ok("tras aceptar nunca aparece «Nada cambia hasta que la aceptes»", (await page.getByText("Nada cambia hasta que la aceptes").count()) === 0);
+await page.getByRole("link", { name: /Mejor después/ }).click();
 await page.getByTestId("hoy-sesion").waitFor();
 await page.getByTestId("momento").waitFor();
 ok("Hoy: «Un minuto con tu coach» muestra UN momento (la creencia del onboarding)", (await page.getByTestId("momento").count()) === 1 && /arroz/i.test(await page.getByTestId("momento").innerText()));
