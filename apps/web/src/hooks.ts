@@ -81,3 +81,6 @@ export function useAcceptTrainingPlan() {
   });
   return { ...mutation, renewKey: () => { key.current = newKey(); } };
 }
+
+export interface BaseRes { total: number; earned: number; complete: boolean; celebrated: boolean; stones: { id: string; label: string; how: string; because: string; at: string | null }[] }
+export const useBase = () => useQuery({ queryKey: ["base"], queryFn: () => api<BaseRes>("/base"), enabled: !!tokenStore.current() });

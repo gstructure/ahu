@@ -339,7 +339,7 @@ function Summary({ energy, decOpen, onDecision, handGuide, view, dishName, contr
   );
 }
 
-function History({ plates, cat, onEaten, onDelete }: { plates: SavedPlate[]; cat: NutCatalog; onEaten: (id: string) => void; onDelete: (id: string) => void }) {
+export function History({ plates, cat, onEaten, onDelete }: { plates: SavedPlate[]; cat: NutCatalog; onEaten: (id: string) => void; onDelete: (id: string) => void }) {
   if (!plates.length) return null;
   const name = (id: string) => cat.dishes.find((d) => d.id === id)?.name ?? id;
   return (

@@ -101,6 +101,7 @@ ok("coach: la tarjeta del plato trae la cifra del motor (Encebollado grande ≈ 
 
 // Revisión, medidas y meta (revisión disponible cualquier día en la vista previa)
 await page.getByRole("link", { name: "Yo", exact: true }).click();
+await page.getByRole("link", { name: "Mi semana y medidas" }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
 await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c").fill("90");
 await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
 await page.getByTestId("progress-card").getByText("Inicio: 92,8 kg").waitFor();
@@ -119,18 +120,21 @@ await page.getByRole("button", { name: "Entendido" }).click();
 await page.evaluate(() => { location.hash = "#/revision"; });
 await page.getByText("Veamos la semana completa, incluido el fin de semana.").waitFor();
 await page.getByRole("button", { name: "Seguir" }).click();
-await page.getByRole("heading", { name: "Esta semana aprendiste y decidiste" }).waitFor();
-await page.getByRole("button", { name: "Seguir" }).click();
-await page.getByRole("heading", { name: "Medidas de esta semana" }).waitFor(); // la revisión ya sabe que existe el punto de partida
+await page.getByRole("heading", { name: "¿Qué te funcionó?" }).waitFor();
 await choose("Más o menos igual");
-await page.locator("#rv-w").fill("92,0"); await page.locator("#rv-c").fill("89");
 await page.getByRole("button", { name: "Seguir" }).click();
+await page.getByRole("heading", { name: "¿Qué mantienes o cambias?" }).waitFor();
 await choose("Mantener todo igual");
 await page.getByRole("button", { name: "Cerrar mi semana" }).click();
 await page.getByTestId("review-feedback").waitFor();
-const fbTxt = await page.getByTestId("review-feedback").innerText(); ok("revisión: mensaje del coach con hechos (-0,8 kg)", /-0,8 kg/.test(fbTxt), fbTxt.slice(0, 160)); await shot("05-revision");
+await page.getByTestId("medidas-despues").waitFor();
+await page.locator("#checkin-w").fill("92,0"); await page.locator("#checkin-c").fill("89");
+await page.getByRole("button", { name: "Guardar medidas de esta semana" }).click();
+await page.getByText(/Tus medidas están en/).waitFor();
+ok("revisión: en tres pasos y las medidas llegan después del cierre", true); await shot("05-revision");
 await page.getByRole("link", { name: "Yo", exact: true }).click();
-await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
+await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
+await page.getByRole("link", { name: "Mi semana y medidas" }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
 await page.locator("#pf-sex").selectOption("male"); await page.locator("#pf-h").fill("175"); await page.locator("#pf-h").blur();
 await page.locator("#goal-kg").fill("85"); await page.getByRole("button", { name: "Ver mis hitos" }).click();
 await page.getByTestId("goal-preview").waitFor(); await page.getByRole("button", { name: "Guardar mi meta" }).click();
@@ -139,7 +143,7 @@ ok("meta: tarjeta «Tu siguiente hito» con barra y fecha estimada", /Fecha esti
 
 // Persistencia: recargar conserva a la persona (IndexedDB)
 await page.reload();
-await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
+await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
 await page.getByTestId("goal-card").waitFor();
 ok("recargar conserva los datos de este navegador", await page.getByTestId("goal-card").isVisible());
 
