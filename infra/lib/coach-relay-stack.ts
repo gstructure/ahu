@@ -12,7 +12,7 @@ export interface CoachRelayProps extends StackProps {
   bedrockRegion: string;
   /** Origen autorizado a llamar (la vista previa de Amplify), sin barra final. */
   allowedOrigin: string;
-  /** Tope de llamadas simultáneas: limita el gasto si alguien abusa de la dirección pública. */
+  /** Tope opcional de llamadas simultáneas (AHU_RELAY_MAX_CONCURRENCY). Las cuentas nuevas de AWS tienen un cupo total de 10 y no permiten reservar; sin tope, ese cupo ya limita el gasto. */
   maxConcurrency?: number;
 }
 
@@ -28,7 +28,7 @@ export class AhuCoachRelay extends Stack {
     const fn = new NodejsFunction(this, "Relay", {
       entry: fileURLToPath(new URL("../../apps/api/src/coach-relay-lambda.ts", import.meta.url)),
       handler: "handler", runtime: lambda.Runtime.NODEJS_22_X, architecture: lambda.Architecture.ARM_64,
-      memorySize: 256, timeout: Duration.seconds(30), reservedConcurrentExecutions: props.maxConcurrency ?? 5,
+      memorySize: 256, timeout: Duration.seconds(30), ...(props.maxConcurrency ? { reservedConcurrentExecutions: props.maxConcurrency } : {}),
       logGroup: new logs.LogGroup(this, "Logs", { retention: logs.RetentionDays.ONE_MONTH }),
       environment: { AHU_COACH_MODEL_ID: props.modelId, AHU_BEDROCK_REGION: props.bedrockRegion },
       bundling: { minify: true, target: "node22", externalModules: ["@aws-sdk/*"], nodeModules: [] },

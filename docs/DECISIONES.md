@@ -198,3 +198,8 @@
 
 ## Despliegue del relevo: `esbuild` en la raíz (2026-12-03)
 - `coach-preview:deploy` falló con «Command "esbuild" not found»: el empaquetado de la función (NodejsFunction) ejecuta `pnpm exec esbuild` en la raíz del repo y `esbuild` solo estaba declarado en `infra` y `apps/api`. Se agrega como dependencia de desarrollo de la raíz (misma versión, 0.24.0). Verificado: el empaquetado del relevo genera `index.js` de 64 kB.
+
+## El relevo no reserva concurrencia por defecto (2026-12-03)
+
+- **Qué pasó:** al desplegar el relevo, AWS rechazó `ReservedConcurrentExecutions=5`: la cuenta es nueva y su cupo total de ejecuciones simultáneas es 10, con un mínimo de 10 sin reservar.
+- **Decisión:** el tope de 5 pasa a ser opcional (`AHU_RELAY_MAX_CONCURRENCY`). Sin él, el cupo de la cuenta (10) ya limita el gasto, y siguen los topes de tamaño y tokens por llamada. Si AWS sube el cupo, se puede reservar un tope propio.
