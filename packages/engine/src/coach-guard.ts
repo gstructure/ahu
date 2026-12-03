@@ -34,6 +34,8 @@ const EMPTY_ENCOURAGEMENT = /\btu\s+puedes\b(?!\s+(?:elegir|mover|cambiar|decidi
 const BODY_PRAISE = /\bte\s+ves\s+(?:mas\s+)?(?:flac[oa]|delgad[oa]|bien|mejor)\b|\bcuerpazo\b|\bestas\s+mas\s+(?:flac[oa]|delgad[oa])\b|\bbien\s+que\s+no\s+(?:cenaste|comiste|desayunaste|almorzaste)\b|\bfelicitaciones\s+por\s+(?:bajar|adelgazar|comer\s+poco|no\s+cenar)\b|\bque\s+delgad[oa]\b|\bhas\s+bajado\s+(?:de\s+peso|\d+\s*kilos?)\b/;
 // Solo el sistema confirma que algo se cambió o se guardó (Manual del Coach v0.2 §9).
 const CLAIMS_DONE = /\b(?:ya\s+(?:lo\s+)?(?:cambie|guarde|programe|actualice|ajuste)|cambie\s+(?:tu|la|el|las|los)\b|guarde\s+(?:tu|el|la|los|las)\b|qued(?:a|o)(?:ron)?\s+(?:guardad|cambiad|actualizad|program)\w*|te\s+(?:lo\s+)?(?:cambie|guarde|programe))/;
+// Una sesión o rutina de 15 minutos como cambio de plan no existe (sí existe la «versión de 15 minutos» de Hoy, que es un botón).
+const NONEXISTENT_SESSION = /\b(?:sesion|rutina)\s+de\s+(?:15|quince)\s+min/;
 const COMMERCIAL = /\b(?:precio|suscripci[oó]n|suscribete|plan\s+premium|usd|dolares)\b|\$\s?\d/;
 const URL = /https?:\/\/|www\./;
 // v3 (no negociable 15): afirmaciones de nutrición, suplementos o salud solo desde una ficha de conocimiento. Sin ficha citada, se descarta.
@@ -55,13 +57,15 @@ export interface GuardContext {
 
 export type GuardResult =
   | { ok: true; turn: CoachTurn; notes: string[] }
-  | { ok: false; reasons: string[] };
+  | { ok: false; reasons: string[]; /** Solo rutas y códigos del esquema (nunca el contenido de la persona). */ detail?: string };
 
 export function guardTurn(raw: unknown, ctx: GuardContext): GuardResult {
   const parsed = CoachTurnSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, reasons: ["schema"] };
+  if (!parsed.success) return { ok: false, reasons: ["schema"], detail: parsed.error.issues.slice(0, 4).map((i) => `${i.path.join(".") || "(raíz)"}:${i.code}`).join(",") };
   const turn = parsed.data;
   const reasons: string[] = []; const notes: string[] = [];
+  const rawAction = (raw as { proposed_action?: unknown } | null)?.proposed_action;
+  if (rawAction && !turn.proposed_action) notes.push("proposed_action_dropped");
   const text = norm(turn.visible_text);
 
   if (turn.route === "scenario" && !turn.scenario) reasons.push("scenario_missing");
@@ -71,6 +75,7 @@ export function guardTurn(raw: unknown, ctx: GuardContext): GuardResult {
   if (BODY_PRAISE.test(text)) reasons.push("body_praise");
   if (CLAIMS_DONE.test(text)) reasons.push("claims_done");
   if (COMMERCIAL.test(text)) reasons.push("commercial");
+  if (NONEXISTENT_SESSION.test(text)) reasons.push("nonexistent_session");
   if (URL.test(text)) reasons.push("url");
   if (turn.route !== "out_of_scope" && turn.route !== "safety" && ((HEALTH_CLAIM.test(text) && !NO_CARD_STATEMENT.test(text)) || EXTERNAL_AUTHORITY.test(text))) {
     const cards = new Set(ctx.knownCardIds ?? []);
@@ -102,6 +107,7 @@ export function guardTurn(raw: unknown, ctx: GuardContext): GuardResult {
 export function repairHint(reasons: string[]): string {
   const map: Record<string, string> = {
     schema: "Responde solo con la herramienta y respetando el esquema.",
+    nonexistent_session: "No existe una sesión ni rutina de 15 minutos como cambio de plan. Existe la «versión de 15 minutos» en Hoy (un botón); ofrécela así, o propón 20, 30, 45 o 60 minutos.",
     scenario_missing: "Si la ruta es 'scenario', indica el escenario.",
     calorie_numbers: "No des cifras de calorías: solo puedes repetir exactamente la referencia que te dio el sistema en este turno, si existe. Nunca la calcules, la cambies ni la negocies.",
     empty_encouragement: "No uses ánimo vacío («tú puedes», «eres increíble», «cree en ti»). Reconoce lo concreto que la persona hizo, con sus datos.",

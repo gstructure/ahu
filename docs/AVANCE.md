@@ -159,3 +159,7 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 ## v4 · Ajustes tras leer la muestra de voz real
 **Qué cambió.** Con las respuestas reales vi tres cosas: quien dice «ya no quiero seguir con esto» recibía la pregunta de comida (ahora se trata como querer dejar el plan, sin protección de comida); ante una creencia sin ficha el coach citaba a la OMS (ahora lo bloquea el servidor y reintenta); y tres respuestas no llegaban sin saber por qué (ahora el documento anota el motivo).
 **Cómo probar.** Vuelve a correr `pnpm coach:voice` (y `pnpm coach:eval`) con tus credenciales: las respuestas 5, 6 y 16 deberían llegar o mostrar «Motivo técnico», las 12 y 13 deberían ser escenario Q, y la 20 no debería nombrar organismos.
+
+## v4 · Cuatro respuestas del coach que no llegaban
+**Qué cambió.** En la muestra de voz real, cuatro respuestas (tiempo corto y viajes o eventos) no llegaban porque el modelo proponía un cambio de plan con un formato que no existe. Ahora ese cambio se descarta y la respuesta llega igual, sin proponer nada; y si el formato falla por otro campo, el documento dice cuál.
+**Cómo probar.** Repite `pnpm coach:voice` con tus credenciales: las respuestas 5, 6, 15 y 16 deberían llegar. Si alguna no llega, trae «Motivo técnico» con el campo.

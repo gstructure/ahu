@@ -209,12 +209,12 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
       let g = guardTurn(res.output, ctx.guard);
       if (!g.ok) {
         outcome = "repaired";
-        const again: LlmMessage[] = [...messages, { role: "assistant", text: JSON.stringify(res.output ?? {}).slice(0, 1500) }, { role: "user", text: repairHint(g.reasons) }];
+        const again: LlmMessage[] = [...messages, { role: "assistant", text: JSON.stringify(res.output ?? {}).slice(0, 1500) }, { role: "user", text: repairHint(g.reasons) + (g.detail ? ` (campos con problema: ${g.detail})` : "") }];
         res = await llm.complete({ system, messages: again, maxTokens: 700 }, AbortSignal.timeout(LLM_TIMEOUT_MS));
         inTok += res.usage.inputTokens ?? 0; outTok += res.usage.outputTokens ?? 0;
         g = guardTurn(res.output, ctx.guard);
       }
-      if (g.ok) turn = g.turn; else { outcome = "invalid"; log("coach_output_rejected", { reasons: g.reasons.join(",").slice(0, 120) }); }
+      if (g.ok) turn = g.turn; else { outcome = "invalid"; log("coach_output_rejected", { reasons: g.reasons.join(",").slice(0, 120), ...(g.detail ? { detail: g.detail.slice(0, 160) } : {}) }); }
     } catch (e) {
       outcome = "error"; log("coach_llm_failed", { error: e instanceof Error ? e.name : "unknown" });
     }
