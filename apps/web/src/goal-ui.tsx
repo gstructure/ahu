@@ -80,7 +80,7 @@ export function GoalNudge() {
     <section className="card soft" aria-label="Hito" data-testid="goal-nudge">
       <p>{msg.text}</p>
       <div className="row">
-        <Link className="btn select" to="/perfil">Ver mi meta</Link>
+        <Link className="btn select" to="/yo">Ver mi meta</Link>
         <button className="btn ghost" onClick={() => { try { localStorage.setItem(`ahu.goalnudge.${msg.id}`, "1"); } catch { /* noop */ } setClosed(msg.id); }}>Cerrar</button>
       </div>
     </section>

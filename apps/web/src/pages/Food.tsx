@@ -37,7 +37,7 @@ export default function Food() {
   const [dJson, setDJson] = useState(selJson);
   useEffect(() => { const t = setTimeout(() => setDJson(selJson), 120); return () => clearTimeout(t); }, [selJson]);
 
-  // Preselección desde el coach: /comida?plato=encebollado&tam=G
+  // Preselección desde el coach: /comer?plato=encebollado&tam=G
   useEffect(() => {
     const d = params.get("plato"); const t = params.get("tam") as Size | null;
     if (d === "ejecutivo") return; // la tarjeta «Almuerzo ejecutivo» ya está en la lista

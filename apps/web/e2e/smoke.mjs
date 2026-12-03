@@ -96,7 +96,7 @@ await page.getByTestId("hoy-sesion").waitFor();
 await page.getByTestId("momento").waitFor();
 ok("Hoy: «Un minuto con tu coach» muestra UN momento (la creencia del onboarding)", (await page.getByTestId("momento").count()) === 1 && /arroz/i.test(await page.getByTestId("momento").innerText()));
 ok("plan aceptado: Hoy ofrece empezar", true);
-ok("navegación: los enlaces caben en 390 px (incluido «Salir»)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
+ok("navegación: los enlaces caben en 390 px (cuatro puertas abajo)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 await shot("06-hoy-aceptado");
 
 // Sesión guiada
@@ -122,7 +122,7 @@ await page.getByRole("heading", { name: /Sesión (parcial|completa)/ }).waitFor(
 ok("cierre deriva sesión parcial/completa", true);
 await shot("08-cierre");
 await page.getByRole("link", { name: "Volver a Hoy" }).click();
-await page.getByRole("link", { name: "Progreso", exact: true }).click();
+await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.getByText("Sesión A").first().waitFor();
 ok("historial muestra la sesión", true);
 
@@ -190,7 +190,7 @@ await page.getByRole("tab", { name: "Hablar" }).click();
 // ---------- Comida: Constructor de plato ----------
 const block = page.locator('[data-testid="nutrient-block"]');
 const dishBtn = (name) => page.locator(".dish-btn", { hasText: name });
-await page.getByRole("link", { name: "Comida", exact: true }).click();
+await page.getByRole("link", { name: "Comer", exact: true }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
 ok("comida: 18 platos en la lista (más 9 de almuerzo ejecutivo), la parrillada tiene ficha (en revisión) y el almuerzo ejecutivo va primero", (await page.locator(".dish-list li").count()) === 18 && await page.locator(".dish-btn", { hasText: "Parrillada" }).isVisible() && await page.getByTestId("ejecutivo").isVisible());
 ok("comida: sin avisos de demostración en la pantalla", (await page.getByText("Estimaciones de demostración").count()) === 0);
@@ -259,7 +259,7 @@ await page.getByTestId("knowledge-card").getByRole("button", { name: "Ver la res
 await choose("Referencia por plato");
 await page.getByTestId("decision-options").getByRole("button", { name: "Elijo esta" }).click();
 await block.waitFor();
-await page.getByRole("link", { name: "Comida", exact: true }).click();
+await page.getByRole("link", { name: "Comer", exact: true }).click();
 
 // Coach ↔ Constructor: la tarjeta la hace el motor; el texto del modelo no lleva cifras
 await page.getByRole("link", { name: "Coach", exact: true }).click();
@@ -291,7 +291,7 @@ ok("oferta: rechazarla no la vuelve a mostrar (tampoco al recargar)", (await pag
 await page.reload(); await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
 ok("oferta: sigue sin mostrarse tras recargar", (await page.getByTestId("offer-card").count()) === 0);
 
-await page.getByRole("link", { name: "Progreso", exact: true }).click();
+await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.getByLabel("Guardar mi punto de partida").first().waitFor().catch(() => undefined);
 await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c").fill("90");
 await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
@@ -345,7 +345,7 @@ if (reviewMode) {
   await page.getByTestId("price-survey").getByRole("button", { name: "Enviar" }).click();
   await page.getByText("Gracias: esto nos ayuda a decidir un precio justo").waitFor();
   await page.getByRole("link", { name: "Volver a Hoy" }).click();
-  await page.getByRole("link", { name: "Progreso", exact: true }).click();
+  await page.getByRole("link", { name: "Yo", exact: true }).click();
   await page.waitForFunction(() => /Hoy: 92 kg/.test(document.querySelector('[data-testid="progress-card"]')?.textContent ?? ""));
   const pc = await page.getByTestId("progress-card").innerText();
   ok("Progreso: «Inicio → Hoy» con delta de peso y de cintura desde el inicio", /Inicio: 92,8 kg → Hoy: 92 kg \(-0,8 kg\)/.test(pc) && /Cintura: -1 cm/.test(pc), pc.replace(/\n/g, " | "));
@@ -358,12 +358,12 @@ if (reviewMode) {
   await page.getByRole("link", { name: "Volver a Hoy" }).click();
 }
 
-await page.getByRole("link", { name: "Progreso", exact: true }).click();
+await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
 ok("Progreso: «Tu base» con piedras por decisión y mito resuelto, sin puntos ni rachas", await page.getByTestId("tu-base").isVisible() && /\d+ de 8/.test(await page.getByTestId("stones").innerText()) && !/días seguidos|racha de|\d+ puntos/i.test(await page.getByTestId("tu-base").innerText()));
 ok("Perfil: medidas, estimación opcional y «Salir»", await page.getByRole("button", { name: "Salir" }).isVisible() && await page.getByRole("button", { name: "Ver estimación" }).isVisible());
 ok("Perfil: un solo rosa o ninguno (las acciones son secundarias)", (await pinkCount()) <= 1);
-ok("navegación: los enlaces caben en 390 px (con Progreso)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
+ok("navegación: los enlaces caben en 390 px (con Yo)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 if (reviewMode) {
   // La estatura y el sexo ya vienen del onboarding: la meta se puede definir sin pedirlos otra vez.
   await page.locator("#goal-kg").waitFor();
@@ -394,15 +394,19 @@ if (reviewMode) {
   await page.goto(BASE + "/revision");
   await page.getByTestId("goal-card").waitFor();
   ok("revisión: el hito activo se ve en la revisión cerrada", true);
-  await page.getByRole("link", { name: "Progreso", exact: true }).click();
+  await page.getByRole("link", { name: "Yo", exact: true }).click();
   await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
 }
 {
-  ok("privacidad: «Descargar mis datos» y «Borrar mi cuenta» en Progreso", await page.getByRole("button", { name: "Descargar mis datos" }).isVisible() && await page.getByRole("button", { name: "Borrar mi cuenta" }).isVisible());
+  await page.getByRole("link", { name: "Ver privacidad y datos" }).click();
+  await page.getByRole("heading", { name: "Privacidad y datos" }).waitFor();
+  ok("privacidad: dice qué recibe el coach", /nombre/i.test(await page.getByTestId("coach-recibe").innerText()) && !/cuatro preguntas/i.test(await page.locator("main").innerText()));
+  ok("privacidad: «Descargar mis datos» y «Borrar mi cuenta» en Yo › Privacidad y datos", await page.getByRole("button", { name: "Descargar mis datos" }).isVisible() && await page.getByRole("button", { name: "Borrar mi cuenta" }).isVisible());
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar mis datos" }).click()]);
   ok("privacidad: se descarga mis-datos-ahu.json", dl.suggestedFilename() === "mis-datos-ahu.json");
   await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
   ok("privacidad: borrar exige escribir BORRAR", await page.getByRole("button", { name: "Borrar para siempre" }).isDisabled());
+  await page.getByRole("link", { name: "‹ Yo" }).click();
 }
 await page.getByRole("button", { name: "Reportar un problema" }).click();
 ok("reporte: solo opciones cerradas (no hay campo de texto libre)", (await page.locator('section[aria-label="Reportar un problema"] textarea, section[aria-label="Reportar un problema"] input[type=text]').count()) === 0);
@@ -436,7 +440,7 @@ ok("bajo protección, el entrenamiento sigue disponible", await page.getByRole("
 await page.getByText("hablarlo con un profesional").waitFor();
 ok("Hoy en contención: recursos con enlaces tel:", (await page.locator('a[href="tel:171"]').count()) === 1 && (await page.locator('a[href="tel:+593997196911"]').count()) === 1 && (await page.locator('a[href="tel:1800335486"]').count()) === 1);
 // Constructor bajo D10: solo guía visual, sin cifras ni acciones de recorte, y se puede guardar
-await page.getByRole("link", { name: "Comida", exact: true }).click();
+await page.getByRole("link", { name: "Comer", exact: true }).click();
 await dishBtn("Encebollado").click();
 await page.locator('[data-testid="visual-guide"]').waitFor();
 ok("D10: el Constructor muestra solo la guía visual (aunque las cifras estuvieran activadas)", await noNumbers() && await page.getByText("solo la guía visual, sin cifras y sin sugerencias de cambio").isVisible());
@@ -458,7 +462,7 @@ await shot("15-coach-acompanamiento");
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
 await shot("11-hoy-apoyo");
-await page.getByRole("link", { name: "Progreso", exact: true }).click();
+await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
 ok("D10: Perfil no muestra meta, medidas ni oferta (sin rastro)", (await page.getByText("Tu meta").count()) === 0 && (await page.getByText("Desde tu inicio").count()) === 0 && (await page.getByRole("link", { name: "Conocer el plan" }).count()) === 0 && (await page.getByRole("button", { name: "Salir" }).isVisible()));
 await page.getByRole("link", { name: "Hoy", exact: true }).click();

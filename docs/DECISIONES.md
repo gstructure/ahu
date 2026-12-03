@@ -224,3 +224,11 @@
 - **Aviso versionado:** el servidor valida `consentTextVersion === "aviso-1.0"` (409 `CONSENT_VERSION_MISMATCH`); el texto sale de `@ahu/content` (`CONSENT_TEXT`) vía `/consent-text`. El registro en `planAcceptances` no cambia. **La forma de aceptación (una acción con tres tarjetas) queda sujeta a revisión legal del responsable del piloto**; el texto completo sigue `pending`.
 - **Sin parpadeo:** `useAcceptTrainingPlan` escribe el plan aceptado en la caché antes de navegar y reutiliza la clave de idempotencia al reintentar.
 - **Puente de la primera semana:** se muestra una vez por persona; el servidor lo recuerda con el evento cerrado `first_week_seen`.
+
+## v5 · Bloque 2 — Navegación y avisos (2026-12-03)
+
+- **Cuatro puertas abajo:** Hoy, Comer, Coach, Yo (ícono SVG propio + palabra, áreas ≥ 56 px, `env(safe-area-inset-bottom)`). Se quita la barra superior. Se oculta en onboarding, sesión, propuesta, primera semana y entrada; `/revision` la conserva hasta el bloque 7 (donde pasa a recorrido de 3 pasos).
+- **Rutas:** `/yo` es la puerta Yo; `/progreso`, `/perfil` e `/historial` redirigen a ella; `/comer` es Comer y `/comida` redirige conservando los parámetros (`?plato=…`).
+- **Avisos de entorno:** «Vista previa» y «Alfa de prueba» apilados se reemplazan por una píldora «Vista previa» que abre la hoja «Acerca de esta prueba» (alcance, si hay relevo, dónde viven los datos, empezar de cero). El interruptor de modo de prueba de la revisión se agrega en el bloque 3.
+- **Privacidad:** `Yo › Privacidad y datos` (`/yo/privacidad`) con el aviso (ahora sin «cuatro preguntas» y con estatura) y la lista de lo que recibe el coach, definida en `@ahu/content` (`COACH_SENDS`). Una prueba exige que cada campo de `buildContext` esté descrito en exactamente un grupo, para que el texto no se desactualice.
+- **Componentes compartidos:** `chrome.tsx` (`Icon`, `BottomNav`, `BottomSheet` con foco atrapado, Escape y retorno de foco).

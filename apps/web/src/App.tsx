@@ -1,11 +1,12 @@
 import { Suspense, lazy, useEffect, useState } from "react";
-import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { PREVIEW, resetPreview } from "@ahu-preview";
 import { tokenStore, trackEvent } from "./api";
 import { useAssessment, useMeta } from "./hooks";
 import { Loading } from "./ui";
 import { Loader } from "./loader";
 import { Splash } from "./splash";
+import { BottomNav, BottomSheet, showNav } from "./chrome";
 import Login from "./pages/Login";
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 import Today from "./pages/Today";
@@ -16,38 +17,44 @@ const CoachPage = lazy(() => import("./pages/Coach"));
 const Food = lazy(() => import("./pages/Food"));
 const Revision = lazy(() => import("./pages/Revision"));
 const Perfil = lazy(() => import("./pages/Perfil"));
+const Privacidad = lazy(() => import("./pages/Privacidad"));
 const PlanOffer = lazy(() => import("./pages/Plan"));
 const Admin = lazy(() => import("./pages/Admin"));
 
-/** Solo en la vista previa de Amplify: aclara que no hay servidor y permite empezar de cero. */
-function PreviewBanner() {
+/** Alias viejos: conservan los parámetros de la dirección (por ejemplo ?plato=…). */
+function RedirectKeepQuery({ to }: { to: string }) {
+  const { search } = useLocation();
+  return <Navigate to={`${to}${search}`} replace />;
+}
+
+/** Solo en la vista previa de Amplify: una píldora que abre «Acerca de esta prueba» (alcance, datos y empezar de cero). */
+function PreviewPill() {
   const relay = useMeta().data?.coachRelay === true;
+  const [open, setOpen] = useState(false);
   if (!PREVIEW) return null;
   const reset = async () => { if (!confirm("Esto borra a la persona de muestra y todo lo que hiciste en este navegador. ¿Empezar de cero?")) return; await resetPreview?.(); location.assign(location.pathname); };
   return (
-    <div className="banner" role="note" data-testid="preview-banner">
-      Vista previa · datos de muestra: todo corre en tu navegador{relay ? ", salvo los mensajes que le escribes al coach, que se envían a un servicio de IA (Amazon Bedrock) para responderte." : " y no se envía a ningún servidor."} <button className="btn ghost" style={{ minHeight: 32, padding: "0 10px", marginLeft: 6 }} onClick={() => void reset()}>Empezar de cero</button>
-    </div>
+    <>
+      <div className="preview-row"><button type="button" className="preview-pill" data-testid="preview-banner" aria-haspopup="dialog" onClick={() => setOpen(true)}>Vista previa</button></div>
+      {open && (
+        <BottomSheet title="Acerca de esta prueba" onClose={() => setOpen(false)}>
+          <p>Esto es una vista previa de Ahú con una persona de muestra. Todo corre en tu navegador{relay ? ", salvo los mensajes que le escribes al coach, que se envían a un servicio de IA (Amazon Bedrock) para responderte." : " y no se envía a ningún servidor; el coach responde con textos de muestra."}</p>
+          <p>Tus datos de la prueba viven en este teléfono o navegador. Si abres la prueba en otro lugar, empiezas de cero.</p>
+          <button type="button" className="btn ghost" onClick={reset}>Empezar de cero</button>
+          <button type="button" className="btn primary" onClick={() => setOpen(false)}>Entendido</button>
+        </BottomSheet>
+      )}
+    </>
   );
 }
 
 function Shell() {
-  const meta = useMeta();
-  const inOnboarding = useLocation().pathname.startsWith("/onboarding"); // durante el onboarding no hay navegación ni logo repetido
+  const path = useLocation().pathname;
   return (
-    <div className="app">
-      <PreviewBanner />
-      <div className="banner" role="note">Alfa de prueba</div>
-      {!inOnboarding && <header className="topbar">
-        <a className="logo" href="/" aria-label="Ahú, inicio">ahú</a>
-        <nav className="nav" aria-label="Principal">
-          <NavLink to="/" end>Hoy</NavLink>
-          <NavLink to="/comida">Comida</NavLink>
-          <NavLink to="/coach">Coach</NavLink>
-          <NavLink to="/progreso">Progreso</NavLink>
-        </nav>
-      </header>}
+    <div className={`app${showNav(path) ? " has-nav" : ""}`}>
+      <PreviewPill />
       <Suspense fallback={<Loader size="screen" label="Un momento" />}><Outlet /></Suspense>
+      <BottomNav />
     </div>
   );
 }
@@ -88,12 +95,15 @@ export default function App() {
         <Route path="/propuesta" element={<Proposal />} />
         <Route path="/primera-semana" element={<FirstWeek />} />
         <Route path="/sesion" element={<SessionPage />} />
-        <Route path="/comida" element={<Food />} />
+        <Route path="/comer" element={<Food />} />
+        <Route path="/comida" element={<RedirectKeepQuery to="/comer" />} />
         <Route path="/coach" element={<CoachPage />} />
-        <Route path="/historial" element={<Navigate to="/progreso" replace />} />
+        <Route path="/historial" element={<Navigate to="/yo" replace />} />
         <Route path="/revision" element={<Revision />} />
-        <Route path="/progreso" element={<Perfil />} />
-        <Route path="/perfil" element={<Navigate to="/progreso" replace />} />
+        <Route path="/yo" element={<Perfil />} />
+        <Route path="/yo/privacidad" element={<Privacidad />} />
+        <Route path="/progreso" element={<Navigate to="/yo" replace />} />
+        <Route path="/perfil" element={<Navigate to="/yo" replace />} />
         <Route path="/plan" element={<PlanOffer />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
