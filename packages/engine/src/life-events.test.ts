@@ -22,3 +22,12 @@ describe("«Se me complicó el día»", () => {
     expect(lifeAction("calle", ctx).countsAsDay).toBe(false); expect(lifeAction("sin_gym", ctx).countsAsDay).toBe(true);
   });
 });
+
+describe("v5: «Necesito descansar»", () => {
+  it("cuenta como día cumplido, no lleva a una sesión y no compensa nada", () => {
+    const a = lifeAction("descanso", { minimalSessionEnabled: true, hasSessionToday: false });
+    expect(a).toMatchObject({ kind: "rest", to: "/", countsAsDay: true });
+    expect(a.line).toMatch(/siguiente día libre/);
+    expect(a.line).not.toMatch(/compens|castig|recuper/i);
+  });
+});

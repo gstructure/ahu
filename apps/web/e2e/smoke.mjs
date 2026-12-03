@@ -83,6 +83,13 @@ await shot("05-plan");
 await page.reload();
 await page.getByRole("heading", { name: "Tu primera semana" }).waitFor();
 ok("recargar conserva el plan", true);
+// Los días se eligen para que HOY sea día de entreno (el recorrido no depende del día en que corra la prueba).
+{
+  const FULL = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+  const wd = (new Date(Date.now() - 5 * 3600_000).getUTCDay() + 6) % 7;
+  const todayBtn = page.getByRole("button", { name: new RegExp(`^${FULL[wd]}, `) });
+  if (/libre/.test((await todayBtn.getAttribute("aria-label")) ?? "")) { await page.locator('.day-btn[aria-pressed="true"]').first().click(); await todayBtn.click(); }
+}
 
 // Paso 1 → paso 2 (un solo consentimiento) → puente «Tu semana está lista»
 await page.getByRole("button", { name: "Me queda bien" }).click();
@@ -99,8 +106,19 @@ ok("plan aceptado: Hoy ofrece empezar", true);
 ok("navegación: los enlaces caben en 390 px (cuatro puertas abajo)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 await shot("06-hoy-aceptado");
 
+ok("Hoy: DÍA · SEMANA, línea del coach, siete piedras y UNA tarea (la sesión del día)", (await page.getByTestId("dia-semana").innerText()).includes("SEMANA 1 DE BASE") && await page.getByTestId("coach-linea").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && await page.getByTestId("hoy-sesion").isVisible());
+ok("Hoy: sin registro de almuerzo, sin «0 de 3», sin revisión ni oferta", (await page.getByTestId("hoy-almuerzo").count()) === 0 && !/\d de \d sesiones/.test(await page.locator("main").innerText()) && (await page.getByTestId("review-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
+ok("Hoy: un solo rosa (Empezar)", (await pinkCount()) === 1);
+await page.getByTestId("no-puedo").click();
+await page.getByRole("button", { name: /Tengo poco tiempo/ }).click();
+await page.getByTestId("se-complico-accion").waitFor();
+ok("«Se me complicó el día»: una salida de un toque (versión de 15 minutos) con una línea sin culpa", /15 minutos/.test(await page.getByTestId("se-complico-accion").innerText()) && (await page.getByTestId("se-complico-accion").getByRole("button", { name: /15 minutos/ }).count()) === 1);
+await page.getByRole("button", { name: "Cerrar" }).click();
+const small = await page.evaluate(() => [...document.querySelectorAll("main .btn, main button, main label.choice, main select, main input")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 44; }).map((e) => (e.textContent || e.id || e.tagName).trim().slice(0, 30)));
+ok("accesibilidad: en Hoy todos los botones y campos miden 44 px o más", small.length === 0, small.join(" | "));
+
 // Sesión guiada
-await page.getByRole("link", { name: "Empezar sesión" }).click();
+await page.getByRole("button", { name: "Empezar", exact: true }).click();
 await page.getByText(/Sesión A · ejercicio 1 de/).waitFor();
 await shot("07-sesion");
 await page.getByLabel("Repeticiones").first().fill("12");
@@ -225,13 +243,12 @@ await page.getByRole("button", { name: "Lo comí" }).first().click();
 await page.getByText(/Encebollado · Regular · comido/).waitFor();
 ok("comida: marcarlo como comido después también funciona", true);
 // Almuerzo ejecutivo en tres toques desde Hoy
-await page.getByRole("link", { name: "Hoy", exact: true }).click();
-await page.getByRole("link", { name: "Almuerzo ejecutivo" }).click();
+await page.goto(BASE + "/comer?plato=ejecutivo");
 await page.getByTestId("ejecutivo").getByRole("button", { name: "Pollo" }).click();
 await page.getByTestId("ejecutivo-prep").getByRole("button", { name: "Frito o apanado" }).click();
 await page.getByRole("button", { name: "Ya lo comí" }).click();
 await page.getByText("Quedó registrado como comido.").waitFor();
-ok("comida: almuerzo ejecutivo en cuatro toques (Hoy → Pollo → ¿Cómo venía? → Ya lo comí)", true);
+ok("comida: almuerzo ejecutivo en cuatro toques (Pollo → ¿Cómo venía? → Ya lo comí)", true);
 
 // Modo visual: sin cifras en ninguna parte, y persiste al recargar
 await page.getByRole("button", { name: "Armar otro plato" }).click();
@@ -272,11 +289,11 @@ await shot("19-coach-tarjeta-plato");
 await page.getByRole("link", { name: "Abrir en el Constructor" }).click();
 await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor();
 ok("coach → Constructor: abre el plato y el tamaño reconocidos", await page.getByRole("radio", { name: /Grande/ }).isChecked());
-await page.getByRole("link", { name: "Hoy", exact: true }).click();
+await page.getByRole("link", { name: "Yo", exact: true }).click();
 
 // ---------- B4: oferta ilustrativa, «Desde tu inicio», revisión dominical y Perfil ----------
 await page.getByTestId("offer-card").waitFor();
-ok("oferta: aparece una sola vez tras el primer plato y su micro-frase, sin competir con el rosa", (await pinkCount()) === 1);
+ok("oferta: aparece una sola vez tras el primer plato y su micro-frase (en Yo, no en Hoy)", true);
 await page.getByRole("link", { name: "Conocer el plan" }).click();
 const priceText = await page.getByTestId("offer-price").innerText();
 ok("oferta: precio propuesto, prueba de concepto y sin cobro", /USD 14,99\/mes/.test(priceText) && /no se realizará ningún cobro/.test(priceText));
@@ -286,9 +303,11 @@ await shot("21-oferta");
 await page.getByRole("button", { name: "Seguir con el Alfa" }).click();
 await page.getByRole("heading", { name: "Gracias." }).waitFor();
 await page.getByRole("link", { name: "Volver a Hoy" }).click();
-await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+await page.getByTestId("saludo").waitFor();
+await page.getByRole("link", { name: "Yo", exact: true }).click();
+await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
 ok("oferta: rechazarla no la vuelve a mostrar (tampoco al recargar)", (await page.getByTestId("offer-card").count()) === 0);
-await page.reload(); await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+await page.reload(); await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
 ok("oferta: sigue sin mostrarse tras recargar", (await page.getByTestId("offer-card").count()) === 0);
 
 await page.getByRole("link", { name: "Yo", exact: true }).click();
@@ -299,21 +318,15 @@ await page.getByTestId("progress-card").waitFor();
 ok("punto de partida: se guarda con peso y cintura opcional", await page.getByTestId("progress-card").getByText("Inicio: 92,8 kg").isVisible());
 await shot("22-progreso-desde-tu-inicio");
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
-await page.getByTestId("hoy-sesion").waitFor();
+await page.getByTestId("saludo").waitFor();
 ok("Hoy: sin formulario de peso ni cintura (se actualiza en Progreso)", (await page.locator("#baseline-w").count()) === 0 && (await page.getByTestId("progress-card").count()) === 0);
-ok("Hoy: DÍA · SEMANA, tarjeta del coach, sesión del día, almuerzo y semana", (await page.getByTestId("dia-semana").innerText()).includes("SEMANA 1 DE BASE") && await page.getByTestId("coach-hoy").isVisible() && await page.getByTestId("hoy-almuerzo").isVisible() && await page.getByTestId("hoy-semana").isVisible());
-ok("Hoy: un solo rosa (Empezar sesión)", (await pinkCount()) === 1);
-await page.getByRole("button", { name: "Salí tarde" }).click();
-await page.getByTestId("se-complico-accion").waitFor();
-ok("«Se me complicó el día»: una salida de un toque (versión de 15 minutos) con una línea sin culpa", /15 minutos/.test(await page.getByTestId("se-complico-accion").innerText()) && (await page.getByTestId("se-complico-accion").getByRole("link", { name: /15 minutos/ }).count()) === 1);
 ok("Hoy: tras resolver o decidir algo hoy no hay otro momento (uno al día)", (await page.getByTestId("momento").count()) === 0);
-const small = await page.evaluate(() => [...document.querySelectorAll("main .btn, main button, main label.choice, main select, main input")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 44; }).map((e) => (e.textContent || e.id || e.tagName).trim().slice(0, 30)));
-ok("accesibilidad: en Hoy todos los botones y campos miden 44 px o más", small.length === 0, small.join(" | "));
 await shot("22b-hoy");
 
-const reviewMode = (await page.getByTestId("review-card").count()) > 0;
+await page.goto(BASE + "/revision");
+await page.locator("main h1").first().waitFor();
+const reviewMode = (await page.getByRole("heading", { name: "Tu revisión se abre el domingo." }).count()) === 0;
 if (reviewMode) {
-  await page.getByRole("link", { name: "Revisar mi semana" }).click();
   await page.getByText("Veamos la semana completa, incluido el fin de semana.").waitFor();
   ok("revisión: periodo inicial corto y sin días «malos» (los huecos son «sin dato»)", await page.getByText("solo vemos los días que llevas").isVisible() && await page.getByText(/no es un día «malo»/).isVisible());
   ok("revisión: guardar un plato no es comerlo", await page.getByText("Guardar un plato no es lo mismo que haberlo comido").isVisible());
@@ -367,6 +380,7 @@ ok("navegación: los enlaces caben en 390 px (con Yo)", await page.evaluate(() =
 if (reviewMode) {
   // La estatura y el sexo ya vienen del onboarding: la meta se puede definir sin pedirlos otra vez.
   await page.locator("#goal-kg").waitFor();
+  await page.waitForFunction(() => document.querySelector("#pf-h")?.value === "172", null, { timeout: 8000 }).catch(() => undefined);
   ok("meta: la estatura del onboarding ya está en el perfil (no se vuelve a pedir)", (await page.locator("#pf-h").inputValue()) === "172" && (await page.getByText("Agrega tu estatura en Perfil").count()) === 0);
   await page.locator("#goal-kg").fill("85");
   await page.getByRole("button", { name: "Ver mis hitos" }).click();
@@ -389,7 +403,7 @@ if (reviewMode) {
   ok("meta: una sola meta activa (ya no se ofrece definir otra)", (await page.locator("#goal-kg").count()) === 0);
   await shot("26-meta");
   await page.getByRole("link", { name: "Hoy", exact: true }).click();
-  await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+  await page.getByTestId("saludo").waitFor();
   ok("Hoy: sin indicador de hito mientras no esté cerca ni se haya logrado", (await page.getByTestId("goal-nudge").count()) === 0);
   await page.goto(BASE + "/revision");
   await page.getByTestId("goal-card").waitFor();
@@ -436,7 +450,7 @@ await check("No ceno para castigarme por el bolón");
 await page.reload();
 await page.getByText("Vamos con calma").waitFor();
 ok("señal confirmada: sin opción de aclarar solo con un clic", (await page.getByRole("button", { name: "Fue un malentendido" }).count()) === 0);
-ok("bajo protección, el entrenamiento sigue disponible", await page.getByRole("link", { name: "Empezar sesión" }).isVisible());
+ok("bajo protección, el entrenamiento sigue disponible", (await page.getByRole("button", { name: "Empezar", exact: true }).isVisible() || await page.getByTestId("hoy-hecho").isVisible()));
 await page.getByText("hablarlo con un profesional").waitFor();
 ok("Hoy en contención: recursos con enlaces tel:", (await page.locator('a[href="tel:171"]').count()) === 1 && (await page.locator('a[href="tel:+593997196911"]').count()) === 1 && (await page.locator('a[href="tel:1800335486"]').count()) === 1);
 // Constructor bajo D10: solo guía visual, sin cifras ni acciones de recorte, y se puede guardar
@@ -460,13 +474,13 @@ ok("coach bajo D10: cuatro recursos tel: en orden de contención", JSON.stringif
 ok("coach bajo D10: no hay propuestas ni botón de aceptar", (await page.getByRole("button", { name: "Aceptar", exact: true }).count()) === 0);
 await shot("15-coach-acompanamiento");
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
-await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+await page.getByTestId("saludo").waitFor();
 await shot("11-hoy-apoyo");
 await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.getByRole("heading", { name: "Tu progreso" }).waitFor();
 ok("D10: Perfil no muestra meta, medidas ni oferta (sin rastro)", (await page.getByText("Tu meta").count()) === 0 && (await page.getByText("Desde tu inicio").count()) === 0 && (await page.getByRole("link", { name: "Conocer el plan" }).count()) === 0 && (await page.getByRole("button", { name: "Salir" }).isVisible()));
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
-await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+await page.getByTestId("saludo").waitFor();
 ok("D10: Hoy no muestra «Desde tu inicio» ni oferta", (await page.getByTestId("progress-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
 
 // Panel del responsable (/admin): clave en pantalla, invitar, métricas con denominador, reportes
@@ -497,7 +511,7 @@ if (ADMIN_KEY) {
 // Modo oscuro conserva un solo rosa
 await page.emulateMedia({ colorScheme: "dark" });
 await page.goto(BASE + "/");
-await page.getByRole("link", { name: "Empezar sesión" }).waitFor();
+await page.getByTestId("saludo").waitFor();
 ok("oscuro: un solo rosa en Hoy", (await pinkCount()) === 1);
 await shot("09-hoy-oscuro");
 

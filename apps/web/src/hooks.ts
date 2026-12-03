@@ -10,6 +10,14 @@ export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<{ id:
 export const useAssessment = () => useQuery({ queryKey: ["assessment"], queryFn: () => api<AssessmentRes>("/assessment"), enabled: !!tokenStore.current() });
 export const usePlan = () => useQuery({ queryKey: ["plan"], queryFn: () => api<Plan | null>("/plan") });
 export const useCurrentSession = () => useQuery({ queryKey: ["session-current"], queryFn: () => api<(SessionRow & { sets: { exerciseId: string; setIndex: number }[] }) | null>("/sessions/current") });
+/** Crear la sesión: solo al tocar «Empezar»/«Retomar». Es idempotente en el servidor (si ya hay una abierta, devuelve esa). */
+export function useStartSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (o: { minimal?: boolean; home?: boolean } = {}) => api<SessionRow & { sets?: { exerciseId: string; setIndex: number }[] }>("/sessions", { method: "POST", body: { minimal: o.minimal === true, home: o.home === true } }),
+    onSuccess: (s) => { qc.setQueryData(["session-current"], s); },
+  });
+}
 export const useProgression = (enabled: boolean) => useQuery({ queryKey: ["progression"], queryFn: () => api<ProgressionItem[]>("/progression"), enabled });
 export const useProtection = () => useQuery({ queryKey: ["protection"], queryFn: () => api<{ mode: "standard" | "clarify_safety" | "support_only"; canClarify: boolean; resources: HelpResource[]; disclaimer: string | null }>("/protection") });
 export const useCoach = () => useQuery({ queryKey: ["coach"], queryFn: () => api<CoachState>("/coach/state") });

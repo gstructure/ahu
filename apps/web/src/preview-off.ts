@@ -3,3 +3,5 @@
 export const PREVIEW = false as boolean;
 export const previewFetch: ((url: string, init?: RequestInit) => Promise<Response>) | undefined = undefined;
 export const resetPreview: (() => Promise<void>) | undefined = undefined;
+export const testModeOn: (() => boolean) | undefined = undefined;
+export const setTestMode: ((on: boolean) => void) | undefined = undefined;

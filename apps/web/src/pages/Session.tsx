@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { byId } from "@ahu/content";
 import { api, type PlannedEx, type SessionRow } from "../api";
+import { useCurrentSession } from "../hooks";
 import { doseText, restText, stageText } from "../copy";
 import { HelpResources } from "../components";
 import { Choice, ErrorBox, Loading } from "../ui";
@@ -23,17 +24,16 @@ export default function SessionPage() {
   const [paused, setPaused] = useState(false);
   const [rest, setRest] = useState(0);
 
-  const start = useMutation({
-    mutationFn: () => api<Started>("/sessions", { method: "POST", body: (() => { const q = new URLSearchParams(window.location.hash.split("?")[1] ?? window.location.search); return { minimal: q.get("min") === "1", home: q.get("casa") === "1" }; })() }),
-    onSuccess: (s) => {
-      setSession(s);
-      // Recupera lo ya registrado si la sesión estaba abierta.
-      setDone(new Set((s.sets ?? []).map((x) => x.exerciseId)));
-      setElapsed(Math.max(0, Math.round((Date.now() - new Date(s.startedAt).getTime()) / 1000)));
-    },
-  });
-  // Iniciar es idempotente en el servidor: montar dos veces (modo estricto) devuelve la misma sesión.
-  useEffect(() => { start.mutate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // /sesion solo LEE la sesión abierta: crearla es cosa de «Empezar» o «Retomar» en Hoy (useStartSession).
+  const cur = useCurrentSession();
+  useEffect(() => {
+    const s = cur.data;
+    if (!s || session) return;
+    setSession(s);
+    // Recupera lo ya registrado si la sesión estaba abierta.
+    setDone(new Set((s.sets ?? []).map((x) => x.exerciseId)));
+    setElapsed(Math.max(0, Math.round((Date.now() - new Date(s.startedAt).getTime()) / 1000)));
+  }, [cur.data, session]);
 
   useEffect(() => {
     const t = setInterval(() => { if (!paused && session && !result && !stopped) setElapsed((e) => e + 1); setRest((r) => (r > 0 ? r - 1 : 0)); }, 1000);
@@ -43,12 +43,10 @@ export default function SessionPage() {
   const exercises = session?.snapshot.exercises ?? [];
   const ex = exercises[idx];
 
-  if (start.isPending || (!session && !start.isError)) return <main className="shell"><Loading what="Preparando tu sesión" /></main>;
-  if (start.isError) {
-    const code = (start.error as { code?: string }).code;
-    return <main className="shell">{code === "NO_ACCEPTED_PLAN"
-      ? <><h1>Primero, acepta tu plan</h1><Link className="btn primary" to="/">Volver a Hoy</Link></>
-      : <ErrorBox error={start.error} onRetry={() => start.mutate()} />}</main>;
+  if (cur.isLoading) return <main className="shell"><Loading what="Preparando tu sesión" /></main>;
+  if (cur.isError) return <main className="shell"><ErrorBox error={cur.error} onRetry={() => cur.refetch()} /></main>;
+  if (!session && !cur.data) {
+    return <main className="shell" data-testid="sin-sesion"><h1>Empieza desde Hoy</h1><p>Tu sesión se arma cuando tocas «Empezar» en Hoy.</p><Link className="btn primary" to="/">Ir a Hoy</Link></main>;
   }
   if (!session) return null;
 

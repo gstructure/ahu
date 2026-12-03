@@ -2,9 +2,9 @@
  * «Se me complicó el día»: complicaciones comunes con una salida de un toque. Determinista: cada chip lleva a una acción real de la app;
  * nada reductivo (ni siquiera fuera de D10) y nada de compensar.
  */
-export type LifeEventType = "tarde" | "sin_gym" | "calle" | "social" | "sin_ganas";
-export const LIFE_EVENT_TYPES: readonly LifeEventType[] = ["tarde", "sin_gym", "calle", "social", "sin_ganas"];
-export const LIFE_EVENT_LABEL: Record<LifeEventType, string> = { tarde: "Salí tarde", sin_gym: "No hay gimnasio", calle: "Comí en la calle", social: "Fin de semana social", sin_ganas: "Estoy sin ganas" };
+export type LifeEventType = "tarde" | "sin_gym" | "calle" | "social" | "sin_ganas" | "descanso";
+export const LIFE_EVENT_TYPES: readonly LifeEventType[] = ["tarde", "sin_gym", "calle", "social", "sin_ganas", "descanso"];
+export const LIFE_EVENT_LABEL: Record<LifeEventType, string> = { tarde: "Salí tarde", sin_gym: "No hay gimnasio", calle: "Comí en la calle", social: "Fin de semana social", sin_ganas: "Estoy sin ganas", descanso: "Necesito descansar" };
 
 export interface LifeAction {
   type: LifeEventType;
@@ -36,6 +36,8 @@ export function lifeAction(type: LifeEventType, ctx: LifeContext): LifeAction {
       return { type, kind: "dish_shortcut", to: "/comer?plato=ejecutivo", cta: "Registrar el plato más parecido", line: "Comer en la calle es parte de la vida. Elige el plato que más se parezca y listo.", countsAsDay: false };
     case "social":
       return { type, kind: "dish_shortcut", to: "/comer?plato=parrillada", cta: "Registrar lo del fin de semana", line: "El fin de semana fue fin de semana. Registra lo que quieras y el lunes seguimos, normal.", countsAsDay: false };
+    case "descanso":
+      return { type, kind: "rest", to: "/", cta: "Entendido", line: "Descansar también es parte del plan. Hoy cuenta como descanso y tu entreno pasa al siguiente día libre.", countsAsDay: true };
     case "sin_ganas":
       return { type, kind: "minimal_session", to: ctx.minimalSessionEnabled ? "/sesion?min=1" : "/", cta: ctx.minimalSessionEnabled ? "Probar 15 minutos" : "Hoy cuenta como descanso", line: "Sin ganas también pasa. Prueba 15 minutos; si no se da, hoy descansas y no pasa nada.", countsAsDay: true, alt: REST_ALT };
   }
