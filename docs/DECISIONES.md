@@ -242,3 +242,11 @@
 - **`/sesion` ya no crea sesión al abrirse:** solo lee la abierta (`GET /sessions/current`). Crear es cosa de «Empezar»/«Retomar» en Hoy (`useStartSession`, idempotente en el servidor).
 - **Revisión cualquier día:** apagada en la vista previa normal. El servidor acepta `reviewAnyDay` como función; la vista previa la lee del «Modo de prueba» (casilla rotulada en «Acerca de esta prueba», guardada en el navegador).
 - **Pregunta del día:** va en un espacio debajo de la tarjeta principal; mientras carga reserva altura (no mueve nada arriba) y si no hay momento no aparece.
+
+## v5 · Bloque 4 — Entrenando, un ejercicio a la vez (2026-12-03)
+
+- **Pantalla de sesión:** un ejercicio a la vez, «Ejercicio 1 de 4» con barra de avance, nombre, dosis e instrucción. Cada serie es un círculo grande de un toque (guarda la serie en el mismo `PUT /sessions/:id/sets` de siempre); el registro de repeticiones y carga pasó a un desplegable «Anotar repeticiones y carga (opcional)» y la carga se recuerda para la serie siguiente.
+- **Descanso:** al marcar una serie aparece el temporizador, un dato de `restTips` (ocultable) y «Ya descansé». Nada cambia en el motor.
+- **«Algo me duele»** está siempre visible y usa el protocolo de dolor que ya existía (parar, 911, cerrar la sesión): **no se tocó su lógica**. **No se agregó el cuestionario de zona y tipo (#28) dentro de la sesión:** el protocolo de parada es deliberadamente conservador y distinguir molestia muscular de dolor articular en pleno ejercicio es una decisión de seguridad del Manual §9. Queda propuesto al fundador como mejora opcional (el coach ya lo conversa en «Hablar con mi coach»).
+- **Cierre:** «¡Entreno hecho! Una piedra más en tu base» (o «Entreno parcial: cuenta igual»), con foco en el título y un solo botón a Hoy. El formulario «¿Cómo te fue?» sigue siendo el paso previo.
+- **Demostración:** no hay material de demostración en el catálogo todavía; no se reserva un espacio vacío. Pendiente de contenido.

@@ -51,14 +51,17 @@ export default function SessionPage() {
   if (!session) return null;
 
   if (result) {
-    const label = result.status === "completed" ? "Sesión completa" : result.status === "partial" ? "Sesión parcial" : "Sesión sin ejercicios registrados";
+    const trained = result.status === "completed" || result.status === "partial";
+    const label = result.status === "completed" ? "¡Entreno hecho!" : result.status === "partial" ? "Entreno parcial: cuenta igual" : "Sesión sin ejercicios registrados";
     return (
-      <main className="shell">
-        {(result.status === "completed" || result.status === "partial") && <p className="label">¡Ahú!</p>}
-        <h1>{label}</h1>
+      <main className="shell session-end" aria-labelledby="t-fin">
+        {trained && <div className="stone-big" aria-hidden="true"><svg width="72" height="72" viewBox="0 0 28 28" focusable="false"><circle cx="14" cy="14" r="12" fill="var(--selva)" /><path d="M8.5 14.5l3.8 3.8 7.2-7.6" fill="none" stroke="var(--papel)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></div>}
+        {trained && <p className="label">¡Ahú!</p>}
+        <h1 id="t-fin" ref={(el) => el?.focus()} tabIndex={-1}>{label}</h1>
+        {trained && <p><strong>Una piedra más en tu base.</strong></p>}
         <p>{result.status === "not_done" ? "No pasa nada: hoy no se pudo. Tu plan sigue igual y no hay nada que compensar." : "Cuenta como día cumplido. Lo que registraste nos sirve para ajustar con datos, no con suposiciones."}</p>
         {result.followUp === "REVIEW_DISCOMFORT" && <div className="status" role="status">Anotamos que sentiste una molestia. Si se repite o te preocupa, consúltalo con un profesional antes de seguir con ese ejercicio.</div>}
-        <Link className="btn primary" to="/" onClick={() => { qc.invalidateQueries(); }}>Volver a Hoy</Link>
+        <Link className="btn primary big" to="/" onClick={() => { qc.invalidateQueries(); }}>Volver a Hoy</Link>
       </main>
     );
   }
@@ -79,33 +82,40 @@ export default function SessionPage() {
   if (closing) return <CloseForm session={session} exercises={exercises} done={done} elapsed={elapsed} onResult={setResult} />;
   if (!ex) return <main className="shell"><p>Esta sesión no tiene ejercicios.</p></main>;
 
+  const last = idx >= exercises.length - 1;
+  const exDone = done.has(ex.id);
+  const progress = Math.round(((idx + (exDone ? 1 : 0)) / exercises.length) * 100);
   return (
-    <main className="shell">
-      <p className="label">Sesión {session.letter} · ejercicio {idx + 1} de {exercises.length}</p>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+    <main className="shell session" aria-labelledby="exname">
+      <div className="session-top">
+        <p className="label" style={{ margin: 0 }}>Ejercicio {idx + 1} de {exercises.length}</p>
         <span className="mono" aria-label="Tiempo de sesión">{fmt(elapsed)}</span>
-        <button className="btn ghost" onClick={() => setPaused((p) => !p)} aria-pressed={paused}>{paused ? "Reanudar" : "Pausa"}</button>
+        <button type="button" className="link-btn" onClick={() => setPaused((p) => !p)} aria-pressed={paused}>{paused ? "Reanudar" : "Pausa"}</button>
       </div>
-      <ExerciseCard key={ex.id} ex={ex} sessionId={session.id} done={done.has(ex.id)} rest={rest}
+      <div className="bar" role="progressbar" aria-label="Avance de la sesión" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><i style={{ width: `${progress}%` }} /></div>
+      <ExerciseCard key={ex.id} ex={ex} sessionId={session.id} done={exDone} rest={rest} initialSets={(session.sets ?? []).filter((x) => x.exerciseId === ex.id).map((x) => x.setIndex)}
         onRest={(s) => setRest(s)} onDone={() => setDone((d) => new Set(d).add(ex.id))} onStop={() => setStopped(true)} />
-      <div className="row">
-        <button className="btn ghost" disabled={idx === 0} onClick={() => setIdx(idx - 1)}>Anterior</button>
-        {idx < exercises.length - 1
-          ? <button className="btn select" onClick={() => setIdx(idx + 1)}>Siguiente ejercicio</button>
-          : <button className="btn primary" onClick={() => setClosing(true)}>Terminar sesión</button>}
+      <div className="session-nav">
+        {last
+          ? <button type="button" className={`btn ${exDone ? "primary" : "select"} big`} onClick={() => setClosing(true)}>Terminar sesión</button>
+          : <button type="button" className={`btn ${exDone ? "primary" : "select"} big`} onClick={() => setIdx(idx + 1)}>Siguiente ejercicio</button>}
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <button type="button" className="link-btn" disabled={idx === 0} onClick={() => setIdx(idx - 1)}>Anterior</button>
+          {!last && <button type="button" className="link-btn" onClick={() => setClosing(true)}>Terminar aquí</button>}
+        </div>
       </div>
-      {idx < exercises.length - 1 && <p style={{ marginTop: 12 }}><button className="btn ghost" onClick={() => setClosing(true)}>Terminar aquí</button></p>}
     </main>
   );
 }
 
-function ExerciseCard(props: { ex: PlannedEx; sessionId: string; done: boolean; rest: number; onRest: (s: number) => void; onDone: () => void; onStop: () => void }) {
+function ExerciseCard(props: { ex: PlannedEx; sessionId: string; done: boolean; rest: number; initialSets: number[]; onRest: (s: number) => void; onDone: () => void; onStop: () => void }) {
   const { ex } = props;
   const card = byId(ex.id);
-  const [saved, setSaved] = useState<Record<number, boolean>>({});
-  const [form, setForm] = useState<Record<number, { reps: string; load: string; unit: string; margin: boolean; control: boolean }>>({});
-  const f = (i: number) => form[i] ?? { reps: "", load: "", unit: "per_dumbbell", margin: false, control: false };
-  const patch = (i: number, p: Partial<ReturnType<typeof f>>) => setForm((o) => ({ ...o, [i]: { ...f(i), ...p } }));
+  const sets = ex.dose.sets;
+  const [saved, setSaved] = useState<Record<number, boolean>>(() => Object.fromEntries(props.initialSets.map((i) => [i, true])));
+  const [note, setNote] = useState({ reps: "", load: "", unit: "per_dumbbell", margin: false, control: false });
+  const next = Array.from({ length: sets }, (_, i) => i).find((i) => !saved[i]);
+  const allDone = next === undefined;
 
   const [tipsOff, setTipsOff] = useState(() => { try { return localStorage.getItem("ahu.restTips") === "off"; } catch { return false; } });
   const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * 3));
@@ -116,7 +126,7 @@ function ExerciseCard(props: { ex: PlannedEx; sessionId: string; done: boolean; 
   });
   const saveSet = useMutation({
     mutationFn: ({ i, symptom }: { i: number; symptom?: boolean }) => {
-      const x = f(i);
+      const x = note;
       const hasLoad = x.load !== "";
       return api<{ stop: boolean }>(`/sessions/${props.sessionId}/sets`, { method: "PUT", body: {
         exerciseId: ex.id, setIndex: i, reps: x.reps === "" ? null : Number(x.reps),
@@ -127,53 +137,71 @@ function ExerciseCard(props: { ex: PlannedEx; sessionId: string; done: boolean; 
     onSuccess: (r, { i, symptom }) => {
       if (r.stop || symptom) { props.onStop(); return; }
       setSaved((s) => ({ ...s, [i]: true })); props.onDone(); props.onRest(ex.restSeconds[0]);
+      setNote({ reps: "", load: note.load, unit: note.unit, margin: false, control: false }); // la carga se recuerda para la serie siguiente
     },
   });
 
   return (
-    <section className="card" aria-labelledby="exname">
-      <h1 id="exname" style={{ fontSize: 28 }}>{ex.name}</h1>
+    <section className="card exercise" aria-labelledby="exname">
+      <h1 id="exname" ref={(el) => el?.focus()} tabIndex={-1} style={{ fontSize: 28, outline: "none" }}>{ex.name}</h1>
       <div className="dose">{doseText(ex.dose)} · {stageText(ex.stage)}</div>
       <p style={{ marginTop: 10 }}>{card?.instruction}</p>
       <p className="hint">Termina cada serie con margen: deberías poder hacer varias repeticiones más. {restText(ex.restSeconds)}.</p>
       {ex.targetLoad && <p className="hint">Carga acordada: {ex.targetLoad.load}.</p>}
-      {Array.from({ length: ex.dose.sets }, (_, i) => (
-        <fieldset key={i} aria-label={`Serie ${i + 1}`} style={{ borderTop: "1px solid var(--linea)", paddingTop: 12 }}>
-          <legend>Serie {i + 1} <span className="hint">(el registro es opcional)</span></legend>
+
+      <div className="set-dots" role="group" aria-label="Series">
+        {Array.from({ length: sets }, (_, i) => (
+          <button key={i} type="button" className={`set-dot${saved[i] ? " on" : ""}`} aria-pressed={!!saved[i]} aria-label={`Serie ${i + 1} de ${sets}${saved[i] ? ", hecha" : ""}`}
+            disabled={saveSet.isPending || !!saved[i]} onClick={() => saveSet.mutate({ i })}>
+            <span aria-hidden="true">{saved[i] ? "✓" : i + 1}</span>
+          </button>
+        ))}
+      </div>
+      <p className="hint" role="status" aria-live="polite">{allDone ? "Ejercicio hecho ✓" : `Toca el círculo cuando termines la serie ${next! + 1}.`}</p>
+
+      {!allDone && (
+        <details className="note">
+          <summary>Anotar repeticiones y carga (opcional)</summary>
           <div className="row">
-            <label style={{ flex: 1 }}>Repeticiones<input type="number" inputMode="numeric" min={0} value={f(i).reps} onChange={(e) => patch(i, { reps: e.target.value })} /></label>
-            <label style={{ flex: 1 }}>Carga<input type="number" inputMode="decimal" min={0} step="0.5" value={f(i).load} onChange={(e) => patch(i, { load: e.target.value })} /></label>
+            <label style={{ flex: 1 }}>Repeticiones<input type="number" inputMode="numeric" min={0} value={note.reps} onChange={(e) => setNote({ ...note, reps: e.target.value })} /></label>
+            <label style={{ flex: 1 }}>Carga<input type="number" inputMode="decimal" min={0} step="0.5" value={note.load} onChange={(e) => setNote({ ...note, load: e.target.value })} /></label>
           </div>
-          {f(i).load !== "" && (
-            <label>La carga es…<select value={f(i).unit} onChange={(e) => patch(i, { unit: e.target.value })}>
+          {note.load !== "" && (
+            <label>La carga es…<select value={note.unit} onChange={(e) => setNote({ ...note, unit: e.target.value })}>
               <option value="per_dumbbell">por mancuerna</option><option value="total">total</option><option value="machine_selector">selector de máquina</option>
             </select></label>
           )}
-          <Choice type="checkbox" name={`m${i}`} checked={f(i).margin} onChange={(v) => patch(i, { margin: v })}>Me quedó margen (podía hacer más)</Choice>
-          <Choice type="checkbox" name={`c${i}`} checked={f(i).control} onChange={(v) => patch(i, { control: v })}>Lo hice con control</Choice>
-          <button className="btn select" disabled={saveSet.isPending} onClick={() => saveSet.mutate({ i })}>{saved[i] ? "Serie guardada ✓" : "Guardar serie"}</button>
-        </fieldset>
-      ))}
-      <div className="row">
-        <button className="btn ghost" onClick={() => { props.onDone(); }} aria-pressed={props.done}>{props.done ? "Ejercicio hecho ✓" : "Marcar como hecho"}</button>
-        <button className="btn ghost" onClick={() => saveSet.mutate({ i: 0, symptom: true })}>Siento dolor o molestia</button>
+          <Choice type="checkbox" name="m" checked={note.margin} onChange={(v) => setNote({ ...note, margin: v })}>Me quedó margen (podía hacer más)</Choice>
+          <Choice type="checkbox" name="c" checked={note.control} onChange={(v) => setNote({ ...note, control: v })}>Lo hice con control</Choice>
+        </details>
+      )}
+
+      {props.rest > 0 && (
+        <div className="rest-panel" data-testid="descanso">
+          <p className="label">Descansa</p>
+          <p role="timer" className="timer" aria-label="Descanso">{fmt(props.rest)}</p>
+          {card && card.restTips.length > 0 && !tipsOff && (
+            <aside className="card soft" aria-label="Dato del ejercicio" data-testid="rest-tip">
+              <p className="label">Mientras descansas</p>
+              <p style={{ margin: 0 }}>{card.restTips[tipIdx % card.restTips.length]}</p>
+              <div className="row" style={{ marginTop: 8 }}>
+                <button type="button" className="btn ghost" onClick={() => setTipIdx((i) => i + 1)}>Otro dato</button>
+                <button type="button" className="btn ghost" onClick={() => { try { localStorage.setItem("ahu.restTips", "off"); } catch { /* sin almacenamiento */ } setTipsOff(true); }}>Ocultar datos</button>
+              </div>
+            </aside>
+          )}
+          <button type="button" className="btn select big" onClick={() => props.onRest(0)}>Ya descansé</button>
+        </div>
+      )}
+
+      <div className="row exercise-aids">
+        <button type="button" className="btn ghost" data-testid="algo-me-duele" onClick={() => saveSet.mutate({ i: next ?? 0, symptom: true })}>Algo me duele</button>
         <Link className="btn ghost" to="/coach?desde=sesion">Hablar con mi coach</Link>
         {ex.upgradeTo && !confirmed.has(ex.upgradeTo) && (
-          <button className="btn ghost" onClick={() => confirmMove.mutate(ex.upgradeTo!)} disabled={confirmMove.isPending}>Ya las hago sin asistencia</button>
+          <button type="button" className="btn ghost" onClick={() => confirmMove.mutate(ex.upgradeTo!)} disabled={confirmMove.isPending}>Ya las hago sin asistencia</button>
         )}
         {ex.upgradeTo && confirmed.has(ex.upgradeTo) && <p className="hint" role="status">Listo: desde la próxima sesión las hacemos sin asistencia.</p>}
       </div>
-      {props.rest > 0 && <p role="timer" className="timer" aria-label="Descanso">{fmt(props.rest)}</p>}
-      {props.rest > 0 && card && card.restTips.length > 0 && !tipsOff && (
-        <aside className="card soft" aria-label="Dato del ejercicio" data-testid="rest-tip">
-          <p className="label">Mientras descansas</p>
-          <p style={{ margin: 0 }}>{card.restTips[tipIdx % card.restTips.length]}</p>
-          <div className="row" style={{ marginTop: 8 }}>
-            <button className="btn ghost" onClick={() => setTipIdx((i) => i + 1)}>Otro dato</button>
-            <button className="btn ghost" onClick={() => { try { localStorage.setItem("ahu.restTips", "off"); } catch { /* sin almacenamiento */ } setTipsOff(true); }}>Ocultar datos</button>
-          </div>
-        </aside>
-      )}
       {saveSet.isError && <ErrorBox error={saveSet.error} />}
     </section>
   );
