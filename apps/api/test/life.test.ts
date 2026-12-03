@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildApp, type Mailer } from "../src/app.ts";
 import { createTestDb, schema, type Db } from "../src/db.ts";
@@ -59,6 +60,8 @@ describe("«Tus regresos»", () => {
 describe("encuesta de precio (Van Westendorp)", () => {
   async function afterFirstReview(email: string) {
     const t = await ready(email);
+    // El reloj de la prueba está fijo; el alta usa la hora real. Se fecha el alta una semana antes del reloj para que la primera revisión pueda abrirse en cualquier día real.
+    await db.update(schema.users).set({ createdAt: new Date(clock.getTime() - 7 * 86_400_000) }).where(eq(schema.users.email, email));
     const w = (await call(t, "GET", "/weekly/current")).json();
     await call(t, "POST", "/weekly/complete", { weekStart: w.window.weekStart, weekend: "same", next: "keep_all" }, { "idempotency-key": `rev-${email}-0001` });
     return t;
