@@ -13,13 +13,14 @@ Ahú (de MOAI) es una app de bienestar para adultos en Ecuador que quieren perde
 5. **Comida de aquí, como se come de verdad**: almuerzo ejecutivo, bolón, encebollado. Con cifras o sin cifras, según la persona.
 6. **El texto principal habla de la persona.** Los límites, avisos y fuentes viven en un «¿Por qué?» desplegable, nunca en el titular.
 7. **La ciencia es la base, no los estereotipos.** FBX (Fabulous Body) es la fuente formativa del método; Ahú lo adapta con criterio propio.
-8. **El contenido pendiente se muestra según su riesgo.** Cifras de platos pendientes: se muestran con «en revisión». Fichas de ejercicios pendientes: solo se asignan si no cargan la columna, ni los hombros en posición extrema, ni el propio peso suspendido. Fondos, dominadas, remo bajo mesa y peso muerto quedan fuera de A0 y del retorno hasta su revisión. Fichas de conocimiento sobre suplementos, salud intestinal, dietas restrictivas o metas de calorías: solo se muestran aprobadas. Un contenido pendiente nunca es la única opción. Textos de seguridad: jamás pendientes.
+8. **El contenido pendiente se muestra según su riesgo, sin etiquetas.** El de bajo riesgo (mitos generales, cifras de referencia de platos) se muestra sin etiqueta. El sensible (suplementos, metas, dietas restrictivas, técnica de ejercicios, textos de seguridad) no se muestra hasta aprobarse. Fichas de ejercicios pendientes: solo se asignan si no cargan la columna, ni los hombros en posición extrema, ni el propio peso suspendido; fondos, dominadas, remo bajo mesa y peso muerto quedan fuera de A0 y del retorno hasta su revisión. Un contenido pendiente nunca es la única opción. Textos de seguridad: jamás pendientes. El estado de revisión vive solo en `/admin` y en los `docs/REVISION_*.md`.
 9. **Lo que prometemos en pantalla, el motor lo hace.**
 10. **Género:** sin dato, formas neutras; nunca masculino por defecto.
 11. **Comida real:** cada plato compuesto modela la preparación más común donde se compra (apanado, frito, seco); la plancha es una variante.
 12. **El momento Aha:** ver tu nombre, tu nivel real y una primera acción en menos de 3 minutos.
 13. **Medimos regresos, no rachas.**
 14. **Toda complicación común tiene una salida de un toque.**
+15. **Responder a lo que la persona hace.** El motor observa conductas con eventos cerrados; el coach describe hechos y efectos. Nunca elogio genérico, emoción simulada, rasgos ni castigo. Ver la sección 3b de `docs/MANUAL_COACH.md`.
 
 ## Voz
 Español ecuatoriano natural, tuteo. Bolón, encebollado, almuerzo, yapa, chifle cuando venga al caso, sin caricatura.
@@ -37,8 +38,13 @@ Seis reglas para toda pantalla (encargo v5):
 1. **Una pantalla, una tarea, un botón rosa** (`#D81B60`): lo que hay que hacer ahora.
 2. **Cuatro puertas**: Hoy, Comer, Coach, Yo (barra inferior con ícono y palabra).
 3. **Colores con sentido**: rosa = ahora; selva `#1F5A45` = hecho o elegido; arcilla `#F3E6DA` = aprender.
-4. **Piedras, no rachas**: el avance se acumula, nunca se pierde; las piedras se distinguen también por forma, no solo por color.
+4. **El moai se levanta con piedras.** Cada piedra nace de una conducta real (una sesión, un regreso, un plato armado antes de servirse), nunca de tocar un botón, y no se pierde nunca. Al tocarla, cuenta qué hiciste y qué te funcionó. Las piedras se distinguen también por forma, no solo por color.
 5. **Dos o menos opciones sueltas**: si hay más, van en una hoja que sube desde abajo.
 6. **Tocar enseña**: los datos y las explicaciones viven detrás de un toque, no apilados.
 
 Marca: papel `#F7F5F0`, texto `#1C2420`, gris `#4A544E`, selva `#1F5A45`, noche `#0F2A22`, arcilla `#F3E6DA`, verde claro `#E3EDE7`, elefante `#D81B60`. Tipografías: Bricolage Grotesque 800 (títulos), Schibsted Grotesk (texto), JetBrains Mono (cifras). Áreas táctiles ≥ 44 px y contraste ≥ 4,5:1.
+
+
+## Ideas para la beta
+
+- **2 días fijos y 2 de bonus:** las dos sesiones base cuentan como semana cumplida y las otras se ofrecen sin penalizar. Origen: escenario 2 de la revisión 16 (`docs/fuentes/Ahu_16_Capa_Conductual_FAP.md`). Cambio de motor, no solo de texto.
