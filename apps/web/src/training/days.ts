@@ -8,17 +8,30 @@ export const WEEK_LOWER = ["lunes", "martes", "miércoles", "jueves", "viernes",
 /** Reparto por defecto (el mismo que usaba el servidor sin elección): 2 → L y J · 3 → L, X y V · 4 → L, M, J y V. */
 export const DEFAULT_DAYS: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4] };
 
-const UPPER = new Set(["push", "pull", "arms", "shoulder"]);
-const LOWER = new Set(["knee", "hip", "calf"]);
+type Muscle = "piernas y glúteo" | "pecho" | "espalda" | "hombros" | "brazos" | "abdomen";
+const ORDER: Muscle[] = ["piernas y glúteo", "pecho", "espalda", "hombros", "brazos", "abdomen"];
+/** Qué músculos trabaja de verdad cada ejercicio (el «patrón» no basta: el press de hombro es de empuje pero trabaja hombros). */
+const MUSCLES: Record<string, Muscle[]> = {
+  "AHU-E01": ["piernas y glúteo"], "AHU-E02": ["piernas y glúteo"], "AHU-E03": ["piernas y glúteo"], "AHU-E04": ["pecho"], "AHU-E05": ["pecho"], "AHU-E06": ["espalda"],
+  "AHU-E07": ["espalda"], "AHU-E08": ["hombros"], "AHU-E09": ["piernas y glúteo"], "AHU-E10": ["brazos"], "AHU-E11": ["brazos"], "AHU-E12": ["piernas y glúteo"],
+  "AHU-E13": ["espalda"], "AHU-E14": ["espalda"], "AHU-E15": ["pecho"], "AHU-E16": ["pecho"], "AHU-E17": ["piernas y glúteo"], "AHU-E18": ["piernas y glúteo"],
+  "AHU-E19": ["espalda"], "AHU-E20": ["piernas y glúteo"], "AHU-E21": ["piernas y glúteo"], "AHU-E22": ["hombros"], "AHU-E23": ["pecho", "brazos"], "AHU-E24": ["piernas y glúteo"],
+  "AHU-E25": ["abdomen"], "AHU-E26": ["espalda"],
+};
+const BY_PATTERN: Record<string, Muscle[]> = { knee: ["piernas y glúteo"], hip: ["piernas y glúteo"], calf: ["piernas y glúteo"], push: ["pecho"], pull: ["espalda"], shoulder: ["hombros"], arms: ["brazos"], core: ["abdomen"] };
+const listEs = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}`);
 
-/** Nombre simple del día según lo que lleva la sesión real (no una etiqueta fija). */
+/** Nombre simple del día y los músculos que de verdad trabaja esa sesión (sale de los ejercicios, no de una etiqueta fija). */
 export function dayName(items: readonly PlannedEx[]): { title: string; sub: string } {
-  let up = 0; let low = 0;
-  for (const e of items) { const p = byId(e.id)?.pattern ?? ""; if (UPPER.has(p)) up++; else if (LOWER.has(p)) low++; }
+  const set = new Set<Muscle>();
+  for (const e of items) for (const m of MUSCLES[e.id] ?? BY_PATTERN[byId(e.id)?.pattern ?? ""] ?? []) set.add(m);
+  const muscles = ORDER.filter((m) => set.has(m));
+  const low = set.has("piernas y glúteo"); const up = ["pecho", "espalda", "hombros", "brazos"].some((m) => set.has(m as Muscle));
   const n = `${items.length} ejercicio${items.length === 1 ? "" : "s"}`;
-  if (low > 0 && up === 0) return { title: "Día de pierna", sub: `Piernas y glúteo · ${n}` };
-  if (up > 0 && low === 0) return { title: "Día de torso", sub: `Pecho, espalda y brazos · ${n}` };
-  return { title: "Día de cuerpo completo", sub: `Piernas, pecho y espalda · ${n}` };
+  const sub = `${listEs(muscles).replace(/^./, (c) => c.toUpperCase())} · ${n}`;
+  if (low && !up) return { title: "Día de pierna", sub };
+  if (up && !low) return { title: "Día de torso", sub };
+  return { title: "Día de cuerpo completo", sub };
 }
 
 /** A y B en orden sobre los días elegidos (ordenados): el motor reparte, la persona solo elige los días. */

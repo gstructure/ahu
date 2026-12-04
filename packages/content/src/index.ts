@@ -168,6 +168,7 @@ export * from "./nutrition/beverages";
 export * from "./nutrition/copy";
 export * from "./nutrition/review";
 export * from "./nutrition/catalog";
+export * from "./nutrition/hands";
 export { MD_SOURCE } from "./nutrition/data.generated";
 export { AUDIT_SOURCE, ADJUSTED_ITEMS } from "./nutrition/audit.generated";
 export * from "./weekly";

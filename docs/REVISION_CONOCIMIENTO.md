@@ -269,3 +269,6 @@ Todo esto está en la pantalla pero **pendiente de aprobación (R-01)**; nada de
 - **Medidas con la mano** (palma = proteína, puño = carbohidrato, pulgar = grasa, vegetales sin medida; la menestra cuenta como carbohidrato con proteína, una vez). Las cantidades de cada parte en «Armar por partes» (Poco = la mitad · Normal · Más = el doble) también.
 - **Textos de las pestañas Macros y Calorías** del paso «Aprende tu plato» y el mensaje «el conteo diario llega cuando el equipo de nutrición termine su revisión».
 - **Partes sin cifras:** la lista de partes que la gente pide y no existe (panel `/admin`) alimenta nuevos componentes; cada uno entra como `pending` con fuente.
+
+## R-01 · Qué aporta «el resto del plato» en la guía de Mano (`pending`)
+`packages/content/src/nutrition/hands.ts` asigna a cada plato del catálogo la familia de la mano (palma / puño / pulgar) de lo que lleva su ficha de referencia además de los componentes separados (p. ej. arroz con pollo → palma: pollo; guatita → palma: mondongo, puño: papa y arroz, pulgar: salsa de maní). Es una referencia visual sin cifras; pide revisión del equipo de nutrición junto con las medidas de la mano.

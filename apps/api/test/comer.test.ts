@@ -19,7 +19,7 @@ beforeEach(async () => { db = await createTestDb(); sent = {}; app = mk(); });
 describe("v5 · estado de la guía de comer (en el servidor)", () => {
   it("empieza sin iniciar, se retoma en el paso guardado y «Registrar directamente» la deja en pausa", async () => {
     const t = await login("a@a.co");
-    expect((await call(t, "GET", "/nutrition/guide")).json()).toEqual({ status: "not_started", step: "elegir", deferredAt: null });
+    expect((await call(t, "GET", "/nutrition/guide")).json()).toEqual({ status: "not_started", step: "elegir", deferredAt: null, plate: null });
     expect((await call(t, "PUT", "/nutrition/guide", { status: "in_progress", step: "aprende" })).json()).toMatchObject({ status: "in_progress", step: "aprende" });
     expect((await call(t, "GET", "/nutrition/guide")).json()).toMatchObject({ status: "in_progress", step: "aprende" });
     const d = (await call(t, "PUT", "/nutrition/guide", { status: "in_progress", deferred: true })).json();
@@ -32,6 +32,51 @@ describe("v5 · estado de la guía de comer (en el servidor)", () => {
     await call(t, "PUT", "/nutrition/guide", { status: "in_progress", step: "guarda" });
     expect(await db.select().from(schema.plateSelections)).toHaveLength(0);
     expect(await db.select().from(schema.customPlates)).toHaveLength(0);
+  });
+});
+
+describe("v5 · revisión: el plato se conserva y guardar el avance no activa cifras", () => {
+  const sel = { dishId: "arroz_con_pollo", size: "M", beverage: { status: "none" }, meal: null };
+  it("el plato elegido vive en el servidor: volver a Comer retoma el mismo paso con el mismo plato", async () => {
+    const t = await login("a@a.co");
+    const plate = { kind: "dish", dishId: "arroz_con_pollo", size: "M" };
+    expect((await call(t, "PUT", "/nutrition/guide", { status: "in_progress", step: "aprende", plate })).json()).toMatchObject({ step: "aprende", plate });
+    await call(t, "PUT", "/nutrition/guide", { status: "in_progress", step: "guarda" }); // cambiar de paso sin mandar plato lo conserva
+    expect((await call(t, "GET", "/nutrition/guide")).json()).toMatchObject({ step: "guarda", plate });
+    const g = { kind: "dish", dishId: "arroz_con_pollo", size: "G" };
+    expect((await call(t, "PUT", "/nutrition/guide", { status: "in_progress", step: "guarda", plate: g })).json().plate).toEqual(g);
+    // por partes
+    const parts = { kind: "parts", parts: [{ id: "arroz", qty: 2 }], unknown: ["tilapia"], name: "Mi plato" };
+    expect((await call(t, "PUT", "/nutrition/guide", { status: "in_progress", step: "aprende", plate: parts })).json().plate).toEqual(parts);
+    // «Cambiar de plato» y completar lo limpian
+    expect((await call(t, "PUT", "/nutrition/guide", { status: "in_progress", step: "elegir" })).json().plate).toBeNull();
+    await call(t, "PUT", "/nutrition/guide", { status: "in_progress", step: "aprende", plate });
+    expect((await call(t, "PUT", "/nutrition/guide", { status: "completed", step: "guarda" })).json().plate).toBeNull();
+  });
+  it("rechaza un plato inventado o con campos de más", async () => {
+    const t = await login("a@a.co");
+    expect((await call(t, "PUT", "/nutrition/guide", { status: "in_progress", step: "aprende", plate: { kind: "dish", dishId: "no_existe", size: "M" } })).statusCode).toBe(400);
+    expect((await call(t, "PUT", "/nutrition/guide", { status: "in_progress", step: "aprende", plate: { kind: "parts", parts: [{ id: "nada", qty: 1 }], unknown: [], name: "x" } })).statusCode).toBe(400);
+    expect((await call(t, "PUT", "/nutrition/guide", { status: "in_progress", plate: { kind: "dish", dishId: "arroz_con_pollo", size: "M", extra: 1 } })).statusCode).toBe(400);
+  });
+  it("practicar en Mano y guardar el avance (o «quién cocina») nunca crea una preferencia con cifras", async () => {
+    const t = await login("a@a.co"); await call(t, "PUT", "/assessment", COMPLETE);
+    await call(t, "PUT", "/nutrition/guide", { status: "in_progress", step: "aprende", plate: { kind: "dish", dishId: "arroz_con_pollo", size: "M" } });
+    await call(t, "PUT", "/nutrition/prefs", { whoCooks: "buy_out" });
+    await call(t, "PUT", "/nutrition/guide", { status: "completed", step: "guarda" }); // practicar
+    expect((await call(t, "GET", "/nutrition/profile")).json()).toMatchObject({ foodMode: "mano", numbersVisible: false });
+    const [row] = await db.select().from(schema.userPrefs).where(eq(schema.userPrefs.userId, (await db.select().from(schema.users))[0]!.id));
+    expect(row!.numbersVisible).toBeNull(); // todavía no eligió
+    const c = await call(t, "POST", "/nutrition/compute", { selection: sel });
+    expect(c.json().view.numbersHidden).toBe(true); expect(JSON.stringify(c.json().view)).not.toMatch(NUMBERS);
+    // elegir Calorías sí las activa
+    await call(t, "PUT", "/nutrition/food-mode", { mode: "calorias" });
+    expect((await call(t, "POST", "/nutrition/compute", { selection: sel })).json().view.numbersHidden).toBe(false);
+  });
+  it("el catálogo dice qué lleva el resto del plato: el arroz con pollo tiene su pollo en la palma", async () => {
+    const t = await login("a@a.co");
+    const d = (await call(t, "GET", "/nutrition/catalog")).json().dishes.find((x: { id: string }) => x.id === "arroz_con_pollo");
+    expect(d.coreHands).toEqual(expect.arrayContaining([expect.objectContaining({ hand: "palma", label: "Pollo" })]));
   });
 });
 

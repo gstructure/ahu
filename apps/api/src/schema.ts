@@ -183,8 +183,9 @@ export const coachUsage = pgTable("coach_usage", {
 });
 export const userPrefs = pgTable("user_prefs", {
   userId: uuid("user_id").primaryKey(),
-  numbersVisible: boolean("numbers_visible").notNull().default(true),
-  nutritionGuide: jsonb("nutrition_guide").$type<{ status: "not_started" | "in_progress" | "completed"; step: "elegir" | "aprende" | "guarda"; deferredAt: string | null } | null>(),
+  /** null = la persona todavía no eligió (guardar el avance de la guía o «quién cocina» no puede activar cifras). */
+  numbersVisible: boolean("numbers_visible"),
+  nutritionGuide: jsonb("nutrition_guide").$type<{ status: "not_started" | "in_progress" | "completed"; step: "elegir" | "aprende" | "guarda"; deferredAt: string | null; plate?: unknown } | null>(),
   whoCooks: text("who_cooks"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
