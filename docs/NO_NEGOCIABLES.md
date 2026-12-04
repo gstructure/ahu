@@ -22,3 +22,10 @@ Dónde se hacen cumplir: `packages/engine/src/protection.ts` (1–2), `packages/
 16. **D10 también filtra la educación y las metas.** En protección desaparecen las comparaciones de dietas restrictivas y ayuno, el conteo de calorías y macros, y las metas de peso; queda el contenido que no sirve para restringir.
 17. **El coach no da ánimo vacío ni elogia el cuerpo.** Reconoce lo que la persona hizo, con evidencia de sus propios datos.
 18. **El coach respeta la fe de cada persona y no la usa como base.** Trabaja desde CBT, entrenamiento y nutrición, con evidencia. No guarda la religión de nadie.
+19. **Frontera de la capa conductual** (coaching, no terapia; se dice «principios conductuales», nunca «FAP digital»):
+    1. *Dominio cerrado:* el análisis del contexto solo toca entrenar, comer y usar el plan. Si la persona trae algo más profundo, el coach lo reconoce y orienta a un profesional.
+    2. *Sin emociones simuladas:* el coach no dice que siente, se alegra, se preocupa ni extraña. Describe hechos y efectos.
+    3. *Sin etiquetas ni perfiles:* un patrón es una hipótesis de contexto que la persona confirma o rechaza; nunca un rasgo.
+    4. *D10 manda:* en protección no hay análisis de la comida ni se registran eventos de comida; restricción, purga o compensación se derivan.
+    5. *Sin castigo:* Ahú no retira nada por no cumplir; el plan se ajusta y ninguna piedra se quita.
+    6. *El encuadre es coaching:* sin promesas de eficacia ni jerga clínica de cara a la persona.
