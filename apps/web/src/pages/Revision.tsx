@@ -197,7 +197,7 @@ function PriceSurveyCard() {
 function MeasuresAfter() {
   const d = useWeekly().data; const [saved, setSaved] = useState(false);
   if (!d?.measures.available) return null;
-  const baseline = !(d.progress?.available && d.progress.hasBaseline);
+  const baseline = !d.measures.hasBaseline; // del servidor: sigue siendo cierto después de cerrar la semana (ahí `progress` viene vacío)
   if (saved) return <section className="card soft" role="status"><p style={{ margin: 0 }}>Guardado. Tus medidas están en «Yo › Mi semana y medidas».</p></section>;
   return (
     <section className="card soft" aria-label="Medidas" data-testid="medidas-despues">

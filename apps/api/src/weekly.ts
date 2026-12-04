@@ -116,8 +116,10 @@ export function registerWeeklyRoutes(app: FastifyInstance, deps: Deps) {
   app.get("/weekly/current", async (req) => {
     const uid = req.userId!;
     const [win, gate, prot] = [await windowFor(uid), await bodyGate(db, uid), await getProtection(db, uid)];
+    // El punto de partida es un dato de la persona, no de la ventana: después de cerrar la semana también hay que saber si ya existe.
+    const hasBaseline = (await db.select({ id: bodyMeasures.id }).from(bodyMeasures).where(and(eq(bodyMeasures.userId, uid), eq(bodyMeasures.kind, "baseline"))).limit(1)).length > 0;
     const agreements = await db.select().from(memoryItems).where(and(eq(memoryItems.userId, uid), eq(memoryItems.kind, "agreement"), ne(memoryItems.status, "discarded"))).orderBy(desc(memoryItems.createdAt)).limit(10);
-    const base = { window: win, anyDay: anyDay(), protected: prot.mode !== "standard", agreements: agreements.map((a) => ({ id: a.id, text: a.text, status: a.status })), measures: { available: gate.allowed, numbersVisible: gate.numbersVisible } };
+    const base = { window: win, anyDay: anyDay(), protected: prot.mode !== "standard", agreements: agreements.map((a) => ({ id: a.id, text: a.text, status: a.status })), measures: { available: gate.allowed, numbersVisible: gate.numbersVisible, hasBaseline } };
     if (!win.weekStart) return { ...base, summary: null, review: null, progress: null };
     if (win.state === "done") {
       const [r] = await db.select().from(weeklyReviews).where(and(eq(weeklyReviews.userId, uid), eq(weeklyReviews.weekStart, win.weekStart))).limit(1);

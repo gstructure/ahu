@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import {
-  ALLERGEN_NOTE, BEVERAGES, COMPONENTS, EDU_CARDS, NUTRITION_CATALOG_VERSION, NUTRITION_DISHES, REFERENCE_LABEL, SIZES, SIZE_LABEL, SOUPS,
+  ALLERGEN_NOTE, BEVERAGES, COMPONENTS, CORE_HANDS, EDU_CARDS, NUTRITION_CATALOG_VERSION, NUTRITION_DISHES, REFERENCE_LABEL, SIZES, SIZE_LABEL, SOUPS,
   nutritionServable, pendingNutritionReview, type SizeCode,
 } from "@ahu/content";
 import {
@@ -50,7 +50,7 @@ export async function resolveFood(db: Db, uid: string): Promise<{ foodMode: Food
   const [p] = await db.select().from(userPrefs).where(eq(userPrefs.userId, uid)).limit(1);
   const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
   const chosen = (a?.data as { foodMode?: FoodMode } | undefined)?.foodMode;
-  const numbersVisible = p ? p.numbersVisible : chosen ? chosen !== "mano" : false;
+  const numbersVisible = p?.numbersVisible ?? (chosen ? chosen !== "mano" : false); // null/sin fila = no eligió: perfil nuevo en Mano
   return { foodMode: numbersVisible ? (chosen && chosen !== "mano" ? chosen : "plato") : "mano", numbersVisible, d10: false };
 }
 
@@ -93,7 +93,7 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
     return {
       ...base,
       dishes: NUTRITION_DISHES.map((d) => ({
-        id: d.id, name: d.name, variant: d.variant ?? null, tag: d.tag, soupCompatible: d.soupCompatible, includes: d.base, reviewPending: d.review.status !== "approved", ejecutivo: d.ejecutivo ?? null,
+        id: d.id, name: d.name, variant: d.variant ?? null, tag: d.tag, soupCompatible: d.soupCompatible, includes: d.base, coreHands: CORE_HANDS[d.id] ?? [], reviewPending: d.review.status !== "approved", ejecutivo: d.ejecutivo ?? null,
         sizes: SIZES.map((s) => ({ size: s, label: SIZE_LABEL[s], visual: d.sizes[s].visual })),
       })),
       beverages: BEVERAGES.map((b) => ({ id: b.id, label: b.label, unit: b.unit, visual: b.visual, hasSweetener: !!b.sweetener })),
@@ -131,16 +131,30 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
   });
 
   // ---- estado de la guía (en el servidor: se retoma desde cualquier dispositivo) ----
-  const GuideSchema = z.object({ status: z.enum(["not_started", "in_progress", "completed"]), step: z.enum(["elegir", "aprende", "guarda"]).optional(), deferred: z.boolean().optional() }).strict();
+  // El plato que la persona va armando también vive en el servidor: volver a Comer (o abrir en otro teléfono) retoma el mismo paso con el mismo plato.
+  const GuidePlateSchema = z.union([
+    z.object({ kind: z.literal("dish"), dishId: z.string().max(30), size: z.enum(["P", "M", "G"]), sel: SelectionSchema.optional() }).strict(),
+    z.object({ kind: z.literal("parts"), parts: z.array(z.object({ id: z.string().max(30), qty: z.number().min(0.5).max(6) }).strict()).max(8), unknown: z.array(z.string().regex(/^[a-z0-9ñ ]{2,40}$/)).max(6), name: z.string().max(60) }).strict(),
+  ]);
+  type GuidePlate = z.infer<typeof GuidePlateSchema>;
+  const plateKnown = (pl: GuidePlate) => pl.kind === "dish" ? NUTRITION_DISHES.some((d) => d.id === pl.dishId) : pl.parts.every((x) => x.id in COMPONENTS);
+  const GuideSchema = z.object({ status: z.enum(["not_started", "in_progress", "completed"]), step: z.enum(["elegir", "aprende", "guarda"]).optional(), deferred: z.boolean().optional(), plate: GuidePlateSchema.nullable().optional() }).strict();
+  const EMPTY_GUIDE = { status: "not_started" as const, step: "elegir" as const, deferredAt: null, plate: null };
+  type GuideRow = { status: "not_started" | "in_progress" | "completed"; step: "elegir" | "aprende" | "guarda"; deferredAt: string | null; plate?: GuidePlate | null };
+  const guideOf = (g: GuideRow | null | undefined) => { const x = g ?? EMPTY_GUIDE; return { status: x.status, step: x.step, deferredAt: x.deferredAt, plate: x.plate && plateKnown(x.plate) && x.status === "in_progress" ? x.plate : null }; };
   app.get("/nutrition/guide", async (req) => {
     const [p] = await db.select().from(userPrefs).where(eq(userPrefs.userId, req.userId!)).limit(1);
-    return p?.nutritionGuide ?? { status: "not_started", step: "elegir", deferredAt: null };
+    return guideOf(p?.nutritionGuide as GuideRow | null | undefined);
   });
-  app.put("/nutrition/guide", async (req) => {
+  app.put("/nutrition/guide", async (req, reply) => {
     const b = GuideSchema.parse(req.body); const uid = req.userId!;
+    if (b.plate && !plateKnown(b.plate)) return reply.code(400).send({ error: "UNKNOWN_PLATE" });
     const [p] = await db.select().from(userPrefs).where(eq(userPrefs.userId, uid)).limit(1);
-    const prev = p?.nutritionGuide ?? { status: "not_started" as const, step: "elegir" as const, deferredAt: null };
-    const next = { status: b.status, step: b.step ?? prev.step, deferredAt: b.deferred ? now().toISOString() : b.status === "completed" ? null : prev.deferredAt };
+    const prev = guideOf(p?.nutritionGuide as GuideRow | null | undefined);
+    // Guardar el avance NO toca las preferencias de cifras: la fila nueva queda con numbers_visible = null (todavía no eligió).
+    // completar, o volver a «elegir» sin plato nuevo, limpia el plato; si no se manda `plate`, se conserva el guardado.
+    const plateNext = b.status === "completed" || (b.step === "elegir" && b.plate === undefined) ? null : b.plate === undefined ? prev.plate : b.plate;
+    const next = { status: b.status, step: b.step ?? prev.step, deferredAt: b.deferred ? now().toISOString() : b.status === "completed" ? null : prev.deferredAt, plate: plateNext };
     await db.insert(userPrefs).values({ userId: uid, nutritionGuide: next, updatedAt: now() }).onConflictDoUpdate({ target: userPrefs.userId, set: { nutritionGuide: next, updatedAt: now() } });
     return next;
   });

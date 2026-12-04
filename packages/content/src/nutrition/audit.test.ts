@@ -27,3 +27,13 @@ describe("citas por valor del JSON auditado (insumo del proveedor, no aprobació
     expect(NUTRITION_DISHES.every((d) => d.review.status === "pending" || d.review.reviewer === "Revisor externo R-01")).toBe(true);
   });
 });
+
+import { CORE_HANDS } from "./hands";
+const ALL_DISHES = NUTRITION_DISHES;
+describe("manos del resto del plato", () => {
+  it("todo plato del catálogo dice qué lleva su ficha (nunca se omite la proteína) y solo hay platos que existen", () => {
+    for (const d of ALL_DISHES) expect(CORE_HANDS[d.id]?.length, d.id).toBeGreaterThan(0);
+    for (const id of Object.keys(CORE_HANDS)) expect(ALL_DISHES.some((d) => d.id === id), id).toBe(true);
+    expect(CORE_HANDS["arroz_con_pollo"]!.some((h) => h.hand === "palma" && /pollo/i.test(h.label))).toBe(true);
+  });
+});

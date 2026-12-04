@@ -120,6 +120,17 @@ describe("revisión dominical: dos semanas simuladas", () => {
   });
 });
 
+describe("medidas: el punto de partida se sabe aun con la semana cerrada", () => {
+  it("measures.hasBaseline viene del servidor: sigue siendo cierto después de cerrar (ahí `progress` viene vacío)", async () => {
+    const t = await ready(); at(LOCAL("2026-12-06"));
+    expect((await call(app, t, "GET", "/weekly/current")).json().measures.hasBaseline).toBe(false);
+    await call(app, t, "PUT", "/body/baseline", { weightKg: 92.8 });
+    expect((await complete(t, "review-key-0001")).statusCode).toBe(201);
+    const r = (await call(app, t, "GET", "/weekly/current")).json();
+    expect(r.window.state).toBe("done"); expect(r.progress).toBeNull(); expect(r.measures.hasBaseline).toBe(true);
+  });
+});
+
 describe("medidas y «Desde tu inicio»", () => {
   it("sin línea base el check-in se rechaza; la línea base es única y editable; hay un check-in por semana", async () => {
     const t = await ready(); at(LOCAL("2026-12-02"));

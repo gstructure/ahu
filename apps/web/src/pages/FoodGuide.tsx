@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HAND_OF } from "@ahu/engine";
 import { api, newKey, type NutCatalog, type Nut, type Sel } from "../api";
 import { Choice, ErrorBox, Loading } from "../ui";
@@ -8,13 +8,13 @@ import { InstallInvite } from "../pwa/InstallUI";
 import { useKnowledge } from "../hooks";
 import { KnowledgeCard } from "./Aprender";
 
-export interface GuideState { status: "not_started" | "in_progress" | "completed"; step: "elegir" | "aprende" | "guarda"; deferredAt: string | null }
+export interface GuideState { status: "not_started" | "in_progress" | "completed"; step: "elegir" | "aprende" | "guarda"; deferredAt: string | null; plate?: Plate | null }
 export interface FoodProfile { foodMode: "mano" | "plato" | "calorias" | "macros"; numbersVisible: boolean; protected: boolean; whoCooks: "me" | "other" | "buy_out" | null }
 interface PartOption { qty: number; label: string }
 interface AnalyzedPart { raw: string; normalized: string; componentId: string | null; label: string | null; unit: string | null; options: PartOption[] }
 interface PartsView { numbersHidden: boolean; complete: boolean; unknown: string[]; rows: { id: string; label: string; unit: string; qty: number; hand: "palma" | "puño" | "pulgar" | null; est?: Nut }[]; total?: { est: Nut; min: Nut; max: Nut } }
 export interface CustomPlate { id: string; name: string; createdAt: string; eaten: boolean; view: PartsView }
-type Plate = { kind: "dish"; dishId: string; size: "P" | "M" | "G"; sel?: Sel } | { kind: "parts"; parts: { id: string; qty: number }[]; unknown: string[]; name: string };
+export type Plate = { kind: "dish"; dishId: string; size: "P" | "M" | "G"; sel?: Sel } | { kind: "parts"; parts: { id: string; qty: number }[]; unknown: string[]; name: string };
 // Frases fijas del encargo («todavía no lo tengo»): son el nombre de un estado, no una promesa que se limita sola.
 const NO_LO_TENGO = "todavía no lo tengo"; // lint-lang-allow:why
 const NO_CIFRAS = "Todavía no tenemos cifras de este plato."; // lint-lang-allow:why
@@ -37,13 +37,39 @@ function PlateArt({ hands }: { hands: Set<string> }) {
   );
 }
 
+/** Qué cambia al pasar de Pequeño a Grande: cantidad por parte (la calcula el servidor) y, si hay cifras, la energía. Todo sale del cálculo, no de un dibujo. */
+function SizeCompare({ dishId, sel, size, core }: { dishId: string; sel?: Sel; size: "P" | "M" | "G"; core: string[] }) {
+  const sizes = ["P", "M", "G"] as const;
+  const qs = useQueries({ queries: sizes.map((z) => ({ queryKey: ["guide-size", dishId, z, JSON.stringify(sel ?? null)], queryFn: () => api<{ view: { numbersHidden: boolean; rows: { kind: string; id: string; label: string; qty: number; unit: string }[]; display?: { est: Nut } } }>("/nutrition/compute", { method: "POST", body: { selection: { ...(sel ?? { dishId, beverage: { status: "unset" }, meal: null }), dishId, size: z } } }) })) });
+  if (qs.some((q) => !q.data)) return null;
+  const views = qs.map((q) => q.data!.view);
+  const ids = [...new Set(views.flatMap((v) => v.rows.filter((r) => r.kind === "component" || r.kind === "extra").map((r) => r.id)))];
+  const row = (id: string) => views.map((v) => v.rows.find((r) => r.id === id));
+  const changes = ids.filter((id) => new Set(row(id).map((r) => r?.qty ?? 0)).size > 1).map((id) => row(id).find(Boolean)!.label.toLowerCase());
+  const kcal = views.map((v) => v.display?.est.kcal);
+  return (
+    <section className="card clay" aria-label="Qué cambia con el tamaño" data-testid="size-compare">
+      <h2>Qué cambia con el tamaño</h2>
+      <table className="size-table">
+        <thead><tr><th scope="col"><span className="sr">Parte</span></th>{sizes.map((z) => <th key={z} scope="col" aria-current={z === size ? "true" : undefined} className={z === size ? "on" : ""}>{SIZE_LABEL[z]}</th>)}</tr></thead>
+        <tbody>
+          {ids.map((id) => { const r = row(id); const first = r.find(Boolean)!; return <tr key={id}><th scope="row">{first.label}</th>{r.map((x, i) => <td key={i} className={sizes[i] === size ? "on" : ""}>{x ? `${x.qty} ${x.qty === 1 ? "porción" : "porciones"}` : "—"}</td>)}</tr>; })}
+          {core.length > 0 && <tr><th scope="row">{core.join(", ")}</th>{sizes.map((z, i) => <td key={z} className={z === size ? "on" : ""}>{["más chico", "normal", "más grande"][i]}</td>)}</tr>}
+          {kcal.every((k) => k !== undefined) && <tr><th scope="row">Energía</th>{kcal.map((k, i) => <td key={i} className={sizes[i] === size ? "on" : ""}>≈ {k} kcal</td>)}</tr>}
+        </tbody>
+      </table>
+      <p className="hint">{changes.length ? `Al subir de tamaño cambia: ${changes.join(" y ")}.` : "Las partes que se pueden separar se quedan igual."}{core.length ? ` ${core.join(", ")} va dentro del resto del plato: crece o se achica con el tamaño.` : ""}</p>
+    </section>
+  );
+}
+
 function nutOf(v: { display?: { est: Nut; min: Nut; max: Nut }; total?: { est: Nut; min: Nut; max: Nut } } | undefined) { return v?.display ?? v?.total; }
 
 export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: { cat: NutCatalog; guide: GuideState; onDirect: () => void; onFreeConstructor: (sel: Sel) => void }) {
   const qc = useQueryClient();
   const profile = useFoodProfile(); const know = useKnowledge();
   const [step, setStep] = useState<GuideState["step"]>(guide.status === "in_progress" ? guide.step : "elegir");
-  const [plate, setPlate] = useState<Plate | null>(null);
+  const [plate, setPlate] = useState<Plate | null>(guide.status === "in_progress" ? guide.plate ?? null : null); // el servidor guarda también el plato: volver aquí retoma el mismo
   const [mode, setMode] = useState<"pick" | "ejecutivo" | "parts">("pick");
   const [tab, setTab] = useState<"mano" | "macros" | "calorias">("mano");
   const [deep, setDeep] = useState(false);
@@ -53,9 +79,11 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   const setGuide = useMutation({
-    mutationFn: (b: { status: GuideState["status"]; step?: GuideState["step"]; deferred?: boolean }) => api<GuideState>("/nutrition/guide", { method: "PUT", body: b }),
+    mutationFn: (b: { status: GuideState["status"]; step?: GuideState["step"]; deferred?: boolean; plate?: Plate | null }) => api<GuideState>("/nutrition/guide", { method: "PUT", body: b }),
     onSuccess: (g) => qc.setQueryData(["nut-guide"], g),
   });
+  /** Elegir (o cambiar) el plato y pasar de paso: el plato se guarda con el paso. */
+  const pick = (p: Plate, s: GuideState["step"]) => { setPlate(p); setStep(s); setGuide.mutate({ status: "in_progress", step: s, plate: p }); setTimeout(() => titleRef.current?.focus(), 0); };
   const go = (s: GuideState["step"]) => { setStep(s); setGuide.mutate({ status: "in_progress", step: s }); setTimeout(() => titleRef.current?.focus(), 0); };
   const prefs = useMutation({
     mutationFn: (whoCooks: "me" | "buy_out") => api("/nutrition/prefs", { method: "PUT", body: { whoCooks } }),
@@ -68,17 +96,17 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
   const view = useQuery({
     queryKey: ["guide-view", JSON.stringify(plate)],
     enabled: !!plate && step !== "elegir",
-    queryFn: async (): Promise<{ hands: Set<string>; rows: { id: string; label: string; hand: string | null }[]; nut: Nut | undefined; range: { min: Nut; max: Nut } | undefined; hidden: boolean; complete: boolean; unknown: string[]; dishName: string }> => {
+    queryFn: async (): Promise<{ core: { hand: string; label: string }[]; hands: Set<string>; rows: { id: string; label: string; hand: string | null }[]; nut: Nut | undefined; range: { min: Nut; max: Nut } | undefined; hidden: boolean; complete: boolean; unknown: string[]; dishName: string }> => {
       if (plate!.kind === "dish") {
         const sel: Sel = plate!.sel ? { ...plate!.sel, size: plate!.size } : { dishId: plate!.dishId, size: plate!.size, beverage: { status: "unset" }, meal: null };
-        const r = await api<{ view: { numbersHidden: boolean; coverage: { complete: boolean }; rows: { id: string; label: string; kind: string }[]; display?: { est: Nut; min: Nut; max: Nut } } }>("/nutrition/compute", { method: "POST", body: { selection: sel, reveal: true } });
+        const r = await api<{ view: { numbersHidden: boolean; coverage: { complete: boolean; reasons?: string[] }; rows: { id: string; label: string; kind: string }[]; display?: { est: Nut; min: Nut; max: Nut } } }>("/nutrition/compute", { method: "POST", body: { selection: sel, reveal: true } });
         const rows = r.view.rows.filter((x) => x.kind !== "core").map((x) => ({ id: x.id, label: x.label, hand: HAND_OF[x.id] ?? null }));
-        const d = nutOf(r.view); return { hands: new Set(rows.map((x) => x.hand).filter(Boolean) as string[]), rows, nut: d?.est, range: d ? { min: d.min, max: d.max } : undefined, hidden: r.view.numbersHidden, complete: r.view.coverage.complete, unknown: [], dishName: cat.dishes.find((x) => x.id === (plate as { dishId: string }).dishId)?.name ?? "" };
+        const d = nutOf(r.view); const core = cat.dishes.find((x) => x.id === plate!.dishId)?.coreHands ?? []; return { core, hands: new Set([...rows.map((x) => x.hand), ...core.map((c) => c.hand)].filter(Boolean) as string[]), rows, nut: d?.est, range: d ? { min: d.min, max: d.max } : undefined, hidden: r.view.numbersHidden, complete: r.view.coverage.complete || (r.view.coverage.reasons ?? []).every((x) => x === "beverage_unset" || x === "meal_unconfirmed"), unknown: [], dishName: cat.dishes.find((x) => x.id === (plate as { dishId: string }).dishId)?.name ?? "" };
       }
       const p = plate as Extract<Plate, { kind: "parts" }>;
       const r = await api<PartsView>("/nutrition/parts/compute", { method: "POST", body: { parts: p.parts, unknown: p.unknown, reveal: true } });
       const rows = r.rows.map((x) => ({ id: x.id, label: x.label, hand: x.hand }));
-      const d = nutOf(r); return { hands: new Set(rows.map((x) => x.hand).filter(Boolean) as string[]), rows, nut: d?.est, range: d ? { min: d.min, max: d.max } : undefined, hidden: r.numbersHidden, complete: r.complete, unknown: r.unknown, dishName: p.name };
+      const d = nutOf(r); return { core: [], hands: new Set(rows.map((x) => x.hand).filter(Boolean) as string[]), rows, nut: d?.est, range: d ? { min: d.min, max: d.max } : undefined, hidden: r.numbersHidden, complete: r.complete, unknown: r.unknown, dishName: p.name };
     },
   });
 
@@ -136,15 +164,15 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
         {mode === "pick" && <>
           <ul className="dish-list" aria-label="Platos para empezar">
             {dishes.map((d) => (
-              <li key={d.id}><button className="btn ghost dish-btn" onClick={() => { setPlate({ kind: "dish", dishId: d.id, size: "M" }); go("aprende"); }}>
+              <li key={d.id}><button className="btn ghost dish-btn" onClick={() => pick({ kind: "dish", dishId: d.id, size: "M" }, "aprende")}>
                 <span><strong>{d.name}</strong><span className="hint" style={{ display: "block" }}>{d.tag}</span></span></button></li>
             ))}
             {cat.dishes.some((d) => d.ejecutivo) && <li><button className="btn ghost dish-btn" onClick={() => setMode("ejecutivo")}><span><strong>Almuerzo ejecutivo</strong><span className="hint" style={{ display: "block" }}>Sopa, segundo y jugo</span></span></button></li>}
           </ul>
           <button className="btn select" onClick={() => setMode("parts")}>No está mi plato · Armar por partes</button>
         </>}
-        {mode === "ejecutivo" && <Ejecutivo cat={cat} onBack={() => setMode("pick")} onPick={(sel, name) => { setPlate({ kind: "dish", dishId: sel.dishId, size: "M", sel }); void name; go("aprende"); }} />}
-        {mode === "parts" && <PartsBuilder onBack={() => setMode("pick")} onDone={(p) => { setPlate(p); go("aprende"); }} />}
+        {mode === "ejecutivo" && <Ejecutivo cat={cat} onBack={() => setMode("pick")} onPick={(sel, name) => { void name; pick({ kind: "dish", dishId: sel.dishId, size: "M", sel }, "aprende"); }} />}
+        {mode === "parts" && <PartsBuilder onBack={() => setMode("pick")} onDone={(p) => pick(p, "aprende")} />}
         <p><button className="btn ghost" onClick={() => { setGuide.mutate({ status: guide.status === "completed" ? "completed" : "in_progress", step: "elegir", deferred: true }); onDirect(); }}>Registrar directamente</button></p>
       </main>
     );
@@ -173,7 +201,7 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
               <PlateArt hands={v.hands} />
               <ul>
                 {(["palma", "puño", "pulgar"] as const).filter((h) => v.hands.has(h)).map((h) => (
-                  <li key={h}><strong>{HAND_NAME[h]}</strong> · {HAND_WHAT[h]}: {v.rows.filter((r) => r.hand === h).map((r) => r.label).join(", ")}</li>
+                  <li key={h}><strong>{HAND_NAME[h]}</strong> · {HAND_WHAT[h]}: {[...new Set([...v.core.filter((c) => c.hand === h).map((c) => c.label), ...v.rows.filter((r) => r.hand === h).map((r) => r.label)])].join(", ")}</li>
                 ))}
                 <li><strong>Vegetales</strong> · sin medida: llena lo que quede del plato.</li>
               </ul>
@@ -214,12 +242,13 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
           <legend>¿Qué tan grande fue?</legend>
           <div className="row">
             {(["P", "M", "G"] as const).map((s) => (
-              <Choice key={s} type="radio" name="tam" checked={dish.size === s} onChange={() => { keyRef.current = newKey(); setPlate({ ...dish, size: s }); }}>
+              <Choice key={s} type="radio" name="tam" checked={dish.size === s} onChange={() => { keyRef.current = newKey(); const np = { ...dish, size: s }; setPlate(np); setGuide.mutate({ status: "in_progress", step: "guarda", plate: np }); }}>
                 <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="16" fill="none" stroke="var(--tinta-2, #4a544e)" strokeWidth="1.5" /><circle cx="18" cy="18" r={16 * { P: 0.45, M: 0.65, G: 0.9 }[s]} fill="var(--selva-suave, #cfe3d9)" stroke="var(--selva, #1f5a45)" strokeWidth="1.5" /></svg> <strong>{SIZE_LABEL[s]}</strong>
               </Choice>
             ))}
           </div>
-          <p className="hint">La bebida y la sopa quedan sin anotar; si quieres, <button className="btn ghost" style={{ minHeight: 36 }} onClick={() => onFreeConstructor(dish.sel ?? { dishId: dish.dishId, size: dish.size, beverage: { status: "unset" }, meal: null })}>ajústalas en el Constructor</button>.</p>
+          {dish && <SizeCompare dishId={dish.dishId} {...(dish.sel ? { sel: dish.sel } : {})} size={dish.size} core={(v?.core ?? []).map((c) => c.label)} />}
+      <p className="hint">La bebida y la sopa quedan sin anotar; si quieres, <button className="btn ghost" style={{ minHeight: 36 }} onClick={() => onFreeConstructor(dish.sel ?? { dishId: dish.dishId, size: dish.size, beverage: { status: "unset" }, meal: null })}>ajústalas en el Constructor</button>.</p>
         </fieldset>
       )}
       {save.isError && <ErrorBox error={save.error} onRetry={() => save.mutate(save.variables ?? "will")} />}

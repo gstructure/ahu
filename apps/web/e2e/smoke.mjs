@@ -96,6 +96,8 @@ await page.getByLabel("Estatura (cm)").fill("172");
 await page.getByRole("button", { name: "Armar mi plan" }).click();
 await page.getByRole("heading", { name: "Tu primera semana" }).waitFor();
 ok("el plan aparece con los días y las sesiones A y B", (await page.getByText("Sesión A").count()) > 0 || (await page.getByText(/Día A|\bA\b/).count()) > 0);
+{ const t = await page.locator("main").innerText(); // cada tarjeta dice los músculos que su sesión trabaja de verdad
+  ok("plan: las tarjetas nombran los músculos reales de cada sesión (nada de «piernas, pecho y espalda» fijo)", !/Piernas, pecho y espalda/i.test(t) && /Piernas y glúteo/.test(t) && /pecho/i.test(t) && /hombros/.test(t)); }
 ok("plan: un solo rosa", (await pinkCount()) === 1);
 await shot("05-plan");
 
@@ -238,6 +240,22 @@ const dishBtn = (name) => page.locator(".dish-btn", { hasText: name });
 await page.getByRole("link", { name: "Comer", exact: true }).click();
 await page.getByTestId("guide-elegir").waitFor();
 ok("guía: Comer abre el paso 1 (elegir) con «Cocinan en casa / Compro fuera» y sin lista larga", await page.getByRole("radio", { name: "Compro fuera" }).isVisible() && (await page.locator(".dish-list li").count()) <= 4);
+// Revisión: el plato elegido sobrevive a salir de Comer, Mano enseña también la proteína y el tamaño se compara con datos del cálculo.
+await dishBtn("Arroz con pollo").click();
+await page.getByTestId("guide-aprende").waitFor(); await page.getByTestId("tab-mano").waitFor();
+{ const m = await page.getByTestId("tab-mano").innerText(); ok("guía: «Arroz con pollo» en Mano nombra el pollo (palma) además del arroz y el maduro, sin cifras", /Palma[^\n]*Pollo/.test(m) && /Puño[^\n]*arroz/i.test(m) && !/kcal|\d+\s*g\b/.test(m), m.replace(/\n/g, "|")); }
+await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { level: 1, name: "Yo" }).waitFor();
+await page.getByRole("link", { name: "Comer", exact: true }).click();
+await page.getByTestId("guide-aprende").waitFor({ timeout: 10000 });
+ok("guía: al volver de Yo sigue en el paso 2 con «Arroz con pollo» (no regresa al paso 1)", (await page.getByRole("heading", { level: 1 }).innerText()) === "Arroz con pollo");
+await page.getByRole("button", { name: "Seguir", exact: true }).click(); await page.getByTestId("guide-guarda").waitFor();
+await page.getByTestId("size-compare").waitFor();
+const cmp = await page.getByTestId("size-compare").innerText();
+ok("guía: «Qué cambia con el tamaño» muestra cantidades por parte para Pequeño, Normal y Grande", /Pequeño/.test(cmp) && /Normal/.test(cmp) && /Grande/.test(cmp) && /arroz/i.test(cmp) && /Al subir de tamaño cambia/.test(cmp) && /2 porciones/.test(cmp) && !/\d+\s*g\b/.test(cmp), cmp.replace(/\n/g, "|"));
+await page.reload(); await page.getByTestId("guide-guarda").waitFor({ timeout: 10000 });
+ok("guía: recargar en el paso 3 conserva el plato", (await page.getByRole("heading", { level: 1 }).innerText()) === "Arroz con pollo");
+await page.getByRole("button", { name: "‹ Volver" }).click(); await page.getByTestId("guide-aprende").waitFor();
+await page.getByRole("button", { name: "‹ Cambiar de plato" }).click(); await page.getByTestId("guide-elegir").waitFor();
 await page.getByRole("button", { name: /Armar por partes/ }).click();
 await page.getByLabel("¿Qué tiene tu plato?").fill("arroz, pollo y ensalada de chochos");
 await page.getByRole("button", { name: "Separar por partes" }).click();
