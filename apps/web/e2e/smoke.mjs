@@ -105,12 +105,16 @@ await shot("05-plan");
 await page.reload();
 await page.getByRole("heading", { name: "Tu primera semana" }).waitFor();
 ok("recargar conserva el plan", true);
-// Los días se eligen para que HOY sea día de entreno (el recorrido no depende del día en que corra la prueba).
+// Los días se eligen para que HOY y los dos días siguientes sean de entreno: el recorrido no depende del día de la semana en que corra la prueba
+// (con el reparto por defecto, un viernes o un lunes dan un «Hoy» distinto al de un jueves).
 {
   const FULL = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
   const wd = (new Date(Date.now() - 5 * 3600_000).getUTCDay() + 6) % 7;
-  const todayBtn = page.getByRole("button", { name: new RegExp(`^${FULL[wd]}, `) });
-  if (/libre/.test((await todayBtn.getAttribute("aria-label")) ?? "")) { await page.locator('.day-btn[aria-pressed="true"]').first().click(); await todayBtn.click(); }
+  const want = new Set([wd, (wd + 1) % 7, (wd + 2) % 7]);
+  const btn = (d) => page.getByRole("button", { name: new RegExp(`^${FULL[d]}, `) });
+  const pressed = async (d) => !/libre/.test((await btn(d).getAttribute("aria-label")) ?? "");
+  for (let d = 0; d < 7; d++) if (!want.has(d) && await pressed(d)) await btn(d).click();
+  for (let d = 0; d < 7; d++) if (want.has(d) && !(await pressed(d))) await btn(d).click();
 }
 
 // Paso 1 → paso 2 (un solo consentimiento) → puente «Tu semana está lista»

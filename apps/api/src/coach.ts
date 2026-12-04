@@ -104,6 +104,15 @@ export async function buildContext(db: Db, uid: string, now: Date, memoryOn: boo
   };
 }
 
+const FILL_ORDER = [0, 2, 4, 1, 3, 5, 6]; // lunes, miércoles, viernes, martes, jueves…
+/** Conserva los días elegidos al cambiar cuántos días por semana: recorta o completa de forma determinista. `null` = sin elección previa. */
+export function carryTrainingDays(prev: readonly number[] | null, n: number | null): number[] | null {
+  if (!prev || !prev.length || !n) return null;
+  const days = [...prev].sort((a, b) => a - b).slice(0, n);
+  for (const d of FILL_ORDER) if (days.length < n && !days.includes(d)) days.push(d);
+  return days.sort((a, b) => a - b);
+}
+
 /** Aplica un cambio de disponibilidad: valida contra el catálogo (selectPlan) ANTES de escribir; si no hay variante publicada, no cambia nada. */
 export async function applyAvailability(tx: Db, deps: Pick<CoachDeps, "allowDemo" | "now">, uid: string, proposalId: string, action: Extract<CoachAction, { type: "change_availability" }>) {
   const [prev] = await tx.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
@@ -113,9 +122,12 @@ export async function applyAvailability(tx: Db, deps: Pick<CoachDeps, "allowDemo
   if (sel.status !== "proposed") return { ok: false as const, reason: "not_applicable" as const };
   const hash = sha(stable(merged));
   const [asm] = await tx.insert(assessments).values({ userId: uid, version: prev.version + 1, data: merged, hash }).returning();
+  // Los días de entreno que la persona eligió no se pierden al cambiar la disponibilidad (si cambia la cantidad, se recorta o se completa).
+  const [cur] = await tx.select().from(plans).where(and(eq(plans.userId, uid), eq(plans.status, "accepted"))).orderBy(desc(plans.createdAt)).limit(1);
+  const newDays = carryTrainingDays(cur?.trainingDays ?? null, (merged as { daysPerWeek?: number }).daysPerWeek ?? null);
   await tx.update(plans).set({ status: "superseded", supersededAt: deps.now() }).where(and(eq(plans.userId, uid), inArray(plans.status, ["accepted", "proposed"])));
   const [plan] = await tx.insert(plans).values({
-    userId: uid, assessmentId: asm!.id, assessmentHash: hash, status: "accepted", acceptedAt: deps.now(),
+    userId: uid, assessmentId: asm!.id, assessmentHash: hash, status: "accepted", acceptedAt: deps.now(), trainingDays: newDays,
     route: sel.screening.route, selection: sel, rulesVersion: RULES_VERSION,
   }).returning();
   await tx.insert(planAcceptances).values({ userId: uid, planId: plan!.id, idempotencyKey: `coach:${proposalId}` });

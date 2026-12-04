@@ -264,6 +264,23 @@ describe("propuestas: propuesto ≠ aceptado", () => {
     expect((await db.select().from(schema.events)).filter((e) => e.name === "coach_proposal_accepted")).toHaveLength(1);
   });
 
+  it("aceptar un cambio de disponibilidad conserva los días de entreno elegidos (recortados al nuevo número)", async () => {
+    const { p } = fake([reply({ scenario: "A", intervention: "PRA", visible_text: "Puedo proponerte dos sesiones. ¿Lo dejamos así?", proposed_action: action() })]);
+    const app = mk(p); const t = await ready(app);
+    await db.update(schema.plans).set({ trainingDays: [1, 3, 5] }); // martes, jueves y sábado
+    const r = await propose(app, t);
+    await call(app, t, "POST", `/coach/proposals/${r.proposal.id}/accept`, undefined, { "idempotency-key": "coach-key-0003" });
+    const acc = (await db.select().from(schema.plans)).filter((x) => x.status === "accepted");
+    expect(acc).toHaveLength(1); expect(acc[0]!.trainingDays).toEqual([1, 3]);
+  });
+  it("carryTrainingDays: igual, recorta, completa y respeta «sin elección previa»", async () => {
+    const { carryTrainingDays } = await import("../src/coach.ts");
+    expect(carryTrainingDays([0, 2, 4], 3)).toEqual([0, 2, 4]);
+    expect(carryTrainingDays([4, 0, 2], 2)).toEqual([0, 2]);
+    expect(carryTrainingDays([1, 3], 4)).toEqual([0, 1, 2, 3]);
+    expect(carryTrainingDays(null, 3)).toBeNull();
+  });
+
   it("si el plan cambió desde la propuesta, se revalida y no se aplica (STALE)", async () => {
     const { p } = fake([reply({ scenario: "A", intervention: "PRA", visible_text: "Puedo proponerte dos sesiones. ¿Lo dejamos así?", proposed_action: action() })]);
     const app = mk(p); const t = await ready(app);
