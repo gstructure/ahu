@@ -11,8 +11,9 @@ import { KnowledgeCard } from "./Aprender";
 export interface GuideState { status: "not_started" | "in_progress" | "completed"; step: "elegir" | "aprende" | "guarda"; deferredAt: string | null; plate?: Plate | null }
 export interface FoodProfile { foodMode: "mano" | "plato" | "calorias" | "macros"; numbersVisible: boolean; protected: boolean; whoCooks: "me" | "other" | "buy_out" | null }
 interface PartOption { qty: number; label: string }
-interface AnalyzedPart { raw: string; normalized: string; componentId: string | null; label: string | null; unit: string | null; options: PartOption[] }
-interface PartsView { numbersHidden: boolean; complete: boolean; unknown: string[]; rows: { id: string; label: string; unit: string; qty: number; hand: "palma" | "puño" | "pulgar" | null; est?: Nut }[]; total?: { est: Nut; min: Nut; max: Nut } }
+interface AnalyzedPart { raw: string; normalized: string; componentId: string | null; status: "known" | "maybe" | "unknown"; mods: string[]; label: string | null; unit: string | null; options: PartOption[]; similar?: { id: string; label: string }[]; suggest?: { name: string; parts: { id: string; label: string }[] } }
+interface PartQuestion { id: string; component: string; ask: string; options: { id: string; label: string; add?: { id: string; qty: number }; swap?: string }[] }
+interface PartsView { numbersHidden: boolean; complete: boolean; unknown: string[]; missingNote: string | null; rows: { id: string; label: string; short: string; unit: string; qty: number; hand: "palma" | "puño" | "pulgar" | null; handText: string | null; est?: Nut }[]; total?: { est: Nut; min: Nut; max: Nut }; macroLines?: { protein: string; carbs: string; fat: string } }
 export interface CustomPlate { id: string; name: string; createdAt: string; eaten: boolean; view: PartsView }
 export type Plate = { kind: "dish"; dishId: string; size: "P" | "M" | "G"; sel?: Sel } | { kind: "parts"; parts: { id: string; qty: number }[]; unknown: string[]; name: string };
 // Frases fijas del encargo («todavía no lo tengo»): son el nombre de un estado, no una promesa que se limita sola.
@@ -21,16 +22,18 @@ const NO_CIFRAS = "Todavía no tenemos cifras de este plato."; // lint-lang-allo
 const SIZE_LABEL = { P: "Pequeño", M: "Normal", G: "Grande" } as const;
 const HAND_NAME = { palma: "Palma", puño: "Puño", pulgar: "Pulgar" } as const;
 const HAND_WHAT = { palma: "proteína", puño: "carbohidrato", pulgar: "grasa" } as const;
+const HAND_DOES = { palma: "La palma mide la proteína: es lo que ayuda a mantener y reparar el músculo.", puño: "El puño mide el carbohidrato: es la energía del plato para moverte y entrenar.", pulgar: "El pulgar mide la grasa: con poca cantidad ya rinde." } as const;
+const MACRO_LINES = { protein: "La proteína ayuda a mantener el músculo mientras entrenas.", carbs: "Los carbohidratos son la energía que usas para moverte y entrenar.", fat: "La grasa ayuda a absorber vitaminas y a sentirte satisfecha o satisfecho." } as const;
 
 export const useGuide = () => useQuery({ queryKey: ["nut-guide"], queryFn: () => api<GuideState>("/nutrition/guide") });
 export const useFoodProfile = () => useQuery({ queryKey: ["food-profile"], queryFn: () => api<FoodProfile>("/nutrition/profile") });
 export const useCustomPlates = () => useQuery({ queryKey: ["custom-plates"], queryFn: () => api<CustomPlate[]>("/plates/custom") });
 
 /** Dibujo del plato armado con lo que de verdad tiene (decorativo: el texto de al lado dice lo mismo). */
-function PlateArt({ hands }: { hands: Set<string> }) {
-  const slot = (key: string, cx: number, cy: number, r: number, on: boolean) => on ? <circle key={key} cx={cx} cy={cy} r={r} fill="var(--selva-suave, #cfe3d9)" stroke="var(--selva, #1f5a45)" strokeWidth="1.5" /> : null;
+function PlateArt({ hands, active, size = 96 }: { hands: Set<string>; active?: string | null; size?: number }) {
+  const slot = (key: string, cx: number, cy: number, r: number, on: boolean) => on ? <circle key={key} cx={cx} cy={cy} r={r} data-hand={key} data-active={active === key ? "true" : undefined} fill={active === key ? "var(--selva, #1f5a45)" : "var(--selva-suave, #cfe3d9)"} stroke="var(--selva, #1f5a45)" strokeWidth={active === key ? 3 : 1.5} /> : null;
   return (
-    <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true" focusable="false" data-testid="plate-art">
+    <svg width={size} height={size} viewBox="0 0 96 96" aria-hidden="true" focusable="false" data-testid="plate-art">
       <circle cx="48" cy="48" r="44" fill="none" stroke="var(--tinta-2, #4a544e)" strokeWidth="1.5" />
       {slot("palma", 34, 38, 14, hands.has("palma"))}{slot("puño", 62, 42, 12, hands.has("puño"))}{slot("pulgar", 48, 68, 7, hands.has("pulgar"))}
     </svg>
@@ -73,6 +76,8 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
   const [mode, setMode] = useState<"pick" | "ejecutivo" | "parts">("pick");
   const [tab, setTab] = useState<"mano" | "macros" | "calorias">("mano");
   const [deep, setDeep] = useState(false);
+  const [hand, setHand] = useState<"palma" | "puño" | "pulgar" | null>(null);
+  const firstHand = (() => { try { return localStorage.getItem("ahu-mano-visto") !== "1"; } catch { return true; } })();
   const [chosen, setChosen] = useState<null | { requested: string; pendingReview: boolean }>(null);
   const [done, setDone] = useState<null | { practiced: boolean; eaten: boolean }>(null);
   const keyRef = useRef(newKey());
@@ -96,17 +101,17 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
   const view = useQuery({
     queryKey: ["guide-view", JSON.stringify(plate)],
     enabled: !!plate && step !== "elegir",
-    queryFn: async (): Promise<{ core: { hand: string; label: string }[]; hands: Set<string>; rows: { id: string; label: string; hand: string | null }[]; nut: Nut | undefined; range: { min: Nut; max: Nut } | undefined; hidden: boolean; complete: boolean; unknown: string[]; dishName: string }> => {
+    queryFn: async (): Promise<{ core: { hand: string; label: string }[]; hands: Set<string>; rows: { id: string; label: string; hand: string | null; handText?: string | null; est?: Nut }[]; macroLines: boolean; nut: Nut | undefined; range: { min: Nut; max: Nut } | undefined; hidden: boolean; complete: boolean; missingNote: string | null; unknown: string[]; dishName: string }> => {
       if (plate!.kind === "dish") {
         const sel: Sel = plate!.sel ? { ...plate!.sel, size: plate!.size } : { dishId: plate!.dishId, size: plate!.size, beverage: { status: "unset" }, meal: null };
-        const r = await api<{ view: { numbersHidden: boolean; coverage: { complete: boolean; reasons?: string[] }; rows: { id: string; label: string; kind: string }[]; display?: { est: Nut; min: Nut; max: Nut } } }>("/nutrition/compute", { method: "POST", body: { selection: sel, reveal: true } });
-        const rows = r.view.rows.filter((x) => x.kind !== "core").map((x) => ({ id: x.id, label: x.label, hand: HAND_OF[x.id] ?? null }));
-        const d = nutOf(r.view); const core = cat.dishes.find((x) => x.id === plate!.dishId)?.coreHands ?? []; return { core, hands: new Set([...rows.map((x) => x.hand), ...core.map((c) => c.hand)].filter(Boolean) as string[]), rows, nut: d?.est, range: d ? { min: d.min, max: d.max } : undefined, hidden: r.view.numbersHidden, complete: r.view.coverage.complete || (r.view.coverage.reasons ?? []).every((x) => x === "beverage_unset" || x === "meal_unconfirmed"), unknown: [], dishName: cat.dishes.find((x) => x.id === (plate as { dishId: string }).dishId)?.name ?? "" };
+        const r = await api<{ view: { numbersHidden: boolean; coverage: { complete: boolean; reasons?: string[] }; rows: { id: string; label: string; kind: string; est?: Nut }[]; display?: { est: Nut; min: Nut; max: Nut } } }>("/nutrition/compute", { method: "POST", body: { selection: sel, reveal: true } });
+        const rows = r.view.rows.filter((x) => x.kind !== "core").map((x) => ({ id: x.id, label: x.label, hand: HAND_OF[x.id] ?? null, ...(x.est ? { est: x.est } : {}) }));
+        const d = nutOf(r.view); const core = cat.dishes.find((x) => x.id === plate!.dishId)?.coreHands ?? []; return { core, hands: new Set([...rows.map((x) => x.hand), ...core.map((c) => c.hand)].filter(Boolean) as string[]), rows, macroLines: true, nut: d?.est, range: d ? { min: d.min, max: d.max } : undefined, hidden: r.view.numbersHidden, complete: r.view.coverage.complete || (r.view.coverage.reasons ?? []).every((x) => x === "beverage_unset" || x === "meal_unconfirmed"), missingNote: null, unknown: [], dishName: cat.dishes.find((x) => x.id === (plate as { dishId: string }).dishId)?.name ?? "" };
       }
       const p = plate as Extract<Plate, { kind: "parts" }>;
       const r = await api<PartsView>("/nutrition/parts/compute", { method: "POST", body: { parts: p.parts, unknown: p.unknown, reveal: true } });
-      const rows = r.rows.map((x) => ({ id: x.id, label: x.label, hand: x.hand }));
-      const d = nutOf(r); return { core: [], hands: new Set(rows.map((x) => x.hand).filter(Boolean) as string[]), rows, nut: d?.est, range: d ? { min: d.min, max: d.max } : undefined, hidden: r.numbersHidden, complete: r.complete, unknown: r.unknown, dishName: p.name };
+      const rows = r.rows.map((x) => ({ id: x.id, label: x.short, hand: x.hand, handText: x.handText, ...(x.est ? { est: x.est } : {}) }));
+      const d = nutOf(r); return { core: [], hands: new Set(rows.map((x) => x.hand).filter(Boolean) as string[]), rows, macroLines: true, nut: d?.est, range: d ? { min: d.min, max: d.max } : undefined, hidden: r.numbersHidden, complete: r.complete, missingNote: r.missingNote, unknown: r.unknown, dishName: p.name };
     },
   });
 
@@ -169,7 +174,7 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
             ))}
             {cat.dishes.some((d) => d.ejecutivo) && <li><button className="btn ghost dish-btn" onClick={() => setMode("ejecutivo")}><span><strong>Almuerzo ejecutivo</strong><span className="hint" style={{ display: "block" }}>Sopa, segundo y jugo</span></span></button></li>}
           </ul>
-          <button className="btn select" onClick={() => setMode("parts")}>No está mi plato · Armar por partes</button>
+          <button className="btn ghost" onClick={() => setMode("parts")}>No está mi plato · Armar por partes</button>
         </>}
         {mode === "ejecutivo" && <Ejecutivo cat={cat} onBack={() => setMode("pick")} onPick={(sel, name) => { void name; pick({ kind: "dish", dishId: sel.dishId, size: "M", sel }, "aprende"); }} />}
         {mode === "parts" && <PartsBuilder onBack={() => setMode("pick")} onDone={(p) => pick(p, "aprende")} />}
@@ -198,24 +203,41 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
           </div>}
           <section className="card clay" role="tabpanel" aria-label={TAB_NAME[t]} data-testid={`tab-${t}`}>
             {t === "mano" && <>
-              <PlateArt hands={v.hands} />
-              <ul>
-                {(["palma", "puño", "pulgar"] as const).filter((h) => v.hands.has(h)).map((h) => (
-                  <li key={h}><strong>{HAND_NAME[h]}</strong> · {HAND_WHAT[h]}: {[...new Set([...v.core.filter((c) => c.hand === h).map((c) => c.label), ...v.rows.filter((r) => r.hand === h).map((r) => r.label)])].join(", ")}</li>
-                ))}
+              {firstHand && <p className="hint" data-testid="mide-mano"><strong>Mide con tu mano.</strong> Toca cada parte para ver qué mide.</p>}
+              <PlateArt hands={v.hands} active={hand} />
+              <ul className="hand-list">
+                {(["palma", "puño", "pulgar"] as const).filter((h) => v.hands.has(h)).map((h) => {
+                  const names = [...new Set([...v.core.filter((c) => c.hand === h).map((c) => c.label), ...v.rows.filter((r) => r.hand === h).map((r) => r.handText ?? r.label)])].join(", ");
+                  return (
+                    <li key={h}>
+                      <button type="button" className="btn ghost hand-btn" aria-pressed={hand === h} onClick={() => { setHand(hand === h ? null : h); try { localStorage.setItem("ahu-mano-visto", "1"); } catch { /* sin almacenamiento */ } }}>
+                        <strong>{HAND_NAME[h]}</strong> · {HAND_WHAT[h]}: {names}
+                      </button>
+                      {hand === h && <p className="hint" role="status" data-testid="hand-does">{HAND_DOES[h]}</p>}
+                    </li>
+                  );
+                })}
                 <li><strong>Vegetales</strong> · sin medida: llena lo que quede del plato.</li>
               </ul>
               {v.rows.some((r) => r.id === "menestra") && <p className="hint">La menestra es legumbre: la contamos como carbohidrato con proteína, una sola vez.</p>}
+              {v.rows.some((r) => !r.hand && r.handText === null) && <p className="hint">Lo que no tiene medida de mano (bebidas, caldos) queda anotado sin medida.</p>}
               <p className="hint">Es una referencia visual para mirar tu plato, no una meta.</p>
             </>}
-            {t === "macros" && (v.nut ? <><p className="mono">Proteína ≈ {v.nut.protein_g} g · Carbohidratos ≈ {v.nut.carbs_g} g · Grasa ≈ {v.nut.fat_g} g</p><p className="hint">Estimación de referencia, no una meta.</p></> : <p>{NO_CIFRAS}</p>)}
-            {t === "calorias" && (v.nut ? <><p className="timer" aria-label="Energía estimada">≈ {v.nut.kcal} kcal</p>{v.range && <p className="hint">Podría estar entre {v.range.min.kcal} y {v.range.max.kcal} kcal según cómo se prepare.</p>}</> : <p>{NO_CIFRAS}</p>)}
-            {!v.complete && <p className="hint" role="status">Registro parcial: {v.unknown.length ? `«${v.unknown.join("», «")}» ${NO_LO_TENGO} y queda sin cifras.` : "falta algún dato del plato."}</p>}
+            {t === "macros" && (v.nut || v.rows.some((r) => r.est) ? <>
+              <ul className="part-rows" data-testid="macro-rows">{v.rows.filter((r) => r.est).map((r) => <li key={r.id}><strong>{r.label}</strong> · P {r.est!.protein_g} g · C {r.est!.carbs_g} g · G {r.est!.fat_g} g</li>)}</ul>
+              {v.nut ? <p className="mono">Proteína ≈ {v.nut.protein_g} g · Carbohidratos ≈ {v.nut.carbs_g} g · Grasa ≈ {v.nut.fat_g} g</p> : <p className="hint">{v.missingNote}</p>}
+              <p className="hint">{MACRO_LINES.protein} {MACRO_LINES.carbs} {MACRO_LINES.fat}</p>
+              <p className="hint">Estimación de referencia, no una meta.</p></> : <p>{v.missingNote ?? NO_CIFRAS}</p>)}
+            {t === "calorias" && (v.nut || v.rows.some((r) => r.est) ? <>
+              <ul className="part-rows" data-testid="kcal-rows">{v.rows.filter((r) => r.est).map((r) => <li key={r.id}><strong>{r.label}</strong> · ≈ {r.est!.kcal} kcal</li>)}</ul>
+              {v.nut ? <p className="timer" aria-label="Energía estimada">≈ {v.nut.kcal} kcal</p> : <p className="hint">{v.missingNote}</p>}
+              {v.nut && v.range && <p className="hint">Podría estar entre {v.range.min.kcal} y {v.range.max.kcal} kcal según cómo se prepare.</p>}</> : <p>{v.missingNote ?? NO_CIFRAS}</p>)}
+            {!v.complete && <p className="hint" role="status" data-testid="parcial">{v.missingNote ?? (v.unknown.length ? `No sumamos «${v.unknown.join("», «")}» porque ${NO_LO_TENGO} y queda sin cifras.` : "Falta algún dato del plato, así que no sumamos un total.")}</p>}
           </section>
           {protectedMode && <p className="hint" role="note">Por ahora te mostramos solo la guía con la mano, sin cifras.</p>}
           <div className="row">
             {card && <button className="btn ghost" aria-expanded={deep} onClick={() => setDeep(!deep)}>Profundizar</button>}
-            <button className="btn select" disabled={chooseMode.isPending} onClick={() => chooseMode.mutate(t)}>Elegir {TAB_NAME[t]} para mis platos</button>
+            <button className="btn ghost" disabled={chooseMode.isPending} onClick={() => chooseMode.mutate(t)}>Elegir {TAB_NAME[t]} para mis platos</button>
           </div>
           {deep && card && <KnowledgeCard card={card} compact />}
           {chooseMode.isError && <ErrorBox error={chooseMode.error} onRetry={() => chooseMode.mutate(t)} />}
@@ -237,6 +259,7 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
     <main className="shell" data-testid="guide-guarda">
       <p className="label">Paso 3 de 3 · Guárdalo</p>
       <h1 tabIndex={-1} ref={titleRef}>{v?.dishName || "Tu plato"}</h1>
+      {v && <div className="row" data-testid="plato-pequeno" style={{ alignItems: "center" }}><PlateArt hands={v.hands} size={48} /><span className="hint">{[...new Set([...v.core.map((c) => c.label), ...v.rows.map((r) => r.label)])].join(", ")}</span></div>}
       {dish && (
         <fieldset>
           <legend>¿Qué tan grande fue?</legend>
@@ -248,7 +271,7 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
             ))}
           </div>
           {dish && <SizeCompare dishId={dish.dishId} {...(dish.sel ? { sel: dish.sel } : {})} size={dish.size} core={(v?.core ?? []).map((c) => c.label)} />}
-      <p className="hint">La bebida y la sopa quedan sin anotar; si quieres, <button className="btn ghost" style={{ minHeight: 36 }} onClick={() => onFreeConstructor(dish.sel ?? { dishId: dish.dishId, size: dish.size, beverage: { status: "unset" }, meal: null })}>ajústalas en el Constructor</button>.</p>
+      <p className="hint">La bebida y la sopa quedan sin anotar; si quieres, <button className="btn ghost" style={{ minHeight: 36 }} onClick={() => onFreeConstructor(dish.sel ?? { dishId: dish.dishId, size: dish.size, beverage: { status: "unset" }, meal: null })}>ajústalas en «Ajustar el plato»</button>.</p>
         </fieldset>
       )}
       {save.isError && <ErrorBox error={save.error} onRetry={() => save.mutate(save.variables ?? "will")} />}
@@ -256,9 +279,11 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
         <legend>¿Lo guardamos?</legend>
         {save.isPending || practice.isPending ? <Loading what="Guardando" /> : (
           <div className="stack">
-            <button className="btn primary" onClick={() => save.mutate("ate")}>Ya lo comí</button>
-            <button className="btn select" onClick={() => save.mutate("will")}>Lo voy a comer</button>
-            <button className="btn ghost" onClick={() => practice.mutate()}>Solo practicar, no guardar</button>
+            <div className="row">
+              <button className="btn select" onClick={() => save.mutate("will")}>Lo voy a comer</button>
+              <button className="btn select" onClick={() => save.mutate("ate")}>Ya lo comí</button>
+            </div>
+            <button className="btn link" onClick={() => practice.mutate()}>Solo practicar, no guardar</button>
           </div>
         )}
       </fieldset>
@@ -286,9 +311,36 @@ function Ejecutivo({ cat, onPick, onBack }: { cat: NutCatalog; onPick: (sel: Sel
 function PartsBuilder({ onDone, onBack }: { onDone: (p: Extract<Plate, { kind: "parts" }>) => void; onBack: () => void }) {
   const [text, setText] = useState(""); const [name, setName] = useState("");
   const [qty, setQty] = useState<Record<string, number>>({});
-  const an = useMutation({ mutationFn: (t: string) => api<{ parts: AnalyzedPart[] }>("/nutrition/parts/analyze", { method: "POST", body: { text: t } }), onSuccess: (r) => setQty(Object.fromEntries(r.parts.filter((p) => p.componentId).map((p, i) => [`${i}`, 1]))) });
-  const parts = an.data?.parts;
-  const known = parts?.filter((p) => p.componentId) ?? []; const unknown = parts?.filter((p) => !p.componentId) ?? [];
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [maybe, setMaybe] = useState<Record<string, string>>({}); // «¿qué quisiste decir?»: id de la parte elegida o "none"
+  const [armed, setArmed] = useState<Record<string, string[]>>({}); // fragmento sin datos → armado con las partes que sí tenemos
+  const [asIs, setAsIs] = useState<Record<string, true>>({});
+  const an = useMutation({
+    mutationFn: (t: string) => api<{ parts: AnalyzedPart[]; questions: PartQuestion[] }>("/nutrition/parts/analyze", { method: "POST", body: { text: t } }),
+    onSuccess: (r) => { setQty(Object.fromEntries(r.parts.filter((p) => p.componentId).map((p, i) => [`${i}`, 1]))); setAnswers({}); setMaybe({}); setArmed({}); setAsIs({}); },
+  });
+  const missing = useMutation({ mutationFn: (n: string) => api("/nutrition/parts/missing", { method: "POST", body: { name: n } }) });
+  const parts = an.data?.parts; const questions = an.data?.questions ?? [];
+
+  // La lista final de partes sale de lo que la persona fue contestando (todo cambia el cálculo de verdad).
+  const build = (): { parts: { id: string; qty: number }[]; unknown: string[] } => {
+    let list: { id: string; qty: number }[] = []; const unknown: string[] = [];
+    parts?.forEach((p, i) => {
+      if (p.componentId) list.push({ id: p.componentId, qty: qty[`${i}`] ?? 1 });
+      else if (p.status === "maybe") { const m = maybe[`${i}`]; if (m && m !== "none") list.push({ id: m, qty: 1 }); else if (m === "none") unknown.push(p.normalized); }
+      else if (armed[`${i}`]) for (const id of armed[`${i}`]!) list.push({ id, qty: 1 });
+      else unknown.push(p.normalized);
+    });
+    for (const q of questions) {
+      const o = q.options.find((x) => x.id === answers[q.id]); if (!o) continue;
+      if (o.swap) list = list.map((x) => (x.id === q.component ? { ...x, id: o.swap! } : x));
+      if (o.add) list.push({ ...o.add });
+    }
+    const seen = new Map<string, number>(); for (const x of list) seen.set(x.id, (seen.get(x.id) ?? 0) + x.qty);
+    return { parts: [...seen].map(([id, q]) => ({ id, qty: Math.min(6, q) })), unknown: unknown.filter((n) => /^[a-z0-9ñ ]{2,40}$/.test(n)) };
+  };
+  const pendingMaybe = parts?.some((p, i) => p.status === "maybe" && !maybe[`${i}`]) ?? false;
+  const final = parts ? build() : null;
   return (
     <section className="card" aria-label="Armar por partes" data-testid="armar-partes">
       <form onSubmit={(e) => { e.preventDefault(); if (text.trim().length >= 2) an.mutate(text.trim()); }}>
@@ -300,14 +352,36 @@ function PartsBuilder({ onDone, onBack }: { onDone: (p: Extract<Plate, { kind: "
       {parts && parts.length > 0 && <>
         {parts.map((p, i) => p.componentId ? (
           <fieldset key={i}>
-            <legend>{p.label} <span className="hint">({p.unit})</span></legend>
+            <legend>{p.label} <span className="hint">({p.unit})</span>{p.mods.length > 0 && <span className="hint"> · {p.mods.join(", ")}</span>}</legend>
             <div className="row">{p.options.map((o) => <Choice key={o.qty} type="radio" name={`parte-${i}`} checked={qty[`${i}`] === o.qty} onChange={() => setQty({ ...qty, [`${i}`]: o.qty })}>{o.label}</Choice>)}</div>
           </fieldset>
+        ) : p.status === "maybe" ? (
+          <fieldset key={i} data-testid="parte-quiso-decir">
+            <legend>«{p.normalized}»: ¿qué quisiste decir?</legend>
+            <div className="row">
+              {p.similar!.map((o) => <Choice key={o.id} type="radio" name={`quiso-${i}`} checked={maybe[`${i}`] === o.id} onChange={() => setMaybe({ ...maybe, [`${i}`]: o.id })}>{o.label}</Choice>)}
+              <Choice type="radio" name={`quiso-${i}`} checked={maybe[`${i}`] === "none"} onChange={() => { setMaybe({ ...maybe, [`${i}`]: "none" }); missing.mutate(p.normalized); }}>Ninguna</Choice>
+            </div>
+          </fieldset>
         ) : (
-          <p key={i} className="status" role="note" data-testid="parte-desconocida"><strong>{p.normalized}</strong>: {NO_LO_TENGO}. Lo guardamos sin cifras y avisamos al equipo.</p>
+          <div key={i} className="card clay coach-card" role="note" data-testid="parte-desconocida">
+            <p className="label">Tu coach</p>
+            <p style={{ marginTop: 0 }}>{armed[`${i}`] ? `Listo: armamos «${p.suggest?.name ?? p.normalized}» con sus partes.` : `«${p.suggest?.name ?? p.normalized}» ${NO_LO_TENGO} con sus datos. Ya lo anoté para sumarlo. Mientras tanto, ${p.suggest ? `¿lo armamos con sus partes (${p.suggest.parts.map((x) => x.label).join(", ")}) o eliges el plato más parecido?` : "¿lo armamos con otras partes o eliges el plato más parecido?"}`}</p>
+            {!armed[`${i}`] && <div className="row">
+              <button className="btn select" onClick={() => (p.suggest ? setArmed({ ...armed, [`${i}`]: p.suggest.parts.map((x) => x.id) }) : document.getElementById("partes-txt")?.focus())}>Armarlo por partes</button>
+              <button className="btn select" onClick={onBack}>Elegir el más parecido</button>
+            </div>}
+            {!armed[`${i}`] && <p className="hint">{asIs[`${i}`] ? "Queda guardado sin cifras." : <button className="btn link" onClick={() => setAsIs({ ...asIs, [`${i}`]: true })}>Guardarlo así, sin cifras</button>}</p>}
+          </div>
+        ))}
+        {questions.map((q) => (
+          <fieldset key={q.id} data-testid="parte-pregunta">
+            <legend>{q.ask}</legend>
+            <div className="row">{q.options.map((o) => <Choice key={o.id} type="radio" name={`q-${q.id}`} checked={answers[q.id] === o.id} onChange={() => setAnswers({ ...answers, [q.id]: o.id })}>{o.label}</Choice>)}</div>
+          </fieldset>
         ))}
         <div className="field"><label htmlFor="partes-nombre">Ponle nombre (opcional)</label><input id="partes-nombre" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></div>
-        <button className="btn primary" disabled={!known.length && !unknown.length} onClick={() => onDone({ kind: "parts", parts: parts.flatMap((p, i) => (p.componentId ? [{ id: p.componentId, qty: qty[`${i}`] ?? 1 }] : [])), unknown: unknown.map((u) => u.normalized).filter((n) => /^[a-z0-9ñ ]{2,40}$/.test(n)), name: name.trim() })}>Seguir con este plato</button>
+        <button className="btn primary" disabled={pendingMaybe || !final || (!final.parts.length && !final.unknown.length)} onClick={() => final && onDone({ kind: "parts", parts: final.parts, unknown: final.unknown, name: name.trim() })}>Seguir con este plato</button>
       </>}
     </section>
   );

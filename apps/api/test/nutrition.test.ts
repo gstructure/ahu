@@ -27,9 +27,9 @@ const NUMBER_KEYS = /kcal|protein_g|carbs_g|fat_g|"est"|"total"/;
 beforeEach(async () => { db = await createTestDb(); sent = {}; app = mk(); });
 
 describe("catálogo", () => {
-  it("27 platos (9 de almuerzo ejecutivo), 4 bebidas, 2 sopas; el catálogo NUNCA lleva cifras nutricionales", async () => {
+  it("34 platos (9 de almuerzo ejecutivo), 4 bebidas, 2 sopas; el catálogo NUNCA lleva cifras nutricionales", async () => {
     const t = await login(app, "a@a.co"); const r = (await call(app, t, "GET", "/nutrition/catalog")).json();
-    expect(r.dishes).toHaveLength(27); expect(r.dishes.every((d: { sizes: unknown[] }) => d.sizes.length === 4)).toBe(true);
+    expect(r.dishes).toHaveLength(34); expect(r.dishes.every((d: { sizes: unknown[] }) => d.sizes.length === 4)).toBe(true);
     expect(r.beverages.map((b: { id: string }) => b.id)).toEqual(["agua", "cola_zero", "jugo", "cola"]);
     expect(r.beverages.filter((b: { hasSweetener: boolean }) => b.hasSweetener).map((b: { id: string }) => b.id)).toEqual(["jugo"]); // stevia solo aplica al jugo
     expect(r.soups).toHaveLength(2); expect(r.demo).toBe(PENDING());

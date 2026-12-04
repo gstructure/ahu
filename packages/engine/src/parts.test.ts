@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeParts, computeParts, qtyOptions, norm } from "./parts";
+import { analyzeParts, computeParts, handText, qtyOptions, questionsFor, norm } from "./parts";
 
 describe("armar por partes: el analizador es determinista", () => {
   it("separa un plato en partes conocidas", () => {
@@ -9,7 +9,8 @@ describe("armar por partes: el analizador es determinista", () => {
   it("una parte desconocida se conserva sin componente y normalizada", () => {
     const p = analyzeParts("Arroz, ensalada de chochos");
     expect(p[0]).toMatchObject({ componentId: "arroz" });
-    expect(p[1]).toMatchObject({ componentId: null, normalized: "ensalada chochos" });
+    expect(p[1]).toMatchObject({ componentId: "ensalada" });
+    expect(p[2]).toMatchObject({ componentId: null, normalized: "chochos", status: "unknown" });
   });
   it("«sin X» no cuenta X y no repite partes", () => {
     expect(analyzeParts("arroz sin aguacate").map((x) => x.componentId)).toEqual(["arroz"]);
@@ -43,5 +44,61 @@ describe("armar por partes: el cálculo", () => {
     const r = computeParts([{ id: "inventado", qty: 1 }, { id: "arroz", qty: 99 }, { id: "arroz", qty: -1 }]);
     expect(r.rows).toHaveLength(0);
     expect(r.complete).toBe(false);
+  });
+});
+
+describe("v6: ninguna palabra se pierde en silencio", () => {
+  const a = (t: string) => analyzeParts(t).map((x) => `${x.status}:${x.componentId ?? x.normalized}`);
+  it("ensalada de atún y jugo de naranjilla sin azúcar → tres filas", () => {
+    const p = analyzeParts("ensalada de atún y jugo de naranjilla sin azúcar");
+    expect(p.map((x) => x.componentId)).toEqual(["ensalada", "albacora", null]);
+    expect(p[2]).toMatchObject({ status: "unknown", normalized: "jugo naranjilla sin azucar" });
+  });
+  it("«en aceite» cambia el atún y «sin azúcar» queda anotado", () => {
+    expect(a("atún en aceite")).toEqual(["known:albacora_aceite"]);
+    expect(analyzeParts("jugo sin azúcar")[0]!.mods).toEqual(["sin azucar"]);
+  });
+  it("el sánduche de chancho no está: se guarda sin cifras y se sugiere armarlo con partes", () => {
+    const p = analyzeParts("sánduche de chancho");
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatchObject({ status: "unknown", componentId: null, suggest: { parts: ["pan", "chancho", "curtido"] } });
+  });
+  it("un bolón mixto con cola: el bolón se separa en sus partes y la cola suma", () => {
+    expect(a("un bolón mixto con cola")).toEqual(["known:verde_majado", "known:queso", "known:chicharron", "known:cola"]);
+  });
+  it("caldo de salchicha y encebollado con chifles", () => {
+    expect(a("caldo de salchicha")).toEqual(["known:caldo_salchicha"]);
+    expect(a("encebollado con chifles")).toEqual(["known:encebollado", "known:chifle"]);
+  });
+  it("una palabra mal escrita pregunta «¿qué quisiste decir?» con hasta tres partes parecidas", () => {
+    const p = analyzeParts("arros")[0]!;
+    expect(p.status).toBe("maybe");
+    expect(p.options!.map((o) => o.id)).toContain("arroz");
+    expect(p.options!.length).toBeLessThanOrEqual(3);
+  });
+  it("la preparación cambia la parte: pollo frito = pollo apanado", () => {
+    expect(a("pollo frito")).toEqual(["known:pollo_apanado"]);
+    expect(a("carne asada y arroz")).toEqual(["known:carne", "known:arroz"]);
+  });
+});
+
+describe("v6: preguntas, totales y Mano", () => {
+  it("como mucho dos preguntas, las que más mueven el plato, y no se repite lo que el texto ya dijo", () => {
+    expect(questionsFor(["ensalada", "albacora"], "ensalada de atún").map((q) => q.id)).toEqual(["ensalada_alino", "atun_aceite"]);
+    expect(questionsFor(["ensalada", "albacora"], "ensalada de atún en aceite sin aliño").map((q) => q.id)).toEqual([]);
+    expect(questionsFor(["ensalada", "albacora", "pollo", "carne"], "x").length).toBe(2);
+  });
+  it("con una parte sin cifras no hay total engañoso: la frase dice cuál falta", () => {
+    const r = computeParts([{ id: "ensalada", qty: 1 }], ["jugo naranjilla sin azucar"]);
+    expect(r.complete).toBe(false);
+    expect(r.missingNote).toContain("jugo naranjilla sin azucar");
+    expect(computeParts([{ id: "arroz", qty: 1 }]).missingNote).toBeNull();
+  });
+  it("la Mano habla en palmas y puños, sin gramos", () => {
+    expect(handText("albacora", 1)).toBe("Atún · 1 palma");
+    expect(handText("arroz", 2)).toBe("Arroz · 2 puños");
+    expect(handText("arroz", 0.5)).toBe("Arroz · ½ puño");
+    expect(handText("cerveza", 1)).toBeNull();
+    expect(handText("albacora", 1)).not.toMatch(/\d+ g\b/);
   });
 });

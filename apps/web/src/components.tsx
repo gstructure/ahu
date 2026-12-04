@@ -67,7 +67,7 @@ export function PlateCard({ card, onReveal }: { card: PlateCardT; onReveal?: () 
       {card.numbersHidden ? <p><strong>Guía visual</strong> — sin cifras.</p> : <NutrientBlock view={card} label={card.referenceLabel} />}
       {card.demo && <p className="hint">Esta referencia está en revisión por el equipo de nutrición.</p>}
       <div className="row">
-        <Link className="btn select" to={`/comer?plato=${card.dishId}&tam=${card.size}`}>Abrir en el Constructor</Link>
+        <Link className="btn select" to={`/comer?plato=${card.dishId}&tam=${card.size}`}>Ajustar el plato</Link>
         {card.canReveal && onReveal && <button className="btn ghost" onClick={onReveal}>Mostrar cifras solo esta vez</button>}
       </div>
     </section>
@@ -77,5 +77,5 @@ export function PlateCard({ card, onReveal }: { card: PlateCardT; onReveal?: () 
 export function PlateHintView({ hint }: { hint: PlateHint }) {
   if (hint.kind === "ambiguous") return <section className="card clay" aria-label="Aclarar plato"><p>¿Cuál de estos?</p><div className="row">{hint.options.map((o) => <Link key={o.id} className="btn ghost" to={`/comer?plato=${o.id}&tam=M`}>{o.name}</Link>)}</div></section>;
   if (hint.kind === "variant_unsupported") return <section className="card clay"><p>{/* lint-lang-allow: why */}Todavía no tengo «{hint.label}»; puedes registrar el más parecido: <strong>{hint.name}</strong>.</p><Link className="btn ghost" to={`/comer?plato=${hint.dishId}&tam=M`}>Abrir {hint.name}</Link></section>;
-  return <section className="card clay"><p>Ese plato no está en el Constructor. Elige el más parecido de la lista y ajústalo a lo que comiste.</p></section>;
+  return <section className="card clay"><p>Ese plato no está en la lista de Comer. Elige el más parecido de la lista y ajústalo a lo que comiste.</p></section>;
 }

@@ -109,7 +109,7 @@ await page.getByTestId("guide-done").waitFor();
 ok("guía: practicar no guarda nada", (await page.getByText("No guardamos nada").count()) === 1);
 await page.getByRole("button", { name: "Registrar otro plato" }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
-ok("comida: 18 platos en la lista (más 9 de almuerzo ejecutivo) del catálogo", (await page.locator(".dish-list li").count()) === 18);
+ok("comida: 25 platos en la lista (más 9 de almuerzo ejecutivo) del catálogo", (await page.locator(".dish-list li").count()) === 25);
 await page.locator(".dish-btn", { hasText: "Encebollado" }).click();
 await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor(); await audit("Comer · Constructor");
 await page.locator('[data-testid="nutrient-block"]').getByText("≈ 460 kcal").waitFor();

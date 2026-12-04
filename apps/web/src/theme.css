@@ -225,3 +225,11 @@ details.panel summary { min-height: 44px; display: flex; align-items: center; cu
 .size-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .size-table th, .size-table td { padding: 6px 4px; text-align: left; border-bottom: 1px solid rgba(28,36,32,.12); }
 .size-table thead th.on, .size-table td.on { font-weight: 700; background: var(--verde-claro, #E3EDE7); }
+
+/* v6 · Comer */
+.btn.link { background: transparent; border-color: transparent; color: var(--selva); text-decoration: underline; min-height: 44px; }
+.hand-list { list-style: none; padding: 0; margin: 8px 0; }
+.hand-btn { text-align: left; width: 100%; justify-content: flex-start; margin-bottom: 4px; }
+.hand-btn[aria-pressed="true"] { border-color: var(--selva); background: var(--selva-suave, #e3ede7); }
+.part-rows { list-style: none; padding: 0; margin: 0 0 8px; }
+.coach-card { border-left: 4px solid var(--selva); }

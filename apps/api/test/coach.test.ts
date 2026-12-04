@@ -461,8 +461,8 @@ describe("coach ↔ Constructor de plato (L y N)", () => {
     const { p } = fake([lReply(), lReply(), lReply()]); const app = mk(p); const t = await ready(app);
     const amb = (await say(app, t, "comí seco")).json();
     expect(amb.plateCard).toBeNull(); expect(amb.plateHint).toEqual({ kind: "ambiguous", options: [{ id: "seco_pollo", name: "Seco de pollo" }, { id: "seco_chivo", name: "Seco de chivo" }] });
-    const mix = (await say(app, t, "un bolón mixto")).json();
-    expect(mix.plateCard).toBeNull(); expect(mix.plateHint).toMatchObject({ kind: "variant_unsupported", label: "Bolón mixto con chicharrón", dishId: "bolon" });
+    const mix = (await say(app, t, "un encocado de camarón")).json();
+    expect(mix.plateCard).toBeNull(); expect(mix.plateHint).toMatchObject({ kind: "variant_unsupported", label: "Encocado de camarón", dishId: "encocado" });
     const none = (await say(app, t, "una pizza familiar")).json();
     expect(none.plateCard).toBeNull(); expect(none.plateHint).toEqual({ kind: "no_card" });
   });

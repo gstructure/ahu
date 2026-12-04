@@ -117,17 +117,19 @@ describe("v5 · armar por partes", () => {
   it("una parte desconocida se guarda sin cifras, cuenta una vez por persona y sale en /admin", async () => {
     const t = await login("a@a.co"); const b = await login("b@b.co");
     const r = (await call(t, "POST", "/nutrition/parts/analyze", { text: "arroz, ensalada de chochos" })).json();
-    expect(r.parts[1]).toMatchObject({ componentId: null, normalized: "ensalada chochos", options: [] });
+    expect(r.parts[2]).toMatchObject({ componentId: null, normalized: "chochos", status: "unknown", options: [] });
     await call(t, "POST", "/nutrition/parts/analyze", { text: "ensalada de chochos" }); // la misma persona no cuenta dos veces
     await call(b, "POST", "/nutrition/parts/analyze", { text: "Ensalada de Chochos" });
     const list = (await app.inject({ method: "GET", url: "/admin/missing-items", headers: { "x-admin-key": "clave-del-responsable" } })).json();
-    expect(list).toEqual([expect.objectContaining({ name: "ensalada chochos", people: 2 })]);
-    expect((await db.select().from(schema.events).where(eq(schema.events.name, "missing_item")))[0]!.props).toEqual({ name_normalized: "ensalada chochos" });
+    expect(list).toEqual([expect.objectContaining({ name: "chochos", people: 2 })]);
+    expect((await db.select().from(schema.events).where(eq(schema.events.name, "missing_item")))[0]!.props).toEqual({ name_normalized: "chochos" });
     await call(t, "PUT", "/nutrition/prefs", { numbersVisible: true });
-    const c = (await call(t, "POST", "/nutrition/parts/compute", { parts: [{ id: "arroz", qty: 1 }], unknown: ["ensalada chochos"] })).json();
-    expect(c.complete).toBe(false); expect(c.unknown).toEqual(["ensalada chochos"]);
-    expect(c.total.est.kcal).toBeGreaterThan(100); // solo suma lo que sí tiene datos
+    const c = (await call(t, "POST", "/nutrition/parts/compute", { parts: [{ id: "arroz", qty: 1 }], unknown: ["chochos"] })).json();
+    expect(c.complete).toBe(false); expect(c.unknown).toEqual(["chochos"]);
+    expect(c.total).toBeUndefined(); // nunca un total sin avisar qué falta
+    expect(c.missingNote).toContain("chochos");
     expect(c.rows).toHaveLength(1);
+    expect(c.rows[0].est.kcal).toBeGreaterThan(100); // cada parte con datos conserva su cifra
   });
   it("la cantidad cambia el cálculo y se guarda, se repite y se borra; entra en la exportación", async () => {
     const t = await login("a@a.co"); await call(t, "PUT", "/nutrition/prefs", { numbersVisible: true });
@@ -147,5 +149,47 @@ describe("v5 · armar por partes", () => {
     expect((await call(t, "POST", "/nutrition/parts/compute", { parts: [], unknown: ["<script>"] })).statusCode).toBe(400);
     const r = (await call(t, "POST", "/nutrition/parts/compute", { parts: [{ id: "inventado", qty: 1 }] })).json();
     expect(r.rows).toHaveLength(0);
+  });
+});
+
+
+describe("v6 · Comer enseña algo verdadero", () => {
+  const analyze = async (t: string, text: string) => (await call(t, "POST", "/nutrition/parts/analyze", { text })).json() as { parts: { componentId: string | null; status: string; normalized: string; suggest?: { parts: { id: string }[] } }[]; questions: { id: string }[] };
+  it("cinco textos libres terminan sin fragmentos perdidos", async () => {
+    const t = await login("a@a.co");
+    const atun = await analyze(t, "ensalada de atún y jugo de naranjilla sin azúcar");
+    expect(atun.parts.map((p) => p.componentId ?? p.normalized)).toEqual(["ensalada", "albacora", "jugo naranjilla sin azucar"]);
+    expect(atun.questions.map((q) => q.id)).toEqual(["ensalada_alino", "atun_aceite"]);
+    const sand = await analyze(t, "un sánduche de chancho");
+    expect(sand.parts).toHaveLength(1); expect(sand.parts[0]).toMatchObject({ status: "unknown" });
+    expect(sand.parts[0]!.suggest!.parts.map((x) => x.id)).toEqual(["pan", "chancho", "curtido"]);
+    expect((await analyze(t, "un bolón mixto con cola")).parts.map((p) => p.componentId)).toEqual(["verde_majado", "queso", "chicharron", "cola"]);
+    expect((await analyze(t, "caldo de salchicha")).parts.map((p) => p.componentId)).toEqual(["caldo_salchicha"]);
+    expect((await analyze(t, "encebollado con chifles")).parts.map((p) => p.componentId)).toEqual(["encebollado", "chifle"]);
+  });
+  it("la Mano habla en palmas y puños, sin gramos", async () => {
+    const t = await login("a@a.co");
+    const c = (await call(t, "POST", "/nutrition/parts/compute", { parts: [{ id: "albacora", qty: 1 }, { id: "arroz", qty: 2 }] })).json();
+    expect(c.rows.map((r: { handText: string }) => r.handText)).toEqual(["Atún · 1 palma", "Arroz · 2 puños"]);
+    expect(JSON.stringify(c.rows.map((r: { handText: string }) => r.handText))).not.toMatch(/\d+ g\b/);
+    expect(JSON.stringify(c)).not.toMatch(NUMBERS); // y sin cifras mientras no las haya elegido
+  });
+  it("el plato que no está: queda a nombre de la persona y se le avisa una sola vez cuando se agrega", async () => {
+    const t = await login("a@a.co");
+    await analyze(t, "sánduche de chancho");
+    expect((await call(t, "GET", "/nutrition/requests/ready")).json()).toEqual({ ready: null });
+    // el equipo agrega el plato: simulamos con un pedido que ya existe en el catálogo
+    await db.insert(schema.dishRequests).values({ userId: (await db.select().from(schema.users).limit(1))[0]!.id, nameNormalized: "bolon mixto" });
+    const r = (await call(t, "GET", "/nutrition/requests/ready")).json();
+    expect(r.ready).toMatchObject({ dishId: "bolon_mixto", name: "Bolón mixto" });
+    expect((await call(t, "POST", `/nutrition/requests/${r.ready.id}/ack`)).statusCode).toBe(204);
+    expect((await call(t, "GET", "/nutrition/requests/ready")).json()).toEqual({ ready: null });
+  });
+  it("los platos nuevos de Ecuador están en el catálogo con sus manos", async () => {
+    const t = await login("a@a.co");
+    const cat = (await call(t, "GET", "/nutrition/catalog")).json() as { dishes: { id: string; coreHands: unknown[] }[] };
+    for (const id of ["bolon_chicharron", "bolon_mixto", "caldo_salchicha", "pastel_carne", "empanada_verde", "empanada_viento", "tortilla_verde"]) {
+      const d = cat.dishes.find((x) => x.id === id); expect(d, id).toBeTruthy(); expect(d!.coreHands.length, id).toBeGreaterThan(0);
+    }
   });
 });

@@ -8,11 +8,11 @@ const sel = (dishId: string, size: SizeCode, over: Partial<PlateSelection> = {})
 const kcal = (s: PlateSelection) => computePlate(s).total.est.kcal;
 const ref = (id: string, size: SizeCode) => dishById(id)!.sizes[size].reference.kcal;
 
-describe("catálogo: 27 platos × 4 tamaños", () => {
-  it("hay 108 fichas: 12 del Doc 01 + 3 de la base + 3 compuestos + 9 de almuerzo ejecutivo; el churrasco conserva su nombre y la parrillada tiene ficha propia", () => {
-    expect(NUTRITION_DISHES).toHaveLength(27);
+describe("catálogo: 34 platos × 4 tamaños", () => {
+  it("hay 136 fichas (34 platos): 12 del Doc 01 + 3 de la base + 3 compuestos + 9 de almuerzo ejecutivo + 7 de la vida real de Ecuador; el churrasco conserva su nombre y la parrillada tiene ficha propia", () => {
+    expect(NUTRITION_DISHES).toHaveLength(34);
     expect(NUTRITION_DISHES.filter((d) => d.ejecutivo)).toHaveLength(9);
-    expect(NUTRITION_DISHES.flatMap((d) => SIZES.map((s) => d.sizes[s]))).toHaveLength(108);
+    expect(NUTRITION_DISHES.flatMap((d) => SIZES.map((s) => d.sizes[s]))).toHaveLength(136);
     expect(NUTRITION_DISHES.find((d) => d.id === "churrasco")!.name).toBe("Churrasco");
     expect(NUTRITION_DISHES.find((d) => d.id === "parrillada")).toBeTruthy();
     for (const id of ["ej_pollo_apanado", "ej_carne_asada", "ej_chuleta_frita", "arroz_con_pollo", "pollo_asado", "parrillada"]) expect(dishById(id)!.review.status).toBe("pending");
@@ -225,7 +225,7 @@ describe("reconocimiento de plato por texto (el servidor, no el modelo)", () => 
   it("sin tildes ni mayúsculas", () => expect(matchDish("¡ENCEBOLLADO!")).toMatchObject({ dishId: "encebollado" }));
   it("«seco» sin más es ambiguo: se pregunta, no se elige", () => expect(matchDish("comí seco")).toEqual({ status: "ambiguous", candidates: ["seco_pollo", "seco_chivo"], size: null }));
   it("variantes sin ficha propia no se improvisan (bolón mixto, encocado de camarón)", () => {
-    expect(matchDish("un bolón mixto")).toMatchObject({ status: "variant_unsupported", dishId: "bolon" });
+    expect(matchDish("un bolón mixto")).toMatchObject({ status: "matched", dishId: "bolon_mixto" }); // v6: ya tiene ficha propia
     expect(matchDish("encocado de camarón")).toMatchObject({ status: "variant_unsupported", dishId: "encocado" });
   });
   it("«bolón» sin más: se reconoce el de queso y se declara el supuesto", () => expect(matchDish("bolón")).toMatchObject({ status: "matched", dishId: "bolon", assumption: expect.stringContaining("De queso") }));

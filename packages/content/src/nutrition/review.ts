@@ -15,7 +15,7 @@ export const NUTRITION_REVIEW: Record<string, NutritionReview> = {
   // v2: fichas nuevas (importadas de la base y compuestas). Pendientes de R-01: se muestran con la etiqueta «en revisión».
   chaulafan: AWAITING, fritada: AWAITING, llapingachos: AWAITING,
   ej_pollo_apanado: AWAITING, ej_pollo_seco: AWAITING, ej_pollo_asado: AWAITING, ej_pollo_plancha: AWAITING, ej_carne_frita: AWAITING, ej_carne_seca: AWAITING,
-  ej_carne_asada: AWAITING, ej_chuleta_frita: AWAITING, ej_chuleta_plancha: AWAITING, arroz_con_pollo: AWAITING, pollo_asado: AWAITING, parrillada: AWAITING,
+  ej_carne_asada: AWAITING, ej_chuleta_frita: AWAITING, ej_chuleta_plancha: AWAITING, arroz_con_pollo: AWAITING, bolon_chicharron: AWAITING, bolon_mixto: AWAITING, caldo_salchicha: AWAITING, pastel_carne: AWAITING, empanada_verde: AWAITING, empanada_viento: AWAITING, tortilla_verde: AWAITING, pollo_asado: AWAITING, parrillada: AWAITING,
   // Componentes derivados de la v3 (pollo apanado/seco/asado, carne frita/seca, chuleta): no cierran el Constructor, se listan para R-01.
   "comp:v3": AWAITING,
   // Conjuntos de referencia

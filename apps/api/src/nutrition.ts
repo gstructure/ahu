@@ -2,11 +2,11 @@ import type { FastifyInstance } from "fastify";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import {
-  ALLERGEN_NOTE, BEVERAGES, COMPONENTS, CORE_HANDS, EDU_CARDS, NUTRITION_CATALOG_VERSION, NUTRITION_DISHES, REFERENCE_LABEL, SIZES, SIZE_LABEL, SOUPS,
+  ALLERGEN_NOTE, BEVERAGES, COMPONENTS, CORE_HANDS, MACRO_LINES, EDU_CARDS, NUTRITION_CATALOG_VERSION, NUTRITION_DISHES, REFERENCE_LABEL, SIZES, SIZE_LABEL, SOUPS,
   nutritionServable, pendingNutritionReview, type SizeCode,
 } from "@ahu/content";
 import {
-  HAND_OF, ENERGY, analyzeParts, computeParts, computePlate, effectsOf, norm, pickMicrocopy, plateControls, plateView, qtyOptions, roundForDisplay,
+  HAND_OF, ENERGY, analyzeParts, computeParts, computePlate, effectsOf, handText, matchDish, norm, partShortLabel, questionsFor, pickMicrocopy, plateControls, plateView, qtyOptions, roundForDisplay,
   type PlateResult, type PlateSelection, type PlateView,
 } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
@@ -15,7 +15,7 @@ import { track } from "./telemetry.ts";
 import { patchAssessment } from "./knowledge.ts";
 import { refreshOffer } from "./offer.ts";
 
-const { userPrefs, plateSelections, customPlates, assessments } = schema;
+const { userPrefs, plateSelections, customPlates, assessments, dishRequests } = schema;
 
 interface Deps { db: Db; now: () => Date; allowDemo: boolean }
 
@@ -72,7 +72,7 @@ export async function plateCard(db: Db, uid: string, dishId: string, size: SizeC
   return {
     ...present(r, numbersVisible, effects),
     name: dish.name, sizeLabel: SIZE_LABEL[used], sizeAssumed: size === null,
-    scope: "Solo el plato: la bebida y la sopa se suman en el Constructor.",
+    scope: "Solo el plato: la bebida y la sopa se suman en «Ajustar el plato».",
     referenceLabel: REFERENCE_LABEL,
     // En modo visual la persona puede pedir las cifras de esta consulta sin cambiar su preferencia (Manual del Coach v0.2 §6, escenario N). D10 prevalece.
     canReveal: !effects.suppressCalorieReduction && hidden,
@@ -160,19 +160,50 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
   });
 
   // ---- Armar por partes: el servidor separa y calcula; el modelo no decide partes ----
+  // Sin gramos en la Mano: `hand` dice «Atún · 1 palma». Con una parte sin cifras no hay total: `missingNote` dice cuál falta.
   const partView = (r: ReturnType<typeof computeParts>, show: boolean) => ({
-    numbersHidden: !show, complete: r.complete, unknown: r.unknown,
-    rows: r.rows.map((x) => ({ id: x.id, label: x.label, unit: x.unit, qty: x.qty, hand: HAND_OF[x.id] ?? null, ...(show ? { est: roundForDisplay(x.est) } : {}) })),
-    ...(show && r.rows.length ? { total: { est: roundForDisplay(r.total.est), min: roundForDisplay(r.total.min), max: roundForDisplay(r.total.max) } } : {}),
+    numbersHidden: !show, complete: r.complete, unknown: r.unknown, missingNote: r.missingNote,
+    rows: r.rows.map((x) => ({ id: x.id, label: x.label, short: partShortLabel(x.id), unit: x.unit, qty: x.qty, hand: HAND_OF[x.id] ?? null, handText: handText(x.id, x.qty), ...(show ? { est: roundForDisplay(x.est) } : {}) })),
+    ...(show && r.rows.length && r.complete ? { total: { est: roundForDisplay(r.total.est), min: roundForDisplay(r.total.min), max: roundForDisplay(r.total.max) } } : {}),
+    ...(show ? { macroLines: MACRO_LINES } : {}),
   });
   app.post("/nutrition/parts/analyze", async (req) => {
     const { text } = z.object({ text: z.string().min(2).max(200) }).strict().parse(req.body);
     const uid = req.userId!;
     const parts = analyzeParts(text).slice(0, 8);
-    for (const p of parts) if (!p.componentId && /^[a-z0-9ñ ]{2,40}$/.test(p.normalized)) await track(db, uid, "missing_item", { name_normalized: p.normalized }, `missing_item:${p.normalized}`);
+    // «Todavía no lo tengo» se cuenta (agregado, sin texto libre) y se guarda a nombre de la persona para avisarle cuando esté. «¿Qué quisiste decir?» se cuenta si dice «Ninguna».
+    for (const p of parts) if (p.status === "unknown" && /^[a-z0-9ñ ]{2,40}$/.test(p.normalized)) { await track(db, uid, "missing_item", { name_normalized: p.normalized }, `missing_item:${p.normalized}`); await db.insert(dishRequests).values({ userId: uid, nameNormalized: p.normalized, createdAt: now() }).onConflictDoNothing(); }
+    const label = (id: string) => COMPONENTS[id]?.label ?? id;
     return {
-      parts: parts.map((p) => ({ raw: p.raw, normalized: p.normalized, componentId: p.componentId, label: p.componentId ? COMPONENTS[p.componentId]!.label : null, unit: p.componentId ? COMPONENTS[p.componentId]!.unit : null, options: p.componentId ? qtyOptions(p.componentId) : [] })),
+      parts: parts.map((p) => ({
+        raw: p.raw, normalized: p.normalized, componentId: p.componentId, status: p.status, mods: p.mods,
+        label: p.componentId ? label(p.componentId) : null, unit: p.componentId ? COMPONENTS[p.componentId]!.unit : null, options: p.componentId ? qtyOptions(p.componentId) : [],
+        ...(p.options ? { similar: p.options } : {}),
+        ...(p.suggest ? { suggest: { name: p.suggest.name, parts: p.suggest.parts.map((id) => ({ id, label: label(id) })) } } : {}),
+      })),
+      questions: questionsFor(parts.flatMap((p) => (p.componentId ? [p.componentId] : [])), text),
     };
+  });
+  // «¿Qué quisiste decir?» → «Ninguna»: ahora sí es una parte que todavía no tenemos.
+  app.post("/nutrition/parts/missing", async (req, reply) => {
+    const { name } = z.object({ name: z.string().regex(/^[a-z0-9ñ ]{2,40}$/) }).strict().parse(req.body);
+    await track(db, req.userId!, "missing_item", { name_normalized: name }, `missing_item:${name}`);
+    await db.insert(dishRequests).values({ userId: req.userId!, nameNormalized: name, createdAt: now() }).onConflictDoNothing();
+    return reply.code(204).send();
+  });
+  // Cuando el equipo agrega el plato que la persona pidió, la próxima vez que abre Comer ve UNA línea y se marca como avisado.
+  app.get("/nutrition/requests/ready", async (req) => {
+    const rows = await db.select().from(dishRequests).where(eq(dishRequests.userId, req.userId!)).limit(50);
+    for (const r of rows) {
+      if (r.notifiedAt) continue;
+      const m = matchDish(r.nameNormalized);
+      if (m.status === "matched") { const d = NUTRITION_DISHES.find((x) => x.id === m.dishId)!; return { ready: { id: r.id, dishId: d.id, name: d.name } }; }
+    }
+    return { ready: null };
+  });
+  app.post<{ Params: { id: string } }>("/nutrition/requests/:id/ack", async (req, reply) => {
+    const r = await db.update(dishRequests).set({ notifiedAt: now() }).where(and(eq(dishRequests.id, req.params.id), eq(dishRequests.userId, req.userId!))).returning({ id: dishRequests.id });
+    return r.length ? reply.code(204).send() : reply.code(404).send({ error: "NOT_FOUND" });
   });
   const PartsBody = z.object({
     parts: z.array(z.object({ id: z.string().max(30), qty: z.number().min(0.5).max(6) }).strict()).max(8),
