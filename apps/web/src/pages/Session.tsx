@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { byId } from "@ahu/content";
 import { api, type PlannedEx, type SessionRow, type SetRow } from "../api";
-import { useCurrentSession } from "../hooks";
+import { useCurrentSession, useExerciseSheets } from "../hooks";
+import { ExerciseSheetView } from "../exercise-art";
 import { doseText, restText, stageText } from "../copy";
 import { BottomSheet } from "../chrome";
 import { HelpResources } from "../components";
@@ -156,6 +157,7 @@ function ExerciseCard(props: { ex: PlannedEx; sessionId: string; sets: SetRow[];
   const next = Array.from({ length: total }, (_, i) => i).find((i) => !savedIdx.has(i));
   const allDone = next === undefined;
   const [askSkip, setAskSkip] = useState(false);
+  const sheet = (useExerciseSheets().data ?? []).find((x) => x.id === ex.id);
 
   const [tipsOff, setTipsOff] = useState(() => { try { return localStorage.getItem("ahu.restTips") === "off"; } catch { return false; } });
   const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * 3));
@@ -193,6 +195,7 @@ function ExerciseCard(props: { ex: PlannedEx; sessionId: string; sets: SetRow[];
       <p style={{ marginTop: 10 }}>{card?.instruction}</p>
       <p className="hint">Termina cada serie con margen: deberías poder hacer varias repeticiones más. {restText(ex.restSeconds)}.</p>
       {ex.targetLoad && <p className="hint">Carga acordada: {ex.targetLoad.load}.</p>}
+      {sheet && <details className="note" data-testid="como-se-hace"><summary>Cómo se hace</summary><ExerciseSheetView sheet={sheet} /></details>}
 
       <div className="set-dots" role="group" aria-label="Series">
         {Array.from({ length: total }, (_, i) => {

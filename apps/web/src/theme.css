@@ -213,6 +213,7 @@ details.panel summary { min-height: 44px; display: flex; align-items: center; cu
 .session-bar { position: sticky; bottom: 0; z-index: 5; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--papel) 80%, transparent); }
 .session-bar-row { justify-content: space-between; flex-wrap: wrap; }
 .session-bar-row .btn { flex: 1 1 0; min-width: 0; }
+.figures { display: flex; gap: 12px; margin: 8px 0; }
 .set-dot.skipped { background: var(--superficie); border-style: dashed; color: var(--tinta-2); }
 .session-end { text-align: center; } .stone-big { display: flex; justify-content: center; margin: 12px 0; }
 

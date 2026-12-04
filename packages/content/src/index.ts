@@ -175,3 +175,5 @@ export { AUDIT_SOURCE, ADJUSTED_ITEMS } from "./nutrition/audit.generated";
 export * from "./weekly";
 export * from "./knowledge";
 export * from "./privacy";
+export * from "./exercises/poses";
+export * from "./exercises/sheets";

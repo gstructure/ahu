@@ -32,3 +32,12 @@ Dosis nuevas de la etapa **I1** (intermedio, 3 series) para las fichas E01–E12
 | AHU-E26 | Elevación en T boca abajo | Tracción de peso corporal para casa sin equipo en A0 |
 
 Reglas que conviene revisar: fondos, dominadas, remo bajo mesa y peso muerto (E02, E14, E15, E19, E20) **no se asignan** en A0 ni al retorno; las dominadas y fondos sin asistencia exigen confirmación de la persona; el nivel I1 usa el split A (hombros y piernas) / B (pecho, espalda y brazos).
+
+## Fichas y dibujos de los 26 ejercicios (v6, bloque 2b) — `pending`
+
+Para cada ejercicio hay una ficha (preparación, tres claves, dos cosas que cuidar, qué se siente) y dos dibujos (inicio y final) en `packages/content/src/exercises/`. **Nada se muestra hasta que se apruebe una por una en `/admin › Fichas de ejercicio`.**
+
+Qué conviene mirar al revisar:
+- **Dibujos:** son muñecos de palitos de lado (de frente en la elevación lateral). Revisa que la postura de inicio y la final sean las correctas, sobre todo: peso muerto con trap bar y rumano (espalda larga), prensa (rodillas), fondos y press de hombro (rango), remo bajo la mesa y elevación en T (vista simplificada).
+- **Claves y errores:** que ninguna contradiga la instrucción de la ficha del ejercicio ni prometa resultados.
+- **Dominadas, fondos, peso muerto:** siguen sujetos a las reglas de entrada del plan (no cambian por tener ficha).

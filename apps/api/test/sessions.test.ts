@@ -282,3 +282,25 @@ describe("v6 · Sesión que aguanta la vida real", () => {
     expect((await call(t, "PUT", "/training/home", { home: "sí" })).statusCode).toBe(400);
   });
 });
+
+describe("v6 · fichas de ejercicio: solo las aprobadas en /admin", () => {
+  const KEY = "clave-de-prueba-0123456789";
+  const adm = (method: "GET" | "POST", url: string, key = KEY) => app.inject({ method, url, headers: { "x-admin-key": key } });
+  beforeEach(() => { app = buildApp({ db, mailer: { async sendLoginLink(e, t) { sent[e] = t; } }, allowDemo: true, now: () => clock, adminKey: KEY }); });
+  it("sin aprobar no se muestra nada; aprobar y quitar la aprobación cambia lo que ve la persona", async () => {
+    const t = await withAcceptedPlan();
+    expect((await call(t, "GET", "/exercise-sheets")).json()).toEqual([]);
+    const all = (await adm("GET", "/admin/exercise-sheets")).json() as { id: string; approved: boolean; poses: { start: object; end: object }; cues: string[] }[];
+    expect(all).toHaveLength(26); expect(all.every((s) => !s.approved && s.cues.length === 3 && !!s.poses.start && !!s.poses.end)).toBe(true);
+    expect((await adm("POST", "/admin/exercise-sheets/AHU-E01/approve")).json()).toEqual({ ok: true, approved: true });
+    expect((await adm("POST", "/admin/exercise-sheets/AHU-E01/approve")).statusCode).toBe(200); // aprobar dos veces no rompe
+    expect((await call(t, "GET", "/exercise-sheets")).json().map((s: { id: string }) => s.id)).toEqual(["AHU-E01"]);
+    expect((await adm("POST", "/admin/exercise-sheets/AHU-E01/revoke")).json()).toEqual({ ok: true, approved: false });
+    expect((await call(t, "GET", "/exercise-sheets")).json()).toEqual([]);
+  });
+  it("el panel exige la clave y un ejercicio inexistente no se aprueba", async () => {
+    expect((await adm("GET", "/admin/exercise-sheets", "otra-clave")).statusCode).toBe(404);
+    expect((await adm("POST", "/admin/exercise-sheets/AHU-E99/approve")).statusCode).toBe(404);
+    expect((await adm("POST", "/admin/exercise-sheets/AHU-E01/borrar")).statusCode).toBe(404);
+  });
+});

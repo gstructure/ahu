@@ -337,3 +337,12 @@
 - **Cada salida de «Hoy no puedo así» termina con la frase del motor** (`nextSessionLine`): «Cuenta como tu entreno de hoy. El jueves sigue el día de torso.» / «Hoy cuenta como descanso. Mañana sigue el día de pierna.», con el día real y el nombre real (los de `dayName`). Si no hay plan o días, no inventa: dice solo lo primero.
 - **Se partió el bloque 2 en dos.** 2a (este PR): comportamiento de la sesión. 2b: fichas y dos SVG por ejercicio (solo se muestran las aprobadas) y la vista de aprobación en `/admin`.
 - **Migración `0018`**: `set_logs.skipped`, `user_prefs.train_home`.
+
+## v6 · Bloque 2b — Fichas y dibujos de los ejercicios (2026-12-04)
+
+- **Una ficha por ejercicio (26), con dos dibujos.** `packages/content/src/exercises/sheets.ts`: cómo prepararlo, tres claves, dos cosas que cuidar y qué se siente bien hecho. Texto propio. Los dibujos (inicio y final) son **datos**, no imágenes: un muñeco de palitos en un cuadro de 120 × 80 (`poses.ts`, vista de lado; de frente en la elevación lateral) que dibuja la web (`exercise-art.tsx`). Así no hay archivos que subir, se ven nítidos en cualquier pantalla y el modo oscuro funciona. Una prueba exige que cada ejercicio tenga ficha, tres claves, dos errores, dos poses distintas y todos los puntos dentro del cuadro.
+- **Solo se muestran las aprobadas.** Todas nacen pendientes de R-01 (`REVISION_ENTRENAMIENTO.md`). La aprobación vive en la tabla `exercise_sheet_approvals` (migración `0019`, sin datos personales); `GET /exercise-sheets` devuelve únicamente las aprobadas y la sesión muestra «Cómo se hace» solo si hay ficha aprobada. Sin ninguna aprobada, la sesión se ve como siempre.
+- **La aprobación se hace en `/admin`.** Sección «Fichas de ejercicio»: cada una se abre con su texto y sus dos dibujos y tiene «Aprobar esta ficha» / «Quitar aprobación» (`POST /admin/exercise-sheets/:id/approve|revoke`, con la clave del responsable). Aprobar dos veces no rompe; un ejercicio inexistente da 404. Es el mismo criterio que «lo sensible no se muestra hasta aprobarse» (principio 8).
+- **El módulo de fichas se arma al pedirlo** (`exerciseSheets()`), no al cargar: el catálogo vive en `index.ts`, que a su vez exporta este archivo, y evaluarlo antes rompería la inicialización.
+- **«Evita» está vetado por `lint:lang`;** la ficha dice «Cuida:».
+- **Migración `0019`**: `exercise_sheet_approvals`.

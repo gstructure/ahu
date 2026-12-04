@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_FLAGS, type Assessment } from "@ahu/shared";
+import type { ExerciseSheet } from "@ahu/content";
 import { api, newKey, tokenStore, type AssessmentRes, type CoachState, type HelpResource, type Plan, type ProgressionItem, type SessionRow, type SetRow } from "./api";
 
 export const useMeta = () => useQuery({ queryKey: ["meta"], queryFn: () => api<{ demoContent: boolean; coachRelay?: boolean; flags?: Partial<import("@ahu/shared").Flags> }>("/meta"), staleTime: Infinity });
@@ -18,6 +19,8 @@ export function useStartSession() {
     onSuccess: (s) => { qc.setQueryData(["session-current"], s); },
   });
 }
+/** Fichas de ejercicio que el responsable aprobó (si no hay ninguna, la sesión se ve como siempre). */
+export const useExerciseSheets = () => useQuery({ queryKey: ["exercise-sheets"], queryFn: () => api<ExerciseSheet[]>("/exercise-sheets"), staleTime: 5 * 60_000 });
 export const useProgression = (enabled: boolean) => useQuery({ queryKey: ["progression"], queryFn: () => api<ProgressionItem[]>("/progression"), enabled });
 export const useProtection = () => useQuery({ queryKey: ["protection"], queryFn: () => api<{ mode: "standard" | "clarify_safety" | "support_only"; canClarify: boolean; resources: HelpResource[]; disclaimer: string | null }>("/protection") });
 export const useCoach = () => useQuery({ queryKey: ["coach"], queryFn: () => api<CoachState>("/coach/state") });

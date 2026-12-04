@@ -1,5 +1,7 @@
 import { useState } from "react";
+import type { ExerciseSheet } from "@ahu/content";
 import { CATEGORY_LABEL, SCREEN_LABEL } from "../support-ui";
+import { ExerciseSheetView } from "../exercise-art";
 
 /** Panel del responsable del piloto. La clave se escribe aquí y vive solo en memoria (no se guarda en el navegador). */
 async function adminApi<T>(key: string, path: string, method = "GET", body?: unknown): Promise<T> {
@@ -21,12 +23,14 @@ export default function Admin() {
   const [key, setKey] = useState(""); const [authed, setAuthed] = useState(false); const [err, setErr] = useState("");
   const [alfa, setAlfa] = useState<Alfa | null>(null); const [rows, setRows] = useState<Overview[]>([]); const [reports, setReports] = useState<Report[]>([]); const [prot, setProt] = useState<Prot[]>([]);
   const [missing, setMissing] = useState<{ name: string; people: number; lastAt: string }[]>([]);
+  const [sheets, setSheets] = useState<(ExerciseSheet & { approved: boolean })[]>([]);
   const [emails, setEmails] = useState(""); const [cohort, setCohort] = useState(""); const [msg, setMsg] = useState("");
 
   const load = async (k: string) => {
     try {
       const [a, o, r, p] = await Promise.all([adminApi<Alfa>(k, "/admin/alfa"), adminApi<Overview[]>(k, "/admin/overview"), adminApi<Report[]>(k, "/admin/reports?status=open"), adminApi<Prot[]>(k, "/admin/protection")]);
       adminApi<typeof missing>(k, "/admin/missing-items").then(setMissing).catch(() => setMissing([]));
+      adminApi<typeof sheets>(k, "/admin/exercise-sheets").then(setSheets).catch(() => setSheets([]));
       setAlfa(a); setRows(o); setReports(r); setProt(p); setAuthed(true); setErr("");
     } catch { setAuthed(false); setErr("No pudimos entrar. Revisa la clave."); }
   };
@@ -113,6 +117,17 @@ export default function Admin() {
             <span>{p.userId.slice(0, 8)} · {p.mode} · desde {day(p.since)}</span>
             <button className="btn ghost" style={{ minHeight: 36 }} onClick={() => { if (confirm("Resuelve solo tras revisar la situación con la persona. ¿Continuar?")) void act(() => adminApi(key, `/admin/protection/${p.userId}/resolve`, "POST"), "Resuelto."); }}>Resolver tras revisar</button>
           </div>
+        ))}
+      </section>
+      <section className="card" aria-label="Fichas de ejercicio" data-testid="admin-fichas">
+        <h3>Fichas de ejercicio ({sheets.filter((x) => x.approved).length} de {sheets.length} aprobadas)</h3>
+        <p className="hint">La sesión solo muestra las fichas aprobadas. Revisa el texto y los dos dibujos de cada una antes de aprobarla.</p>
+        {sheets.map((x) => (
+          <details key={x.id} data-testid={`ficha-${x.id}`}>
+            <summary>{x.name} · {x.approved ? "aprobada" : "pendiente"}</summary>
+            <ExerciseSheetView sheet={x} />
+            <button type="button" className={x.approved ? "btn ghost" : "btn select"} onClick={() => act(() => adminApi(key, `/admin/exercise-sheets/${x.id}/${x.approved ? "revoke" : "approve"}`, "POST"), x.approved ? "Ficha retirada." : "Ficha aprobada.")}>{x.approved ? "Quitar aprobación" : "Aprobar esta ficha"}</button>
+          </details>
         ))}
       </section>
     </main>

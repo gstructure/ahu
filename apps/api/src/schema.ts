@@ -342,3 +342,9 @@ export const customPlates = pgTable("custom_plates", {
   eatenAt: timestamp("eaten_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Fichas de ejercicio aprobadas por el responsable (sin datos personales: no tiene `userId`). */
+export const exerciseSheetApprovals = pgTable("exercise_sheet_approvals", {
+  exerciseId: text("exercise_id").primaryKey(),
+  approvedAt: timestamp("approved_at", { withTimezone: true }).notNull().defaultNow(),
+});
