@@ -2,15 +2,29 @@ import type { FastifyInstance } from "fastify";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { byId } from "@ahu/content";
-import { HOME_DUMBBELLS_EQUIPMENT, HOME_NONE_EQUIPMENT, decideLoadProgression, decideStageGate, selectPlan, type Exposure, type StageExposure } from "@ahu/engine";
+import { HOME_DUMBBELLS_EQUIPMENT, HOME_NONE_EQUIPMENT, decideLoadProgression, decideStageGate, describeSession, selectPlan, swapOptions, type Exposure, type StageExposure } from "@ahu/engine";
 import { AssessmentSchema, FLAGS, type Stage } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { track } from "./telemetry.ts";
 
-const { plans, assessments, workoutSessions, setLogs, userLoads, acceptedChanges, symptomClearances } = schema;
+const { plans, assessments, workoutSessions, setLogs, userLoads, acceptedChanges, symptomClearances, userPrefs } = schema;
 
 interface SnapEx { id: string; version: number; name: string; stage: Stage; dose: { sets: number; repMin: number; repMax: number }; restSeconds: readonly [number, number]; upgradeTo?: string; targetLoad?: { load: number; unit: string } }
-interface Snapshot { exercises: SnapEx[]; plannedMinutes?: number }
+/** Zonas del cuestionario «Algo me duele» y tipos de molestia (el motor decide cuál es grave; el modelo no interviene). */
+export const PAIN_ZONES = ["foot_ankle", "knee", "hip", "low_back", "shoulder", "elbow_wrist", "neck_upper_back", "other"] as const;
+export const PAIN_KINDS = ["cansancio", "punzante", "articulacion", "hinchazon", "fuerte"] as const;
+/** Solo «fuerte, de golpe o con otros síntomas» abre la pantalla de emergencia; el resto saca el ejercicio de hoy y deja la molestia abierta. */
+export const GRAVE_PAIN: ReadonlySet<string> = new Set(["fuerte"]);
+export const SWAP_REASONS = ["no_equipment", "busy", "dislike", "discomfort", "other"] as const;
+interface Snapshot {
+  exercises: SnapEx[]; plannedMinutes?: number;
+  /** Sesión armada con la variante en casa. */
+  home?: boolean;
+  /** Cambios de hoy: el plan no se toca; queda el motivo. */
+  swaps?: { from: string; to: string; reason: string }[];
+  /** Ejercicios que salieron de hoy por una molestia (zona y tipo del cuestionario). */
+  removed?: { id: string; zone: string; kind: string }[];
+}
 
 const UnitEnum = z.enum(["per_dumbbell", "total", "machine_selector"]);
 
@@ -63,7 +77,7 @@ export async function computeProgression(db: Db, uid: string, now: Date = new Da
   const closed = await db.select().from(workoutSessions)
     .where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial"])));
   const closedAt = new Map(closed.map((s) => [s.id, s.closedAt!]));
-  const logs = closed.length ? await db.select().from(setLogs).where(and(eq(setLogs.userId, uid), inArray(setLogs.sessionId, closed.map((s) => s.id)))).orderBy(asc(setLogs.setIndex)) : [];
+  const logs = closed.length ? (await db.select().from(setLogs).where(and(eq(setLogs.userId, uid), inArray(setLogs.sessionId, closed.map((s) => s.id)))).orderBy(asc(setLogs.setIndex))).filter((l) => !l.skipped) : []; // una serie saltada a propósito no es evidencia de nada
   const loadRows = await db.select().from(userLoads).where(eq(userLoads.userId, uid));
   const clearances = await db.select().from(symptomClearances).where(eq(symptomClearances.userId, uid));
   const available = new Map(loadRows.map((r) => [r.exerciseId, (r.loads as number[]).slice().sort((a, b) => a - b)]));
@@ -123,7 +137,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     const src = homeSel ?? planSel;
     const planned = minimal && src.minimalSessions ? upgraded(src.minimalSessions[letter]) : upgraded(src.sessions[letter]);
     const stages = await currentStages(db, uid); const targets = await currentLoadTargets(db, uid);
-    return { exercises: planned.map(({ id }) => {
+    return { home: homeSel !== null, exercises: planned.map(({ id }) => {
       const c = byId(id)!; const stage = stages[id] ?? planSel.startStage ?? "A0";
       return { id, version: c.version, name: c.name, stage, dose: minimal ? { ...c.doses[stage], sets: 1 } : c.doses[stage], restSeconds: c.restSeconds, ...((planned.find((p) => p.id === id) as { upgradeTo?: string } | undefined)?.upgradeTo ? { upgradeTo: (planned.find((p) => p.id === id) as { upgradeTo: string }).upgradeTo } : {}), ...(targets[id] ? { targetLoad: targets[id] } : {}) };
     }) };
@@ -141,7 +155,8 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     const letter: "A" | "B" = done.length % 2 === 0 ? "A" : "B";
     const body = (req.body ?? {}) as { minimal?: boolean; home?: boolean };
     const minimal = FLAGS.minimalSession && body.minimal === true; // versión de 15 minutos
-    const snapshot = await buildSnapshot(uid, plan, letter, minimal, body.home === true);
+    const [pref] = await db.select({ trainHome: userPrefs.trainHome }).from(userPrefs).where(eq(userPrefs.userId, uid)).limit(1);
+    const snapshot = await buildSnapshot(uid, plan, letter, minimal, body.home === true || pref?.trainHome === true);
     try {
       const [s] = await db.insert(workoutSessions).values({ userId: uid, planId: plan.id, letter, status: "in_progress", snapshot, startedAt: now() }).returning();
       await track(db, uid, "session_started", { letter }, `session_started:${s!.id}`);
@@ -169,7 +184,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     load: z.number().min(0).max(1000).nullable().optional(), unit: UnitEnum.nullable().optional(),
     equipmentId: z.string().max(40).nullable().optional(),
     effortMargin: z.boolean().nullable().optional(), controlOk: z.boolean().nullable().optional(),
-    symptom: z.boolean().optional(),
+    symptom: z.boolean().optional(), skipped: z.boolean().optional(),
   }).refine((b) => (b.load == null) === (b.unit == null), { message: "carga y unidad van juntas (10 kg por mancuerna ≠ 10 kg totales)" });
 
   app.put<{ Params: { id: string } }>("/sessions/:id/sets", async (req, reply) => {
@@ -182,7 +197,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     if (!ex) return reply.code(400).send({ error: "EXERCISE_NOT_IN_SESSION" });
     const values = { sessionId: s.id, userId: uid, exerciseId: ex.id, exerciseVersion: ex.version, stage: ex.stage, setIndex: b.setIndex,
       equipmentId: b.equipmentId ?? null, reps: b.reps ?? null, load: b.load ?? null, unit: b.unit ?? null,
-      effortMargin: b.effortMargin ?? null, controlOk: b.controlOk ?? null, symptom: b.symptom ?? false };
+      effortMargin: b.effortMargin ?? null, controlOk: b.controlOk ?? null, symptom: b.symptom ?? false, skipped: b.skipped === true };
     await db.insert(setLogs).values(values).onConflictDoUpdate({ target: [setLogs.sessionId, setLogs.exerciseId, setLogs.setIndex], set: values });
     if (b.symptom) {
       await db.update(workoutSessions).set({ discomfort: true }).where(eq(workoutSessions.id, s.id));
@@ -190,6 +205,93 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
       return { ok: true, stop: true, code: "SYMPTOM_STOP" };
     }
     return { ok: true, stop: false };
+  });
+
+
+  /** Evaluación para elegir equivalentes: en una sesión en casa, con el equipo de casa. */
+  async function swapAssessment(uid: string, snap: Snapshot) {
+    const [asm] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+    const parsed = asm ? AssessmentSchema.safeParse(asm.data) : null;
+    if (!parsed?.success) return [];
+    const variants = snap.home
+      ? [{ ...parsed.data, place: "home_dumbbells" as const, equipment: [...HOME_DUMBBELLS_EQUIPMENT] }, { ...parsed.data, place: "home_none" as const, equipment: [...HOME_NONE_EQUIPMENT] }]
+      : [parsed.data];
+    return variants;
+  }
+  async function openSession(uid: string, id: string) {
+    const [s] = await db.select().from(workoutSessions).where(and(eq(workoutSessions.id, id), eq(workoutSessions.userId, uid))).limit(1);
+    return s;
+  }
+
+  // «Cambiar ejercicio»: hasta dos equivalentes (mismo patrón, tu equipo). Solo hoy; el plan no cambia.
+  app.get<{ Params: { id: string }; Querystring: { exerciseId?: string } }>("/sessions/:id/swaps", async (req, reply) => {
+    const uid = req.userId!; const s = await openSession(uid, req.params.id);
+    if (!s) return reply.code(404).send({ error: "NOT_FOUND" });
+    if (s.status !== "in_progress") return reply.code(409).send({ error: "SESSION_CLOSED" });
+    const snap = s.snapshot as Snapshot; const from = snap.exercises.find((e) => e.id === req.query.exerciseId);
+    if (!from) return reply.code(400).send({ error: "EXERCISE_NOT_IN_SESSION" });
+    for (const a of await swapAssessment(uid, snap)) {
+      const opts = swapOptions(a, from.id, snap.exercises.map((e) => e.id), { allowDemo: deps.allowDemo === true, stage: from.stage });
+      if (opts.length) return { options: opts.map((o) => ({ id: o.id, name: o.name })) };
+    }
+    return { options: [] };
+  });
+
+  app.post<{ Params: { id: string } }>("/sessions/:id/swap", async (req, reply) => {
+    const uid = req.userId!; const s = await openSession(uid, req.params.id);
+    if (!s) return reply.code(404).send({ error: "NOT_FOUND" });
+    if (s.status !== "in_progress") return reply.code(409).send({ error: "SESSION_CLOSED" });
+    const b = z.object({ exerciseId: z.string(), toId: z.string(), reason: z.enum(SWAP_REASONS) }).strict().safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: "INVALID_INPUT" });
+    const snap = s.snapshot as Snapshot; const at = snap.exercises.findIndex((e) => e.id === b.data.exerciseId);
+    if (at < 0) return reply.code(400).send({ error: "EXERCISE_NOT_IN_SESSION" });
+    const has = await db.select({ id: setLogs.id }).from(setLogs).where(and(eq(setLogs.sessionId, s.id), eq(setLogs.exerciseId, b.data.exerciseId))).limit(1);
+    if (has.length) return reply.code(409).send({ error: "EXERCISE_ALREADY_STARTED" });
+    // El servidor vuelve a calcular las opciones: no se puede colar un ejercicio que el motor no ofrecería.
+    let allowed: string[] = [];
+    for (const a of await swapAssessment(uid, snap)) { allowed = swapOptions(a, b.data.exerciseId, snap.exercises.map((e) => e.id), { allowDemo: deps.allowDemo === true, stage: snap.exercises[at]!.stage }).map((o) => o.id); if (allowed.length) break; }
+    if (!allowed.includes(b.data.toId)) return reply.code(409).send({ error: "NOT_AN_EQUIVALENT" });
+    const to = byId(b.data.toId)!; const from = snap.exercises[at]!;
+    const stage = (await currentStages(db, uid))[to.id] ?? from.stage;
+    const dose = from.dose.sets === 1 ? { ...to.doses[stage], sets: 1 } : to.doses[stage];
+    const exercises = snap.exercises.map((e, i) => (i === at ? { id: to.id, version: to.version, name: to.name, stage, dose, restSeconds: to.restSeconds } as SnapEx : e));
+    const next: Snapshot = { ...snap, exercises, swaps: [...(snap.swaps ?? []), { from: from.id, to: to.id, reason: b.data.reason }] };
+    const [row] = await db.update(workoutSessions).set({ snapshot: next }).where(eq(workoutSessions.id, s.id)).returning();
+    return { ...row, sets: await db.select().from(setLogs).where(and(eq(setLogs.sessionId, s.id), eq(setLogs.userId, uid))) };
+  });
+
+  // «Algo me duele»: primero el cuestionario (zona y tipo). Solo lo grave abre la pantalla de emergencia;
+  // lo demás saca ese ejercicio de hoy y deja la molestia abierta (la progresión de ese ejercicio queda suspendida hasta que la persona confirme que pasó).
+  app.post<{ Params: { id: string } }>("/sessions/:id/pain", async (req, reply) => {
+    const uid = req.userId!; const s = await openSession(uid, req.params.id);
+    if (!s) return reply.code(404).send({ error: "NOT_FOUND" });
+    if (s.status !== "in_progress") return reply.code(409).send({ error: "SESSION_CLOSED" });
+    const b = z.object({ exerciseId: z.string(), zone: z.enum(PAIN_ZONES), kind: z.enum(PAIN_KINDS) }).strict().safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: "INVALID_INPUT" });
+    const snap = s.snapshot as Snapshot; const ex = snap.exercises.find((e) => e.id === b.data.exerciseId);
+    if (!ex) return reply.code(400).send({ error: "EXERCISE_NOT_IN_SESSION" });
+    const logged = await db.select().from(setLogs).where(and(eq(setLogs.sessionId, s.id), eq(setLogs.exerciseId, ex.id)));
+    const free = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].find((i) => !logged.some((l) => l.setIndex === i)) ?? 9;
+    const values = { sessionId: s.id, userId: uid, exerciseId: ex.id, exerciseVersion: ex.version, stage: ex.stage, setIndex: free, symptom: true, skipped: false };
+    await db.insert(setLogs).values(values).onConflictDoUpdate({ target: [setLogs.sessionId, setLogs.exerciseId, setLogs.setIndex], set: values });
+    const grave = GRAVE_PAIN.has(b.data.kind);
+    // Sin series hechas, el ejercicio sale de la sesión de hoy; con series hechas se queda (lo registrado cuenta).
+    const removable = !grave && logged.every((l) => l.skipped);
+    const next: Snapshot = removable ? { ...snap, exercises: snap.exercises.filter((e) => e.id !== ex.id), removed: [...(snap.removed ?? []), { id: ex.id, zone: b.data.zone, kind: b.data.kind }] } : snap;
+    await db.update(workoutSessions).set({ discomfort: true, ...(removable ? { snapshot: next } : {}) }).where(eq(workoutSessions.id, s.id));
+    return { ok: true, grave, removed: removable, exercises: next.exercises.length };
+  });
+
+  // «Entreno en casa»: las sesiones se arman con la variante en casa; días, letras e historial no cambian.
+  app.get("/training/home", async (req) => {
+    const [p] = await db.select({ trainHome: userPrefs.trainHome }).from(userPrefs).where(eq(userPrefs.userId, req.userId!)).limit(1);
+    return { home: p?.trainHome === true };
+  });
+  app.put("/training/home", async (req, reply) => {
+    const b = z.object({ home: z.boolean() }).strict().safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: "INVALID_INPUT" });
+    await db.insert(userPrefs).values({ userId: req.userId!, trainHome: b.data.home }).onConflictDoUpdate({ target: userPrefs.userId, set: { trainHome: b.data.home, updatedAt: now() } });
+    return { home: b.data.home };
   });
 
   const CloseBody = z.object({
@@ -214,7 +316,13 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
       discomfort: (b.discomfort ?? false) || s.discomfort === true,
     }).where(eq(workoutSessions.id, s.id)).returning();
     await track(db, uid, "session_closed", { status }, `session_closed:${s.id}`);
-    return reply.code(200).send({ ...closed, replayed: false, followUp: closed!.discomfort ? "REVIEW_DISCOMFORT" : null });
+    // Descripción armada por el motor con datos de la sesión (describe, no elogia); el modelo no interviene.
+    const snap = s.snapshot as Snapshot;
+    const skippedSets = (await db.select({ id: setLogs.id }).from(setLogs).where(and(eq(setLogs.sessionId, s.id), eq(setLogs.skipped, true)))).length;
+    const before = await db.select({ id: workoutSessions.id }).from(workoutSessions).where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial"])));
+    const summary = describeSession({ exercisesDone: b.exercisesCompleted, exercisesPlanned: total, minutes: Math.round(b.durationSeconds / 60), setsSkipped: skippedSets,
+      swaps: snap.swaps?.length ?? 0, removedForPain: snap.removed?.length ?? 0, difficulty: b.difficulty ?? null, first: status !== "not_done" && before.every((x) => x.id === s.id) });
+    return reply.code(200).send({ ...closed, replayed: false, summary, followUp: closed!.discomfort ? "REVIEW_DISCOMFORT" : null });
   });
 
   // Actividad realizada fuera de la app: estado propio, distinto de "no realizada" y sin avanzar A/B.

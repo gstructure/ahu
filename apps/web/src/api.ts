@@ -57,10 +57,11 @@ export interface Selection {
   painArea?: string;
 }
 export interface Plan { id: string; acceptedAt?: string | null; trainingDays?: number[] | null; status: "proposed" | "held" | "not_covered" | "accepted" | "superseded"; route: string; selection: Selection }
+export interface SetRow { exerciseId: string; setIndex: number; skipped?: boolean; symptom?: boolean }
 export interface SessionRow {
   id: string; letter: "A" | "B"; status: "in_progress" | "partial" | "completed" | "not_done" | "external" | "unknown";
-  snapshot: { exercises: PlannedEx[] }; startedAt: string; closedAt: string | null; durationSeconds: number | null;
-  sets?: { exerciseId: string; setIndex: number }[];
+  snapshot: { exercises: PlannedEx[]; home?: boolean; swaps?: { from: string; to: string; reason: string }[]; removed?: { id: string; zone: string; kind: string }[] }; startedAt: string; closedAt: string | null; durationSeconds: number | null;
+  sets?: SetRow[];
 }
 export interface ProgressionItem {
   exerciseId: string; stage: "A0" | "A1";

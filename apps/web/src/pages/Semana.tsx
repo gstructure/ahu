@@ -5,7 +5,7 @@ import { MEASURES_COPY } from "@ahu/content";
 import { api } from "../api";
 import { useGoal, useProgress, useRefreshWeekly } from "../hooks";
 import { GoalCard, GoalSetup, RetireGoal } from "../goal-ui";
-import { ErrorBox, Loading } from "../ui";
+import { Choice, ErrorBox, Loading } from "../ui";
 import { HistoryList } from "./History";
 import { MeasureForm, ProgressCard, fmtCm, fmtDay, fmtKg, parseNum } from "../weekly-ui";
 
@@ -23,6 +23,12 @@ export default function Semana() {
   const estimate = useQuery({ queryKey: ["body-estimate"], queryFn: () => api<{ estimate: number | null }>("/body/estimate"), enabled: available && wantEstimate && progress.data?.available === true && progress.data.numbersVisible });
   const del = useMutation({ mutationFn: (id: string) => api(`/body/measures/${id}`, { method: "DELETE" }), onSuccess: () => { refresh(); qc.removeQueries({ queryKey: ["body-estimate"] }); } });
 
+  const home = useQuery({ queryKey: ["train-home"], queryFn: () => api<{ home: boolean }>("/training/home") });
+  const setHome = useMutation({
+    mutationFn: (v: boolean) => api<{ home: boolean }>("/training/home", { method: "PUT", body: { home: v } }),
+    onSuccess: (r) => qc.setQueryData(["train-home"], r),
+  });
+
   if (progress.isLoading) return <main className="shell"><Loading /></main>;
   if (progress.error) return <main className="shell"><ErrorBox error={progress.error} onRetry={() => progress.refetch()} /></main>;
   const p = progress.data!;
@@ -30,6 +36,11 @@ export default function Semana() {
     <main className="shell">
       <p className="label"><Link to="/yo">‹ Yo</Link></p>
       <h1>Mi semana y medidas</h1>
+      <section className="card" aria-label="Entreno en casa" data-testid="entreno-casa">
+        <Choice type="checkbox" name="train-home" checked={home.data?.home === true} onChange={(v) => setHome.mutate(v)}>Entreno en casa</Choice>
+        <p className="hint" style={{ margin: "6px 0 0" }}>Tus sesiones se arman con mancuernas o tu peso corporal. Tus días y tu historial no cambian; lo apagas cuando vuelvas al gimnasio.</p>
+        {setHome.isError && <ErrorBox error={setHome.error} />}
+      </section>
       {p.available && (
         <>
           <ProgressCard progress={p} compact={false} />

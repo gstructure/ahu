@@ -14,7 +14,7 @@ const OPTIONS: { type: "tarde" | "sin_gym" | "descanso"; title: string; sub: str
 ];
 
 /** «Hoy no puedo así»: hoja desde abajo con tres salidas grandes; cada una muestra el resultado y un solo botón. */
-export function CantToday({ onClose, onRest }: { onClose: () => void; onRest: () => void }) {
+export function CantToday({ onClose, onRest, nextLine }: { onClose: () => void; onRest: () => void; /** Frase del motor según lo que se elija: qué cuenta hoy y qué sigue. */ nextLine?: (kind: LifeAction["kind"]) => string }) {
   const nav = useNavigate(); const start = useStartSession();
   const [action, setAction] = useState<LifeAction | null>(null);
   const pick = useMutation({ mutationFn: (type: string) => api<{ action: LifeAction }>("/life-events", { method: "POST", body: { type } }), onSuccess: (r) => setAction(r.action) });
@@ -37,6 +37,7 @@ export function CantToday({ onClose, onRest }: { onClose: () => void; onRest: ()
       ) : (
         <div role="status" data-testid="se-complico-accion">
           <p>{action.line}</p>
+          {nextLine && <p data-testid="que-sigue"><strong>{nextLine(action.kind)}</strong></p>}
           <button type="button" className="btn primary big" disabled={start.isPending} onClick={run}>{action.cta}</button>
           {start.isError && <ErrorBox error={start.error} onRetry={run} />}
         </div>

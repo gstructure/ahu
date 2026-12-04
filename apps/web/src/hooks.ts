@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_FLAGS, type Assessment } from "@ahu/shared";
-import { api, newKey, tokenStore, type AssessmentRes, type CoachState, type HelpResource, type Plan, type ProgressionItem, type SessionRow } from "./api";
+import { api, newKey, tokenStore, type AssessmentRes, type CoachState, type HelpResource, type Plan, type ProgressionItem, type SessionRow, type SetRow } from "./api";
 
 export const useMeta = () => useQuery({ queryKey: ["meta"], queryFn: () => api<{ demoContent: boolean; coachRelay?: boolean; flags?: Partial<import("@ahu/shared").Flags> }>("/meta"), staleTime: Infinity });
 /** Banderas de funciones del servidor (por defecto, todas encendidas mientras llega la respuesta). */
@@ -9,12 +9,12 @@ export const useFlags = (): import("@ahu/shared").Flags => ({ ...DEFAULT_FLAGS, 
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<{ id: string; email: string }>("/me"), retry: false, enabled: !!tokenStore.current() });
 export const useAssessment = () => useQuery({ queryKey: ["assessment"], queryFn: () => api<AssessmentRes>("/assessment"), enabled: !!tokenStore.current() });
 export const usePlan = () => useQuery({ queryKey: ["plan"], queryFn: () => api<Plan | null>("/plan") });
-export const useCurrentSession = () => useQuery({ queryKey: ["session-current"], queryFn: () => api<(SessionRow & { sets: { exerciseId: string; setIndex: number }[] }) | null>("/sessions/current") });
+export const useCurrentSession = () => useQuery({ queryKey: ["session-current"], queryFn: () => api<(SessionRow & { sets: SetRow[] }) | null>("/sessions/current") });
 /** Crear la sesión: solo al tocar «Empezar»/«Retomar». Es idempotente en el servidor (si ya hay una abierta, devuelve esa). */
 export function useStartSession() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (o: { minimal?: boolean; home?: boolean } = {}) => api<SessionRow & { sets?: { exerciseId: string; setIndex: number }[] }>("/sessions", { method: "POST", body: { minimal: o.minimal === true, home: o.home === true } }),
+    mutationFn: (o: { minimal?: boolean; home?: boolean } = {}) => api<SessionRow & { sets?: SetRow[] }>("/sessions", { method: "POST", body: { minimal: o.minimal === true, home: o.home === true } }),
     onSuccess: (s) => { qc.setQueryData(["session-current"], s); },
   });
 }

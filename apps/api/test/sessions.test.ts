@@ -220,3 +220,65 @@ describe("v3: rotación semanal y movimientos confirmados", () => {
     expect(ids(plan)).toContain("AHU-E14");
   });
 });
+
+describe("v6 · Sesión que aguanta la vida real", () => {
+  it("«Cambiar ejercicio»: ofrece ≤ 2 equivalentes, cambia solo hoy, guarda el motivo y no admite un ejercicio que el motor no ofrece", async () => {
+    const t = await withAcceptedPlan(); const s = (await call(t, "POST", "/sessions")).json();
+    const from = s.snapshot.exercises[1].id as string;
+    const { options } = (await call(t, "GET", `/sessions/${s.id}/swaps?exerciseId=${from}`)).json() as { options: { id: string; name: string }[] };
+    expect(options.length).toBeLessThanOrEqual(2);
+    // Un ejercicio ajeno a las opciones se rechaza aunque exista en el catálogo.
+    expect((await call(t, "POST", `/sessions/${s.id}/swap`, { exerciseId: from, toId: "AHU-E14", reason: "busy" })).statusCode).toBe(409);
+    expect((await call(t, "POST", `/sessions/${s.id}/swap`, { exerciseId: from, toId: "AHU-E04", reason: "inventado" })).statusCode).toBe(400);
+    if (options.length === 0) return; // el equipo de esta persona no tiene equivalente: la pantalla lo dice, no inventa
+    const r = await call(t, "POST", `/sessions/${s.id}/swap`, { exerciseId: from, toId: options[0]!.id, reason: "no_equipment" });
+    expect(r.statusCode).toBe(200);
+    const snap = r.json().snapshot as { exercises: { id: string }[]; swaps: { from: string; to: string; reason: string }[] };
+    expect(snap.exercises[1]!.id).toBe(options[0]!.id); expect(snap.swaps).toEqual([{ from, to: options[0]!.id, reason: "no_equipment" }]);
+    // el plan no cambia
+    const plan = (await call(t, "GET", "/plan")).json();
+    expect([...plan.selection.sessions.A, ...plan.selection.sessions.B].map((e: { id: string }) => e.id)).toContain(from);
+  });
+  it("no se cambia un ejercicio ya empezado", async () => {
+    const t = await withAcceptedPlan(); const s = (await call(t, "POST", "/sessions")).json();
+    const from = s.snapshot.exercises[0].id as string;
+    await call(t, "PUT", `/sessions/${s.id}/sets`, { exerciseId: from, setIndex: 0 });
+    expect((await call(t, "POST", `/sessions/${s.id}/swap`, { exerciseId: from, toId: "AHU-E04", reason: "busy" })).statusCode).toBe(409);
+  });
+  it("«Algo me duele»: lo no grave saca el ejercicio de hoy y deja la molestia abierta; lo fuerte abre la emergencia", async () => {
+    const t = await withAcceptedPlan(); const s = (await call(t, "POST", "/sessions")).json();
+    const total = s.snapshot.exercises.length; const ex = s.snapshot.exercises[0].id as string;
+    expect((await call(t, "POST", `/sessions/${s.id}/pain`, { exerciseId: ex, zone: "mente", kind: "cansancio" })).statusCode).toBe(400);
+    const soft = (await call(t, "POST", `/sessions/${s.id}/pain`, { exerciseId: ex, zone: "knee", kind: "punzante" })).json();
+    expect(soft).toMatchObject({ ok: true, grave: false, removed: true, exercises: total - 1 });
+    const cur = (await call(t, "GET", "/sessions/current")).json();
+    expect(cur.snapshot.exercises.map((e: { id: string }) => e.id)).not.toContain(ex);
+    expect(cur.snapshot.removed).toEqual([{ id: ex, zone: "knee", kind: "punzante" }]);
+    expect(cur.discomfort).toBe(true);
+    const ex2 = cur.snapshot.exercises[0].id as string;
+    const hard = (await call(t, "POST", `/sessions/${s.id}/pain`, { exerciseId: ex2, zone: "low_back", kind: "fuerte" })).json();
+    expect(hard).toMatchObject({ grave: true, removed: false });
+    const c = (await call(t, "POST", `/sessions/${s.id}/close`, { durationSeconds: 120, exercisesCompleted: 0 })).json();
+    expect(c.followUp).toBe("REVIEW_DISCOMFORT");
+  });
+  it("una serie saltada no cuenta para la progresión y el cierre la menciona sin elogiar", async () => {
+    const t = await withAcceptedPlan(); const s = (await call(t, "POST", "/sessions")).json();
+    const id = s.snapshot.exercises[0].id as string;
+    expect((await call(t, "PUT", `/sessions/${s.id}/sets`, { exerciseId: id, setIndex: 0, skipped: true })).statusCode).toBe(200);
+    const c = (await call(t, "POST", `/sessions/${s.id}/close`, { durationSeconds: 600, exercisesCompleted: 1, difficulty: "adequate" })).json();
+    expect(c.summary).toMatch(/Hiciste 1 de \d+ ejercicios? en 10 min\./); expect(c.summary).toMatch(/Saltaste 1 serie\./); expect(c.summary).toMatch(/Es tu primer entreno/);
+    expect(c.summary).not.toMatch(/bien|excelente|genial|felicit|orgull|¡/i);
+  });
+  it("«Entreno en casa» arma la sesión con la variante en casa y conserva días e historial", async () => {
+    const t = await withAcceptedPlan();
+    expect((await call(t, "GET", "/training/home")).json()).toEqual({ home: false });
+    expect((await call(t, "PUT", "/training/home", { home: true })).json()).toEqual({ home: true });
+    const s = (await call(t, "POST", "/sessions")).json();
+    expect(s.snapshot.home).toBe(true);
+    await call(t, "POST", `/sessions/${s.id}/close`, { durationSeconds: 1, exercisesCompleted: 0 });
+    await call(t, "PUT", "/training/home", { home: false });
+    const s2 = (await call(t, "POST", "/sessions")).json();
+    expect(s2.snapshot.home).toBe(false);
+    expect((await call(t, "PUT", "/training/home", { home: "sí" })).statusCode).toBe(400);
+  });
+});

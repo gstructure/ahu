@@ -210,4 +210,18 @@ export function selectPlan(a: Assessment, opts: SelectOptions = {}): SelectionRe
   return { status: "proposed", screening, sessions, minimalSessions: minimal, cardioMinutes: budget.cardioMinutes, cardioKind, trainingStyle: style, startStage: start, calendarPattern, week, version: SELECTION_VERSION, ...(painAvoided(a).size && a.painArea ? { painArea: a.painArea } : {}) };
 }
 
+/**
+ * «Cambiar ejercicio»: hasta dos equivalentes del mismo patrón de movimiento que la persona puede hacer con su equipo
+ * (o el de casa), que no están ya en la sesión. Mismas reglas de seguridad que el plan (nada de dominadas sin confirmar, etc.).
+ * Solo cambia el ejercicio de hoy; el plan no se toca.
+ */
+export function swapOptions(a: Assessment, currentId: string, inSession: readonly string[], opts: { allowDemo?: boolean; textOnly?: boolean; stage?: Stage } = {}): ExerciseCard[] {
+  const cur = byId(currentId);
+  if (!cur) return [];
+  const start = startStage(a.experienceLevel);
+  const slot = EXERCISES.filter((e) => e.pattern === cur.pattern && e.id !== currentId).map((e) => e.id);
+  const taken = new Set(inSession);
+  return eligible(slot, a, opts.allowDemo ?? false, opts.textOnly, start, () => opts.stage ?? start, taken).slice(0, 2);
+}
+
 export { EXERCISES };

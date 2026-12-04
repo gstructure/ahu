@@ -51,3 +51,19 @@ export function firstTrainingDay(now: Date, days: readonly number[]): { day: num
   for (let k = 0; k < 7; k++) { const d = (t + k) % 7; if (sorted.includes(d)) return { day: d, label: k === 0 ? "hoy" : k === 1 ? "mañana" : `el ${WEEK_LOWER[d]}` }; }
   return null;
 }
+
+/**
+ * La frase de cierre de cada salida de «Hoy no puedo así»: qué cuenta hoy y qué sigue, con el día y el nombre reales.
+ * `sameLetter`: descansar mueve el mismo día de entreno al siguiente; hacer la versión corta o en casa lo cumple y sigue el otro.
+ */
+export function nextSessionLine(o: { now: Date; trainingDays: readonly number[]; planned: Record<"A" | "B", readonly PlannedEx[]> | undefined; letter: "A" | "B"; sameLetter: boolean; counts: string }): string {
+  // El siguiente día de entreno a partir de mañana (hoy ya está resuelto).
+  const t = weekdayIndex(o.now); const days = [...o.trainingDays];
+  const k = days.length ? [1, 2, 3, 4, 5, 6, 7].find((n) => days.includes((t + n) % 7)) : undefined;
+  const next = k === undefined ? null : { day: (t + k) % 7, label: k === 1 ? "mañana" : `el ${WEEK_LOWER[(t + k) % 7]}` };
+  const letter = o.sameLetter ? o.letter : o.letter === "A" ? "B" : "A";
+  const items = o.planned?.[letter] ?? [];
+  if (!next || items.length === 0) return o.counts;
+  const when = next.label === "mañana" ? "Mañana" : next.label.replace(/^el /, "El ");
+  return `${o.counts} ${when} sigue el ${dayName(items).title.replace(/^D/, "d")}.`;
+}

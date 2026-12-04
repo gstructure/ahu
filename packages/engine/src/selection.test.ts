@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AssessmentSchema, type Assessment } from "@ahu/shared";
-import { selectPlan } from "./selection";
+import { selectPlan, swapOptions } from "./selection";
+import { GYM_EQUIPMENT, HOME_DUMBBELLS_EQUIPMENT, HOME_NONE_EQUIPMENT } from "./onboarding";
 import { screen } from "./screening";
 import { byId } from "@ahu/content";
 
@@ -212,5 +213,41 @@ describe("decisiones del pilar «Aprender para elegir» cambian el plan", () => 
     expect(run(gymA({ cardio: "bike" })).cardioKind).toBe("bike");
     expect(run(gymA({ cardio: "intervals" })).cardioKind).toBe("intervals");
     expect(run(gymA({ cardio: "intervals", experienceLevel: "never" })).cardioKind).toBe("walk");
+  });
+});
+
+describe("v6 · Sesión que aguanta la vida real", () => {
+  const gymEq = [...GYM_EQUIPMENT];
+  const homeOf = (a: Assessment) => {
+    for (const [place, eq] of [["home_dumbbells", HOME_DUMBBELLS_EQUIPMENT], ["home_none", HOME_NONE_EQUIPMENT]] as const) {
+      const r = selectPlan({ ...a, place, equipment: [...eq] }, { allowDemo: true });
+      if (r.status === "proposed") return r;
+    }
+    return null;
+  };
+  it("cada sesión (A y B) de cada plan posible en gimnasio tiene versión en casa, y es la misma sesión armada por el motor", () => {
+    for (const experienceLevel of ["never", "returning", "active_lt6m", "active_6m_plus"] as const)
+      for (const daysPerWeek of [2, 3, 4] as const) for (const minutes of [20, 30, 45, 60] as const)
+        for (const trainingStyle of ["full_body", "upper_lower", "split"] as const) for (const reinforce of ["none", "glute", "arms", "shoulders", "core"] as const) {
+          const a = base({ place: "gym", equipment: gymEq as never, experienceLevel, daysPerWeek, minutes, trainingStyle, reinforce, knownMovements: ["AHU-E14", "AHU-E15"] as never });
+          const gym = selectPlan(a, { allowDemo: true });
+          if (gym.status !== "proposed") continue;
+          const home = homeOf(a);
+          const label = `${experienceLevel}/${daysPerWeek}/${minutes}/${trainingStyle}/${reinforce}`;
+          expect(home, label).not.toBeNull();
+          for (const l of ["A", "B"] as const) { expect(home!.sessions[l].length, `${label}/${l}`).toBeGreaterThan(0); expect(home!.minimalSessions[l].length, `${label}/${l} min`).toBeGreaterThan(0); }
+        }
+  });
+  it("«Cambiar ejercicio»: hasta 2 equivalentes del mismo patrón, con el equipo de la persona y sin repetir los de la sesión", () => {
+    const a = base();
+    const opts = swapOptions(a, "AHU-E04", ["AHU-E04", "AHU-E01"]);
+    expect(opts.length).toBeGreaterThan(0); expect(opts.length).toBeLessThanOrEqual(2);
+    for (const o of opts) { expect(o.pattern).toBe(byId("AHU-E04")!.pattern); expect(o.id).not.toBe("AHU-E04"); expect(o.requires.every((r) => a.equipment.includes(r))).toBe(true); }
+    expect(swapOptions(a, "AHU-E04", ["AHU-E04", ...opts.map((o) => o.id)]).map((o) => o.id)).not.toEqual(expect.arrayContaining(opts.map((o) => o.id)));
+    expect(swapOptions(a, "NOPE", [])).toEqual([]);
+  });
+  it("las dominadas y los fondos sin asistencia no aparecen como cambio si la persona no dijo que ya los hace", () => {
+    const a = base({ place: "gym", equipment: gymEq as never, experienceLevel: "active_lt6m" });
+    for (const id of ["AHU-E06", "AHU-E07", "AHU-E13"]) for (const o of swapOptions(a, id, [id])) expect(["AHU-E14", "AHU-E19"]).not.toContain(o.id);
   });
 });
