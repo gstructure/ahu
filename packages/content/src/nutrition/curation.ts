@@ -60,7 +60,6 @@ const ECUADOR_CURATION: DishCuration[] = ECUADOR_DEFS.map((d) => COMP(d.id, d.md
 
 export const DISH_CURATION: readonly DishCuration[] = [
   ...EJECUTIVO_CURATION,
-  ...ECUADOR_CURATION,
   COMP("arroz_con_pollo", 103, "Arroz con pollo", "Almuerzo", ["arroz con pollo"], { arroz: q(2, 3, 4, 5), maduro: q(0, 1, 1, 1) }, false),
   COMP("pollo_asado", 104, "Pollo asado con arroz y maduro", "Almuerzo", ["pollo asado", "pollo a la brasa", "pollo al horno", "pollo broaster", "broaster"], { arroz: q(1, 1, 2, 2), maduro: q(0, 1, 1, 2) }, false,
     { unsupportedVariants: [{ alias: "broaster", label: "Pollo broaster (frito)" }], notes: ["El pollo broaster es frito: no usa estos datos."] }),
@@ -96,4 +95,6 @@ export const DISH_CURATION: readonly DishCuration[] = [
   { id: "chaulafan", mdId: 31, name: "Chaulafán", tag: "Almuerzo", aliases: ["chaulafan", "chaulafan de pollo", "arroz chino"], soupCompatible: false, tier: TRAD_INF, qty: {}, notes: ["Ficha de la base (arroz con carnes y maduro): sin componentes separados."] },
   { id: "fritada", mdId: 34, name: "Fritada", tag: "Fin de semana", aliases: ["fritada", "fritada con mote"], soupCompatible: false, tier: { marginPct: 15, basis: "listed", label: "Fritura de alta variación (15 %)" }, qty: {}, notes: ["Ficha de la base: mote, choclo, papas y maduro quedan dentro del plato."] },
   { id: "llapingachos", mdId: 35, name: "Llapingachos con chorizo y huevo", tag: "Almuerzo", aliases: ["llapingachos", "llapingacho", "llapingachos con chorizo"], soupCompatible: false, tier: TRAD_INF, qty: {}, notes: ["Ficha de la base: sin componentes separados."] },
+  // v6: platos de la vida real de Ecuador al final: la guía muestra los primeros del catálogo y no deben cambiar.
+  ...ECUADOR_CURATION,
 ];

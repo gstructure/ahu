@@ -175,7 +175,9 @@ describe("propiedades con generador de semilla fija", () => {
     for (let i = 0; i < 100; i++) {
       const s = random(r);
       const rev: PlateSelection = { ...s, qty: Object.fromEntries(Object.entries(s.qty ?? {}).reverse()), extra: Object.fromEntries(Object.entries(s.extra ?? {}).reverse()) };
-      expect(computePlate(rev).total).toEqual(computePlate(s).total);
+      // Mismo estado final = mismos totales; solo puede variar el último decimal por el orden de la suma en punto flotante.
+      const a = computePlate(rev).total; const b = computePlate(s).total;
+      for (const k of ["est", "min", "max"] as const) for (const m of ["kcal", "protein_g", "carbs_g", "fat_g"] as const) expect(a[k][m]).toBeCloseTo(b[k][m], 6);
     }
   });
   it("cambiar de tamaño recalcula desde la ficha del nuevo tamaño", () => {

@@ -272,3 +272,6 @@ Todo esto está en la pantalla pero **pendiente de aprobación (R-01)**; nada de
 
 ## R-01 · Qué aporta «el resto del plato» en la guía de Mano (`pending`)
 `packages/content/src/nutrition/hands.ts` asigna a cada plato del catálogo la familia de la mano (palma / puño / pulgar) de lo que lleva su ficha de referencia además de los componentes separados (p. ej. arroz con pollo → palma: pollo; guatita → palma: mondongo, puño: papa y arroz, pulgar: salsa de maní). Es una referencia visual sin cifras; pide revisión del equipo de nutrición junto con las medidas de la mano.
+
+## v6 · Manos de los platos nuevos y qué mide cada parte (pendiente de R-01)
+`CORE_HANDS` de los 7 platos de Ecuador (bolón de chicharrón y mixto, caldo de salchicha, pastel de carne, empanadas de verde y de viento, tortilla de verde) y las tres líneas de `HAND_DOES` («La palma mide la proteína…», «El puño mide el carbohidrato…», «El pulgar mide la grasa…»).
