@@ -209,6 +209,11 @@ details.panel summary { min-height: 44px; display: flex; align-items: center; cu
 .rest-panel { margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--selva-suave); }
 .exercise-aids { margin-top: 14px; }
 .session-nav { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+/* Zona del pulgar: lo que se usa con una mano (siguiente, pausa) queda abajo y pegado al borde. */
+.session-bar { position: sticky; bottom: 0; z-index: 5; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--papel) 80%, transparent); }
+.session-bar-row { justify-content: space-between; flex-wrap: wrap; }
+.session-bar-row .btn { flex: 1 1 0; min-width: 0; }
+.set-dot.skipped { background: var(--superficie); border-style: dashed; color: var(--tinta-2); }
 .session-end { text-align: center; } .stone-big { display: flex; justify-content: center; margin: 12px 0; }
 
 /* ---- App instalable (bloque 9) ---- */

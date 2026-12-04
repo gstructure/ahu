@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_DAYS, dayName, firstTrainingDay, letterFor, weekdayIndex } from "./days";
+import { DEFAULT_DAYS, dayName, firstTrainingDay, letterFor, nextSessionLine, weekdayIndex } from "./days";
 
 describe("días de entreno", () => {
   const ex = (id: string) => ({ id, name: id, stage: "A0", dose: { sets: 1, repMin: 8, repMax: 10 }, restSeconds: [60, 90], reason: "" }) as never;
@@ -34,5 +34,23 @@ describe("días de entreno", () => {
     const b = dayName([ex("AHU-E04"), ex("AHU-E06"), ex("AHU-E07"), ex("AHU-E15"), ex("AHU-E10"), ex("AHU-E11")]);
     expect(b).toEqual({ title: "Día de torso", sub: "Pecho, espalda y brazos · 6 ejercicios" });
     expect(dayName([ex("AHU-E01")]).sub).toBe("Piernas y glúteo · 1 ejercicio");
+  });
+});
+
+describe("v6: la frase de cierre de «Hoy no puedo así»", () => {
+  const ex = (id: string) => ({ id, name: id, stage: "A0", dose: { sets: 1, repMin: 8, repMax: 10 }, restSeconds: [60, 90], reason: "" }) as never;
+  const planned = { A: [ex("AHU-E01"), ex("AHU-E20")], B: [ex("AHU-E04"), ex("AHU-E07")] };
+  const lunes = new Date("2026-12-07T17:00:00Z"); // lunes en Guayaquil
+  it("cumplir hoy con la versión corta o en casa: sigue el otro día, con su día y nombre reales", () => {
+    expect(nextSessionLine({ now: lunes, trainingDays: [0, 3], planned, letter: "A", sameLetter: false, counts: "Cuenta como tu entreno de hoy." }))
+      .toBe("Cuenta como tu entreno de hoy. El jueves sigue el día de torso.");
+  });
+  it("descansar: el mismo día de entreno pasa al siguiente día de entreno", () => {
+    expect(nextSessionLine({ now: lunes, trainingDays: [0, 1], planned, letter: "A", sameLetter: true, counts: "Hoy cuenta como descanso." }))
+      .toBe("Hoy cuenta como descanso. Mañana sigue el día de pierna.");
+  });
+  it("sin plan o sin días no inventa nada", () => {
+    expect(nextSessionLine({ now: lunes, trainingDays: [], planned, letter: "A", sameLetter: true, counts: "Hoy cuenta como descanso." })).toBe("Hoy cuenta como descanso.");
+    expect(nextSessionLine({ now: lunes, trainingDays: [3], planned: undefined, letter: "A", sameLetter: true, counts: "X." })).toBe("X.");
   });
 });

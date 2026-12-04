@@ -93,6 +93,8 @@ export const setLogs = pgTable("set_logs", {
   effortMargin: boolean("effort_margin"),
   controlOk: boolean("control_ok"),
   symptom: boolean("symptom").notNull().default(false),
+  /** «¿Saltas esta serie?»: la serie se saltó a propósito; no cuenta como repeticiones ni como molestia. */
+  skipped: boolean("skipped").notNull().default(false),
 });
 export const userLoads = pgTable("user_loads", {
   userId: uuid("user_id").notNull(),
@@ -187,6 +189,8 @@ export const userPrefs = pgTable("user_prefs", {
   numbersVisible: boolean("numbers_visible"),
   nutritionGuide: jsonb("nutrition_guide").$type<{ status: "not_started" | "in_progress" | "completed"; step: "elegir" | "aprende" | "guarda"; deferredAt: string | null; plate?: unknown } | null>(),
   whoCooks: text("who_cooks"),
+  /** «Entreno en casa»: las sesiones se arman con la variante en casa; días e historial no cambian. */
+  trainHome: boolean("train_home").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 export const plateSelections = pgTable("plate_selections", {

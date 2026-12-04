@@ -1,6 +1,6 @@
 export * from "./progression";
 export * from "./screening";
-export { selectPlan, startStage, SELECTION_VERSION, type PlannedExercise, type SelectionResult, type SessionLetter } from "./selection";
+export { selectPlan, swapOptions, startStage, SELECTION_VERSION, type PlannedExercise, type SelectionResult, type SessionLetter } from "./selection";
 export * from "./stage";
 export * from "./protection";
 export * from "./coach-guard";
@@ -13,3 +13,4 @@ export * from "./knowledge";
 export * from "./energy";
 export * from "./life-events";
 export * from "./parts";
+export * from "./session-close";

@@ -149,6 +149,22 @@ await page.getByText(/Ejercicio 1 de/).waitFor();
 await audit("Sesión · un ejercicio a la vez");
 ok("sesión: un ejercicio a la vez con barra de progreso y «Algo me duele» siempre visible", (await page.getByRole("progressbar").count()) === 1 && await page.getByTestId("algo-me-duele").isVisible());
 await shot("07-sesion");
+const nameOf = () => page.locator("h1#exname").innerText();
+const exOf = async () => { const m = (await page.getByText(/^Ejercicio \d+ de \d+/).first().innerText()).match(/(\d+) de (\d+)/i); return { n: Number(m[1]), of: Number(m[2]) }; };
+ok("sesión: Pausa y «Cambiar ejercicio» a la mano (zona del pulgar)", await page.getByTestId("pausa").isVisible() && await page.getByTestId("cambiar-ejercicio").isVisible());
+// «Cambiar ejercicio»: motivo → hasta dos equivalentes; solo hoy.
+const before = await nameOf();
+await page.getByTestId("cambiar-ejercicio").click();
+await page.getByRole("button", { name: "No hay el equipo" }).or(page.getByTestId("sin-equivalentes")).first().waitFor();
+if (await page.getByTestId("sin-equivalentes").count()) { await page.getByRole("button", { name: "Cerrar" }).click(); ok("«Cambiar ejercicio»: sin equivalente lo dice y no inventa", true); }
+else {
+  await page.getByRole("button", { name: "No hay el equipo" }).click();
+  const opts = page.getByTestId("opciones-cambio").locator("button.sheet-option");
+  ok("«Cambiar ejercicio»: ofrece uno o dos equivalentes", (await opts.count()) >= 1 && (await opts.count()) <= 2);
+  await opts.first().click();
+  await page.getByTestId("aviso-sesion").waitFor();
+  ok("«Cambiar ejercicio»: cambia solo hoy y lo dice", (await nameOf()) !== before && /solo por hoy/.test(await page.getByTestId("aviso-sesion").innerText()));
+}
 await page.getByText("Anotar repeticiones y carga (opcional)").click();
 await page.getByLabel("Repeticiones").first().fill("12");
 await choose("Me quedó margen");
@@ -157,22 +173,68 @@ await page.getByRole("button", { name: /^Serie 1 de/ }).click();
 await page.getByTestId("descanso").waitFor();
 ok("registrar una serie funciona (un toque) y empieza el descanso", await page.getByRole("button", { name: "Ya descansé" }).isVisible());
 ok("sesión: durante el descanso aparece un dato del ejercicio (y se puede ocultar)", await page.getByTestId("rest-tip").isVisible() && await page.getByRole("button", { name: "Ocultar datos" }).isVisible());
-// Dolor durante la sesión: se detiene y se ofrece ayuda con enlace tel:
+const secs = async () => { const [m, s2] = (await page.getByRole("timer").innerText()).split(":").map(Number); return m * 60 + s2; };
+const t0 = await secs(); await page.getByTestId("mas-15").click(); const t1 = await secs(); await page.getByTestId("menos-15").click(); const t2 = await secs();
+ok("descanso: +15 s y −15 s", t1 >= t0 + 10 && t2 <= t1 - 10, `${t0} → ${t1} → ${t2}`);
+await page.getByTestId("pausa").click(); await page.getByTestId("en-pausa").waitFor();
+ok("pausa: se avisa y se puede reanudar", /En pausa/.test(await page.getByTestId("en-pausa").innerText()) && await page.getByRole("button", { name: "Reanudar" }).isVisible());
+await page.getByRole("button", { name: "Reanudar" }).click();
+// Retomar: al volver, la sesión se abre en el primer ejercicio sin terminar (no en el primero).
+const dots1 = await page.getByRole("group", { name: "Series" }).getByRole("button").count();
+await page.reload(); await page.getByText(/^Ejercicio \d+ de/).first().waitFor();
+if (dots1 === 1) ok("retomar: abre en el primer ejercicio que no terminó", (await exOf()).n >= 2, `ejercicio ${(await exOf()).n}`);
+// «¿Saltas esta serie?»
+await page.getByTestId("saltar-serie").click();
+await page.getByTestId("saltar-confirma").waitFor();
+await page.getByRole("button", { name: "No, la hago" }).click();
+ok("«¿Saltas esta serie?»: «No» la deja como estaba", (await page.getByTestId("saltar-confirma").count()) === 0 && (await page.getByRole("button", { name: /^Serie 1 de/ }).isEnabled()));
+await page.getByTestId("saltar-serie").click();
+await page.getByRole("button", { name: "Sí, saltarla" }).click();
+await page.getByRole("button", { name: /^Serie 1 de \d+, saltada/ }).waitFor();
+ok("«¿Saltas esta serie?»: «Sí» la marca saltada y no abre descanso", (await page.getByTestId("descanso").count()) === 0);
+// «Algo me duele»: primero el cuestionario; una molestia común saca el ejercicio de hoy y sigue la sesión.
+const n0 = await exOf();
+await page.getByRole("button", { name: "Siguiente ejercicio" }).click();
+const painName = await nameOf();
 await page.getByRole("button", { name: "Algo me duele" }).click();
+await page.getByTestId("dolor-zona").waitFor();
+ok("dolor: primero pregunta zona y tipo (no salta a la emergencia)", (await page.getByRole("heading", { name: "Detén el ejercicio" }).count()) === 0);
+await page.getByRole("button", { name: "Rodilla" }).click();
+await page.getByTestId("dolor-tipo").waitFor();
+await page.getByRole("button", { name: /^Punzante o pellizco/ }).click();
+await page.getByTestId("dolor-resultado").waitFor();
+ok("dolor no grave: saca el ejercicio de hoy y lo dice sin diagnosticar", new RegExp(`Dejo «${painName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}» fuera por hoy`).test(await page.getByTestId("dolor-resultado").innerText()) && !/911/.test(await page.getByTestId("dolor-resultado").innerText()));
+await page.getByRole("button", { name: "Seguir" }).click();
+await page.getByText(/^Ejercicio \d+ de/).first().waitFor();
+ok("dolor no grave: la sesión sigue con un ejercicio menos", (await exOf()).of === n0.of - 1 && (await nameOf()) !== painName);
+// Dolor fuerte: ahora sí, pantalla de emergencia con enlace tel:
+await page.getByRole("button", { name: "Algo me duele" }).click();
+await page.getByRole("button", { name: "Espalda baja" }).click();
+await page.getByRole("button", { name: /^Fuerte, de golpe/ }).click();
 await page.getByRole("heading", { name: "Detén el ejercicio" }).waitFor();
 ok("dolor en sesión: enlace tel:911 y aviso de alcance", (await page.locator('a[href="tel:911"]').count()) === 1 && await page.getByText("No sustituye la atención médica o psicológica").isVisible());
 await shot("07b-sesion-dolor");
 await page.getByRole("button", { name: "Cerrar la sesión" }).click();
-await page.getByRole("heading", { name: "¿Cómo te fue?" }).waitFor();
-await page.getByRole("button", { name: "Guardar y cerrar" }).click();
+await page.getByRole("heading", { name: "¿Cómo se sintió?" }).waitFor();
+ok("cierre: una sola pregunta", (await page.locator("main select, main input[type=number]").count()) === 0);
+await page.getByRole("button", { name: "Adecuada" }).click();
 await page.getByRole("heading", { name: /¡Entreno hecho!|Entreno parcial/ }).waitFor();
 ok("cierre: «Una piedra más en tu base» y vuelta a Hoy", await page.getByText("Una piedra más en tu base.").isVisible());
+ok("cierre: una descripción de lo que pasó, armada por el motor y sin elogios", /Hiciste \d+ de \d+ ejercicios?/.test(await page.getByTestId("resumen-sesion").innerText()) && !/bien hecho|excelente|genial|felicit/i.test(await page.getByTestId("resumen-sesion").innerText()));
 await shot("08-cierre");
 await page.getByRole("link", { name: "Volver a Hoy" }).click();
 await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.getByRole("link", { name: "Mi semana y medidas" }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
 await page.getByText("Sesión A").first().waitFor();
 ok("historial muestra la sesión", true);
+// «Entreno en casa»: interruptor en Mi semana; la sesión siguiente sale en casa y se apaga sin perder nada.
+await page.getByTestId("entreno-casa").getByLabel("Entreno en casa").click();
+await page.waitForFunction(() => document.querySelector('[data-testid="entreno-casa"] input')?.checked === true);
+await page.reload(); await page.getByTestId("entreno-casa").waitFor();
+await page.waitForFunction(() => document.querySelector('[data-testid="entreno-casa"] input')?.checked === true);
+ok("«Entreno en casa»: queda guardado al recargar (la sesión en casa se prueba en la API)", true);
+await page.getByTestId("entreno-casa").getByLabel("Entreno en casa").click();
+await page.waitForFunction(() => document.querySelector('[data-testid="entreno-casa"] input')?.checked === false);
 
 // ---------- Coach (proveedor de demostración en desarrollo) ----------
 await page.getByRole("link", { name: "Coach", exact: true }).click();

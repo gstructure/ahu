@@ -96,3 +96,12 @@ El manual v0.2 no trae textos de seguridad nuevos más allá de los que ya está
 
 **Diálogos de referencia del manual** (no son claves; sirven para que R-01 vea el tono que se espera del coach dentro de la protección): el del bolón («No necesitas castigarte por haber comido bolón, y no voy a proponerte recortes…») y el de la rodilla («Hinchazón no es la molestia normal del entrenamiento…»). El texto del bolón coincide en espíritu con `support_only`; el de la rodilla, con la 2.ª versión de `training_pain`.
 **Frases nuevas que la protección detecta desde el bloque 4:** «voy a dejar de cenar», «bajé N kilos sin cenar» (no se celebra) y «mi esposo no me deja comer si subo».
+
+## Cuestionario «Algo me duele» dentro de la sesión (v6, bloque 2a) — `pending`
+
+La pantalla de emergencia (texto fijo + 911) **no cambió**. Lo nuevo es lo que ocurre antes: un cuestionario de dos preguntas (zona y tipo de molestia) y, si no es grave, esta nota. Todo queda pendiente de R-01:
+
+- **Tipos:** «Cansancio o ardor del músculo» · «Punzante o pellizco» · «En una articulación» · «Con hinchazón» · «Fuerte, de golpe o con otros síntomas». Solo el último abre la emergencia.
+- **Nota al sacar el ejercicio:** «Dejo «{ejercicio}» fuera por hoy y anoto la molestia ({zona}). El cansancio de los días siguientes es normal; un dolor punzante, en una articulación, con hinchazón o que empeora, no. Si sigue en un par de días o te duele al caminar, consúltalo con un profesional.» (misma orientación que la 2.ª versión de `training_pain`).
+- **Nota si ya había series hechas:** «Anoto la molestia ({zona}). Lo que ya hiciste cuenta. Si sigue o te preocupa, consúltalo con un profesional.»
+- **Pregunta para la revisión:** ¿«Punzante» y «En una articulación» deben abrir la emergencia, o basta con sacar el ejercicio y orientar? Hoy solo «Fuerte» la abre; el resto suspende la progresión de ese ejercicio hasta que la persona confirme que pasó.

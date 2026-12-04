@@ -9,7 +9,7 @@ import { byId } from "@ahu/content";
 import { coachLine, dayLabel, localDay, saludo } from "../voice";
 import { useEffect, useRef, useState } from "react";
 import { KnowledgeCard } from "./Aprender";
-import { DEFAULT_DAYS, weekdayIndex } from "../training/days";
+import { DEFAULT_DAYS, nextSessionLine, weekdayIndex } from "../training/days";
 import { nextAction, type TodayInput } from "../today/nextAction";
 import { TodayPrimaryAction } from "../today/TodayPrimaryAction";
 import { WeekRow, type StoneState } from "../today/WeekRow";
@@ -97,7 +97,7 @@ export default function Today() {
       {accepted && !notice && (main.kind === "train" || main.kind === "resume") && (
         <button type="button" className="link-btn block" data-testid="no-puedo" onClick={() => setSheet(true)}>Hoy no puedo así</button>
       )}
-      {sheet && <CantToday onClose={() => setSheet(false)} onRest={() => { try { localStorage.setItem(restKey(today), "1"); } catch { /* sin almacenamiento */ } setRested(true); }} />}
+      {sheet && <CantToday nextLine={(kind) => nextSessionLine({ now, trainingDays, planned, letter: nextLetter, sameLetter: kind === "rest", counts: kind === "rest" ? "Hoy cuenta como descanso." : "Cuenta como tu entreno de hoy." })} onClose={() => setSheet(false)} onRest={() => { try { localStorage.setItem(restKey(today), "1"); } catch { /* sin almacenamiento */ } setRested(true); }} />}
 
       {accepted && !notice && (!!moment || momentQ.isLoading) && (
         <div className={`slot-pregunta${momentQ.isLoading ? " reserve" : ""}`}>
