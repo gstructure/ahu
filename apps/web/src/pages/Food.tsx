@@ -23,6 +23,7 @@ export default function Food() {
   const [params] = useSearchParams();
   const cat = useQuery({ queryKey: ["nut-catalog"], queryFn: () => api<NutCatalog>("/nutrition/catalog") });
   const plates = useQuery({ queryKey: ["plates"], queryFn: () => api<SavedPlate[]>("/plates") });
+  const ready = useQuery({ queryKey: ["dish-ready"], queryFn: () => api<{ ready: { id: string; dishId: string; name: string } | null }>("/nutrition/requests/ready") }).data?.ready ?? null;
 
   const [sel, setSel] = useState<Sel | null>(null);
   const [reveal, setReveal] = useState(false);
@@ -94,7 +95,7 @@ export default function Food() {
   if (cat.error || !cat.data) return <main className="shell"><ErrorBox error={cat.error} onRetry={() => cat.refetch()} /></main>;
   const c = cat.data;
   if (!c.servable) {
-    return <main className="shell"><p className="label">Comida</p><h1>Estamos preparando el Constructor.</h1>
+    return <main className="shell"><p className="label">Comida</p><h1>Estamos preparando Comer.</h1>
       <details className="panel"><summary>¿Por qué?</summary><p>Las referencias de platos se publican cuando el equipo de nutrición termina su revisión.</p></details></main>;
   }
 
@@ -130,6 +131,18 @@ export default function Food() {
       <main className="shell">
         <p className="label">Comida</p>
         <h1>¿Qué comiste?</h1>
+        {(yest || usual || hist[0]) && (
+          <div className="row" style={{ marginBottom: 8 }}>
+            {yest ? <button className="btn select" onClick={() => setSel(yest.view.selection)}>Repetir el plato de ayer</button>
+              : hist[0] && <button className="btn select" onClick={() => setSel(hist[0]!.view.selection)}>Repetir el último ({new Date(hist[0].createdAt).toLocaleDateString("es-EC", { day: "numeric", month: "long", timeZone: "America/Guayaquil" })})</button>}
+            {usual && <button className="btn ghost" onClick={() => setSel(usual.view.selection)}>Lo de siempre: {dishName(usual.dishId)}</button>}
+          </div>
+        )}
+        {ready && (
+          <div className="card clay coach-card" data-testid="plato-listo"><p className="label">Tu coach</p>
+            <p style={{ marginTop: 0 }}>Ya tengo el {ready.name.toLowerCase()}. Lo puedes registrar directo.</p>
+            <button className="btn select" onClick={() => { api(`/nutrition/requests/${ready.id}/ack`, { method: "POST" }).catch(() => undefined); setSel({ dishId: ready.dishId, size: "M", beverage: { status: "unset" }, meal: null }); }}>Registrarlo</button></div>
+        )}
         <p>Elige un plato y ajústalo a lo que comiste o a lo que vas a comer.</p>
         {exec.length > 0 && (
           <section className="card" aria-label="Almuerzo ejecutivo" data-testid="ejecutivo">
@@ -149,13 +162,6 @@ export default function Food() {
           <div className="card clay" data-testid="retomar-guia"><p style={{ marginTop: 0 }}>{g.status === "completed" ? "¿Quieres repasar cómo mirar tu plato? Son tres pasos cortos." : "Te falta la guía de tu plato: son tres pasos cortos."}</p>
             <button className="btn select" onClick={() => { api("/nutrition/guide", { method: "PUT", body: { status: "in_progress" } }).then(() => { qc.invalidateQueries({ queryKey: ["nut-guide"] }); setGuideOpen(true); setDirect(false); }).catch(() => undefined); }}>{g.status === "completed" ? "Repasar la guía" : "Retomar la guía"}</button></div>
         )}
-        {(yest || usual || hist[0]) && (
-          <div className="row" style={{ marginBottom: 8 }}>
-            {yest ? <button className="btn select" onClick={() => setSel(yest.view.selection)}>Repetir el plato de ayer</button>
-              : hist[0] && <button className="btn select" onClick={() => setSel(hist[0]!.view.selection)}>Repetir el último ({new Date(hist[0].createdAt).toLocaleDateString("es-EC", { day: "numeric", month: "long", timeZone: "America/Guayaquil" })})</button>}
-            {usual && <button className="btn ghost" onClick={() => setSel(usual.view.selection)}>Lo de siempre: {dishName(usual.dishId)}</button>}
-          </div>
-        )}
         <ul className="dish-list" aria-label="Platos">
           {c.dishes.filter((d) => !d.ejecutivo).map((d) => (
             <li key={d.id}><button className="btn ghost dish-btn" onClick={() => setSel({ dishId: d.id, size: "M", beverage: { status: "unset" }, meal: null })}>
@@ -163,6 +169,7 @@ export default function Food() {
           ))}
         </ul>
         <CustomPlates />
+        <p><Link className="btn link" to="/comer/platos">Mis platos guardados</Link></p>
         <History plates={plates.data ?? []} cat={c} onEaten={(id) => eaten.mutate(id)} onDelete={(id) => del.mutate(id)} />
         <EduCards cards={c.edu} />
       </main>

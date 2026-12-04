@@ -1,4 +1,4 @@
-import { integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { uniqueIndex, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -306,6 +306,15 @@ export const beliefMap = pgTable("belief_map", {
   trialUntil: timestamp("trial_until", { withTimezone: true }),
   skippedOn: text("skipped_on"),
 });
+
+/** Platos que la persona escribió y todavía no están en el catálogo; `notifiedAt` = ya se le avisó que lo tenemos. */
+export const dishRequests = pgTable("dish_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  nameNormalized: text("name_normalized").notNull(),
+  notifiedAt: timestamp("notified_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ one: uniqueIndex("dish_requests_user_name").on(t.userId, t.nameNormalized) }));
 
 export const priceSurvey = pgTable("price_survey", {
   id: uuid("id").primaryKey().defaultRandom(),

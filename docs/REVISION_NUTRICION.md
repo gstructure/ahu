@@ -59,3 +59,11 @@ No hay datos auditados de fritura, apanado ni seco. Se derivaron 7 componentes (
 | chuleta a la plancha | cerdo magro cocido | 125 | 16,5 | 0 | 6,5 |
 
 Los 9 platos de almuerzo ejecutivo (segundo × preparación) usan estas proteínas con arroz, menestra y maduro; la preparación más común es la base y la plancha una variante. Hace falta que R-01 confirme los valores o los reemplace por una fuente.
+
+## v6 · Comer enseña algo verdadero (pendiente de R-01)
+**Componentes derivados nuevos** (clave `comp:v3`; sin fila en la base, valores aproximados que R-01 debe confirmar o corregir):
+ensalada de lechuga y tomate (20 kcal), aliño de aceite y limón (40 kcal por cucharadita), albacora en aceite (120 kcal), verde majado (232), chicharrón (166), chancho asado (150), curtido (8), caldo de salchicha (232), pastel de carne (271), empanada de verde (291), empanada de viento (255), tortilla de verde (205), encebollado (464, de la fila 3 de la base), cerveza (140 por 330 ml), trago (100 por 45 ml; la mezcla no suma), cola (126) y cola zero (0).
+**Platos nuevos del catálogo** (`AWAITING`): bolón de chicharrón, bolón mixto, caldo de salchicha, pastel de carne, empanada de verde, empanada de viento y tortilla de verde. Las cantidades por tamaño son interpretación.
+**Preguntas de un toque** (`PART_QUESTIONS`, `packages/content/src/nutrition/part-meta.ts`): aliño de la ensalada, atún en agua o en aceite, preparación del pollo y de la carne. R-01 confirma las opciones y su impacto.
+**Líneas de qué hace cada macro** (`MACRO_LINES`) y **qué mide cada parte de la mano** (`HAND_DOES`): enseñanza de nutrición, pendiente.
+**Platos que se sugieren armar por partes** (`DISH_HINTS`): sánduche de chancho y de pernil, hamburguesa.

@@ -112,7 +112,8 @@ export default function App() {
         <Route path="/revision" element={<Revision />} />
         <Route path="/yo" element={<Perfil />} />
         <Route path="/yo/semana" element={<Semana />} />
-        <Route path="/yo/platos" element={<Platos />} />
+        <Route path="/comer/platos" element={<Platos />} />
+        <Route path="/yo/platos" element={<Navigate to="/comer/platos" replace />} />
         <Route path="/yo/privacidad" element={<Privacidad />} />
         <Route path="/progreso" element={<Navigate to="/yo" replace />} />
         <Route path="/perfil" element={<Navigate to="/yo" replace />} />

@@ -1,4 +1,4 @@
-import { EJECUTIVO_DEFS, EJECUTIVO_SEGUNDOS, type EjecutivoMeta } from "./composed";
+import { ECUADOR_DEFS, EJECUTIVO_DEFS, EJECUTIVO_SEGUNDOS, type EjecutivoMeta } from "./composed";
 import type { SizeCode } from "./types";
 
 /**
@@ -50,6 +50,14 @@ const EJECUTIVO_CURATION: DishCuration[] = EJECUTIVO_DEFS.map((d) => {
   };
 });
 
+const ECUADOR_ALIASES: Record<string, string[]> = {
+  bolon_chicharron: ["bolon de chicharron", "bolon con chicharron"], bolon_mixto: ["bolon mixto", "bolon de queso y chicharron"],
+  caldo_salchicha: ["caldo de salchicha", "caldo salchicha"], pastel_carne: ["pastel de carne", "pasteles de carne"],
+  empanada_verde: ["empanada de verde", "empanadas de verde"], empanada_viento: ["empanada de viento", "empanadas de viento"],
+  tortilla_verde: ["tortilla de verde", "tortillas de verde"],
+};
+const ECUADOR_CURATION: DishCuration[] = ECUADOR_DEFS.map((d) => COMP(d.id, d.mdId, d.name, d.id.startsWith("bolon") ? "Desayuno" : "Almuerzo en la oficina", ECUADOR_ALIASES[d.id] ?? [], {}, false, { notes: ["Preparación más común donde se compra; datos derivados, en revisión."] }));
+
 export const DISH_CURATION: readonly DishCuration[] = [
   ...EJECUTIVO_CURATION,
   COMP("arroz_con_pollo", 103, "Arroz con pollo", "Almuerzo", ["arroz con pollo"], { arroz: q(2, 3, 4, 5), maduro: q(0, 1, 1, 1) }, false),
@@ -57,9 +65,8 @@ export const DISH_CURATION: readonly DishCuration[] = [
     { unsupportedVariants: [{ alias: "broaster", label: "Pollo broaster (frito)" }], notes: ["El pollo broaster es frito: no usa estos datos."] }),
   COMP("parrillada", 105, "Parrillada individual", "Fin de semana", ["parrillada", "parrillada individual", "parrilla"], { arroz: q(1, 2, 3, 4), maduro: q(0, 1, 2, 2) }, false,
     { notes: ["Carne de res y pollo con arroz y maduro. Chorizo, morcilla y chinchulín no suman: no tienen dato auditado."] }),
-  { id: "bolon", mdId: 1, name: "Bolón de queso", variant: "De queso. El mixto con chicharrón necesita su propia ficha.", tag: "Desayuno",
-    aliases: ["bolon", "bolon de verde", "bolon de queso", "bolon con queso"], unsupportedVariants: [{ alias: "mixto", label: "Bolón mixto con chicharrón" }, { alias: "chicharron", label: "Bolón mixto con chicharrón" }],
-    soupCompatible: false, tier: TRAD, qty: {}, extras: [{ component: "huevoduro", max: 2 }] },
+  { id: "bolon", mdId: 1, name: "Bolón de queso", variant: "De queso. El de chicharrón y el mixto tienen su propia ficha.", tag: "Desayuno",
+    aliases: ["bolon", "bolon de verde", "bolon de queso", "bolon con queso"],     soupCompatible: false, tier: TRAD, qty: {}, extras: [{ component: "huevoduro", max: 2 }] },
   { id: "tigrillo", mdId: 2, name: "Tigrillo", tag: "Desayuno", aliases: ["tigrillo", "tigrillo de verde"], soupCompatible: false, tier: TRAD,
     qty: { huevo: q(0.75, 1, 1, 2), queso: q(0, 0, 1, 0) }, notes: ["Pequeña: «1 huevo pequeño» ≈ 0,75 de un huevo frito (interpretación)."] },
   { id: "encebollado", mdId: 3, name: "Encebollado", tag: "Desayuno", aliases: ["encebollado", "encebollado de albacora"], soupCompatible: false, tier: TRAD,
@@ -88,4 +95,6 @@ export const DISH_CURATION: readonly DishCuration[] = [
   { id: "chaulafan", mdId: 31, name: "Chaulafán", tag: "Almuerzo", aliases: ["chaulafan", "chaulafan de pollo", "arroz chino"], soupCompatible: false, tier: TRAD_INF, qty: {}, notes: ["Ficha de la base (arroz con carnes y maduro): sin componentes separados."] },
   { id: "fritada", mdId: 34, name: "Fritada", tag: "Fin de semana", aliases: ["fritada", "fritada con mote"], soupCompatible: false, tier: { marginPct: 15, basis: "listed", label: "Fritura de alta variación (15 %)" }, qty: {}, notes: ["Ficha de la base: mote, choclo, papas y maduro quedan dentro del plato."] },
   { id: "llapingachos", mdId: 35, name: "Llapingachos con chorizo y huevo", tag: "Almuerzo", aliases: ["llapingachos", "llapingacho", "llapingachos con chorizo"], soupCompatible: false, tier: TRAD_INF, qty: {}, notes: ["Ficha de la base: sin componentes separados."] },
+  // v6: platos de la vida real de Ecuador al final: la guía muestra los primeros del catálogo y no deben cambiar.
+  ...ECUADOR_CURATION,
 ];

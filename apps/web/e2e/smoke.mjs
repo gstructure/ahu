@@ -247,7 +247,7 @@ ok("guía: Comer abre el paso 1 (elegir) con «Cocinan en casa / Compro fuera» 
 // Revisión: el plato elegido sobrevive a salir de Comer, Mano enseña también la proteína y el tamaño se compara con datos del cálculo.
 await dishBtn("Arroz con pollo").click();
 await page.getByTestId("guide-aprende").waitFor(); await page.getByTestId("tab-mano").waitFor();
-{ const m = await page.getByTestId("tab-mano").innerText(); ok("guía: «Arroz con pollo» en Mano nombra el pollo (palma) además del arroz y el maduro, sin cifras", /Palma[^\n]*Pollo/.test(m) && /Puño[^\n]*arroz/i.test(m) && !/kcal|\d+\s*g\b/.test(m), m.replace(/\n/g, "|")); }
+{ const m = await page.getByTestId("tab-mano").innerText(); ok("guía: «Arroz con pollo» en Mano nombra el pollo (palma) además del arroz y el maduro, sin cifras", /Palma[\s\S]{0,40}Pollo/.test(m) && /Puño[\s\S]{0,60}arroz/i.test(m) && !/kcal|\d+\s*g\b/.test(m), m.replace(/\n/g, "|")); }
 await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { level: 1, name: "Yo" }).waitFor();
 await page.getByRole("link", { name: "Comer", exact: true }).click();
 await page.getByTestId("guide-aprende").waitFor({ timeout: 10000 });
@@ -261,6 +261,14 @@ ok("guía: recargar en el paso 3 conserva el plato", (await page.getByRole("head
 await page.getByRole("button", { name: "‹ Volver" }).click(); await page.getByTestId("guide-aprende").waitFor();
 await page.getByRole("button", { name: "‹ Cambiar de plato" }).click(); await page.getByTestId("guide-elegir").waitFor();
 await page.getByRole("button", { name: /Armar por partes/ }).click();
+// v6: ninguna palabra se pierde: «ensalada de atún y jugo de naranjilla sin azúcar» deja tres filas, dos preguntas de un toque y una tarjeta del coach
+await page.getByLabel("¿Qué tiene tu plato?").fill("ensalada de atún y jugo de naranjilla sin azúcar");
+await page.getByRole("button", { name: "Separar por partes" }).click();
+await page.getByTestId("parte-desconocida").waitFor();
+ok("armar por partes: la ensalada, el atún y el jugo quedan en tres filas, ninguna se pierde", (await page.getByTestId("armar-partes").getByRole("group").count()) >= 4 && /jugo naranjilla sin azucar/.test(await page.getByTestId("parte-desconocida").innerText()));
+ok("armar por partes: la tarjeta del coach ofrece dos botones y «Guardarlo así, sin cifras»", await page.getByTestId("parte-desconocida").getByRole("button", { name: "Armarlo por partes" }).isVisible() && await page.getByTestId("parte-desconocida").getByRole("button", { name: "Elegir el más parecido" }).isVisible() && await page.getByRole("button", { name: "Guardarlo así, sin cifras" }).isVisible());
+ok("armar por partes: como mucho dos preguntas (aliño y atún en agua o aceite)", (await page.getByTestId("parte-pregunta").count()) === 2);
+await page.getByLabel("En aceite").check();
 await page.getByLabel("¿Qué tiene tu plato?").fill("arroz, pollo y ensalada de chochos");
 await page.getByRole("button", { name: "Separar por partes" }).click();
 await page.getByTestId("parte-desconocida").waitFor();
@@ -268,9 +276,13 @@ await page.getByRole("radio", { name: "Más (el doble)" }).first().check();
 await page.getByRole("button", { name: "Seguir con este plato" }).click();
 await page.getByTestId("guide-aprende").waitFor();
 await page.getByTestId("tab-mano").waitFor();
-ok("guía: mano sin gramos, y la parte desconocida queda sin cifras", await page.getByTestId("tab-mano").isVisible() && !/\d+\s*g\b/.test(await page.getByTestId("tab-mano").innerText()) && await page.getByText(/todavía no lo tengo/).isVisible());
+ok("guía: mano sin gramos, y la parte desconocida queda sin cifras", await page.getByTestId("tab-mano").isVisible() && !/\d+\s*g\b/.test(await page.getByTestId("tab-mano").innerText()) && await page.getByText(/No sumamos «chochos»/).isVisible());
+await page.getByTestId("mide-mano").waitFor();
+await page.getByRole("button", { name: /Palma · proteína/ }).click();
+ok("guía: la Mano se toca: al tocar «Palma» se ilumina la proteína y dice qué mide", /mide la proteína/.test(await page.getByTestId("hand-does").innerText()) && (await page.locator('svg[data-testid="plate-art"] circle[data-active="true"]').count()) === 1);
+await page.getByRole("button", { name: "Seguir", exact: true }).waitFor();
 await page.getByRole("tab", { name: "Calorías" }).click();
-await page.getByTestId("tab-calorias").getByText(/≈ \d+ kcal/).waitFor();
+await page.getByTestId("kcal-rows").getByText(/≈ \d+ kcal/).first().waitFor();
 await page.getByRole("button", { name: /Elegir Calorías/ }).click();
 await page.getByText(/Guardado\. El conteo diario/).waitFor();
 ok("guía: «Elegir Calorías» queda como referencia por plato mientras la revisión profesional sigue pendiente", true);
@@ -281,7 +293,7 @@ await page.getByTestId("guide-done").waitFor();
 ok("guía: practicar no guarda nada", (await page.getByText("No guardamos nada").count()) === 1);
 await page.getByRole("button", { name: "Registrar otro plato" }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
-ok("comida: 18 platos en la lista (más 9 de almuerzo ejecutivo), la parrillada tiene ficha (en revisión) y el almuerzo ejecutivo va primero", (await page.locator(".dish-list li").count()) === 18 && await page.locator(".dish-btn", { hasText: "Parrillada" }).isVisible() && await page.getByTestId("ejecutivo").isVisible());
+ok("comida: 25 platos en la lista (más 9 de almuerzo ejecutivo), la parrillada tiene ficha (en revisión) y el almuerzo ejecutivo va primero", (await page.locator(".dish-list li").count()) === 25 && await page.locator(".dish-btn", { hasText: "Parrillada" }).isVisible() && await page.getByTestId("ejecutivo").isVisible());
 ok("comida: sin avisos de demostración en la pantalla", (await page.getByText("Estimaciones de demostración").count()) === 0);
 await shot("16-comida-lista");
 await dishBtn("Encebollado").click();
@@ -357,7 +369,7 @@ await page.getByLabel("Referencia: Encebollado").waitFor();
 ok("coach: la tarjeta del plato trae la cifra del motor (Encebollado grande)", await page.getByLabel("Referencia: Encebollado").getByText("≈ 630 kcal").isVisible());
 ok("coach: el texto del modelo no lleva cifras", !/\d/.test(await page.locator(".bubble.coach").last().innerText()));
 await shot("19-coach-tarjeta-plato");
-await page.getByRole("link", { name: "Abrir en el Constructor" }).click();
+await page.getByRole("link", { name: "Ajustar el plato" }).click();
 await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor();
 ok("coach → Constructor: abre el plato y el tamaño reconocidos", await page.getByRole("radio", { name: /Grande/ }).isChecked());
 await page.getByRole("link", { name: "Yo", exact: true }).click();
@@ -473,7 +485,7 @@ if (reviewMode) {
 await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
 ok("Progreso: «Tu base» con piedras por decisión y mito resuelto, sin puntos ni rachas", await page.getByTestId("tu-base").isVisible() && /\d+ de 8/.test(await page.getByTestId("stones").innerText()) && !/días seguidos|racha de|\d+ puntos/i.test(await page.getByTestId("tu-base").innerText()));
-ok("Yo: ocho piedras reales que explican cómo se ganaron, dos datos y tres entradas", (await page.getByTestId("tu-base").locator(".stone-list > li").count()) === 8 && await page.getByTestId("dos-datos").isVisible() && await page.getByRole("link", { name: "Mi semana y medidas" }).isVisible() && await page.getByRole("link", { name: "Mis platos guardados" }).isVisible() && await page.getByRole("link", { name: "Privacidad y datos" }).isVisible());
+ok("Yo: ocho piedras reales que explican cómo se ganaron, dos datos y dos entradas (Mis platos vive en Comer)", (await page.getByTestId("tu-base").locator(".stone-list > li").count()) === 8 && await page.getByTestId("dos-datos").isVisible() && await page.getByRole("link", { name: "Mi semana y medidas" }).isVisible() && (await page.getByRole("link", { name: "Mis platos guardados" }).count()) === 0 && await page.getByRole("link", { name: "Privacidad y datos" }).isVisible());
 await page.getByTestId("tu-base").getByRole("button", { name: /Tu primera semana/ }).click();
 ok("Yo: tocar una piedra dice cómo se ganó", /primera semana/i.test(await page.getByTestId("stone-detail").innerText()));
 ok("Yo: «Salir» a la vista", await page.getByRole("button", { name: "Salir" }).isVisible());

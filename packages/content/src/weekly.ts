@@ -82,7 +82,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function consistencyLine(f: FeedbackFacts): string {
   const parts: string[] = [];
   if (f.sessionsDone > 0) parts.push(`${plural(f.sessionsDone, "sesión", "sesiones")} de entrenamiento${f.sessionsPlanned ? ` de ${f.sessionsPlanned} previstas` : ""}`);
-  if (f.platesSaved > 0) parts.push(`${plural(f.platesSaved, "plato guardado", "platos guardados")} en el Constructor`);
+  if (f.platesSaved > 0) parts.push(`${plural(f.platesSaved, "plato guardado", "platos guardados")} en Comer`);
   return parts.length ? `Esta semana tuviste ${parts.join(" y ")}.` : "";
 }
 
