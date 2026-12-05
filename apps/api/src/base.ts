@@ -1,19 +1,27 @@
 import type { FastifyInstance } from "fastify";
 import { and, asc, eq, inArray, isNotNull, like } from "drizzle-orm";
-import { countReturns, localDay } from "@ahu/engine";
+import { countReturns, daysBetween, localDay } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { track } from "./telemetry.ts";
+import { recordDays } from "./records.ts";
 
 const { planAcceptances, workoutSessions, beliefMap, weeklyReviews, events } = schema;
 
 export const BASE_STONES = 8;
+
+/** Cuándo ocurrió el primer regreso: el primer registro tras un hueco de 3 días vacíos o más. */
+function firstReturnAt(days: readonly string[]): string | null {
+  for (let i = 1; i < days.length; i++) if (daysBetween(days[i - 1]!, days[i]!) - 1 >= 3) return `${days[i]}T17:00:00.000Z`;
+  return null;
+}
 
 /** «Tu base»: ocho piedras reales, cada una con el hecho que la ganó. Sin puntos ni rachas; nada de comida ni de cuerpo (sirve igual bajo D10). */
 export async function baseStones(db: Db, uid: string) {
   const done = await db.select({ at: workoutSessions.startedAt }).from(workoutSessions)
     .where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial", "external"]))).orderBy(asc(workoutSessions.startedAt));
   const [acc] = await db.select({ at: planAcceptances.createdAt }).from(planAcceptances).where(eq(planAcceptances.userId, uid)).orderBy(asc(planAcceptances.createdAt)).limit(1);
-  const ret = countReturns(done.map((r) => localDay(r.at)));
+  const rec = await recordDays(db, uid);
+  const ret = countReturns(rec);
   const [dec] = await db.select({ at: beliefMap.decidedAt }).from(beliefMap).where(and(eq(beliefMap.userId, uid), isNotNull(beliefMap.decisionOption))).orderBy(asc(beliefMap.decidedAt)).limit(1);
   const [myth] = await db.select({ at: beliefMap.resolvedAt }).from(beliefMap).where(and(eq(beliefMap.userId, uid), like(beliefMap.cardId, "myth_%"), isNotNull(beliefMap.resolvedAt))).orderBy(asc(beliefMap.resolvedAt)).limit(1);
   const [hard] = await db.select({ at: events.createdAt }).from(events).where(and(eq(events.userId, uid), eq(events.name, "life_event"))).orderBy(asc(events.createdAt)).limit(1);
@@ -23,7 +31,7 @@ export async function baseStones(db: Db, uid: string) {
     { id: "semana", label: "Tu primera semana", how: "Se gana al aceptar tu primera semana de entrenamiento.", because: "La ganaste al aceptar tu primera semana.", at: iso(acc?.at) },
     { id: "entreno", label: "Tu primer entreno", how: "Se gana con tu primer entreno, completo o parcial.", because: "La ganaste con tu primer entreno.", at: iso(done[0]?.at) },
     { id: "tres", label: "Tres entrenos", how: "Se gana al llegar a tres entrenos. No importa en cuánto tiempo.", because: "La ganaste al llegar a tres entrenos.", at: iso(done[2]?.at) },
-    { id: "regreso", label: "Un regreso", how: "Se gana cuando vuelves a entrenar después de tres días o más sin hacerlo. Volver también cuenta.", because: "La ganaste al volver a entrenar después de unos días.", at: ret > 0 ? iso(done.at(-1)?.at) : null },
+    { id: "regreso", label: "Un regreso", how: "Se gana cuando vuelves después de tres días o más: entrenando o diciendo «hoy no, pero ya volví». Volver también cuenta.", because: "La ganaste al volver después de unos días.", at: ret > 0 ? firstReturnAt(rec) : null },
     { id: "decision", label: "Una decisión", how: "Se gana al elegir una opción en una decisión de «Aprender» (por ejemplo, cómo entrenar).", because: "La ganaste al tomar una decisión en «Aprender».", at: iso(dec?.at) },
     { id: "mito", label: "Un mito resuelto", how: "Se gana al terminar de leer un mito en «Aprender».", because: "La ganaste al resolver un mito.", at: iso(myth?.at) },
     { id: "dia_dificil", label: "Un día difícil cuidado", how: "Se gana al usar «Hoy no puedo así» en un día complicado: ajustar también es avanzar.", because: "La ganaste al ajustar un día complicado en vez de abandonarlo.", at: iso(hard?.at) },

@@ -1,10 +1,12 @@
 import { byId } from "@ahu/content";
+import { returnToday, weekStartOf } from "./weekly";
 
 /**
  * «Qué sigue»: una sola fuente para Hoy (la tarjeta y la línea del coach), el saludo del Coach y el contexto del modelo.
  * Función pura: la web y el servidor le pasan los mismos hechos y obtienen lo mismo. La hora es la de America/Guayaquil.
  *
  * Prioridad: 1) protección o plan retenido · 2) sesión abierta → Retomar · 3) día de entreno → Empezar
+ * 3b) regreso (3 días o más sin registros) → 10 minutos y nada más, antes del entreno normal
  * 4) día libre con la guía de comida pendiente → Arma tu almuerzo · 5) día libre con la guía completa → Hoy descansas
  * 6) revisión pendiente con periodo real: reemplaza a «Hoy descansas».
  */
@@ -31,12 +33,15 @@ export interface TodayInput {
   restToday?: boolean;
   mealGuideDone: boolean;
   reviewDue: boolean;
+  /** Vuelve tras 3 días o más sin registros y hoy todavía no hizo nada ni dijo «ya volví». */
+  comeback?: boolean;
 }
 
 export type Primary =
   | { kind: "protected" }
   | { kind: "plan_pending"; to: "/propuesta" | "/onboarding" }
   | { kind: "resume" }
+  | { kind: "comeback" }
   | { kind: "train" }
   | { kind: "trained" }
   | { kind: "meal_guide" }
@@ -48,11 +53,34 @@ export function isTrainingDay(now: Date, trainingDays: readonly number[] | null,
   return days.includes(weekdayOfDate(now));
 }
 
+/**
+ * ¿Hoy es un regreso? Tras 3 días o más sin registros (sesiones o «ya volví») y sin nada registrado hoy. Una persona nueva no «regresa».
+ * `recordDays`: días (America/Guayaquil) con una sesión hecha o un «Hoy no, pero ya volví».
+ */
+export function comebackDue(today: string, recordDays: readonly string[]): boolean {
+  return !recordDays.includes(today) && returnToday(today, recordDays).returned;
+}
+
+/**
+ * Sesión atrasada: este semana ya pasaron más días de entreno que días con registro. Se ofrece «Entrenar hoy de todas formas» en un día libre.
+ * Hoy no cuenta (si hoy es día de entreno, ya es la tarea del día).
+ */
+export function overdueSession(now: Date, trainingDays: readonly number[] | null, daysPerWeek: number, recordDays: readonly string[]): boolean {
+  const days = trainingDays && trainingDays.length ? trainingDays : (DEFAULT_DAYS[daysPerWeek] ?? DEFAULT_DAYS[2]!);
+  const today = new Date(now.getTime() - 5 * 3600_000).toISOString().slice(0, 10);
+  const start = weekStartOf(today);
+  const t = weekdayOfDate(now);
+  const planned = days.filter((d) => d < t).length;
+  const done = new Set(recordDays.filter((d) => d >= start && d < today)).size;
+  return planned > done;
+}
+
 export function nextAction(i: TodayInput): Primary {
   if (i.protectedMode || i.planStatus === "held") return { kind: "protected" };
   if (i.planStatus === "proposed") return { kind: "plan_pending", to: "/propuesta" };
   if (i.planStatus !== "accepted") return { kind: "plan_pending", to: "/onboarding" };
   if (i.openSession) return { kind: "resume" };
+  if (i.comeback && !i.doneToday) return { kind: "comeback" };
   if (isTrainingDay(i.now, i.trainingDays, i.daysPerWeek) && !i.restToday) return i.doneToday ? { kind: "trained" } : { kind: "train" };
   if (!i.mealGuideDone) return { kind: "meal_guide" };
   if (i.reviewDue) return { kind: "review" };
@@ -124,6 +152,8 @@ export interface LineFacts {
   today: readonly DayItem[] | null;
   /** La sesión del siguiente día de entreno (si es otra), y cuándo es. */
   next: { label: string; items: readonly DayItem[] } | null;
+  /** La versión corta (la de regreso) de la sesión que toca; el motor la recorta. */
+  short?: readonly DayItem[] | null;
 }
 
 const lower = (t: string) => t.replace(/^D/, "d");
@@ -132,6 +162,10 @@ export function nextLine(p: Primary, f: LineFacts): string {
   const here = f.today && f.today.length ? dayName(f.today) : null;
   const then = f.next && f.next.items.length ? `${f.next.label[0]!.toUpperCase()}${f.next.label.slice(1)} toca el ${lower(dayName(f.next.items).title)}, unos ${dayName(f.next.items).minutes} min.` : "";
   switch (p.kind) {
+    case "comeback": {
+      const mins = f.short && f.short.length ? dayName(f.short).minutes : 10;
+      return here ? `Hoy, tu primer paso es este: ${mins} minutos del ${lower(here.title)}. Nada más.` : `Hoy, tu primer paso es este: ${mins} minutos de entrenamiento. Nada más.`;
+    }
     case "resume": return "Tu sesión sigue abierta. Puedes retomarla donde la dejaste.";
     case "train": return here ? `Hoy toca el ${lower(here.title)}, unos ${here.minutes} min.` : "Hoy toca entrenar.";
     case "trained": return then ? `Hoy ya entrenaste. ${then}` : "Hoy ya entrenaste.";

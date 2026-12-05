@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
-import { useAssessment, useCoachMoment, useCurrentSession, useHistory, useMoment, usePlates, usePlan, useProgression, useProtection, useWeekly } from "../hooks";
+import { useAssessment, useCoachMoment, useCurrentSession, useHistory, useMoment, usePlates, usePlan, useProgression, useProtection, useTodayFacts, useWeekly } from "../hooks";
 import { HelpResources } from "../components";
 import { ErrorBox, Loading } from "../ui";
 import { byId } from "@ahu/content";
@@ -29,7 +29,7 @@ export default function Today() {
   const assessment = useAssessment();
   const weekly = useWeekly();
   const historyQ = useHistory(); const platesQ = usePlates();
-  const momentQ = useCoachMoment();
+  const momentQ = useCoachMoment(); const factsQ = useTodayFacts(); const facts = factsQ.data;
   const moment = momentQ.data?.moment ?? null;
   const [sheet, setSheet] = useState(false);
   const [rested, setRested] = useState(() => restedToday(localDay(new Date())));
@@ -50,7 +50,7 @@ export default function Today() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["progression"] }); },
   });
 
-  if (plan.isLoading || current.isLoading) return <main className="shell"><Loading /></main>;
+  if (plan.isLoading || current.isLoading || factsQ.isLoading) return <main className="shell"><Loading /></main>;
   if (plan.error || current.error) return <main className="shell"><ErrorBox error={plan.error ?? current.error} onRetry={() => { plan.refetch(); current.refetch(); }} /></main>;
 
   const p = plan.data;
@@ -73,7 +73,7 @@ export default function Today() {
   const reviewDue = weekly.data?.window.state === "open" || weekly.data?.window.state === "pending_overdue";
   const input: TodayInput = {
     now, planStatus: !p ? "none" : p.status === "proposed" ? "proposed" : p.status === "accepted" ? "accepted" : "held", protectedMode, openSession: !!open, trainingDays, daysPerWeek,
-    doneToday, restToday: rested, mealGuideDone: (platesQ.data?.length ?? 0) > 0, reviewDue,
+    doneToday, restToday: rested, mealGuideDone: (platesQ.data?.length ?? 0) > 0, reviewDue, comeback: facts?.comeback === true,
   };
   const primary = nextAction(input);
   const notice = p && (p.status === "held" || p.status === "not_covered") ? heldNotice(p.selection) : null;
@@ -83,7 +83,7 @@ export default function Today() {
 
   // La línea del día sale de la misma fuente que la tarjeta: nunca dicen cosas distintas. El nombre va una sola vez, en el saludo.
   const later = nextTrainingDayAfterToday(now, trainingDays, daysPerWeek);
-  const line = nextLine(main, { today: todaySession, next: later && planned?.[nextLetter] ? { label: later.label, items: planned[nextLetter] } : null });
+  const line = nextLine(main, { today: todaySession, next: later && planned?.[nextLetter] ? { label: later.label, items: planned[nextLetter] } : null, short: p?.selection?.minimalSessions?.[nextLetter] ?? null });
 
   // Siete piedras: hecho / hoy / pendiente (día de entreno que viene) / libre. Un día pasado sin entreno no se marca: sin culpa.
   const t = weekdayIndex(now);
@@ -98,7 +98,7 @@ export default function Today() {
       {accepted && !notice && <WeekRow days={stones} />}
 
       {quiet && <ProtectionCard />}
-      <TodayPrimaryAction primary={main ?? primary} now={now} exercises={todaySession} trainingDays={trainingDays} notice={notice} quiet={quiet} />
+      <TodayPrimaryAction primary={main ?? primary} now={now} exercises={todaySession} trainingDays={trainingDays} notice={notice} quiet={quiet} short={p?.selection?.minimalSessions?.[nextLetter] ?? []} overdue={facts?.overdue === true && !doneToday} />
       {accepted && !notice && (main.kind === "train" || main.kind === "resume") && (
         <button type="button" className="link-btn block" data-testid="no-puedo" onClick={() => setSheet(true)}>Hoy no puedo así</button>
       )}

@@ -13,6 +13,7 @@ import { energyInputFor } from "./energy.ts";
 import type { LlmMessage, LlmProvider } from "./llm.ts";
 import { plateCard, resolveFood } from "./nutrition.ts";
 import { greetingMemory, todayState } from "./today.ts";
+import { recordDays } from "./records.ts";
 import { applyModelSignal, applyRisk, getProtection } from "./protection.ts";
 import { computeProgression, currentStages } from "./sessions.ts";
 import { planOutcome, track } from "./telemetry.ts";
@@ -82,12 +83,12 @@ export async function buildContext(db: Db, uid: string, now: Date, memoryOn: boo
   }
   const weekOfBase = accAt ? Math.max(1, Math.floor((now.getTime() - accAt.getTime()) / (7 * 86_400_000)) + 1) : null;
   const decisionsMade = bm.filter((r) => r.decisionOption && r.decidedAt).map((r) => cardById(r.cardId)?.title).filter((t): t is string => !!t);
-  const returnRows = await db.select({ at: workoutSessions.startedAt }).from(workoutSessions).where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial", "external"])));
+  const recDays = await recordDays(db, uid);
   const ts = await todayState(db, uid, now, anyDay);
   return {
     prompt: {
       relationshipStage: weekOfBase === null || weekOfBase <= 1 ? "week1" : weekOfBase <= 4 ? "weeks2_4" : "week5_plus",
-      foodMode: data.foodMode ?? null, engineReference, decisionsMade, returns: countReturns(returnRows.map((r) => localDay(r.at))), protectionActive: d10,
+      foodMode: data.foodMode ?? null, engineReference, decisionsMade, returns: countReturns(recDays), protectionActive: d10,
       persona: { name: data.name ?? null, gender: data.sex ?? null, level: data.experienceLevel ?? null, priorAttempts: data.priorAttempts ?? null, priorReasons: data.priorFailureReasons ?? [] },
       today: {
         letter: plan ? nextLetter : null, exercises: plan ? (sel?.sessions?.[nextLetter] ?? []).map((e) => e.name ?? e.id) : [], stage: sel?.startStage ?? null,

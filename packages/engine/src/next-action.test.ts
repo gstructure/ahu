@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GREETING_BANK, dayName, greetingQuestion, nextAction, nextLine, nextTrainingDayAfterToday, pickGreeting, sessionMinutes, type DayItem, type TodayInput } from "./next-action";
+import { DEFAULT_DAYS, GREETING_BANK, comebackDue, dayName, overdueSession, greetingQuestion, nextAction, nextLine, nextTrainingDayAfterToday, pickGreeting, sessionMinutes, type DayItem, type TodayInput } from "./next-action";
 
 // 2026-12-07 es lunes; las 12:00 en Guayaquil = 17:00 UTC.
 const monday = new Date("2026-12-07T17:00:00Z");
@@ -74,5 +74,35 @@ describe("saludo del coach", () => {
   });
   it("después de una sesión, el saludo la nombra", () => {
     expect(greetingQuestion({ lastSession: { dayName: "hoy", focus: "día de torso" } })).toContain("día de torso");
+  });
+});
+
+describe("v6 · regreso, sesión atrasada y reparto de días", () => {
+  it("regreso: 3 días vacíos o más, sin registro hoy; una persona nueva no regresa", () => {
+    expect(comebackDue("2026-12-12", ["2026-12-07"])).toBe(true);
+    expect(comebackDue("2026-12-10", ["2026-12-07"])).toBe(false); // dos días vacíos
+    expect(comebackDue("2026-12-12", ["2026-12-07", "2026-12-12"])).toBe(false); // hoy ya hay registro
+    expect(comebackDue("2026-12-12", [])).toBe(false);
+  });
+  it("la pantalla de regreso va antes del entreno normal, pero después de proteger y de retomar", () => {
+    expect(nextAction({ ...base, comeback: true }).kind).toBe("comeback");
+    expect(nextAction({ ...base, comeback: true, protectedMode: true }).kind).toBe("protected");
+    expect(nextAction({ ...base, comeback: true, openSession: true }).kind).toBe("resume");
+    expect(nextAction({ ...base, comeback: true, doneToday: true }).kind).toBe("trained");
+  });
+  it("la línea de regreso dice 10 minutos del día que toca, sin culpa ni resumen", () => {
+    const l = nextLine({ kind: "comeback" }, { today: B, next: null, short: [B[0]!] });
+    expect(l).toMatch(/^Hoy, tu primer paso es este: \d+ minutos del día de torso\. Nada más\.$/);
+    expect(l).not.toMatch(/extra|sin entrenar|no hiciste|comida|comer/i);
+  });
+  it("sesión atrasada: más días de entreno pasados que días con registro esta semana", () => {
+    const thu = new Date("2026-12-10T17:00:00Z"); // jueves; plan L-X-V
+    expect(overdueSession(thu, [0, 2, 4], 3, [])).toBe(true);
+    expect(overdueSession(thu, [0, 2, 4], 3, ["2026-12-07"])).toBe(true);
+    expect(overdueSession(thu, [0, 2, 4], 3, ["2026-12-07", "2026-12-09"])).toBe(false);
+    expect(overdueSession(monday, [0, 2, 4], 3, [])).toBe(false);
+  });
+  it("por defecto nunca se reparte un sábado ni un domingo (el viernes en la noche rompe la rutina)", () => {
+    for (const d of Object.values(DEFAULT_DAYS)) expect(d.every((x) => x <= 4)).toBe(true);
   });
 });

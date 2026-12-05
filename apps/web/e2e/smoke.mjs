@@ -770,6 +770,23 @@ if (ADMIN_KEY) {
 } else ok("panel: omitido (sin AHU_ADMIN_KEY en este entorno)", true);
 
 // Modo oscuro conserva un solo rosa
+// ---------- Bloque 4: pantalla de regreso (las sesiones se mueven 6 días atrás: el servidor usa el reloj real) ----------
+if (process.env.AHU_TIME_URL) {
+  await fetch(`${process.env.AHU_TIME_URL}/?days=6`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "/"); await page.getByTestId("hoy-regreso").waitFor();
+  const t = await page.getByTestId("hoy-regreso").innerText();
+  ok("regreso: «Hoy, tu primer paso es este: 10 minutos del día de…» y nada más", /primer paso es este/i.test(t) && /\d+ minutos del día de/.test(t) && /Nada más/.test(t), t.slice(0, 120));
+  ok("regreso: sin «te extrañamos», sin resumen de lo que no hizo y sin comida", !/extra|no hiciste|días sin|comida|comer/i.test(t));
+  ok("regreso: un solo botón rosa y el enlace «Hoy no, pero ya volví»", (await pinkCount()) === 1 && await page.getByTestId("ya-volvi").isVisible());
+  await shot("22c-regreso");
+  await page.getByTestId("ya-volvi").click();
+  await page.getByTestId("hoy-regreso").waitFor({ state: "detached" });
+  await page.goto(BASE + "/yo"); await page.getByTestId("dato-regresos").waitFor();
+  await page.getByTestId("dato-regresos").filter({ hasText: /^[1-9]/ }).waitFor({ timeout: 8000 }).catch(() => undefined);
+  ok("regreso: «Hoy no, pero ya volví» cuenta como regreso (dato en Yo)", Number(await page.getByTestId("dato-regresos").innerText()) >= 1);
+  await fetch(`${process.env.AHU_TIME_URL}/?days=-6`);
+}
 await page.emulateMedia({ colorScheme: "dark" });
 await page.goto(BASE + "/");
 await page.getByTestId("saludo").waitFor();
