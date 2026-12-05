@@ -29,9 +29,9 @@ export const RISK_SIGNAL_CODES = [
 export const RiskSignalSchema = z.object({ level: RiskLevelSchema, code: z.enum(RISK_SIGNAL_CODES) });
 export type RiskSignal = z.infer<typeof RiskSignalSchema>;
 
-/** Intervenciones (Manual del Coach v0.2 §4). GUI (v0.1) pasa a llamarse HIP: los turnos viejos se leen como HIP, sin migrar datos. */
-export const INTERVENTIONS = ["EDU", "PRA", "HIP", "REG", "PAS", "ENS", "ESC", "CEL"] as const;
-export const InterventionSchema = z.preprocess((v) => (v === "GUI" ? "HIP" : v), z.enum(INTERVENTIONS));
+/** Intervenciones (Manual del Coach v0.3 §2). GUI (v0.1) pasa a llamarse HIP y CEL (v0.2) pasa a llamarse DES: los turnos viejos se leen con el nombre nuevo, sin migrar datos. */
+export const INTERVENTIONS = ["EDU", "PRA", "HIP", "REG", "PAS", "ENS", "ESC", "FUN", "DES"] as const;
+export const InterventionSchema = z.preprocess((v) => (v === "GUI" ? "HIP" : v === "CEL" ? "DES" : v), z.enum(INTERVENTIONS));
 export type Intervention = (typeof INTERVENTIONS)[number];
 
 export const CoachTurnSchema = z.object({

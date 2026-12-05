@@ -253,7 +253,7 @@ describe("el turno con el modelo", () => {
     expect(r.statusCode).toBe(503); expect(r.json()).toMatchObject({ error: "COACH_UNAVAILABLE" }); expect(r.json().kind).toBeUndefined();
     expect(await count(schema.coachMessages)).toBe(0);
     const u = (await db.select().from(schema.coachUsage))[0]!;
-    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-8", inputTokens: 200, outputTokens: 100 });
+    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-9", inputTokens: 200, outputTokens: 100 });
     expect(Object.keys(u)).not.toContain("text");
     expect((await call(app, t, "GET", "/plan")).statusCode).toBe(200); // lo determinista sigue
   });

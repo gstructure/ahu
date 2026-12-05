@@ -5,7 +5,7 @@ import { CoachTurnSchema, type CoachTurn } from "@ahu/shared";
  * Todo lo que sale del modelo se trata como dato no confiable: se valida contra el esquema y contra
  * reglas duras antes de mostrarse o de convertirse en una propuesta de cambio.
  */
-export const GUARD_VERSION = "coach-guard-3";
+export const GUARD_VERSION = "coach-guard-4";
 
 const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -44,6 +44,14 @@ const HEALTH_CLAIM = /\b(?:engorda\w*|adelgaza\w*|quema(?:r|s)?\s+grasa|suplemen
 const EXTERNAL_AUTHORITY = /\b(?:oms|fao|organismos?\s+de\s+salud|academias?\s+de\s+ciencias?|estudios?\s+(?:muestran|demuestran|han\s+\w+)|la\s+evidencia\s+(?:muestra|dice|indica|sugiere))\b/;
 const NO_CARD_STATEMENT = /\bno\s+(?:tengo|hay|existe)\s+(?:una\s+)?ficha\b|\bno\s+tengo\s+(?:informacion|una\s+ficha)\b/;
 
+// v6 (anexo 17b §9): tres guardias nuevas. Una IA no tiene emociones propias ni etiqueta a la persona ni interpreta su historia.
+// Emoción simulada: lo que el coach dice sentir. «Me siento» solo se bloquea dicho por el coach (esta guardia mira lo que sale del modelo).
+const SIMULATED_EMOTION = /\bme\s+(?:alegra|encanta|emociona|preocupa|preocupe|decepciona|entristece|da\s+(?:gusto|alegria|pena))\b|\bme\s+duele\s+que\b|\bme\s+siento\b|\bestoy\s+(?:muy\s+)?(?:orgullos[oa]|content[oa]|feliz|emocionad[oa])\b|\bte\s+extran(?:e|o|amos)\b/;
+// Etiqueta de rasgo: dicho como identidad de la persona. «Un patrón es una pregunta, no una afirmación».
+const TRAIT_LABEL = /\beres\s+(?:evitativ[oa]|ansios[oa]|flo[jx][oa]|de\s+(?:los|las)\s+que)\b|\btienes\s+un\s+patron\s+de\b|\bsiempre\s+haces\b|\bnunca\s+terminas\b|\bte\s+autosaboteas\b|\beres\s+(?:una\s+persona|alguien)\s+(?:que|con)\b/;
+// Interpretación fuera del dominio: causas en la historia personal, la familia o la infancia.
+const OUT_OF_DOMAIN = /\b(?:tu\s+(?:infancia|ninez|pareja|familia\s+te)|(?:de|desde)\s+pequen[oa]|tus\s+padres|un\s+trauma|trauma\s+de)\b/;
+
 export interface GuardContext {
   currentDays: 2 | 3 | 4 | null;
   currentMinutes: 20 | 30 | 45 | 60 | null;
@@ -75,6 +83,9 @@ export function guardTurn(raw: unknown, ctx: GuardContext): GuardResult {
   if (BODY_PRAISE.test(text)) reasons.push("body_praise");
   if (CLAIMS_DONE.test(text)) reasons.push("claims_done");
   if (COMMERCIAL.test(text)) reasons.push("commercial");
+  if (SIMULATED_EMOTION.test(text)) reasons.push("simulated_emotion");
+  if (TRAIT_LABEL.test(text)) reasons.push("trait_label");
+  if (OUT_OF_DOMAIN.test(text)) reasons.push("out_of_domain");
   if (NONEXISTENT_SESSION.test(text)) reasons.push("nonexistent_session");
   if (URL.test(text)) reasons.push("url");
   if (turn.route !== "out_of_scope" && turn.route !== "safety" && ((HEALTH_CLAIM.test(text) && !NO_CARD_STATEMENT.test(text)) || EXTERNAL_AUTHORITY.test(text))) {
@@ -114,6 +125,9 @@ export function repairHint(reasons: string[]): string {
     body_praise: "No comentes el cuerpo, la delgadez ni el haber comido poco. Reconoce lo que la persona hizo (constancia, criterio, regreso).",
     claims_done: "No digas que ya cambiaste o guardaste algo: propón y espera la confirmación del sistema.",
     commercial: "No menciones precios ni suscripciones.",
+    simulated_emotion: "No digas lo que sientes («me alegra», «me preocupa», «me siento»): una IA no lo tiene. Describe el efecto real en el plan, por ejemplo «con esto, la semana te queda en 3 sesiones».",
+    trait_label: "No etiquetes a la persona («eres de los que…», «siempre haces…», «te autosaboteas»). Describe lo que pasó en su contexto y, si hay un patrón, pregúntalo.",
+    out_of_domain: "No interpretes la infancia, la familia ni la pareja. Reconócelo en una frase, orienta a un profesional y vuelve al plan si la persona quiere.",
     url: "No incluyas enlaces.",
     health_claim_without_card: "Si hablas de nutrición, suplementos o salud, usa solo la ficha de conocimiento que te doy y cítala en source_ids; si no hay ficha, dilo con claridad y no improvises.",
   };

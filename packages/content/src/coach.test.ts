@@ -3,6 +3,7 @@ import { COACH_PROMPT_VERSION, buildSystemPrompt, type CoachPromptContext } from
 
 const base: CoachPromptContext = {
   persona: { name: "Ana", gender: "female", level: "beginner", priorAttempts: "varias", priorReasons: ["no_time"] },
+  behavior: { latest: null, experiment: null, antecedent: null },
   today: { letter: "A", exercises: ["Sentadilla goblet"], stage: "A0", weekOfBase: 3, lastSession: null, painHold: false, next: { kind: "train", line: "Hoy toca el día de piernas, unos 30 min." }, platesSavedThisWeek: 0 },
   plan: { daysPerWeek: 3, minutes: 30, place: "gym", whoCooks: "yo", hasAcceptedPlan: true },
   recentSessions: { windowDays: 14, completed: 4, partial: 0, notDone: 1, external: 0 },
@@ -10,17 +11,17 @@ const base: CoachPromptContext = {
   relationshipStage: "weeks2_4", foodMode: "plato", engineReference: null, decisionsMade: [], returns: 0, protectionActive: false,
 };
 
-describe("instrucciones del coach (coach-prompt-8)", () => {
+describe("instrucciones del coach (coach-prompt-9)", () => {
   const p = buildSystemPrompt(base);
   it("versión 6 y sin la regla vieja que contradecía al motor", () => {
-    expect(COACH_PROMPT_VERSION).toBe("coach-prompt-8");
+    expect(COACH_PROMPT_VERSION).toBe("coach-prompt-9");
     expect(p).not.toContain("Este Alfa no calcula necesidades personales");
     expect(p).not.toMatch(/Fuera de alcance en el Alfa/);
   });
-  it("contiene la voz, I-R-O, el alcance, los 14 escenarios y las 8 intervenciones", () => {
+  it("contiene la voz, I-R-O, el alcance, los 14 escenarios y las 9 intervenciones", () => {
     expect(p).toMatch(/MÉTODO I-R-O/); expect(p).toMatch(/Seis movimientos/); expect(p).toMatch(/Frases que NUNCA/);
     for (const sc of ["C", "L", "D", "E", "A", "R", "N", "P", "Q", "S", "V", "X", "W", "K"]) expect(p, sc).toMatch(new RegExp(`\\n${sc} [a-zé]`));
-    for (const iv of ["EDU", "PRA", "HIP", "REG", "PAS", "ENS", "ESC", "CEL"]) expect(p, iv).toContain(iv);
+    for (const iv of ["EDU", "PRA", "HIP", "REG", "PAS", "ENS", "ESC", "FUN", "DES"]) expect(p, iv).toContain(iv);
     expect(p).not.toMatch(/\bGUI\b/);
   });
   it("trae los diálogos del manual tal cual (máximo 8 escenarios de ejemplo)", () => {

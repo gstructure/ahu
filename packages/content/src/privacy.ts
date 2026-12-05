@@ -16,6 +16,7 @@ export const PRIVACY_NOTICE: readonly { title: string; text: string }[] = [
 export const COACH_SENDS: readonly { label: string; keys: readonly string[] }[] = [
   { label: "Tu nombre, tu género gramatical, tu nivel de experiencia y los intentos anteriores que contaste.", keys: ["persona"] },
   { label: "Tu plan: días por semana, minutos, dónde entrenas, quién cocina y si ya aceptaste el plan.", keys: ["plan"] },
+  { label: "Lo último que hiciste (por ejemplo, que volviste o que hiciste la versión corta), el experimento que elegiste para la semana y cuándo dijiste que se te cae el plan.", keys: ["behavior"] },
   { label: "Qué te toca hoy: la sesión, sus ejercicios, la semana de tu base, tu última sesión, si hay una molestia sin cerrar, la línea de «qué sigue» que ves en Hoy y cuántos platos guardaste esta semana.", keys: ["today"] },
   { label: "Cuántas sesiones hiciste, dejaste a medias o no hiciste en las últimas dos semanas, y tus regresos.", keys: ["recentSessions", "returns"] },
   { label: "Cómo prefieres manejar la comida, las decisiones que ya tomaste y las creencias que dijiste haber escuchado.", keys: ["foodMode", "decisionsMade", "heardBeliefs", "beliefDetected"] },

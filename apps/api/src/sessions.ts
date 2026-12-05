@@ -2,10 +2,12 @@ import type { FastifyInstance } from "fastify";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { byId, exerciseSheets } from "@ahu/content";
-import { HOME_DUMBBELLS_EQUIPMENT, HOME_NONE_EQUIPMENT, decideLoadProgression, decideStageGate, describeSession, selectPlan, swapOptions, type Exposure, type StageExposure } from "@ahu/engine";
+import { comebackDue, localDay, HOME_DUMBBELLS_EQUIPMENT, HOME_NONE_EQUIPMENT, decideLoadProgression, decideStageGate, describeSession, selectPlan, swapOptions, type Exposure, type StageExposure } from "@ahu/engine";
 import { AssessmentSchema, FLAGS, type Stage } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { track } from "./telemetry.ts";
+import { overCommitCheck, recordBehavior } from "./behavior.ts";
+import { recordDays } from "./records.ts";
 
 const { plans, assessments, workoutSessions, setLogs, userLoads, acceptedChanges, symptomClearances, userPrefs, exerciseSheetApprovals } = schema;
 
@@ -157,9 +159,12 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     const minimal = FLAGS.minimalSession && body.minimal === true; // versión de 15 minutos
     const [pref] = await db.select({ trainHome: userPrefs.trainHome }).from(userPrefs).where(eq(userPrefs.userId, uid)).limit(1);
     const snapshot = await buildSnapshot(uid, plan, letter, minimal, body.home === true || pref?.trainHome === true);
+    const returning = comebackDue(localDay(now()), await recordDays(db, uid));
     try {
       const [s] = await db.insert(workoutSessions).values({ userId: uid, planId: plan.id, letter, status: "in_progress", snapshot, startedAt: now() }).returning();
       await track(db, uid, "session_started", { letter }, `session_started:${s!.id}`);
+      if (returning) await recordBehavior(db, uid, "return", now());
+      if (minimal || body.home === true) await recordBehavior(db, uid, "short_or_home", now(), { reason: minimal ? "corta" : "casa" });
       return reply.code(201).send({ ...s, replayed: false });
     } catch {
       const [again] = await db.select().from(workoutSessions).where(and(eq(workoutSessions.userId, uid), eq(workoutSessions.status, "in_progress"))).limit(1);
@@ -320,6 +325,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     const need = (plan.selection as { calendarPattern?: unknown[] }).calendarPattern?.length;
     const days = [...new Set(b.data.days)].sort((a, c) => a - c);
     if (days.length !== b.data.days.length || (need !== undefined && days.length !== need)) return reply.code(400).send({ error: "TRAINING_DAYS_INVALID", need: need ?? null });
+    await overCommitCheck(db, req.userId!, now(), days.length);
     await db.update(plans).set({ trainingDays: days }).where(eq(plans.id, plan.id));
     return { days };
   });
@@ -346,6 +352,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
       discomfort: (b.discomfort ?? false) || s.discomfort === true,
     }).where(eq(workoutSessions.id, s.id)).returning();
     await track(db, uid, "session_closed", { status }, `session_closed:${s.id}`);
+    if (status === "partial") await recordBehavior(db, uid, "partial_session", now());
     // Descripción armada por el motor con datos de la sesión (describe, no elogia); el modelo no interviene.
     const snap = s.snapshot as Snapshot;
     const skippedSets = (await db.select({ id: setLogs.id }).from(setLogs).where(and(eq(setLogs.sessionId, s.id), eq(setLogs.skipped, true)))).length;

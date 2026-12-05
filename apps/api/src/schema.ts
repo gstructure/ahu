@@ -323,6 +323,30 @@ export const dishRequests = pgTable("dish_requests", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({ one: uniqueIndex("dish_requests_user_name").on(t.userId, t.nameNormalized) }));
 
+/** Ocho conductas observadas por el motor. Contexto cerrado: sin texto libre, sin emociones y sin salud. */
+export const behaviorEvents = pgTable("behavior_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  kind: text("kind").notNull(),
+  day: text("day").notNull(),
+  weekday: smallint("weekday").notNull(),
+  daypart: text("daypart").notNull(),
+  reason: text("reason"),
+  topic: text("topic"),
+  dedupeKey: text("dedupe_key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ one: uniqueIndex("behavior_events_user_dedupe").on(t.userId, t.dedupeKey) }));
+
+/** El experimento de la semana (uno por semana) y su resultado: sí, no o a medias. Sin juicios. */
+export const weeklyExperiments = pgTable("weekly_experiments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  weekStart: text("week_start").notNull(),
+  experiment: text("experiment").notNull(),
+  result: text("result"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ one: uniqueIndex("weekly_experiments_user_week").on(t.userId, t.weekStart) }));
+
 export const priceSurvey = pgTable("price_survey", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id").notNull(),

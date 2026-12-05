@@ -14,6 +14,10 @@ import { getProtection } from "./protection.ts";
 import { track } from "./telemetry.ts";
 import { patchAssessment } from "./knowledge.ts";
 import { refreshOffer } from "./offer.ts";
+import { recordBehavior } from "./behavior.ts";
+
+/** Un plato guardado en sábado o domingo cuenta como «fuera de su plan o de un fin de semana» (solo el día y la franja; nunca qué comió). */
+const isWeekend = (d: Date): boolean => ((new Date(d.getTime() - 5 * 3600_000).getUTCDay() + 6) % 7) >= 5;
 
 const { userPrefs, plateSelections, customPlates, assessments, dishRequests } = schema;
 
@@ -225,6 +229,7 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
     const uid = req.userId!; const parts = b.parts.filter((x) => COMPONENTS[x.id]);
     if (!parts.length && !b.unknown.length) return reply.code(400).send({ error: "EMPTY_PLATE" });
     const [row] = await db.insert(customPlates).values({ userId: uid, name: b.name?.trim() || nameOfParts(parts, b.unknown), parts, unknown: b.unknown, ...(b.ate ? { eatenAt: now() } : {}), createdAt: now() }).returning();
+    if (isWeekend(now())) await recordBehavior(db, uid, "off_plan_plate", now());
     const f = await resolveFood(db, uid);
     return reply.code(201).send(presentCustom(row!, f.numbersVisible, f.d10));
   });
@@ -239,6 +244,7 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
   });
   app.delete<{ Params: { id: string } }>("/plates/custom/:id", async (req, reply) => {
     const r = await db.delete(customPlates).where(and(eq(customPlates.id, req.params.id), eq(customPlates.userId, req.userId!))).returning({ id: customPlates.id });
+    if (r.length) await recordBehavior(db, req.userId!, "plate_edit", now());
     return r.length ? { deleted: true } : reply.code(404).send({ error: "NOT_FOUND" });
   });
 
@@ -275,6 +281,7 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
     const [row] = await db.insert(plateSelections).values({
       userId: uid, dishId: r.dishId, size: r.size, selection: r.selection, result: r, catalogVersion: r.catalogVersion, rulesVersion: r.rulesVersion, demo: r.demo, idempotencyKey: key, createdAt: now(),
     }).returning();
+    if (isWeekend(now())) await recordBehavior(db, uid, "off_plan_plate", now());
     // Bajo protección no se emiten eventos comerciales ni de elegibilidad (D10).
     if (!effects.suppressPaywall) { await track(db, uid, "plate_saved", {}, `plate_saved:first`); await refreshOffer(db, uid, now()); }
     return reply.code(201).send({ id: row!.id, replayed: false, view: present(r, numbersVisible, effects), micro: micro(r, effects) });
@@ -292,6 +299,7 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
   app.delete<{ Params: { id: string } }>("/plates/:id", async (req, reply) => {
     const r = await db.delete(plateSelections).where(and(eq(plateSelections.id, req.params.id), eq(plateSelections.userId, req.userId!))).returning({ id: plateSelections.id });
     if (!r.length) return reply.code(404).send({ error: "NOT_FOUND" });
+    await recordBehavior(db, req.userId!, "plate_edit", now());
     return { deleted: true };
   });
 
