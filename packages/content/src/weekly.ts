@@ -61,7 +61,7 @@ export const OFFER = {
   cta: "Conocer el plan",
   priceLine: (p: number) => `Precio propuesto: USD ${p.toFixed(2).replace(".", ",")}/mes. Esta es una prueba de concepto; no se realizará ningún cobro.`,
   interest: "Me interesaría a este precio",
-  dismiss: "Seguir con el Alfa",
+  dismiss: "Seguir con el piloto",
   reasonQuestion: "Si quieres, cuéntanos por qué (opcional).",
   reasons: [{ id: "price", label: "El precio" }, { id: "not_now", label: "No es el momento" }, { id: "unclear", label: "No me queda claro qué incluye" }, { id: "other", label: "Otro motivo" }],
   thanks: "Gracias. Seguimos con el Alfa; no se hizo ningún cobro.",

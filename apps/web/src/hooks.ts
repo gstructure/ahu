@@ -87,3 +87,7 @@ export function useAcceptTrainingPlan() {
 
 export interface BaseRes { total: number; earned: number; complete: boolean; celebrated: boolean; stones: { id: string; label: string; how: string; because: string; at: string | null }[] }
 export const useBase = () => useQuery({ queryKey: ["base"], queryFn: () => api<BaseRes>("/base"), enabled: !!tokenStore.current() });
+
+/** Saludo del coach: lo arma el servidor (variado, con memoria, con el mismo «qué sigue» de Hoy). Se pide una vez por apertura. */
+export const useCoachGreeting = (desde: string | null, enabled: boolean) =>
+  useQuery({ queryKey: ["coach-greeting", desde ?? ""], queryFn: () => api<{ text: string }>(`/coach/greeting${desde === "hoy" || desde === "sesion" ? `?desde=${desde}` : ""}`), enabled, staleTime: Infinity, gcTime: 0, retry: false });

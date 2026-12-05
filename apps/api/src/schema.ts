@@ -191,6 +191,9 @@ export const userPrefs = pgTable("user_prefs", {
   whoCooks: text("who_cooks"),
   /** «Entreno en casa»: las sesiones se arman con la variante en casa; días e historial no cambian. */
   trainHome: boolean("train_home").notNull().default(false),
+  /** Saludo del coach: el último que se dijo (no se repite seguido) y cuántas veces se abrió el coach. */
+  lastGreeting: text("last_greeting"),
+  greetingOpens: integer("greeting_opens").notNull().default(0),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 export const plateSelections = pgTable("plate_selections", {

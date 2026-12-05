@@ -401,7 +401,7 @@ export function CustomPlates() {
       <ul style={{ listStyle: "none", padding: 0 }}>
         {list.data.map((p) => (
           <li key={p.id} className="card"><strong>{p.name}</strong> · {p.eaten ? "comido" : "guardado"}
-            {!p.view.complete && <span className="hint"> · registro parcial</span>}
+            {!p.view.complete && <span className="hint"> · hay partes sin cifras</span>}
             {p.view.total && <div className="hint">≈ {p.view.total.est.kcal} kcal (estimación de referencia)</div>}
             <div className="row" style={{ marginTop: 8 }}>
               <button className="btn select" disabled={again.isPending} onClick={() => again.mutate(p)}>Repetir hoy</button>

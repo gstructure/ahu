@@ -39,13 +39,13 @@ export default function Login() {
   return (
     <main className="shell">
       <h1>Tu base. Todos los días.</h1>
-      <p>Ahú es un acompañamiento de bienestar para adultos en Ecuador. Esta versión es un Alfa privado: se entra con un enlace enviado a tu correo.</p>
+      <p>Ahú es un acompañamiento de bienestar para adultos en Ecuador. Esta versión es un piloto privado: se entra con un enlace enviado a tu correo.</p>
       {token && !badLink && <p role="status">Entrando…</p>}
       {badLink && <div className="status" role="alert">Este enlace ya se usó o venció. Pide uno nuevo abajo.</div>}
       {sent ? (
         <div className="card soft" role="status">
           <p><strong>Revisa tu correo.</strong></p>
-          <p className="hint">Si tu correo está invitado al Alfa, te enviamos un enlace que sirve una vez y vence en 15 minutos.</p>
+          <p className="hint">Si tu correo está invitado al piloto, te enviamos un enlace que sirve una vez y vence en 15 minutos.</p>
         </div>
       ) : (
         <form onSubmit={submit} className="stack">

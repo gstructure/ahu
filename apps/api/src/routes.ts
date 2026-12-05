@@ -181,7 +181,7 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
   registerOfferRoutes(app, { db, now });
   registerGoalRoutes(app, { db, now });
   registerCohortRoutes(app, { db, now });
-  registerCoachRoutes(app, { db, now, llm: deps.llm ?? null, allowDemo: deps.allowDemo === true, log });
+  registerCoachRoutes(app, { db, now, llm: deps.llm ?? null, allowDemo: deps.allowDemo === true, anyDay: typeof deps.reviewAnyDay === "function" ? deps.reviewAnyDay : deps.reviewAnyDay === true, log });
 
     app.get("/consent-text", async () => ({ version: CONSENT_TEXT_VERSION, text: CONSENT_TEXT, pendingLegalReview: false }));
 

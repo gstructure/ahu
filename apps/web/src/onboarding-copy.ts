@@ -40,7 +40,7 @@ export const PRIVACY_SHORT = "Usamos tu sexo y tu edad para hablarte bien y para
 export const PRIVACY_FULL = [
   "Qué datos pedimos: nombre, sexo, edad, tu experiencia con el ejercicio, dónde y cuánto entrenas, quién cocina, unas preguntas de salud y, si quieres, estatura, peso y cintura.",
   "Para qué: el sexo y la edad sirven para hablarte con el género correcto y para decidir qué preguntas de salud aplican (por ejemplo, embarazo). No cambian los ejercicios ni las dosis. Las respuestas de salud solo sirven para elegir tu plan y cuidarte.",
-  "Quién lo ve: solo tú y el equipo responsable del Alfa. Tus mensajes, síntomas y medidas no se usan en estadísticas generales ni se comparten con terceros.",
+  "Quién lo ve: solo tú y el equipo responsable del piloto. Tus mensajes, síntomas y medidas no se usan en estadísticas generales ni se comparten con terceros.",
   "Tus derechos: puedes pedir una copia de tus datos o que los borremos escribiendo al responsable del piloto (guillermo@moai.ec).",
 ];
 

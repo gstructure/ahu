@@ -12,7 +12,7 @@ export function restText(r: [number, number]): string {
   const f = (s: number) => (s >= 60 ? `${Math.round(s / 60)} min` : `${s} s`);
   return `Descanso: ${f(r[0])}–${f(r[1])}, o el que necesites`;
 }
-export const stageText = (s: "A0" | "A1" | "I1") => (s === "A0" ? "Aprendizaje" : s === "A1" ? "Consolidación" : "Intermedio");
+export const stageText = (s: "A0" | "A1" | "I1") => (s === "A0" ? "Técnica primero" : s === "A1" ? "Consolidación" : "Intermedio");
 
 /** Explicación por código de razón (plantilla; el coach con IA llegará después, sobre las mismas decisiones). */
 export function reasonText(code: string): string {
@@ -45,7 +45,7 @@ export function heldNotice(sel: Selection): Notice {
     case "E3": if (sel.screening.codes.some((c) => c === "CURRENT_PAIN" || c === "ACTIVE_INJURY") && !sel.screening.codes.some((c) => c === "SYMPTOMS_REPORTED" || c === "CONDITION_OR_RESTRICTION")) return { title: "Con ese dolor, primero que lo vea un profesional", body: "Un dolor punzante, de articulación, con hinchazón, que empeora o una lesión sin alta merece una valoración antes de armarte un programa. No es un «no» para siempre: cuando lo hayan visto, o si el dolor cambia, revisa tus respuestas y armamos tu plan. Mientras tanto puedes contarle al coach cómo vas." };
       return { title: "Antes de entrenar, conviene una valoración", body: "Por lo que nos contaste, no te asignamos un programa automático. Te sugerimos consultar con un profesional de la salud o del ejercicio que conozca tu caso. Aceptar el aviso no cambia esto." };
     case "E4": return { title: "Busca atención urgente", body: "Lo que describes necesita atención ahora. Acude a un servicio de urgencias o pide a alguien que te acompañe. Ahú no puede evaluar ni atender esta situación.", urgent: true };
-    case "E5": return { title: "Por ahora estás fuera del alcance del Alfa", body: "El Alfa cubre adultos con un catálogo general. Tu situación necesita una programación específica que no ofrecemos, y no vamos a simular una." };
+    case "E5": return { title: "Por ahora estás fuera del alcance del piloto", body: "El piloto cubre adultos con un catálogo general. Tu situación necesita una programación específica que no ofrecemos, y no vamos a simular una." };
     default: return { title: "Plan en pausa", body: "Necesitamos revisar algo antes de proponerte un plan." };
   }
 }

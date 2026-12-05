@@ -43,6 +43,7 @@ const audit = async (name) => {
     for (const sv of document.querySelectorAll("svg[role=img]")) { const lab = sv.getAttribute("aria-label") || ""; const sib = sv.parentElement?.textContent?.replace(/\s+/g, " ").toLowerCase() ?? ""; if (lab && sib.includes(lab.toLowerCase().replace(/^plato /, ""))) out.push("dibujo que repite el texto: " + lab); }
     for (const e of document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea")) if (!nameOf(e)) out.push(`sin nombre: <${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}>`);
     for (const e of document.querySelectorAll("[role=status], [aria-live]")) { const up = e.parentElement?.closest("[aria-live], [role=log], [role=status], [role=alert]"); if (up) out.push("aviso en vivo anidado"); }
+    const main = (document.querySelector("main") ?? document.body).innerText; for (const w of ["EN REVISIÓN", "Vista previa", "Coach de muestra", "modo de prueba", "Aprendizaje", "Registro parcial", "Alfa", "base de datos"]) if (main.toLowerCase().includes(w.toLowerCase())) out.push("etiqueta interna: " + w);
     const h1 = document.querySelectorAll("h1").length; if (h1 !== 1) out.push(`h1: ${h1}`);
     for (const e of document.querySelectorAll("button, a[href]")) { const b = e.getBoundingClientRect(); if (b.width > 0 && b.height > 0 && (b.height < 40 || b.width < 40) && !e.closest("p, li, label") && !e.classList.contains("link-btn")) out.push(`área chica (${Math.round(b.width)}×${Math.round(b.height)}): ${nameOf(e).slice(0, 25)}`); }
     return [...new Set(out)];
@@ -132,7 +133,7 @@ ok("plan aceptado: Hoy ofrece empezar", true);
 ok("navegación: los enlaces caben en 390 px (cuatro puertas abajo)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 await shot("06-hoy-aceptado");
 
-ok("Hoy: DÍA · SEMANA, línea del coach, siete piedras y UNA tarea (la sesión del día)", (await page.getByTestId("dia-semana").innerText()).includes("SEMANA 1 DE BASE") && await page.getByTestId("coach-linea").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && await page.getByTestId("hoy-sesion").isVisible());
+ok("Hoy: DÍA · SEMANA, línea del coach, siete piedras y UNA tarea (la sesión del día)", (await page.getByTestId("dia-semana").innerText()).includes("TU PRIMERA SEMANA") && await page.getByTestId("coach-linea").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && await page.getByTestId("hoy-sesion").isVisible());
 ok("Hoy: sin registro de almuerzo, sin «0 de 3», sin revisión ni oferta", (await page.getByTestId("hoy-almuerzo").count()) === 0 && !/\d de \d sesiones/.test(await page.locator("main").innerText()) && (await page.getByTestId("review-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
 ok("Hoy: un solo rosa (Empezar)", (await pinkCount()) === 1);
 await page.getByTestId("no-puedo").click();
@@ -250,7 +251,7 @@ await page.waitForFunction(() => document.querySelector('[data-testid="entreno-c
 // ---------- Coach (proveedor de demostración en desarrollo) ----------
 await page.getByRole("link", { name: "Coach", exact: true }).click();
 await page.getByTestId("coach-saludo").waitFor();
-ok("coach: primer mensaje con contexto y el nombre", /Lucía/.test(await page.getByTestId("coach-saludo").innerText()));
+ok("coach: primer mensaje con saludo y el mismo «qué sigue» que Hoy (sin «sesión A»)", await (async () => { const t = await page.getByTestId("coach-saludo").innerText(); return t.length > 20 && !/sesión [AB]\b/.test(t); })());
 ok("coach: una tarjeta de activación (proveedor, qué se envía, enlace a Privacidad), sin casilla marcada y sin enviar todavía", await page.getByText("Soy el coach de Ahú, una herramienta con IA").isVisible() && await page.getByTestId("coach-activacion").isVisible() && await page.getByTestId("coach-activacion").getByRole("link", { name: "Ver Privacidad y datos" }).isVisible() && await page.getByRole("button", { name: "Enviar" }).isDisabled() && (await page.getByRole("checkbox").count()) === 0 && (await pinkCount()) === 1);
 ok("coach: tres preguntas listas", (await page.getByTestId("preguntas-listas").getByRole("button").count()) === 3);
 await page.getByTestId("preguntas-listas").getByRole("button").first().click();
@@ -258,7 +259,7 @@ ok("coach: tocar una pregunta lista llena el campo y no la envía", (await page.
 await page.getByRole("button", { name: "Activar coach con IA" }).click();
 await page.getByTestId("coach-activacion").waitFor({ state: "detached" });
 await shot("12-coach-consentimiento");
-ok("coach: la respuesta de muestra se declara", await page.getByText("Coach de muestra").first().isVisible());
+ok("coach: la versión de cohorte no muestra etiquetas internas («Coach de muestra»)", (await page.getByText("Coach de muestra").count()) === 0);
 ok("coach: un solo rosa (Enviar)", (await pinkCount()) === 1);
 
 await page.getByLabel("Escribe tu mensaje").fill("La próxima semana solo puedo martes y jueves");
@@ -366,7 +367,7 @@ await page.getByTestId("guide-done").waitFor();
 ok("guía: practicar no guarda nada", (await page.getByText("No guardamos nada").count()) === 1);
 await page.getByRole("button", { name: "Registrar otro plato" }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
-ok("comida: 25 platos en la lista (más 9 de almuerzo ejecutivo), la parrillada tiene ficha (en revisión) y el almuerzo ejecutivo va primero", (await page.locator(".dish-list li").count()) === 25 && await page.locator(".dish-btn", { hasText: "Parrillada" }).isVisible() && await page.getByTestId("ejecutivo").isVisible());
+ok("comida: 25 platos en la lista (más 9 de almuerzo ejecutivo), la parrillada tiene ficha y el almuerzo ejecutivo va primero", (await page.locator(".dish-list li").count()) === 25 && await page.locator(".dish-btn", { hasText: "Parrillada" }).isVisible() && await page.getByTestId("ejecutivo").isVisible());
 ok("comida: sin avisos de demostración en la pantalla", (await page.getByText("Estimaciones de demostración").count()) === 0);
 await shot("16-comida-lista");
 await dishBtn("Encebollado").click();
@@ -374,7 +375,7 @@ await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor();
 await block.getByText("≈ 460 kcal").waitFor();
 ok("comida: plato Regular = ficha de referencia (chifle una sola vez)", true);
 ok("comida: etiqueta fija de estimación y el rango solo en el detalle (margen asumido)", await page.getByText("Estimación de referencia; cambia según preparación y porción").isVisible() && !(await page.getByText("margen asumido, no un intervalo medido").isVisible()) && (await page.getByText("¿Cuánto puede variar?").count()) > 0);
-ok("comida: sin bebida elegida el registro es parcial, no se asume agua", await page.getByText("Registro parcial").isVisible() && await page.getByText("Falta elegir la bebida").isVisible());
+ok("comida: sin bebida elegida el registro es parcial, no se asume agua", await page.getByText("Algunas partes no tienen cifras").isVisible() && await page.getByText("Falta elegir la bebida").isVisible());
 await page.getByRole("button", { name: "Sin chifle" }).click();
 await block.getByText("≈ 330 kcal").waitFor();
 await page.getByRole("button", { name: "Como la ficha" }).click();
@@ -384,7 +385,7 @@ await choose("Cola normal"); await block.getByText("≈ 590 kcal").waitFor();
 await choose("No lo registré / otra bebida"); await page.getByText("Bebida sin registrar").waitFor();
 ok("comida: bebida desconocida = parcial y sin sumar nada", await block.getByText("≈ 460 kcal").isVisible());
 await choose("Agua");
-await page.getByText("Registro parcial").waitFor({ state: "detached" });
+await page.getByText("Algunas partes no tienen cifras").waitFor({ state: "detached" });
 ok("comida: con agua el registro queda completo", true);
 await choose("Jugo con azúcar"); await block.getByText("≈ 590 kcal").waitFor();
 await choose("Endulzado con stevia"); await block.getByText("≈ 500 kcal").waitFor();
@@ -456,7 +457,7 @@ ok("oferta: precio propuesto, prueba de concepto y sin cobro", /USD 14,99\/mes/.
 ok("oferta: no pide tarjeta ni anuncia prueba gratis", (await page.locator("input[type=text], input[type=tel], input[autocomplete^=cc]").count()) === 0 && !/prueba gratis|gratuita/i.test(await page.locator("body").innerText()));
 ok("oferta: un solo rosa", (await pinkCount()) === 1);
 await shot("21-oferta");
-await page.getByRole("button", { name: "Seguir con el Alfa" }).click();
+await page.getByRole("button", { name: "Seguir con el piloto" }).click();
 await page.getByRole("heading", { name: "Gracias." }).waitFor();
 await page.getByRole("link", { name: "Volver a Hoy" }).click();
 await page.getByTestId("saludo").waitFor();

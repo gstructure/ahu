@@ -29,7 +29,7 @@ export function KnowledgeCard({ card, onAskCoach, compact = false }: { card: Kno
   const isDecision = card.kind === "decision";
   return (
     <section className="card" aria-label={card.title} data-testid="knowledge-card">
-      <p className="label">{isDecision ? "Decisión" : "Mito"}{card.reviewPending ? " · en revisión" : ""}</p>
+      <p className="label">{isDecision ? "Decisión" : "Mito"}</p>
       <h3 style={{ marginTop: 0 }}>{card.title}</h3>
       {!answer ? (
         <>
@@ -120,7 +120,7 @@ export default function Aprender() {
             {cards.map((c) => (
               <li key={c.id}><button className="btn ghost dish-btn card clay" data-testid="ficha-item" onClick={() => { params.set("ficha", c.id); setParams(params); }}>
                 <span>{c.kind === "decision" ? <span className="verdict" data-verdict="decision">{c.state.decision ? "Elegida" : "Decisión"}</span> : <span className="verdict" data-verdict={c.verdict ?? "mito"}>{c.verdict ? VERDICT_LABEL[c.verdict] : "Mito"}</span>} <strong>{c.title}</strong>
-                  <span className="hint" style={{ display: "block" }}>{c.short}{c.state.resolvedAt ? " · resuelto" : ""}{c.reviewPending ? " · en revisión" : ""}</span></span></button></li>
+                  <span className="hint" style={{ display: "block" }}>{c.short}{c.state.resolvedAt ? " · resuelto" : ""}</span></span></button></li>
             ))}
             {cards.length === 0 && <li className="hint">No encontré fichas con eso. Prueba con otra palabra.</li>}
           </ul>

@@ -12,7 +12,6 @@ interface Props {
   primary: Primary;
   now: Date;
   exercises: readonly PlannedEx[];
-  minutes: number;
   trainingDays: readonly number[];
   notice: ReturnType<typeof heldNotice> | null;
   /** Bajo protección la tarjeta de acompañamiento va antes; su botón no es rosa, así que sigue habiendo uno solo. */
@@ -20,7 +19,7 @@ interface Props {
 }
 
 /** La única tarea de Hoy: una tarjeta, un botón. */
-export function TodayPrimaryAction({ primary, now, exercises, minutes, trainingDays, notice, quiet }: Props) {
+export function TodayPrimaryAction({ primary, now, exercises, trainingDays, notice, quiet }: Props) {
   const nav = useNavigate(); const start = useStartSession();
   const go = (o: { minimal?: boolean; home?: boolean } = {}) => start.mutate(o, { onSuccess: () => nav("/sesion") });
   const btn = "btn primary";
@@ -58,7 +57,7 @@ export function TodayPrimaryAction({ primary, now, exercises, minutes, trainingD
         <section className="card main-card" aria-label="Sesión de hoy" data-testid="hoy-sesion">
           <p className="label">Hoy toca</p>
           <h2>{d.title}</h2>
-          <p style={{ margin: "0 0 12px" }}><strong>{minutes} min</strong> · {exercises.length} ejercicios</p>
+          <p style={{ margin: "0 0 12px" }}><strong>Unos {d.minutes} min</strong> · {exercises.length} ejercicios</p>
           <button type="button" className={`${btn} big`} disabled={start.isPending} onClick={() => go()}>Empezar</button>
           {start.isError && <ErrorBox error={start.error} onRetry={() => go()} />}
         </section>

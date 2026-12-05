@@ -6,9 +6,10 @@ import { useAssessment, useCoachMoment, useCurrentSession, useHistory, useMoment
 import { HelpResources } from "../components";
 import { ErrorBox, Loading } from "../ui";
 import { byId } from "@ahu/content";
-import { coachLine, dayLabel, localDay, saludo } from "../voice";
+import { dayLabel, localDay, saludo } from "../voice";
 import { useEffect, useRef, useState } from "react";
 import { KnowledgeCard } from "./Aprender";
+import { nextLine, nextTrainingDayAfterToday } from "@ahu/engine";
 import { DEFAULT_DAYS, nextSessionLine, weekdayIndex } from "../training/days";
 import { nextAction, type TodayInput } from "../today/nextAction";
 import { TodayPrimaryAction } from "../today/TodayPrimaryAction";
@@ -80,6 +81,10 @@ export default function Today() {
   const quiet = primary.kind === "protected" && accepted;
   const main = quiet ? nextAction({ ...input, protectedMode: false }) : primary;
 
+  // La línea del día sale de la misma fuente que la tarjeta: nunca dicen cosas distintas. El nombre va una sola vez, en el saludo.
+  const later = nextTrainingDayAfterToday(now, trainingDays, daysPerWeek);
+  const line = nextLine(main, { today: todaySession, next: later && planned?.[nextLetter] ? { label: later.label, items: planned[nextLetter] } : null });
+
   // Siete piedras: hecho / hoy / pendiente (día de entreno que viene) / libre. Un día pasado sin entreno no se marca: sin culpa.
   const t = weekdayIndex(now);
   const doneDays = new Set(history.filter((s) => s.status === "completed" || s.status === "partial" || s.status === "external").map((s) => weekdayOfDay(localDay(new Date(s.startedAt)), today, t)).filter((d): d is number => d !== null));
@@ -89,11 +94,11 @@ export default function Today() {
     <main className="shell">
       {accepted && <p className="label" data-testid="dia-semana">{dayLabel(now, p?.acceptedAt)}</p>}
       <h1 data-testid="saludo" style={{ marginTop: 0 }}>{saludo(now, name)}</h1>
-      {accepted && !notice && <p data-testid="coach-linea" style={{ marginTop: 0 }}>{coachLine({ name, now, sessions: history, nextLetter, hasOpen: !!open })}</p>}
+      {accepted && !notice && !quiet && <p data-testid="coach-linea" style={{ marginTop: 0 }}>{line}</p>}
       {accepted && !notice && <WeekRow days={stones} />}
 
       {quiet && <ProtectionCard />}
-      <TodayPrimaryAction primary={main ?? primary} now={now} exercises={todaySession} minutes={minutes} trainingDays={trainingDays} notice={notice} quiet={quiet} />
+      <TodayPrimaryAction primary={main ?? primary} now={now} exercises={todaySession} trainingDays={trainingDays} notice={notice} quiet={quiet} />
       {accepted && !notice && (main.kind === "train" || main.kind === "resume") && (
         <button type="button" className="link-btn block" data-testid="no-puedo" onClick={() => setSheet(true)}>Hoy no puedo así</button>
       )}

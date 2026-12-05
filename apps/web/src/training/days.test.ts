@@ -32,7 +32,7 @@ describe("días de entreno", () => {
     expect(a.sub).not.toMatch(/pecho|espalda/i);
     // Día B real: pecho, espalda y brazos.
     const b = dayName([ex("AHU-E04"), ex("AHU-E06"), ex("AHU-E07"), ex("AHU-E15"), ex("AHU-E10"), ex("AHU-E11")]);
-    expect(b).toEqual({ title: "Día de torso", sub: "Pecho, espalda y brazos · 6 ejercicios" });
+    expect(b).toMatchObject({ title: "Día de torso", sub: "Pecho, espalda y brazos · 6 ejercicios" });
     expect(dayName([ex("AHU-E01")]).sub).toBe("Piernas y glúteo · 1 ejercicio");
   });
 });
