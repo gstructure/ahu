@@ -55,6 +55,16 @@ export default function Admin() {
       {alfa && <p className="hint">{alfa.label}</p>}
       {msg && <p className="status" role="status">{msg}</p>}
 
+      {alfa && (() => {
+        const w = (alfa as unknown as { weekly3?: { week2: Ratio; comeback: { returned: Ratio; sawScreen: Ratio; sawScreenAndReturned: Ratio }; flexibleStep: Ratio } }).weekly3; if (!w) return null;
+        const rows: [string, string, Ratio][] = [["semana2", "Semana 2: entrenaron al menos una vez", w.week2], ["regreso", "Regreso: volvieron tras un hueco de 3 días o más", w.comeback.returned], ["regreso-vio", "Regreso: vieron la pantalla de regreso", w.comeback.sawScreen], ["regreso-vio-volvio", "Regreso: de quienes la vieron, volvieron", w.comeback.sawScreenAndReturned], ["flexible", "Paso flexible: versión corta o de casa en vez de nada", w.flexibleStep]];
+        return (
+          <section className="card" aria-label="Los tres números del lunes" data-testid="admin-tres"><h3>Los tres números del lunes</h3>
+            {rows.map(([k, label, r]) => <div key={k} className="stat" title={r.definition} data-testid={`admin-${k}`}><span>{label}</span><span>{r.numerator} de {r.denominator} · {pct(r)}</span></div>)}
+            <p className="hint">Solo conteos. Pasa el cursor sobre cada fila para ver su definición.</p>
+          </section>
+        );
+      })()}
       <section className="card" aria-label="Métricas"><h3>Métricas (numerador de denominador)</h3>
         {alfa && METRICS.map(([k, label]) => { const r = alfa[k] as Ratio; return <div key={k} className="stat" title={r.definition}><span>{label}</span><span>{r.numerator} de {r.denominator} · {pct(r)}</span></div>; })}
         {alfa && (() => { const o = alfa.offer as Record<string, Ratio>; return (<>

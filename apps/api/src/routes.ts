@@ -156,11 +156,13 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
         z.object({ name: z.literal("install_prompt_shown") }).strict(),
         z.object({ name: z.literal("install_accepted") }).strict(),
         z.object({ name: z.literal("app_opened_standalone") }).strict(),
+        z.object({ name: z.literal("comeback_viewed") }).strict(),
         z.object({ name: z.literal("onboarding_step_completed"), step: z.enum(["cuentame", "historia", "contexto", "semana", "antes"]) }).strict(),
       ]).safeParse(req.body);
       if (!b.success) return reply.code(400).send({ error: "INVALID_EVENT" });
       const uid = req.userId!;
       if (b.data.name === "onboarding_step_completed") await track(db, uid, "onboarding_step_completed", { step: b.data.step }, `onboarding_step:${b.data.step}`);
+      else if (b.data.name === "comeback_viewed") await track(db, uid, "comeback_viewed", {}, `comeback_viewed:${localDay(now())}`); // una vez por día
       else if (b.data.name === "app_opened_standalone") await track(db, uid, "app_opened_standalone", {}, `app_opened_standalone:${localDay(now())}`); // una vez por día
       else await track(db, uid, b.data.name, {}, `${b.data.name}:first`);
       return { ok: true };

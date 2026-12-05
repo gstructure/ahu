@@ -38,6 +38,7 @@ export const EVENT_SCHEMAS = {
   card_seen: z.object({ id: z.string().regex(/^(?:dec|myth)_[a-z_]+$/) }).strict(),
   decision_made: z.object({ id: z.string().regex(/^dec_[a-z_]+$/), option: z.string().regex(/^[a-z_]+$/) }).strict(),
   return_ack: z.object({}).strict(),
+  comeback_viewed: z.object({}).strict(),
   life_event: z.object({ type: z.enum(["tarde", "sin_gym", "calle", "social", "sin_ganas", "descanso"]) }).strict(),
   price_survey_answered: z.object({ skipped: z.boolean() }).strict(),
   offer_viewed: z.object({ price: z.enum(["4.99", "9.99", "14.99"]).optional() }).strict(),

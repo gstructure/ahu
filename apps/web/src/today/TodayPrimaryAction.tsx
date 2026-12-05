@@ -4,7 +4,8 @@ import { ErrorBox } from "../ui";
 import { DISCLAIMER, resourcesFor } from "@ahu/content";
 import { heldNotice } from "../copy";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
-import { api } from "../api";
+import { useEffect } from "react";
+import { api, trackEvent } from "../api";
 import { useStartSession } from "../hooks";
 import { dayName, firstTrainingDay } from "../training/days";
 import type { PlannedEx } from "../api";
@@ -27,6 +28,7 @@ interface Props {
 /** La única tarea de Hoy: una tarjeta, un botón. */
 export function TodayPrimaryAction({ primary, now, exercises, trainingDays, notice, quiet, short, overdue }: Props) {
   const nav = useNavigate(); const start = useStartSession(); const qc = useQueryClient();
+  useEffect(() => { if (primary.kind === "comeback") trackEvent({ name: "comeback_viewed" }); }, [primary.kind]); // para medir cuántas personas ven la pantalla de regreso
   const ack = useMutation({ mutationFn: () => api("/return/ack", { method: "POST" }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["today-facts"] }); qc.invalidateQueries({ queryKey: ["base"] }); qc.invalidateQueries({ queryKey: ["returns"] }); } });
   const anyway = overdue ? <button type="button" className="link-btn block" data-testid="entrenar-igual" disabled={start.isPending} onClick={() => go()}>Entrenar hoy de todas formas</button> : null;
   const go = (o: { minimal?: boolean; home?: boolean } = {}) => start.mutate(o, { onSuccess: () => nav("/sesion") });
