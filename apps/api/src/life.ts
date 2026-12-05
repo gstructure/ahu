@@ -8,6 +8,7 @@ import { getProtection } from "./protection.ts";
 import { track } from "./telemetry.ts";
 import { recordDays } from "./records.ts";
 import { todayState } from "./today.ts";
+import { recordBehavior } from "./behavior.ts";
 
 const { workoutSessions, weeklyReviews, priceSurvey } = schema;
 
@@ -21,6 +22,9 @@ export function registerLifeRoutes(app: FastifyInstance, deps: { db: Db; now: ()
     const uid = req.userId!; const type = b.data.type as (typeof LIFE_EVENT_TYPES)[number];
     const action = lifeAction(type, { minimalSessionEnabled: FLAGS.minimalSession, hasSessionToday: false });
     await track(db, uid, "life_event", { type }, `life_event:${type}:${localDay(now())}`);
+    if (type === "descanso") await recordBehavior(db, uid, "rest", now());
+    if (type === "calle") await recordBehavior(db, uid, "off_plan_plate", now(), { reason: "comio_fuera" });
+    if (type === "social") await recordBehavior(db, uid, "off_plan_plate", now(), { reason: "plan_social" });
     return { action };
   });
 
@@ -40,6 +44,7 @@ export function registerLifeRoutes(app: FastifyInstance, deps: { db: Db; now: ()
     if (already) return { ok: true }; // doble toque: ya cuenta
     if (!comebackDue(today, await recordDays(db, uid))) return reply.code(409).send({ error: "NOT_A_RETURN" });
     await track(db, uid, "return_ack", {}, `return_ack:${today}`);
+    await recordBehavior(db, uid, "return", now());
     return { ok: true };
   });
 

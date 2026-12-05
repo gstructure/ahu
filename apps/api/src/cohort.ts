@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { and, asc, desc, eq, gte, ne } from "drizzle-orm";
 import { z } from "zod";
+import { BEHAVIOR_KINDS } from "@ahu/shared";
 import { DISCLAIMER, OFFER, resourcesFor } from "@ahu/content";
 import { addDays, localDay, reviewWindow } from "@ahu/engine";
 import { coachDailyCap } from "./coach.ts";
@@ -48,6 +49,7 @@ export async function alfaMetrics(db: Db, now: Date) {
 
   const offers = (await db.select().from(schema.offerState));
   const surveys = await db.select().from(schema.priceSurvey);
+  const behaviors = await db.select({ kind: schema.behaviorEvents.kind, userId: schema.behaviorEvents.userId }).from(schema.behaviorEvents);
   const reasons = (name: string) => ev.filter((e) => e.name === name).length;
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
   const usage7 = usage.filter((u) => u.createdAt >= weekAgo);
@@ -94,6 +96,8 @@ export async function alfaMetrics(db: Db, now: Date) {
       standaloneOpens: reasons("app_opened_standalone"),
       standalonePeople: usersWith("app_opened_standalone").size,
     },
+    /** Capa conductual: SOLO conteos por tipo de conducta (eventos y personas distintas). Nunca el contexto de una persona. */
+    behavior: Object.fromEntries(BEHAVIOR_KINDS.map((k) => [k, { events: behaviors.filter((b) => b.kind === k).length, people: new Set(behaviors.filter((b) => b.kind === k).map((b) => b.userId)).size }])),
     /** Encuesta de precio (Van Westendorp): medianas por pregunta, en USD. Sin texto libre. */
     priceSurvey: (() => {
       const rows = surveys.filter((r) => !r.skipped);

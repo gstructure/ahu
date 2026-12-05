@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { FLAGS } from "./flags";
+import { PlanBreaks } from "./behavior";
 
 /** Tri-estado: "no sé" y omitido NUNCA se convierten en "no" (Doc 05 §5). */
 export const TriState = z.enum(["yes", "no", "unknown", "skipped"]);
@@ -35,6 +36,8 @@ export const AssessmentSchema = z.object({
   name: z.string().trim().min(1).max(40).optional(),
   sex: Sex.optional(),
   priorAttempts: PriorAttempts.optional(),
+  /** «¿Cuándo se te suele caer el plan?»: el primer antecedente (lista cerrada). */
+  planBreaksWhen: PlanBreaks.optional(),
   priorFailureReasons: z.array(PriorFailureReason).max(6).optional(),
   experienceLevel: ExperienceLevel.optional(),
   weightKg: z.number().min(25).max(300).optional(),                      // punto de partida (opcional)
@@ -116,6 +119,7 @@ export function isAssignable(card: ExerciseCard, opts: { allowDemo: boolean; tex
   // Contenido aprobado sin recursos visuales: solo con instrucciones escritas y etiqueta de revisión pendiente (bandera).
   return (opts.allowDemo || (opts.textOnly ?? FLAGS.exerciseTextOnly)) && card.status === "reviewed";
 }
+export * from "./behavior";
 export * from "./coach";
 export * from "./flags";
 export * from "./knowledge";

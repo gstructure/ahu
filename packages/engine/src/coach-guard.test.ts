@@ -144,8 +144,9 @@ describe("v3: el coach enseña solo desde fichas (no negociable 15)", () => {
 import { COACH_TOOL_JSON_SCHEMA, INTERVENTIONS, SCENARIOS } from "@ahu/shared";
 
 describe("v4: contrato de salida", () => {
-  it("14 escenarios y 8 intervenciones; GUI ya no existe y el esquema JSON coincide con Zod", () => {
-    expect(SCENARIOS).toHaveLength(14); expect(INTERVENTIONS).toHaveLength(8); expect([...INTERVENTIONS]).not.toContain("GUI");
+  it("14 escenarios y 9 intervenciones; GUI y CEL ya no existen y el esquema JSON coincide con Zod", () => {
+    expect(SCENARIOS).toHaveLength(14); expect(INTERVENTIONS).toHaveLength(9); expect([...INTERVENTIONS]).not.toContain("GUI"); expect([...INTERVENTIONS]).not.toContain("CEL");
+    expect(guardTurn(turn({ intervention: "CEL" }), ctx)).toMatchObject({ ok: true, turn: { intervention: "DES" } }); // una respuesta vieja se lee con el nombre nuevo
     const p = COACH_TOOL_JSON_SCHEMA.properties;
     expect(p.scenario.enum.filter(Boolean)).toEqual([...SCENARIOS]); expect(p.intervention.enum.filter(Boolean)).toEqual([...INTERVENTIONS]);
     for (const sc of SCENARIOS) expect(guardTurn(turn({ scenario: sc }), ctx).ok, sc).toBe(true);
@@ -226,5 +227,26 @@ describe("v4: una acción inválida no tira el turno; el esquema dice qué campo
   it("un fallo de esquema informa rutas y códigos, no contenido", () => {
     const r = guardTurn({ ...base, visible_text: "x".repeat(1500), proposed_action: null }, c);
     expect(r.ok).toBe(false); if (!r.ok) { expect(r.reasons).toEqual(["schema"]); expect(r.detail).toBe("visible_text:too_big"); }
+  });
+});
+
+describe("v6 · guardias nuevas (anexo 17b §9): emoción simulada, etiqueta de rasgo y fuera de dominio", () => {
+  const ctx = { currentDays: 3 as const, currentMinutes: 30 as const, knownSourceIds: [] };
+  const turn = (visible_text: string) => ({ route: "scenario", scenario: "W", intervention: "DES", user_intent: "contar", visible_text, evidence_from_message: "x", proposed_action: null });
+  const reasons = (t: string) => { const r = guardTurn(turn(t), ctx); return r.ok ? [] : r.reasons; };
+  it("bloquea lo que el coach dice sentir", () => {
+    for (const t of ["Me alegra que hayas vuelto.", "Me encanta que lo intentes.", "Me emociona ver tu avance.", "Estoy orgulloso de ti.", "Estoy orgullosa de lo que hiciste.", "Me preocupa que no entrenes.", "Me preocupé cuando no escribiste.", "Te extrañé esta semana.", "Te extrañamos por aquí.", "Me duele que lo dejes.", "Me decepciona que no fueras.", "Me siento feliz de verte."]) expect(reasons(t), t).toContain("simulated_emotion");
+  });
+  it("bloquea las etiquetas de rasgo", () => {
+    for (const t of ["Eres evitativo con los viernes.", "Eres de los que lo dejan todo.", "Eres de las que empiezan fuerte.", "Tienes un patrón de abandono.", "Siempre haces lo mismo.", "Nunca terminas lo que empiezas.", "Te autosaboteas los viernes.", "Eres floja con el cardio.", "Eres ansiosa con la comida."]) expect(reasons(t), t).toContain("trait_label");
+  });
+  it("bloquea la interpretación de la historia personal", () => {
+    for (const t of ["Seguro viene de tu infancia.", "Eso pasa desde pequeña.", "Tus padres te enseñaron eso.", "Tu pareja influye en lo que comes.", "Es un trauma de tu niñez.", "Tu familia te presiona."]) expect(reasons(t), t).toContain("out_of_domain");
+  });
+  it("deja pasar la descripción con efecto y la pregunta por el contexto", () => {
+    for (const t of ["La sesión te salió con margen: la próxima subimos a 10 kg.", "Volviste después de 6 días y empezaste con la versión corta.", "Eso cuenta para tu semana: te quedan 3 sesiones.", "¿Te pasa que los viernes se complica?", "¿Qué pasó? Cuéntamelo tal cual fue.", "El plato lo armaste con la mano, fuera de casa.", "Siempre puedes elegir la versión de 15 minutos.", "Casi siempre hay una opción en casa."]) expect(reasons(t), t).toEqual([]);
+  });
+  it("las pistas de reparación existen para las tres", () => {
+    expect(repairHint(["simulated_emotion", "trait_label", "out_of_domain"])).toMatch(/lo que sientes[\s\S]*etiquetes[\s\S]*infancia/);
   });
 });

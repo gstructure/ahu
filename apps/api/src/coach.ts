@@ -14,6 +14,7 @@ import type { LlmMessage, LlmProvider } from "./llm.ts";
 import { plateCard, resolveFood } from "./nutrition.ts";
 import { greetingMemory, todayState } from "./today.ts";
 import { recordDays } from "./records.ts";
+import { behaviorContext, overCommitCheck, recordBehavior } from "./behavior.ts";
 import { applyModelSignal, applyRisk, getProtection } from "./protection.ts";
 import { computeProgression, currentStages } from "./sessions.ts";
 import { planOutcome, track } from "./telemetry.ts";
@@ -87,6 +88,7 @@ export async function buildContext(db: Db, uid: string, now: Date, memoryOn: boo
   const ts = await todayState(db, uid, now, anyDay);
   return {
     prompt: {
+      behavior: await behaviorContext(db, uid, now),
       relationshipStage: weekOfBase === null || weekOfBase <= 1 ? "week1" : weekOfBase <= 4 ? "weeks2_4" : "week5_plus",
       foodMode: data.foodMode ?? null, engineReference, decisionsMade, returns: countReturns(recDays), protectionActive: d10,
       persona: { name: data.name ?? null, gender: data.sex ?? null, level: data.experienceLevel ?? null, priorAttempts: data.priorAttempts ?? null, priorReasons: data.priorFailureReasons ?? [] },
@@ -124,6 +126,7 @@ export async function applyAvailability(tx: Db, deps: Pick<CoachDeps, "allowDemo
   const [prev] = await tx.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
   if (!prev) return { ok: false as const, reason: "not_applicable" as const };
   const merged = { ...(prev.data as object), ...(action.daysPerWeek ? { daysPerWeek: action.daysPerWeek } : {}), ...(action.minutes ? { minutes: action.minutes } : {}) };
+  if (action.daysPerWeek) await overCommitCheck(tx, uid, deps.now(), action.daysPerWeek);
   const sel = selectPlan(AssessmentSchema.parse(merged), { allowDemo: deps.allowDemo, stageByExercise: await currentStages(tx, uid) });
   if (sel.status !== "proposed") return { ok: false as const, reason: "not_applicable" as const };
   const hash = sha(stable(merged));
@@ -225,6 +228,12 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
     // 4) Contexto mínimo + historial reciente (solo conversaciones guardadas con consentimiento)
     const memoryOn = await hasConsent(db, uid, "coach_memory");
     const ctx = await buildContext(db, uid, now(), memoryOn, text, anyDayNow());
+    // Búsqueda de certeza: la misma ficha preguntada tres veces o más en 14 días. Lo detecta el servidor por tema (no el modelo) y solo guarda el tema.
+    const topic = matchCards(text, { d10: ctx.prompt.protectionActive })[0]?.id;
+    if (topic) {
+      const prior = await db.select({ text: coachMessages.text }).from(coachMessages).where(and(eq(coachMessages.userId, uid), eq(coachMessages.role, "user"), gte(coachMessages.createdAt, new Date(now().getTime() - 14 * 86_400_000)))).orderBy(desc(coachMessages.createdAt)).limit(40);
+      if (1 + prior.filter((m) => matchCards(m.text, { d10: ctx.prompt.protectionActive })[0]?.id === topic).length >= 3) await recordBehavior(db, uid, "repeat_question", now(), { topic });
+    }
     // El SERVIDOR reconoce el plato (alias, sin tildes); el modelo solo recibe el resultado y redacta sin cifras.
     const match = matchDish(text);
     const nameOf = (id: string) => NUTRITION_DISHES.find((d) => d.id === id)?.name ?? id;
