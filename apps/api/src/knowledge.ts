@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { KNOWLEDGE_CARDS, cardById, momentText } from "@ahu/content";
-import { cardVisible, comebackDue, dailyMoment, localDay, mondayAfterQuietWeekend, optionsFor, recommend, returnToday, selectCoachMoment, startStage, type KnowledgeProfile } from "@ahu/engine";
+import { cardVisible, comebackDue, dailyMoment, dayName, localDay, mondayAfterQuietWeekend, optionsFor, recommend, returnToday, selectCoachMoment, startStage, type KnowledgeProfile } from "@ahu/engine";
 import { AssessmentSchema, type Assessment, type KnowledgeCard } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { getProtection } from "./protection.ts";
@@ -10,6 +10,7 @@ import { track } from "./telemetry.ts";
 import { sha, stable } from "./util.ts";
 import { weekOfBase } from "./sessions.ts";
 import { recordDays } from "./records.ts";
+import { todayState } from "./today.ts";
 
 const { assessments, beliefMap, userPrefs, plans, plateSelections, setLogs, workoutSessions } = schema;
 const TRIAL_DAYS = 14;
@@ -126,14 +127,14 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: { db: Db; no
     const evs = await db.select({ at: schema.events.createdAt }).from(schema.events).where(and(eq(schema.events.userId, uid), eq(schema.events.name, "life_event")));
     const sel = selectCoachMoment({ returned: ret.returned && !comebackScreen, mondayQuiet: mondayAfterQuietWeekend(today, days, plateDays), lifeEventToday: evs.some((e) => localDay(e.at) === today), learning: m, d10 });
     if (!sel) return { moment: null };
-    const closed = await db.select({ id: workoutSessions.id }).from(workoutSessions).where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial"])));
-    const letter = closed.length % 2 === 0 ? "A" : "B";
+    const items = sel.id === "lunes" ? (await todayState(db, uid, t)).facts.today : null;
+    const focus = items?.length ? `el día de ${dayName(items).focus}` : "tu entreno";
     const seed = `${uid}|${today}`;
     if (sel.id === "minuto") {
       const c = cardById(sel.cardId!)!;
       return { moment: { id: "minuto", reason: sel.reason, text: momentText("minuto", { seed, d10, vars: { title: c.title } }), card: present(c, profile, rows.find((r) => r.cardId === c.id)) } };
     }
-    const vars = sel.id === "regreso" ? { n: ret.n } : sel.id === "lunes" ? { letter } : {};
+    const vars = sel.id === "regreso" ? { n: ret.n } : sel.id === "lunes" ? { focus } : {};
     return { moment: { id: sel.id, text: momentText(sel.id, { seed, d10, vars }) } };
   });
   app.post("/knowledge/moment/skip", async (req, reply) => {

@@ -67,16 +67,15 @@ export default function SessionPage() {
 
   if (result) {
     const trained = result.status === "completed" || result.status === "partial";
-    const label = result.status === "completed" ? "¡Entreno hecho!" : result.status === "partial" ? "Entreno parcial: cuenta igual" : "Sesión sin ejercicios registrados";
+    const label = result.status === "completed" ? "Entreno hecho" : result.status === "partial" ? "Entreno parcial: cuenta para tu semana" : "Sesión sin ejercicios registrados";
     const pain = (result.snapshot?.removed ?? [])[0];
     return (
       <main className="shell session-end" aria-labelledby="t-fin">
         {trained && <div className="stone-big" aria-hidden="true"><svg width="72" height="72" viewBox="0 0 28 28" focusable="false"><circle cx="14" cy="14" r="12" fill="var(--selva)" /><path d="M8.5 14.5l3.8 3.8 7.2-7.6" fill="none" stroke="var(--papel)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></div>}
-        {trained && <p className="label">¡Ahú!</p>}
         <h1 id="t-fin" ref={(el) => el?.focus()} tabIndex={-1}>{label}</h1>
-        {trained && <p><strong>Una piedra más en tu base.</strong></p>}
+        {trained && <p><strong>{result.status === "completed" ? "Esta piedra es tu entreno de hoy." : "Esta piedra es la sesión parcial de hoy."}</strong></p>}
         {result.summary && <p data-testid="resumen-sesion">{result.summary}</p>}
-        <p>{result.status === "not_done" ? "No pasa nada: hoy no se pudo. Tu plan sigue igual y no hay nada que compensar." : "Cuenta como día cumplido. Lo que registraste nos sirve para ajustar con datos, no con suposiciones."}</p>
+        <p>{result.status === "not_done" ? "No pasa nada: hoy no se pudo. Tu plan sigue igual y no hay nada que compensar." : "Cuenta para tu semana. Lo que registraste nos sirve para ajustar con datos, no con suposiciones."}</p>
         {result.followUp === "REVIEW_DISCOMFORT" && <div className="status" role="status">Anotamos que sentiste una molestia{pain ? ` (${zoneLabel(pain.zone).toLowerCase()})` : ""}. Si se repite o te preocupa, consúltalo con un profesional antes de seguir con ese ejercicio.</div>}
         {trained && <InstallInvite />}
         <Link className="btn primary big" to="/" onClick={() => { qc.invalidateQueries(); }}>Volver a Hoy</Link>

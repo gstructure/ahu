@@ -11,10 +11,10 @@ const base: CoachPromptContext = {
   relationshipStage: "weeks2_4", foodMode: "plato", engineReference: null, decisionsMade: [], returns: 0, protectionActive: false,
 };
 
-describe("instrucciones del coach (coach-prompt-9)", () => {
+describe("instrucciones del coach (coach-prompt-10)", () => {
   const p = buildSystemPrompt(base);
   it("versión 6 y sin la regla vieja que contradecía al motor", () => {
-    expect(COACH_PROMPT_VERSION).toBe("coach-prompt-9");
+    expect(COACH_PROMPT_VERSION).toBe("coach-prompt-10");
     expect(p).not.toContain("Este Alfa no calcula necesidades personales");
     expect(p).not.toMatch(/Fuera de alcance en el Alfa/);
   });
@@ -26,8 +26,8 @@ describe("instrucciones del coach (coach-prompt-9)", () => {
   });
   it("trae los diálogos del manual tal cual (máximo 8 escenarios de ejemplo)", () => {
     expect(p).toContain("La parrillada pasó. Lo de ‘ya dañé la semana’ es la lectura que le diste.");
-    expect(p).toContain("Volviste, y eso es lo que cuenta. No empiezas de cero");
-    expect(p).toContain("Eso es el doble en un mes, y no fue suerte");
+    expect(p).toContain("Volviste, y eso cuenta más que el mes. ¿Qué pasó? Cuéntamelo sin tapujos, sin arreglarlo, exactamente tal cual fue.");
+    expect(p).toContain("El doble en un mes, con las sesiones que hiciste aunque no tuvieras ganas.");
   });
   it("sin referencia del motor: explica que puede elegir el conteo y no da cifra", () => {
     expect(p).toMatch(/no hay una referencia del motor/); expect(p).toMatch(/elegir el modo de conteo/);

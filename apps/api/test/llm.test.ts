@@ -46,7 +46,7 @@ describe("coach de muestra: escenarios del manual v0.2", () => {
   const ask = async (text: string) => (await createDemoProvider().complete({ system: "x", messages: [{ role: "user", text }], maxTokens: 700 })).output as { route: string; scenario: string | null; intervention: string | null; visible_text: string };
   const cases: [string, string, string][] = [
     ["Llevo tres semanas y la balanza no se mueve", "P", "HIP"], ["Ya no quiero seguir con esto", "Q", "HIP"], ["Mi suegra se resiente si no repito el plato", "S", "PRA"],
-    ["La próxima semana viajo a Cuenca por trabajo, hotel sin gimnasio", "V", "PRA"], ["Volví después de un mes. Me da vergüenza.", "X", "PRA"],
+    ["La próxima semana viajo a Cuenca por trabajo, hotel sin gimnasio", "V", "PRA"], ["Volví después de un mes. Me da vergüenza.", "X", "ESC"],
     ["Hoy hice la sentadilla con 12 kilos, hace un mes no podía con 6", "W", "DES"], ["Dicen que la quinua engorda", "K", "EDU"],
   ];
   for (const [text, sc, iv] of cases) it(`${sc}: «${text}»`, async () => {

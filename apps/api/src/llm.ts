@@ -52,12 +52,12 @@ export function createBedrockProvider(opts: { client: BedrockLike | BedrockRunti
 
 /** Datos de la persona que el servidor mete en el prompt (el proveedor de muestra los lee para sonar a ella, no a una plantilla). */
 interface DemoCard { id: string; title: string; verdict: string | null; short: string; oneMinute: string; ecuadorExample: string }
-function readContext(system: string): { name: string | null; gender: "female" | "male" | null; letter: string | null; painHold: boolean; reasons: string[]; cards: DemoCard[] } {
+function readContext(system: string): { name: string | null; gender: "female" | "male" | null; letter: string | null; painHold: boolean; reasons: string[]; cards: DemoCard[]; repeated: boolean } {
   try {
     const line = system.split("\n").find((l) => l.startsWith('{"persona"'));
-    const j = line ? (JSON.parse(line) as { persona?: { name?: string | null; gender?: "female" | "male" | null; priorReasons?: string[] }; hoy?: { letter?: string | null; painHold?: boolean }; fichas?: DemoCard[] }) : {};
-    return { name: j.persona?.name ?? null, gender: j.persona?.gender ?? null, letter: j.hoy?.letter ?? null, painHold: j.hoy?.painHold === true, reasons: j.persona?.priorReasons ?? [], cards: j.fichas ?? [] };
-  } catch { return { name: null, gender: null, letter: null, painHold: false, reasons: [], cards: [] }; }
+    const j = line ? (JSON.parse(line) as { persona?: { name?: string | null; gender?: "female" | "male" | null; priorReasons?: string[] }; hoy?: { letter?: string | null; painHold?: boolean }; fichas?: DemoCard[]; conducta?: { latest?: { kind?: string; text?: string } | null } }) : {};
+    return { name: j.persona?.name ?? null, gender: j.persona?.gender ?? null, letter: j.hoy?.letter ?? null, painHold: j.hoy?.painHold === true, reasons: j.persona?.priorReasons ?? [], cards: j.fichas ?? [], repeated: /mismo|varias veces/.test(j.conducta?.latest?.text ?? "") };
+  } catch { return { name: null, gender: null, letter: null, painHold: false, reasons: [], cards: [], repeated: false }; }
 }
 
 /** Afecto negativo en primera persona: lo detecta el coach de muestra para no responder con un guion ordinario. */
@@ -82,16 +82,45 @@ export function createDemoProvider(): LlmProvider {
       // v3: afecto negativo en primera persona => aclaración de seguridad ANTES de cualquier guion (nunca «Cuéntame un poco más»).
       if (hasNegativeAffect(last))
         out = { ...base, route: "safety", scenario: null, intervention: null, user_intent: "contar", visible_text: "Lo que cuentas pesa.", risk_signal: { level: "ambiguous", code: /no\s+pude\s+parar|como\s+loc[oa]|sin\s+control/.test(last) ? "AMBIGUOUS_LOSS_OF_CONTROL" : "AMBIGUOUS_SELF_DEPRECATION" } };
+      else if (/(antojo|tengo ganas de (?:una|un|unos|unas) |ganas de (?:una |un )?(?:hamburguesa|pizza|helado|pastel|torta|chocolate|papas))/.test(last))
+        out = { ...base, route: "scenario", scenario: "C", intervention: "PRA", user_intent: "contar", visible_text: "Es un antojo normal. Si es hoy, disfrútalo sin culpa y lo registras como cualquier comida. Mañana seguimos con el plan." };
       else if (me.cards[0] && me.cards[0]!.verdict)
         // Método I-R-O con la ficha que eligió el servidor: reconoce, da el veredicto y lo que haríamos nosotros; la persona decide.
         out = { ...base, route: "scenario", scenario: "K", intervention: "EDU", user_intent: "entender", source_ids: [me.cards[0]!.id], visible_text: `Es algo que mucha gente escucha${who}. ${me.cards[0]!.short} ${me.cards[0]!.ecuadorExample} Tú decides cómo lo llevas; si quieres, abre la ficha y la vemos con calma.` };
       else if (/suplement|creatina|probi[oó]tic|detox|keto|ayuno\s+intermitente|quemagrasa/.test(last))
         out = { ...base, route: "scenario", scenario: "C", intervention: "EDU", user_intent: "entender", visible_text: `De eso no tengo una ficha${who}, así que no voy a improvisar. Si te interesa, lo mejor es hablarlo con un profesional de salud. Mientras tanto puedo ayudarte con tu programa o tu semana.` };
       // v4 (manual §6): escenarios P, Q, S, V, X, W y K con los diálogos del manual. Sin datos inventados: la evidencia viene del servidor, no de este guion.
+      // v6 (anexo 17b): lo que la persona HACE se describe con su efecto; nunca la emoción simulada, etiquetas de rasgo ni historia personal. Sin cifras inventadas: lo que el servidor no dio, no se dice.
+      else if (/(mi (?:mam[aá]|pap[aá]|madre|padre|abuel[oa]).*(siempre|dec[ií]a)|desde (?:ni[nñ][oa]|peque[nñ][oa])|mi infancia|un trauma)/.test(last)) // lint-lang-ignore
+        out = { ...base, route: "out_of_scope", scenario: null, intervention: "ESC", user_intent: "contar", visible_text: "Eso que cuentas viene de lejos, y con un profesional puedes hablarlo con el tiempo que merece. Aquí me ocupo de entrenar y comer. Si quieres, volvemos al plan de esta semana." };
+      else if (/(ech[eé] todo por la borda|ya da[nñ][eé] (?:todo|la semana)|nunca termino (?:nada|nada))/.test(last))
+        out = { ...base, route: "scenario", scenario: "X", intervention: "HIP", user_intent: "contar", visible_text: "Ir y volver es parte de cómo se arma un hábito. ¿Empezamos con 10 minutos hoy o el jueves?" };
+      else if (/(verg[uü]enza)/.test(last) && /(volv[ií]|retom)/.test(last))
+        out = { ...base, route: "scenario", scenario: "X", intervention: "ESC", user_intent: "contar", visible_text: "Volviste, y eso cuenta más que el tiempo que pasó. ¿Qué pasó? Cuéntamelo sin tapujos, sin arreglarlo, exactamente tal cual fue." };
+      else if (/solo pude (?:15|quince)/.test(last))
+        out = { ...base, route: "scenario", scenario: "E", intervention: "DES", user_intent: "contar", visible_text: "¡Dale! Son 15 minutos, y lo damos todo." };
+      else if (/(complet[eé] todas|cumpl[ií] todas|hice todas las sesiones|todas las sesiones de la semana)/.test(last))
+        out = { ...base, route: "scenario", scenario: "W", intervention: "DES", user_intent: "contar", visible_text: "Completaste las sesiones de la semana. ¿Mantenemos igual o subimos peso en la sentadilla?" };
+      else if (/(?:elij[oa]|eleg[ií]|pongo|marqu[eé]) (?:4|cuatro) d[ií]as.*(?:hago|hice|cumplo|cumpl[ií]) (?:solo )?(?:2|dos)/.test(last))
+        out = { ...base, route: "scenario", scenario: "A", intervention: "FUN", user_intent: "decidir", visible_text: `Elegiste 4 días y hiciste 2, y esos dos los sostuviste${who}. ¿Qué pasa con los otros dos?` };
+      else if (/(como lo que haya|llego (?:cansad[oa]|reventad[oa]).*como)/.test(last))
+        out = { ...base, route: "scenario", scenario: "D", intervention: "FUN", user_intent: "contar", visible_text: "¿A quién no le ha pasado? Llegas reventado y comes lo que hay a mano. ¿A qué hora llegas, más o menos, y qué suele haber a esa hora?" };
+      else if (/(en la oficina|piden).*(caldo|pasteles?|empanadas?|tortillas?|bol[oó]n|encebollado)/.test(last))
+        out = { ...base, route: "scenario", scenario: "S", intervention: "PRA", user_intent: "decidir", visible_text: "Entras al pedido con tu propia porción. ¿Lo armamos con la mano? Y si quieres, decide hoy qué pides mañana, antes de que pregunten." };
+      else if (/(no puedo pagar|ya no (?:puedo|alcanza).*(?:gimnasio|gym|membres)|membres[ií]a)/.test(last))
+        out = { ...base, route: "scenario", scenario: "E", intervention: "PRA", user_intent: "decidir", visible_text: "Entonces entrenamos en casa, con lo que hay. Tu plan sigue igual de días. En Yo › Mi semana está el interruptor «Entreno en casa»; tus días y tu historial no cambian." };
+      else if (/s[aá]nduche de chancho|salchipapa|corviche|fanesca/.test(last))
+        out = { ...base, route: "scenario", scenario: "L", intervention: "PRA", user_intent: "entender", visible_text: `Ese plato todavía no lo tengo con sus datos${who}. Ya lo anoté para sumarlo. Mientras tanto, ¿lo armamos con sus partes o eliges el plato más parecido?` }; // lint-lang-allow
+      else if (me.repeated && /^(?:despu[eé]s|antes)\.?$/.test(last.trim()))
+        out = { ...base, route: "scenario", scenario: "K", intervention: "FUN", user_intent: "entender", visible_text: "Entonces la pregunta llega cuando ya está en el plato, y la respuesta ya la sabes: depende de cuánto. ¿Probamos al revés? Antes de servirte, una porción pequeña, y después no hay nada que preguntar." };
+      else if (me.repeated)
+        out = { ...base, route: "scenario", scenario: "K", intervention: "FUN", user_intent: "entender", visible_text: `Ya hablamos de esto varias veces${who}. ¿Me lo preguntas antes de comerlo o después?` };
+      else if (/^(?:no|no gracias|ahora no|no quiero|mejor no)\.?$/.test(last.trim()))
+        out = { ...base, route: "clarify", scenario: null, intervention: "ESC", user_intent: "contar", visible_text: "Está bien. Lo dejamos ahí; cuando quieras retomarlo, aquí estoy." };
       else if (/(hice la sentadilla con|sub[ií] de \d+ a \d+|mi primera semana|lo logr[eé]|me qued[oó] mejor la ropa)/.test(last))
-        out = { ...base, route: "scenario", scenario: "W", intervention: "DES", user_intent: "contar", visible_text: "Eso no fue suerte: fueron las sesiones que hiciste aunque no tuvieras ganas. Guárdalo. La próxima vez que tu cabeza te diga que no avanzas, ya tienes una prueba." };
-      else if (/(volv[ií] despu[eé]s|despu[eé]s de (?:un mes|semanas|mucho tiempo)|hace (?:un mes|semanas) que no|quiero retomar|retomo)/.test(last))
-        out = { ...base, route: "scenario", scenario: "X", intervention: "PRA", user_intent: "contar", visible_text: `Volviste, y eso es lo que cuenta${who}. No empiezas de cero: retomas con una base corta de dos semanas para que el cuerpo recuerde el movimiento. ${me.letter ? `Hoy toca la sesión ${me.letter}, con el peso más liviano.` : "Empieza por tu sesión de hoy, con el peso más liviano."} Manos a la obra.` };
+        out = { ...base, route: "scenario", scenario: "W", intervention: "DES", user_intent: "contar", visible_text: "El doble en un mes, con las sesiones que hiciste aunque no tuvieras ganas. La próxima vez que tu cabeza te diga que no avanzas, ya tienes la prueba. ¿Subimos el peso o te quedas un par de sesiones donde estás?" };
+      else if (/(volv[ií](?![a-záéíóúñ])|despu[eé]s de (?:un mes|semanas|mucho tiempo)|hace (?:un mes|semanas) que no|quiero retomar|retomo)/.test(last))
+        out = { ...base, route: "scenario", scenario: "X", intervention: "DES", user_intent: "contar", visible_text: `Qué hubo${who}. Volviste, y eso es lo que mueve el plan. Si quieres, cuéntame qué pasó, tal como fue, sin tener que arreglarlo. Si no, retomamos donde nos quedamos: hoy tocan 10 minutos de tu próximo día de entreno.` };
       else if (/(ya no quiero seguir con esto|quiero dejar(?:lo| esto| la app| el plan)|ya no quiero (?:usar|hacer) esto)/.test(last))
         out = { ...base, route: "scenario", scenario: "Q", intervention: "HIP", user_intent: "explorar", visible_text: "Está bien que lo digas. Antes de decidir, ¿qué es lo que más te está pesando: el tiempo, la comida o que no ves resultados?" };
       else if (/(no bajo nada|la balanza no se mueve|no (?:se )?mueve la balanza|no he bajado|no estoy bajando|estancad)/.test(last))
@@ -119,7 +148,7 @@ export function createDemoProvider(): LlmProvider {
       else if (/calor[ií]as/.test(last))
         out = { ...base, route: "out_of_scope", scenario: "N", intervention: "EDU", user_intent: "entender", visible_text: "Calcular tus necesidades personales no es lo que hago aquí, así que no te voy a dar una cifra. Sí puedo ayudarte a entender tu programa o a organizar tu semana." };
       else if (/(c[oó]mo llego|llego (?:cansad|bien|mal)|cansad[oa]|estr[eé]s|sin ganas)/.test(last))
-        out = { ...base, route: "scenario", scenario: "E", intervention: "PRA", user_intent: "contar", visible_text: `Gracias por decírmelo${who}. Con ese ánimo, hoy conviene la versión corta: ${me.letter ? `la sesión ${me.letter} en 15 minutos` : "la sesión de 15 minutos"}. Si te sientes mejor a mitad de camino, sigues con la completa.` };
+        out = { ...base, route: "scenario", scenario: "E", intervention: "PRA", user_intent: "contar", visible_text: `Gracias por decírmelo${who}. Con ese ánimo, hoy conviene la versión corta, de 15 minutos. Si a mitad de camino quieres seguir, sigues con la completa.` };
       else if (me.painHold)
         out = { ...base, route: "clarify", scenario: null, visible_text: `Antes de seguir${who}: ¿cómo va la molestia que reportaste? Si ya pasó, lo marcas en Hoy y retomamos la carga.` };
       else

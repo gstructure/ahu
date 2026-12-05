@@ -25,27 +25,27 @@ export const COACH_MOMENTS: Record<CoachMomentId, { where: string; when: string;
   lunes: {
     where: "Hoy, el lunes", when: "Después de un fin de semana con poco registro",
     variants: [
-      v("lunes_1", "El fin de semana fue fin de semana. Hoy toca la sesión {letter}, normal."),
-      v("lunes_2", "Lunes sin castigo: hoy toca tu sesión {letter}, tal como estaba. Por hoy, solo eso."),
-      v("lunes_3", "Empieza la semana. Hoy toca tu sesión {letter}; lo del fin de semana ya pasó."),
-      v("lunes_4", "No se cobra el fin de semana. Hoy: sesión {letter}, y listo."),
+      v("lunes_1", "El fin de semana fue fin de semana. Hoy toca {focus}, normal."),
+      v("lunes_2", "Lunes sin castigo: hoy toca {focus}, tal como estaba. Por hoy, solo eso."),
+      v("lunes_3", "Empieza la semana. Hoy toca {focus}; lo del fin de semana ya pasó."),
+      v("lunes_4", "No se cobra el fin de semana. Hoy: {focus}, y listo."),
     ],
   },
   regreso: {
     where: "Progreso y Hoy", when: "Al volver tras 3 días o más sin sesión",
     variants: [
-      v("regreso_1", "Volviste. Es tu regreso número {n}: lo que importa es volver."),
-      v("regreso_2", "Regreso número {n}. No empiezas de cero: retomas con lo que ya hiciste."),
-      v("regreso_3", "Volviste, y eso es lo que cuenta. Van {n} regresos."),
-      v("regreso_4", "Otro regreso, el {n}. Hoy, solo la sesión; lo demás puede esperar."),
+      v("regreso_1", "Volviste, y empezaste con lo que cabía. Así se retoma."),
+      v("regreso_2", "Volviste. No empiezas de cero: retomas con lo que ya hiciste."),
+      v("regreso_3", "Volviste, y eso es lo que mueve el plan. Hoy, lo que quepa."),
+      v("regreso_4", "Volviste. Hoy, solo el entreno; lo demás puede esperar."),
     ],
   },
   complicacion: {
     where: "Hoy", when: "Cuando la persona toca un chip de «Se me complicó el día»",
     variants: [
-      v("complicacion_1", "Salir tarde pasa. Hoy va la versión de 15 minutos y cuenta como día cumplido."),
-      v("complicacion_2", "Un día complicado no es un día perdido. Hoy elegimos lo que sí cabe."),
-      v("complicacion_3", "Se complicó, y está bien. Lo que sí cabe hoy cuenta."),
+      v("complicacion_1", "Salir tarde pasa. Hoy va la versión de 15 minutos, y cuenta para tu semana."),
+      v("complicacion_2", "Un día complicado sigue siendo un día del plan. Hoy elegimos lo que sí cabe."),
+      v("complicacion_3", "Se complicó. Lo que sí cabe hoy cuenta para tu semana."),
       v("complicacion_4", "Hay días así. Hacemos lo pequeño y mañana sigue el plan normal."),
     ],
   },
@@ -60,10 +60,10 @@ export const COACH_MOMENTS: Record<CoachMomentId, { where: string; when: string;
   piedra: {
     where: "Progreso · Tu base", when: "Al tomar una decisión o resolver un mito",
     variants: [
-      v("piedra_1", "Una piedra más en tu base. Van {n} de {total}."),
-      v("piedra_2", "Sumaste una piedra. {n} de {total}."),
-      v("piedra_3", "Tu base crece: {n} de {total} piedras."),
-      v("piedra_4", "Otra piedra, la {n} de {total}. Sin prisa."),
+      v("piedra_1", "Esta piedra es la que te dejó tu última conducta: {what}."),
+      v("piedra_2", "Sumaste una piedra: {what}."),
+      v("piedra_3", "Tu base tiene una piedra más: {what}."),
+      v("piedra_4", "Otra piedra, por esto que hiciste: {what}."),
     ],
   },
 };
