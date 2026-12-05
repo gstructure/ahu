@@ -37,6 +37,7 @@ export default function Perfil() {
       <ul className="dish-list" aria-label="Más de ti" style={{ listStyle: "none", padding: 0 }}>
         <li><Link className="btn ghost dish-btn" to="/yo/semana"><span><strong>Mi semana y medidas</strong></span></Link></li>
         <li><Link className="btn ghost dish-btn" to="/yo/privacidad"><span><strong>Privacidad y datos</strong></span></Link></li>
+        <li><Link className="btn ghost dish-btn" to="/yo/acerca"><span><strong>Acerca de Ahú</strong></span></Link></li>
         <li><InstallEntry /></li>
       </ul>
       <OfferCard />

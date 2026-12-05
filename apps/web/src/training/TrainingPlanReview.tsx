@@ -81,7 +81,7 @@ export default function TrainingPlanReview({ onRedo }: { onRedo?: () => void } =
 
   return (
     <main className="shell" aria-labelledby="t-semana">
-      <div className="step-top"><span className="logo" style={{ fontSize: 22 }}>ahú</span><span className="label">Paso 1 de 2</span></div>
+      <div className="step-top"><span className="logo" style={{ fontSize: "1.375rem" }}>ahú</span><span className="label">Paso 1 de 2</span></div>
       <h1 id="t-semana" ref={title} tabIndex={-1} style={{ marginBottom: 6 }}>Tu primera semana</h1>
       <p style={{ color: "var(--tinta-2)" }}>Toca los días en que vas a entrenar.</p>
       <div className="week-pick" role="group" aria-label="Días de entrenamiento">
@@ -106,7 +106,7 @@ export default function TrainingPlanReview({ onRedo }: { onRedo?: () => void } =
       })}
       <button type="button" className="link-btn" aria-expanded={list} onClick={() => setList((x) => !x)}>{list ? "Ocultar los ejercicios" : "Ver ejercicios"}</button>
       {list && (
-        <div className="full-notice" style={{ color: "var(--tinta)", fontSize: 14, lineHeight: 1.6 }}>
+        <div className="full-notice" style={{ color: "var(--tinta)", fontSize: "0.875rem", lineHeight: 1.6 }}>
           {[["A", A], ["B", B]].map(([l, items]) => (
             <p key={l as string} style={{ margin: "0 0 6px" }}><b>{l as string}</b> · {(items as typeof A).map((e) => `${e.name} (${doseText(e.dose)})`).join(" · ")}</p>
           ))}

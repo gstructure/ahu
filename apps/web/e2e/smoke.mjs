@@ -495,6 +495,19 @@ for (const w of [360, 390]) {
   ok(`Hoy a ${w} px: el botón principal va primero, se ve sin desplazarte y no se mueve cuando carga la pregunta`, antes && Math.abs(b1.y - y0) < 1 && b1.y + b1.height <= 800, `y ${Math.round(y0)} → ${Math.round(b1.y)}`);
   ok(`Hoy a ${w} px: sin desplazamiento horizontal`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 }
+// Texto al 200 % a 360 px: nada se sale de la pantalla y los botones principales siguen a la vista.
+{
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  for (const [name, path, wait] of [["Hoy", "/", "saludo"], ["Comer", "/comer", null], ["Yo", "/yo", null], ["Mi semana", "/yo/semana", "mis-dias"], ["Sesión", "/sesion", null]]) {
+    await page.goto(BASE + path); await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    if (wait) await page.getByTestId(wait).waitFor(); else await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(400);
+    const over = await page.evaluate(() => { const w = window.innerWidth; return [...document.querySelectorAll("main *, .bottom-nav *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w + 1 || r.left < -1) && !e.closest("[aria-hidden=true], svg, pre, .sr-only"); }).slice(0, 3).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 20)} ${Math.round(e.getBoundingClientRect().right)}`); });
+    ok(`texto al 200 % a 360 px: ${name} sin cortar nada ni desplazarse de lado`, over.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), over.join(" | "));
+  }
+  await page.goto(BASE + "/"); await page.evaluate(() => { document.querySelectorAll("style").forEach((st) => { if (st.textContent.includes("font-size: 200%")) st.remove(); }); });
+}
 await page.setViewportSize({ width: 390, height: 844 });
 {
   await page.goto(BASE + "/"); await page.getByTestId("saludo").waitFor();

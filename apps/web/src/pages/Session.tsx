@@ -190,7 +190,7 @@ function ExerciseCard(props: { ex: PlannedEx; sessionId: string; sets: SetRow[];
 
   return (
     <section className="card exercise" aria-labelledby="exname">
-      <h1 id="exname" ref={(el) => el?.focus()} tabIndex={-1} style={{ fontSize: 28, outline: "none" }}>{ex.name}</h1>
+      <h1 id="exname" ref={(el) => el?.focus()} tabIndex={-1} style={{ fontSize: "1.75rem", outline: "none" }}>{ex.name}</h1>
       <div className="dose">{doseText(ex.dose)} · {stageText(ex.stage)}</div>
       <p style={{ marginTop: 10 }}>{card?.instruction}</p>
       <p className="hint">Termina cada serie con margen: deberías poder hacer varias repeticiones más. {restText(ex.restSeconds)}.</p>

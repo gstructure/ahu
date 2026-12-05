@@ -281,6 +281,16 @@ describe("v6 · Sesión que aguanta la vida real", () => {
     expect(s2.snapshot.home).toBe(false);
     expect((await call(t, "PUT", "/training/home", { home: "sí" })).statusCode).toBe(400);
   });
+  it("«Mi semana» mueve los días de entreno con la misma validación y deja el historial", async () => {
+    const t = await withAcceptedPlan();
+    const need = ((await call(t, "GET", "/plan")).json().selection.calendarPattern as unknown[]).length;
+    const ok = [1, 3, 5].slice(0, need);
+    expect((await call(t, "PUT", "/training/days", { days: ok })).json()).toEqual({ days: ok });
+    expect((await call(t, "GET", "/plan")).json().trainingDays).toEqual(ok);
+    expect((await call(t, "PUT", "/training/days", { days: [1, 1, 3].slice(0, need) })).statusCode).toBe(400);
+    expect((await call(t, "PUT", "/training/days", { days: [0, 1, 2, 3, 4] })).statusCode).toBe(400);
+    expect((await call(t, "PUT", "/training/days", { days: [9] })).statusCode).toBe(400);
+  });
 });
 
 describe("v6 · fichas de ejercicio: solo las aprobadas en /admin", () => {

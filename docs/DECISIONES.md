@@ -355,3 +355,10 @@
 - **Etiquetas internas fuera de las pantallas de la cohorte:** «EN REVISIÓN» (platos, fichas, mitos), «Registro parcial» (ahora «Algunas partes no tienen cifras»), «Aprendizaje» (la etapa se llama «Técnica primero»), «Alfa» (piloto), «Coach de muestra» (solo en la vista previa). El e2e recorre cada pantalla auditada y falla si aparece alguna. El estado de revisión sigue en `docs/REVISION_*.md` y en `/admin`.
 - **Se parte el bloque 3:** 3a (este PR) y 3b (acciones del coach como botones, «Acerca de Ahú» en Yo, px→rem con prueba al 200 % a 360 px, mover días en «Mi semana», e2e de los 6 estados de Hoy).
 - **Migración `0020`.**
+
+## v6 · Bloque 3b — Cierre del «qué sigue» (2026-12-05)
+- **Botones del coach:** `coach_turn` gana `go_to` (`none | hoy | comer | semana`). El modelo solo elige; el servidor pone el texto y el destino («Ir a Hoy», «Ir a Comer», «Mover mis días»), y solo en `route: scenario`. Cualquier otro valor se vuelve «none». Instrucciones `coach-prompt-8`.
+- **«Mi semana» en Yo mueve los días:** `PUT /training/days` (misma validación que al aceptar: sin repetidos y tantos como días por semana del plan). El historial no cambia; Hoy y el coach leen los días nuevos desde la siguiente petición.
+- **«Acerca de Ahú»** (`/yo/acerca`): qué es, qué no es, el recurso de emergencia y el enlace a Privacidad. La versión de la cohorte ya no muestra «Vista previa» ni «Coach de muestra»; esos rótulos viven solo en la vista previa.
+- **Tamaños en rem:** `font-size`, `min-height` y `min-width` de `theme.css` (y los `fontSize` en línea) pasan de px a rem; así los botones y el texto crecen con el tamaño de letra de la persona. El e2e pone el texto al 200 % a 360 px y comprueba que Hoy, Comer, Yo, Mi semana y la Sesión no se salen de la pantalla (la rejilla de dos campos de medidas pasa a una columna cuando no cabe).
+- **Los estados de Hoy dicen lo mismo:** una prueba recorre día libre, día de entreno, sesión abierta y entreno hecho, y exige que la línea del contexto del modelo, el saludo «desde Hoy» y la tarjeta (mismo motor) coincidan y nombren un solo día.

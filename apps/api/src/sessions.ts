@@ -311,6 +311,19 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     return { home: b.data.home };
   });
 
+  // «Mi semana»: mover los días de entreno después de aceptar. Misma validación que al aceptar: sin repetidos y tantos como días por semana del plan.
+  app.put("/training/days", async (req, reply) => {
+    const b = z.object({ days: z.array(z.number().int().min(0).max(6)).max(7) }).strict().safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: "INVALID_INPUT" });
+    const [plan] = await db.select().from(plans).where(and(eq(plans.userId, req.userId!), eq(plans.status, "accepted"))).limit(1);
+    if (!plan) return reply.code(409).send({ error: "NO_ACCEPTED_PLAN" });
+    const need = (plan.selection as { calendarPattern?: unknown[] }).calendarPattern?.length;
+    const days = [...new Set(b.data.days)].sort((a, c) => a - c);
+    if (days.length !== b.data.days.length || (need !== undefined && days.length !== need)) return reply.code(400).send({ error: "TRAINING_DAYS_INVALID", need: need ?? null });
+    await db.update(plans).set({ trainingDays: days }).where(eq(plans.id, plan.id));
+    return { days };
+  });
+
   const CloseBody = z.object({
     durationSeconds: z.number().int().min(0).max(6 * 3600),
     exercisesCompleted: z.number().int().min(0).max(20),
