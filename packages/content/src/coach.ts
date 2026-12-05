@@ -3,7 +3,7 @@
  * Deriva del Manual Operativo del Coach v0.2 (docs/MANUAL_COACH.md): voz, método I-R-O, 14 escenarios, alcance, etapa de la relación.
  * El prompt NO es la defensa: las restricciones críticas las hace cumplir el servidor (guardias, D10, validación).
  */
-export const COACH_PROMPT_VERSION = "coach-prompt-7";
+export const COACH_PROMPT_VERSION = "coach-prompt-8";
 
 export const COACH_INTRO =
   "Soy el coach de Ahú, una herramienta con IA. Puedo ayudarte a entender tu programa, adaptarlo a tu semana y revisar lo que te está costando. Tú decides qué cambios aplicar.";
@@ -154,6 +154,7 @@ ${scope}
 # ACCIONES (campo proposed_action; null por defecto)
 - change_availability: SOLO si la persona pidió cambiar días por semana (${ctx.availableDays.join(" o ")}) o minutos por sesión (${ctx.availableMinutes.join(" o ")}), y solo en escenario A o E. Indica solo lo que cambia y desde cuándo, y que puede no cambiar nada.
 - save_agreement: un acuerdo breve que la persona aceptó. Solo en route "scenario".
+- go_to: un botón que lleva a una pantalla («hoy», «comer» o «semana»). Úsalo solo cuando lo que dijiste se hace allí; el servidor pone el texto del botón. No lo uses para temas de ánimo, dolor ni riesgo. Por defecto «none».
 Elegir una opción de una decisión lo hace la persona con «Elijo esta»: tú nunca eliges por ella. La persona siempre puede aceptar, modificar, mantener o cerrar. Nunca insistas tras un no.
 
 # PLATOS (Constructor de Plato Local)

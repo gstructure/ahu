@@ -4,6 +4,7 @@ import { buildApp, type Mailer } from "../src/app.ts";
 import { createTestDb, schema, type Db } from "../src/db.ts";
 import type { LlmProvider, LlmRequest } from "../src/llm.ts";
 import { pendingNutritionReview } from "@ahu/content";
+import { buildContext } from "../src/coach.ts";
 
 const COMPLETE = {
   ageYears: 34, pregnancyOrPostpartum: "no", concerningSymptoms: "no", knownConditionOrProfessionalRestriction: "no",
@@ -108,6 +109,37 @@ describe("saludo y «qué sigue» únicos", () => {
     const app = mk(fake([]).p); const t = await ready(app);
     expect((await call(app, t, "GET", "/coach/greeting?desde=sesion")).json().text).toMatch(/uéntame qué pasa/);
     expect((await call(app, t, "GET", "/coach/greeting?desde=hoy")).json().text).toMatch(/¿Cómo llegas\?$/);
+  });
+});
+
+describe("los estados de Hoy dicen lo mismo en la tarjeta, el saludo y el contexto del modelo", () => {
+  it("sin entreno, entrenar, retomar y ya entrené: una sola línea en cada estado", async () => {
+    const app = mk(fake([]).p); const t = await ready(app);
+    const ctxLine = async () => (await buildContext(db, (await db.select().from(schema.users))[0]!.id, clock, false)).prompt.today.next?.line ?? null;
+    const greet = async () => (await call(app, t, "GET", "/coach/greeting?desde=hoy")).json().text as string;
+    const check = async (expected: RegExp) => {
+      const line = await ctxLine(); const g = await greet();
+      expect(line).toMatch(expected); expect(g).toContain(line!);
+      expect((g.match(/toca el/g) ?? []).length).toBeLessThanOrEqual(1);
+    };
+    clock = new Date("2026-12-01T17:00:00Z"); // martes: día libre (3 días: lunes, miércoles, viernes)
+    await check(/^Hoy no entrenas\. Mañana toca el día de/);
+    clock = new Date("2026-12-07T17:00:00Z"); // lunes: toca entrenar
+    await check(/^Hoy toca el día de .+, unos \d+ min\.$/);
+    const s = (await call(app, t, "POST", "/sessions")).json();
+    await check(/^Tu sesión sigue abierta/);
+    await call(app, t, "POST", `/sessions/${s.id}/close`, { durationSeconds: 600, exercisesCompleted: 1 });
+    await check(/^Hoy ya entrenaste\. El miércoles toca el día de/);
+  });
+});
+
+describe("botones del coach", () => {
+  it("el servidor pone el texto y el destino; el modelo solo elige entre tres", async () => {
+    const f = fake([reply({ go_to: "hoy" }), reply({ go_to: "https://malo.example" }), reply({ route: "clarify", go_to: "comer" })]);
+    const app = mk(f.p); const t = await ready(app);
+    expect((await say(app, t, "¿Qué hago hoy?")).json().action).toEqual({ label: "Ir a Hoy", to: "/" });
+    expect((await say(app, t, "¿Y después?")).json().action).toBeNull();
+    expect((await say(app, t, "¿Y la comida?")).json().action).toBeNull();
   });
 });
 
@@ -221,7 +253,7 @@ describe("el turno con el modelo", () => {
     expect(r.statusCode).toBe(503); expect(r.json()).toMatchObject({ error: "COACH_UNAVAILABLE" }); expect(r.json().kind).toBeUndefined();
     expect(await count(schema.coachMessages)).toBe(0);
     const u = (await db.select().from(schema.coachUsage))[0]!;
-    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-7", inputTokens: 200, outputTokens: 100 });
+    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-8", inputTokens: 200, outputTokens: 100 });
     expect(Object.keys(u)).not.toContain("text");
     expect((await call(app, t, "GET", "/plan")).statusCode).toBe(200); // lo determinista sigue
   });

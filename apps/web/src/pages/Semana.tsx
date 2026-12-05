@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MEASURES_COPY } from "@ahu/content";
 import { api } from "../api";
-import { useGoal, useProgress, useRefreshWeekly } from "../hooks";
+import { useAssessment, useGoal, usePlan, useProgress, useRefreshWeekly } from "../hooks";
+import { DEFAULT_DAYS, WEEK_FULL, WEEK_SHORT } from "../training/days";
 import { GoalCard, GoalSetup, RetireGoal } from "../goal-ui";
 import { Choice, ErrorBox, Loading } from "../ui";
 import { HistoryList } from "./History";
@@ -29,6 +30,19 @@ export default function Semana() {
     onSuccess: (r) => qc.setQueryData(["train-home"], r),
   });
 
+  const plan = usePlan(); const assess = useAssessment();
+  const planned = plan.data?.status === "accepted" ? plan.data : null;
+  const need = (planned?.selection as { calendarPattern?: unknown[] } | undefined)?.calendarPattern?.length ?? assess.data?.data.daysPerWeek ?? 2;
+  const current = planned?.trainingDays?.length ? planned.trainingDays : (DEFAULT_DAYS[need] ?? DEFAULT_DAYS[2]!);
+  const [picked, setPicked] = useState<number[] | null>(null);
+  const chosen = picked ?? current;
+  const togglePick = (d: number) => setPicked(chosen.includes(d) ? chosen.filter((x) => x !== d) : chosen.length >= need ? [...chosen.slice(1), d] : [...chosen, d]);
+  const saveDays = useMutation({
+    mutationFn: (days: number[]) => api<{ days: number[] }>("/training/days", { method: "PUT", body: { days } }),
+    onSuccess: () => { setPicked(null); qc.invalidateQueries({ queryKey: ["plan"] }); qc.invalidateQueries({ queryKey: ["today"] }); },
+  });
+  const dirty = picked !== null && [...picked].sort().join() !== [...current].sort().join();
+
   if (progress.isLoading) return <main className="shell"><Loading /></main>;
   if (progress.error) return <main className="shell"><ErrorBox error={progress.error} onRetry={() => progress.refetch()} /></main>;
   const p = progress.data!;
@@ -36,6 +50,19 @@ export default function Semana() {
     <main className="shell">
       <p className="label"><Link to="/yo">‹ Yo</Link></p>
       <h1>Mi semana y medidas</h1>
+      {planned && (
+        <section className="card" aria-label="Mis días de entreno" data-testid="mis-dias">
+          <h2>Mis días de entreno</h2>
+          <div className="week-pick" role="group" aria-label="Días de entrenamiento">
+            {WEEK_SHORT.map((sh, d) => { const on = chosen.includes(d); return (
+              <button type="button" key={sh} className="day-btn" aria-pressed={on} aria-label={`${WEEK_FULL[d]}, ${on ? "entrenas" : "libre"}`} onClick={() => togglePick(d)}><span>{sh}</span><span className="tag" aria-hidden="true">{on ? "●" : "·"}</span></button>
+            ); })}
+          </div>
+          <p className="hint" role="status">{chosen.length === need ? `${need} días elegidos. Tu historial no cambia.` : `Elige ${need - chosen.length} día${need - chosen.length === 1 ? "" : "s"} más`}</p>
+          {saveDays.error && <ErrorBox error={saveDays.error} />}
+          <button className="btn select" disabled={!dirty || chosen.length !== need || saveDays.isPending} onClick={() => saveDays.mutate(chosen)} data-testid="guardar-dias">Guardar mis días</button>
+        </section>
+      )}
       <section className="card" aria-label="Entreno en casa" data-testid="entreno-casa">
         <Choice type="checkbox" name="train-home" checked={home.data?.home === true} onChange={(v) => setHome.mutate(v)}>Entreno en casa</Choice>
         <p className="hint" style={{ margin: "6px 0 0" }}>Tus sesiones se arman con mancuernas o tu peso corporal. Tus días y tu historial no cambian; lo apagas cuando vuelvas al gimnasio.</p>

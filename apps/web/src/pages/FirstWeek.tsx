@@ -31,7 +31,7 @@ export default function FirstWeek() {
   if (p?.status !== "accepted" || alreadySeen.current === true) return <Navigate to="/" replace />;
   return (
     <div className="ready">
-      <span className="logo" style={{ color: "#fff", fontSize: 22 }}>ahú</span>
+      <span className="logo" style={{ color: "#fff", fontSize: "1.375rem" }}>ahú</span>
       <div className="hero">
         <svg width="200" height="150" viewBox="0 0 200 150" aria-hidden="true">
           <rect x="20" y="118" width="160" height="22" rx="6" fill="#0F2A22" /><rect x="34" y="96" width="40" height="22" rx="6" fill="#F3E6DA" />

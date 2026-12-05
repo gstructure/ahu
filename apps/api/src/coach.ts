@@ -106,6 +106,9 @@ export async function buildContext(db: Db, uid: string, now: Date, memoryOn: boo
   };
 }
 
+/** Los botones que puede mostrar el coach: texto y destino fijos del servidor. */
+const GO_BUTTONS = { none: null, hoy: { label: "Ir a Hoy", to: "/" }, comer: { label: "Ir a Comer", to: "/comer" }, semana: { label: "Mover mis días", to: "/yo/semana" } } as const;
+
 const FILL_ORDER = [0, 2, 4, 1, 3, 5, 6]; // lunes, miércoles, viernes, martes, jueves…
 /** Conserva los días elegidos al cambiar cuántos días por semana: recorta o completa de forma determinista. `null` = sin elección previa. */
 export function carryTrainingDays(prev: readonly number[] | null, n: number | null): number[] | null {
@@ -293,6 +296,7 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
       kind: "reply", route: turn.route, scenario: turn.scenario, intervention: turn.intervention, text: turn.visible_text,
       proposal, memoryCandidates: sanitizeMemoryCandidates(turn.memory_candidates, existing), sourceIds: turn.source_ids, mode: "standard", demo,
       plateCard: card, plateHint,
+      action: turn.route === "scenario" ? GO_BUTTONS[turn.go_to] : null,
       // La ficha que citó el coach (máx. 1) se muestra como tarjeta: el coach «abre» la ficha en el chat.
       knowledgeCard: (() => { const c = turn.source_ids.map((id) => cardById(id)).find((x) => !!x); return c ? { id: c.id, title: c.title, verdict: c.verdict, short: c.short, kind: c.kind } : null; })(),
     };

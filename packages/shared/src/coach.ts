@@ -48,6 +48,8 @@ export const CoachTurnSchema = z.object({
   memory_candidates: z.array(z.object({ kind: z.enum(["preference", "context"]), text: z.string().min(3).max(200) })).max(3).default([]),
   source_ids: z.array(z.string().max(40)).max(5).default([]),
   risk_signal: RiskSignalSchema.default({ level: "none", code: "NONE" }),
+  /** Botón de una pantalla de la app que el servidor muestra debajo de la respuesta (el texto y el destino los pone el servidor, no el modelo). */
+  go_to: z.enum(["none", "hoy", "comer", "semana"]).catch("none").default("none"),
 });
 export type CoachTurn = z.infer<typeof CoachTurnSchema>;
 
@@ -75,6 +77,7 @@ export const COACH_TOOL_JSON_SCHEMA = {
     },
     memory_candidates: { type: "array", maxItems: 3, items: { type: "object", required: ["kind", "text"], properties: { kind: { enum: ["preference", "context"] }, text: { type: "string", minLength: 3, maxLength: 200 } } } },
     source_ids: { type: "array", items: { type: "string", maxLength: 40 }, maxItems: 5 },
+    go_to: { enum: ["none", "hoy", "comer", "semana"], description: "Botón que acompaña tu respuesta: \"hoy\" si la persona quiere entrenar o saber qué sigue, \"comer\" si habla de armar o registrar un plato, \"semana\" si quiere mover sus días. Si no, \"none\"." },
     risk_signal: {
       type: "object", required: ["level", "code"],
       description: "Señal de riesgo alimentario/emocional que veas en el mensaje aunque no use palabras de ejemplo (purga, ayuno de castigo, ejercicio compensatorio, autodesprecio, pérdida de control, autolesión). \"none\" si no hay.",

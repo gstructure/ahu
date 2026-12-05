@@ -22,6 +22,7 @@ const Perfil = lazy(() => import("./pages/Perfil"));
 const Semana = lazy(() => import("./pages/Semana"));
 const Platos = lazy(() => import("./pages/Platos"));
 const Privacidad = lazy(() => import("./pages/Privacidad"));
+const Acerca = lazy(() => import("./pages/Acerca"));
 const PlanOffer = lazy(() => import("./pages/Plan"));
 const Admin = lazy(() => import("./pages/Admin"));
 
@@ -115,6 +116,7 @@ export default function App() {
         <Route path="/comer/platos" element={<Platos />} />
         <Route path="/yo/platos" element={<Navigate to="/comer/platos" replace />} />
         <Route path="/yo/privacidad" element={<Privacidad />} />
+        <Route path="/yo/acerca" element={<Acerca />} />
         <Route path="/progreso" element={<Navigate to="/yo" replace />} />
         <Route path="/perfil" element={<Navigate to="/yo" replace />} />
         <Route path="/plan" element={<PlanOffer />} />

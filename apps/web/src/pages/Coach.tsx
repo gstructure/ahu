@@ -10,7 +10,7 @@ const Aprender = lazy(() => import("./Aprender"));
 import { Choice, ErrorBox, Loading } from "../ui";
 
 type Item =
-  | { id: string; role: "user" | "coach"; text: string; plateCard?: import("../api").PlateCardT | null; plateHint?: import("../api").PlateHint | null; knowledgeCard?: { id: string; title: string; verdict: string | null; short: string; kind: string } | null }
+  | { id: string; role: "user" | "coach"; text: string; plateCard?: import("../api").PlateCardT | null; plateHint?: import("../api").PlateHint | null; action?: { label: string; to: string } | null; knowledgeCard?: { id: string; title: string; verdict: string | null; short: string; kind: string } | null }
   | { id: string; role: "safety"; text: string; resources: HelpResource[]; disclaimer: string | null };
 
 let seq = 0; const uid = () => `l${++seq}`;
@@ -57,7 +57,7 @@ function Hablar() {
     onMutate: (text) => { setSendError(null); setItems((l) => [...(l ?? []), { id: uid(), role: "user", text }]); setDraft(""); },
     onSuccess: (r) => {
       if (r.kind === "reply") {
-        setItems((l) => [...(l ?? []), { id: uid(), role: "coach", text: r.text, plateCard: r.plateCard, plateHint: r.plateHint, knowledgeCard: r.knowledgeCard ?? null }]);
+        setItems((l) => [...(l ?? []), { id: uid(), role: "coach", text: r.text, plateCard: r.plateCard, plateHint: r.plateHint, action: r.action ?? null, knowledgeCard: r.knowledgeCard ?? null }]);
         if (r.proposal) setProposals([r.proposal]);
         setCandidates(r.memoryCandidates);
       } else {
@@ -116,6 +116,7 @@ function Hablar() {
             <div className={`bubble ${m.role}`}>{m.text}</div>
             {m.role === "coach" && m.plateCard && <PlateCard card={m.plateCard} />}
             {m.role === "coach" && m.plateHint && <PlateHintView hint={m.plateHint} />}
+            {m.role === "coach" && m.action && <p><Link className="btn ghost" to={m.action.to} data-testid="coach-boton">{m.action.label}</Link></p>}
             {m.role === "coach" && m.knowledgeCard && (
               <section className="card soft" aria-label={`Ficha: ${m.knowledgeCard.title}`} data-testid="chat-ficha">
                 <p className="label">Ficha</p><p style={{ margin: "0 0 6px" }}><strong>{m.knowledgeCard.title}</strong></p><p className="hint">{m.knowledgeCard.short}</p>
