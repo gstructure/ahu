@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../api";
 import { heldNotice } from "../copy";
-import { useAssessment, useCoachMoment, useCurrentSession, useHistory, useMoment, usePlates, usePlan, useProgression, useProtection, useTodayFacts, useWeekly } from "../hooks";
+import { useAssessment, useCoachMoment, useExperiment, useCurrentSession, useHistory, useMoment, usePlates, usePlan, useProgression, useProtection, useTodayFacts, useWeekly } from "../hooks";
 import { HelpResources } from "../components";
 import { ErrorBox, Loading } from "../ui";
 import { byId } from "@ahu/content";
@@ -29,7 +29,7 @@ export default function Today() {
   const assessment = useAssessment();
   const weekly = useWeekly();
   const historyQ = useHistory(); const platesQ = usePlates();
-  const momentQ = useCoachMoment(); const factsQ = useTodayFacts(); const facts = factsQ.data;
+  const momentQ = useCoachMoment(); const factsQ = useTodayFacts(); const facts = factsQ.data; const experiment = useExperiment();
   const moment = momentQ.data?.moment ?? null;
   const [sheet, setSheet] = useState(false);
   const [rested, setRested] = useState(() => restedToday(localDay(new Date())));
@@ -95,6 +95,7 @@ export default function Today() {
       {accepted && <p className="label" data-testid="dia-semana">{dayLabel(now, p?.acceptedAt)}</p>}
       <h1 data-testid="saludo" style={{ marginTop: 0 }}>{saludo(now, name)}</h1>
       {accepted && !notice && !quiet && <p data-testid="coach-linea" style={{ marginTop: 0 }}>{line}</p>}
+      {accepted && !quiet && experiment.data?.current?.label && <p className="hint" data-testid="experimento-linea">Desde esta semana: {experiment.data.current.label}.</p>}
       {accepted && !notice && <WeekRow days={stones} />}
 
       {quiet && <ProtectionCard />}

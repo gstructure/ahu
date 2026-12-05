@@ -33,7 +33,9 @@ describe("v5 · «Tu base»: ocho piedras reales", () => {
     for (const [i, day] of ["2026-11-02", "2026-11-03", "2026-11-12"].entries())
       await db.insert(schema.workoutSessions).values({ userId: uid, planId, letter: i % 2 ? "B" : "A", status: "completed", snapshot: {}, startedAt: new Date(`${day}T17:00:00Z`) });
     await db.insert(schema.beliefMap).values([{ userId: uid, cardId: "dec_entreno", decisionOption: "x", decidedAt: new Date() }, { userId: uid, cardId: "myth_arroz", resolvedAt: new Date() }]);
-    await db.insert(schema.events).values({ userId: uid, name: "life_event", props: { type: "tarde" } });
+    await db.insert(schema.events).values({ userId: uid, name: "life_event", props: { type: "descanso" } });
+    expect((await call(token, "GET", "/base")).json().stones.find((s: { id: string }) => s.id === "dia_dificil").at).toBeNull(); // el solo toque de «Hoy no puedo así» no es una conducta
+    await db.insert(schema.behaviorEvents).values({ userId: uid, kind: "short_or_home", day: "2026-11-12", weekday: 3, daypart: "tarde", dedupeKey: "short_or_home::2026-11-12" });
     await db.insert(schema.weeklyReviews).values({ userId: uid, weekStart: "2026-11-09", periodStart: "2026-11-09", periodEnd: "2026-11-15", short: false, snapshot: {}, answers: {}, idempotencyKey: "r1" });
     const b = (await call(token, "GET", "/base")).json();
     expect(b.stones.map((s: { id: string; at: string | null }) => [s.id, !!s.at])).toEqual([["semana", true], ["entreno", true], ["tres", true], ["regreso", true], ["decision", true], ["mito", true], ["dia_dificil", true], ["revision", true]]);

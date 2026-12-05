@@ -12,6 +12,10 @@ describe("onboarding → campos del cribado y la selección", () => {
     expect(filled.experience).toBe("none"); expect(filled.equipment).toEqual(equipmentFor("gym")); expect(filled.pastInjuryStatus).toBe("none");
     expect(screen(AssessmentSchema.parse(filled)).route).toBe("E1");
   });
+  it("«¿Quién cocina?» ya no es requisito del onboarding (se pregunta en Comer)", () => {
+    const { whoCooks: _w, ...sin } = base;
+    expect(onboardingComplete(sin)).toBe(true);
+  });
   it("lo explícito no se pisa", () => {
     expect(deriveFromOnboarding({ ...base, experience: "recent_continuous", equipment: ["dumbbells"] })).toEqual({ pastInjuryStatus: "none" });
   });

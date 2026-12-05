@@ -8,6 +8,7 @@ import { Logotipo } from "../brand";
 import { useAssessment, usePlan, useSaveAssessment } from "../hooks";
 import TrainingPlanReview from "../training/TrainingPlanReview";
 import { Loader, LoaderSteps } from "../loader";
+import { PLAN_BREAKS, PLAN_BREAKS_LABEL } from "@ahu/shared";
 import { LUGAR, PRIVACY_FULL, creenciasLine, historiaCard, semanaCard } from "../onboarding-copy";
 import { Choice, ErrorBox } from "../ui";
 
@@ -25,7 +26,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function resume(v: Partial<Assessment>, plan: Plan | null | undefined): Step {
   if (!v.name || !v.sex || !v.ageYears) return "cuentame";
   if (!v.priorAttempts) return "historia";
-  if (!v.experienceLevel || !v.place || !v.whoCooks) return "contexto";
+  if (!v.experienceLevel || !v.place) return "contexto";
   if (!v.daysPerWeek || !v.minutes) return "semana";
   if (!safetyAnswered(v)) return "antes";
   return plan ? "plan" : "cargando";
@@ -165,10 +166,7 @@ export default function Onboarding() {
           <Choice type="radio" name="place" checked={v.place === "home_dumbbells"} onChange={() => set({ place: "home_dumbbells" })}>Casa con pesas</Choice>
           <Choice type="radio" name="place" checked={v.place === "home_none"} onChange={() => set({ place: "home_none" })}>Casa sin equipo</Choice>
         </fieldset>
-        <fieldset><legend>¿Quién cocina en tu casa?</legend>
-          {([["me", "Yo"], ["other", "Otra persona"], ["shared", "Compartido"], ["buy_out", "Compro fuera"]] as const).map(([k, l]) => <Choice key={k} type="radio" name="cooks" checked={v.whoCooks === k} onChange={() => set({ whoCooks: k })}>{l}</Choice>)}
-        </fieldset>
-        <Btn disabled={!v.experienceLevel || !v.place || !v.whoCooks} onClick={() => next({ experienceLevel: v.experienceLevel!, place: v.place!, whoCooks: v.whoCooks! }, "semana")}>Seguir</Btn>
+        <Btn disabled={!v.experienceLevel || !v.place} onClick={() => next({ experienceLevel: v.experienceLevel!, place: v.place! }, "semana")}>Seguir</Btn>
         {save.isError && <ErrorBox error={save.error} />}
       </main>
     );
@@ -186,8 +184,12 @@ export default function Onboarding() {
         <fieldset><legend>Minutos por sesión</legend><div className="row">
           {([20, 30, 45, 60] as const).map((m) => <label key={m} className="choice" style={{ flex: 1, justifyContent: "center" }}><input type="radio" name="mins" checked={v.minutes === m} onChange={() => set({ minutes: m })} /><span className="big">{m}</span></label>)}
         </div></fieldset>
+        <fieldset><legend>¿Cuándo se te suele caer el plan? (opcional)</legend>
+          {PLAN_BREAKS.map((k) => <Choice key={k} type="radio" name="breaks" checked={v.planBreaksWhen === k} onChange={() => set({ planBreaksWhen: k })}>{PLAN_BREAKS_LABEL[k]}</Choice>)}
+        </fieldset>
+        {v.planBreaksWhen === "salgo_tarde" && <p className="hint" role="status" data-testid="sugerencia-15">Entonces en esos días te dejo una versión de 15 minutos. Sin culpa.</p>}
         <CoachCard text={semanaCard(v.daysPerWeek, v.minutes)} />
-        <Btn disabled={!v.daysPerWeek || !v.minutes} onClick={() => next({ daysPerWeek: v.daysPerWeek!, minutes: v.minutes! }, "antes")}>Seguir</Btn>
+        <Btn disabled={!v.daysPerWeek || !v.minutes} onClick={() => next({ daysPerWeek: v.daysPerWeek!, minutes: v.minutes!, ...(v.planBreaksWhen ? { planBreaksWhen: v.planBreaksWhen } : {}) }, "antes")}>Seguir</Btn>
         {save.isError && <ErrorBox error={save.error} />}
       </main>
     );
