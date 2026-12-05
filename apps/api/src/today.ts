@@ -1,14 +1,16 @@
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
-import { DEFAULT_DAYS, dayName, greetingQuestion, nextAction, nextLine, nextTrainingDayAfterToday, reviewWindow, localDay, type GreetingMemory, type LineFacts, type Primary, type TodayInput } from "@ahu/engine";
+import { DEFAULT_DAYS, comebackDue, dayName, overdueSession, greetingQuestion, nextAction, nextLine, nextTrainingDayAfterToday, reviewWindow, localDay, type GreetingMemory, type LineFacts, type Primary, type TodayInput } from "@ahu/engine";
 import { byId } from "@ahu/content";
 import { schema, type Db } from "./db.ts";
 import { getProtection } from "./protection.ts";
 import { computeProgression } from "./sessions.ts";
+import { recordDays } from "./records.ts";
 
 const { plans, assessments, workoutSessions, plateSelections, events, users, weeklyReviews } = schema;
-type Sel = { sessions?: Record<"A" | "B", { id: string; name?: string; dose: { sets: number; repMin: number; repMax: number }; restSeconds: [number, number] }[]> };
+type Item = { id: string; name?: string; dose: { sets: number; repMin: number; repMax: number }; restSeconds: [number, number] };
+type Sel = { sessions?: Record<"A" | "B", Item[]>; minimalSessions?: Record<"A" | "B", Item[]> };
 
-export interface TodayState { primary: Primary; line: string; nextLetter: "A" | "B"; input: TodayInput; facts: LineFacts }
+export interface TodayState { overdue: boolean; primary: Primary; line: string; nextLetter: "A" | "B"; input: TodayInput; facts: LineFacts }
 
 /**
  * El «qué sigue» de hoy, calculado en el servidor con los MISMOS hechos y la MISMA función que usa la web (`nextAction` y `nextLine`).
@@ -26,6 +28,7 @@ export async function todayState(db: Db, uid: string, now: Date, anyDay = false)
   const doneToday = all.some((s) => (s.status === "completed" || s.status === "partial" || s.status === "external") && localDay(s.at) === today);
   const [rest] = await db.select({ id: events.id }).from(events).where(and(eq(events.userId, uid), eq(events.dedupeKey, `life_event:descanso:${today}`))).limit(1);
   const plates = await db.select({ id: plateSelections.id }).from(plateSelections).where(eq(plateSelections.userId, uid)).limit(1);
+  const rec = await recordDays(db, uid);
   const [u] = await db.select().from(users).where(eq(users.id, uid)).limit(1);
   const reviews = await db.select({ w: weeklyReviews.weekStart }).from(weeklyReviews).where(eq(weeklyReviews.userId, uid));
   const win = u ? reviewWindow({ today, signupDay: localDay(u.createdAt), completedWeekStarts: reviews.map((r) => r.w), anyDay }) : null;
@@ -37,13 +40,14 @@ export async function todayState(db: Db, uid: string, now: Date, anyDay = false)
     now, planStatus: !plan ? "none" : plan.status === "proposed" ? "proposed" : plan.status === "accepted" ? "accepted" : "held",
     protectedMode: prot.mode !== "standard", openSession: all.some((s) => s.status === "in_progress"), trainingDays: trainingDays && trainingDays.length ? trainingDays : null,
     daysPerWeek, doneToday, restToday: !!rest, mealGuideDone: plates.length > 0, reviewDue: win?.state === "open" || win?.state === "pending_overdue",
+    comeback: comebackDue(today, rec),
   };
   // Igual que en Hoy: bajo protección con un plan aceptado, la tarjeta de acompañamiento va primero y el entrenamiento sigue disponible.
   const primary = plan?.status === "accepted" && input.protectedMode ? nextAction({ ...input, protectedMode: false }) : nextAction(input);
   const days = trainingDays && trainingDays.length ? trainingDays : (DEFAULT_DAYS[daysPerWeek] ?? DEFAULT_DAYS[2]!);
   const later = nextTrainingDayAfterToday(now, days, daysPerWeek);
-  const facts: LineFacts = { today: sessions?.[nextLetter] ?? null, next: later && sessions?.[nextLetter] ? { label: later.label, items: sessions[nextLetter] } : null };
-  return { primary, line: nextLine(primary, facts), nextLetter, input, facts };
+  const facts: LineFacts = { short: sel?.minimalSessions?.[nextLetter] ?? null, today: sessions?.[nextLetter] ?? null, next: later && sessions?.[nextLetter] ? { label: later.label, items: sessions[nextLetter] } : null };
+  return { primary, line: nextLine(primary, facts), nextLetter, input, facts, overdue: overdueSession(now, input.trainingDays, daysPerWeek, rec) };
 }
 
 /** La memoria del saludo del coach: solo datos del servidor. Una molestia sin cerrar, la última sesión (0–2 días) y el regreso (≥ 3 días). */

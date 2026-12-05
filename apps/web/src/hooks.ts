@@ -19,6 +19,8 @@ export function useStartSession() {
     onSuccess: (s) => { qc.setQueryData(["session-current"], s); },
   });
 }
+/** Hechos de Hoy que decide el servidor: regreso (3 días o más sin registros) y sesión atrasada. */
+export const useTodayFacts = () => useQuery({ queryKey: ["today-facts"], queryFn: () => api<{ comeback: boolean; overdue: boolean }>("/today/facts"), staleTime: 0 });
 /** Fichas de ejercicio que el responsable aprobó (si no hay ninguna, la sesión se ve como siempre). */
 export const useExerciseSheets = () => useQuery({ queryKey: ["exercise-sheets"], queryFn: () => api<ExerciseSheet[]>("/exercise-sheets"), staleTime: 5 * 60_000 });
 export const useProgression = (enabled: boolean) => useQuery({ queryKey: ["progression"], queryFn: () => api<ProgressionItem[]>("/progression"), enabled });

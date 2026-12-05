@@ -36,10 +36,18 @@ const token = "token-e2e-" + "x".repeat(30);
 const hash = createHash("sha256").update(token).digest("hex");
 await pgl.exec(`insert into users(id,email) values ('11111111-1111-1111-1111-111111111111','demo@ahu.test');
 insert into login_tokens(user_id,token_hash,expires_at) values ('11111111-1111-1111-1111-111111111111','${hash}', now() + interval '1 hour');`);
+// «Máquina del tiempo» solo para el e2e: mueve hacia atrás las sesiones ya hechas (el reloj del servidor es el real).
+import { createServer as httpServer } from "node:http";
+const timePort = await freePort();
+httpServer(async (req, res) => {
+  const n = Number(new URL(req.url, "http://x").searchParams.get("days") ?? 0);
+  if (Number.isInteger(n) && Math.abs(n) <= 30) await pgl.exec(`update workout_sessions set started_at = started_at - interval '${n} days'`);
+  res.end("ok");
+}).listen(timePort, "127.0.0.1");
 await boot(); // 2.º arranque: sirve la web y la API desde un solo origen
 // OJO: el servidor PGlite vive en ESTE proceso; un execFileSync bloquearía su bucle de eventos y la API se colgaría.
 const code = await new Promise((res) => {
-  const t = spawn("node", ["apps/web/e2e/smoke.mjs"], { cwd: ROOT, stdio: "inherit", env: { ...process.env, BASE: `http://127.0.0.1:${port}`, AHU_E2E_TOKEN: token, AHU_ADMIN_KEY: "clave-de-prueba-1234567890", SHOTS: "/tmp/ahu-shots-bundle" } });
+  const t = spawn("node", ["apps/web/e2e/smoke.mjs"], { cwd: ROOT, stdio: "inherit", env: { ...process.env, BASE: `http://127.0.0.1:${port}`, AHU_E2E_TOKEN: token, AHU_TIME_URL: `http://127.0.0.1:${timePort}`, AHU_ADMIN_KEY: "clave-de-prueba-1234567890", SHOTS: "/tmp/ahu-shots-bundle" } });
   t.on("exit", (c) => res(c ?? 1));
 });
 await stop(); await srv.stop(); process.exit(code);

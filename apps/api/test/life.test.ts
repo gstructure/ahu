@@ -107,3 +107,44 @@ describe("encuesta de precio (Van Westendorp)", () => {
     expect(r.statusCode).toBe(200); expect(r.json().priceSurvey).toMatchObject({ answered: 1, medians: { tooCheap: 3, cheap: 7, expensive: 15, tooExpensive: 25 } });
   });
 });
+
+describe("v6 · pantalla de regreso y sesión atrasada", () => {
+  const closeOne = async (t: string) => { const s = (await call(t, "POST", "/sessions")).json(); await call(t, "POST", `/sessions/${s.id}/close`, { durationSeconds: 600, exercisesCompleted: 1 }); };
+  it("tras 3 días o más sin registros es un regreso; «Hoy no, pero ya volví» lo cuenta una vez, con evento y piedra", async () => {
+    const t = await ready("r1@a.co");
+    clock = new Date("2026-12-07T17:00:00Z"); // lunes
+    expect((await call(t, "GET", "/today/facts")).json().comeback).toBe(false); // una persona nueva no «regresa»
+    await closeOne(t);
+    clock = new Date("2026-12-09T17:00:00Z"); // 2 días después: todavía no
+    expect((await call(t, "GET", "/today/facts")).json().comeback).toBe(false);
+    expect((await call(t, "POST", "/return/ack")).statusCode).toBe(409);
+    clock = new Date("2026-12-12T17:00:00Z"); // sábado: 4 días vacíos
+    expect((await call(t, "GET", "/today/facts")).json().comeback).toBe(true);
+    expect((await call(t, "POST", "/return/ack")).json()).toEqual({ ok: true });
+    expect((await call(t, "POST", "/return/ack")).json()).toEqual({ ok: true }); // doble toque: no duplica
+    expect((await db.select().from(schema.events)).filter((e) => e.name === "return_ack")).toHaveLength(1);
+    expect((await call(t, "GET", "/today/facts")).json().comeback).toBe(false);
+    expect((await call(t, "GET", "/returns")).json().returns).toBe(1);
+    const stone = (await call(t, "GET", "/base")).json().stones.find((x: { id: string }) => x.id === "regreso");
+    expect(stone.at).toBeTruthy();
+  });
+  it("el motor recorta la sesión corta y la línea dice «10 minutos» sin culpa ni resumen de lo que no hizo", async () => {
+    const { todayState } = await import("../src/today.ts");
+    const t = await ready("r2@a.co"); await closeOne(t);
+    clock = new Date("2026-12-16T17:00:00Z");
+    const uid = (await db.select().from(schema.users))[0]!.id;
+    const st = await todayState(db, uid, clock);
+    expect(st.primary.kind).toBe("comeback");
+    expect(st.line).toMatch(/^Hoy, tu primer paso es este: (10|15) minutos del día de .+\. Nada más\.$/);
+    expect(st.line).not.toMatch(/extra|días sin|no hiciste|comida/i);
+  });
+  it("sesión atrasada: un día libre con un entreno perdido esta semana ofrece «de todas formas»; con el entreno hecho, no", async () => {
+    const t = await ready("r3@a.co");
+    clock = new Date("2026-12-09T17:00:00Z"); // miércoles; plan de 3 días = lunes, miércoles y viernes... hoy sí entrena, así que miramos el jueves
+    clock = new Date("2026-12-10T17:00:00Z"); // jueves: día libre; lunes y miércoles pasaron sin entreno
+    expect((await call(t, "GET", "/today/facts")).json().overdue).toBe(true);
+    clock = new Date("2026-12-07T17:00:00Z"); await closeOne(t);
+    clock = new Date("2026-12-08T17:00:00Z"); // martes (libre): el lunes se cumplió
+    expect((await call(t, "GET", "/today/facts")).json().overdue).toBe(false);
+  });
+});

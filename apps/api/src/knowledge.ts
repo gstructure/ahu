@@ -2,13 +2,14 @@ import type { FastifyInstance } from "fastify";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { KNOWLEDGE_CARDS, cardById, momentText } from "@ahu/content";
-import { cardVisible, dailyMoment, localDay, mondayAfterQuietWeekend, optionsFor, recommend, returnToday, selectCoachMoment, startStage, type KnowledgeProfile } from "@ahu/engine";
+import { cardVisible, comebackDue, dailyMoment, localDay, mondayAfterQuietWeekend, optionsFor, recommend, returnToday, selectCoachMoment, startStage, type KnowledgeProfile } from "@ahu/engine";
 import { AssessmentSchema, type Assessment, type KnowledgeCard } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { getProtection } from "./protection.ts";
 import { track } from "./telemetry.ts";
 import { sha, stable } from "./util.ts";
 import { weekOfBase } from "./sessions.ts";
+import { recordDays } from "./records.ts";
 
 const { assessments, beliefMap, userPrefs, plans, plateSelections, setLogs, workoutSessions } = schema;
 const TRIAL_DAYS = 14;
@@ -119,9 +120,11 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: { db: Db; no
     const sess = await db.select({ at: workoutSessions.startedAt, status: workoutSessions.status }).from(workoutSessions).where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial", "external"])));
     const days = sess.map((x) => localDay(x.at));
     const plateDays = (await db.select({ at: plateSelections.createdAt }).from(plateSelections).where(eq(plateSelections.userId, uid))).map((p) => localDay(p.at));
-    const ret = returnToday(today, days);
+    const rec = await recordDays(db, uid);
+    const ret = returnToday(today, rec);
+    const comebackScreen = comebackDue(today, rec); // la pantalla de regreso ya es el mensaje: no se repite aquí
     const evs = await db.select({ at: schema.events.createdAt }).from(schema.events).where(and(eq(schema.events.userId, uid), eq(schema.events.name, "life_event")));
-    const sel = selectCoachMoment({ returned: ret.returned, mondayQuiet: mondayAfterQuietWeekend(today, days, plateDays), lifeEventToday: evs.some((e) => localDay(e.at) === today), learning: m, d10 });
+    const sel = selectCoachMoment({ returned: ret.returned && !comebackScreen, mondayQuiet: mondayAfterQuietWeekend(today, days, plateDays), lifeEventToday: evs.some((e) => localDay(e.at) === today), learning: m, d10 });
     if (!sel) return { moment: null };
     const closed = await db.select({ id: workoutSessions.id }).from(workoutSessions).where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial"])));
     const letter = closed.length % 2 === 0 ? "A" : "B";

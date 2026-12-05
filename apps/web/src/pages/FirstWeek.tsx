@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
-import { useAssessment, useFirstWeek, usePlan } from "../hooks";
+import { useAssessment, useFirstWeek, usePlan, useStartSession } from "../hooks";
 import { Loader } from "../loader";
 import { DEFAULT_DAYS, dayName, firstTrainingDay, letterFor } from "../training/days";
 
 /** «¡Tu semana está lista!»: el puente entre aceptar el plan y la primera guía de comida. Se muestra una sola vez por persona. */
 export default function FirstWeek() {
-  const plan = usePlan(); const seen = useFirstWeek(); const a = useAssessment(); const nav = useNavigate(); const qc = useQueryClient();
+  const plan = usePlan(); const seen = useFirstWeek(); const a = useAssessment(); const nav = useNavigate(); const qc = useQueryClient(); const start = useStartSession();
   const title = useRef<HTMLHeadingElement>(null);
   const p = plan.data;
   const sel = p?.selection;
@@ -41,6 +41,13 @@ export default function FirstWeek() {
         <h1 id="t-listo" ref={title} tabIndex={-1}>¡Tu semana está lista!</h1>
         <p>Pusiste la primera piedra.{first ? <> Tu primer entreno es <b>{first.label}</b>{type ? <>: {type}</> : null}.</> : null}</p>
       </div>
+      {first?.label === "hoy" ? (
+        <div className="sheet">
+          <p>Hoy es tu primer día de entreno. Empieza ahora y la guía de comida te espera el primer día libre.</p>
+          <button type="button" className="btn primary big" data-testid="primer-entreno" disabled={start.isPending} onClick={() => start.mutate({}, { onSuccess: () => nav("/sesion", { replace: true }) })}>Empezar mi primer entreno</button>
+          <Link className="link-btn" style={{ alignSelf: "center", textDecoration: "none", display: "inline-flex", alignItems: "center" }} to="/" replace>Mejor después, ir a Hoy</Link>
+        </div>
+      ) : (
       <div className="sheet">
         <div className="row-ico">
           <div className="coin" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /></svg></div>
@@ -49,6 +56,7 @@ export default function FirstWeek() {
         <button type="button" className="btn primary big" onClick={() => nav("/comer", { replace: true })}>Ver mi comida</button>
         <Link className="link-btn" style={{ alignSelf: "center", textDecoration: "none", display: "inline-flex", alignItems: "center" }} to="/" replace>Mejor después, ir a Hoy</Link>
       </div>
+      )}
     </div>
   );
 }

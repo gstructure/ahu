@@ -3,6 +3,8 @@ import { HelpResources } from "../components";
 import { ErrorBox } from "../ui";
 import { DISCLAIMER, resourcesFor } from "@ahu/content";
 import { heldNotice } from "../copy";
+import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { api } from "../api";
 import { useStartSession } from "../hooks";
 import { dayName, firstTrainingDay } from "../training/days";
 import type { PlannedEx } from "../api";
@@ -16,11 +18,17 @@ interface Props {
   notice: ReturnType<typeof heldNotice> | null;
   /** Bajo protección la tarjeta de acompañamiento va antes; su botón no es rosa, así que sigue habiendo uno solo. */
   quiet?: boolean;
+  /** La versión corta que el motor armó para volver. */
+  short?: readonly PlannedEx[];
+  /** Hay una sesión atrasada esta semana: en un día libre se ofrece «Entrenar hoy de todas formas». */
+  overdue?: boolean;
 }
 
 /** La única tarea de Hoy: una tarjeta, un botón. */
-export function TodayPrimaryAction({ primary, now, exercises, trainingDays, notice, quiet }: Props) {
-  const nav = useNavigate(); const start = useStartSession();
+export function TodayPrimaryAction({ primary, now, exercises, trainingDays, notice, quiet, short, overdue }: Props) {
+  const nav = useNavigate(); const start = useStartSession(); const qc = useQueryClient();
+  const ack = useMutation({ mutationFn: () => api("/return/ack", { method: "POST" }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["today-facts"] }); qc.invalidateQueries({ queryKey: ["base"] }); qc.invalidateQueries({ queryKey: ["returns"] }); } });
+  const anyway = overdue ? <button type="button" className="link-btn block" data-testid="entrenar-igual" disabled={start.isPending} onClick={() => go()}>Entrenar hoy de todas formas</button> : null;
   const go = (o: { minimal?: boolean; home?: boolean } = {}) => start.mutate(o, { onSuccess: () => nav("/sesion") });
   const btn = "btn primary";
   const next = firstTrainingDay(new Date(now.getTime() + 86_400_000), trainingDays);
@@ -51,6 +59,20 @@ export function TodayPrimaryAction({ primary, now, exercises, trainingDays, noti
           {start.isError && <ErrorBox error={start.error} onRetry={() => go()} />}
         </section>
       );
+    case "comeback": {
+      const d = exercises.length ? dayName(exercises) : null; const mins = short && short.length ? dayName(short).minutes : 10;
+      return (
+        <section className="card main-card" aria-label="Tu primer paso de hoy" data-testid="hoy-regreso">
+          <p className="label">Hoy, tu primer paso es este:</p>
+          <h2>{mins} minutos {d ? `del ${d.title.replace(/^D/, "d")}` : "de entrenamiento"}</h2>
+          <p style={{ margin: "0 0 12px" }}>Nada más.</p>
+          <button type="button" className={`${btn} big`} disabled={start.isPending} onClick={() => go({ minimal: true })}>Empezar {mins} minutos</button>
+          {start.isError && <ErrorBox error={start.error} onRetry={() => go({ minimal: true })} />}
+          <button type="button" className="link-btn block" data-testid="ya-volvi" disabled={ack.isPending} onClick={() => ack.mutate()}>Hoy no, pero ya volví</button>
+          {ack.isError && <ErrorBox error={ack.error} onRetry={() => ack.mutate()} />}
+        </section>
+      );
+    }
     case "train": {
       const d = dayName(exercises);
       return (
@@ -79,6 +101,7 @@ export function TodayPrimaryAction({ primary, now, exercises, trainingDays, noti
           <h2>Arma tu almuerzo</h2>
           <p>Un plato de los de siempre, en un minuto.</p>
           <Link className="btn primary big" to="/comer">Armar mi almuerzo</Link>
+          {anyway}
         </section>
       );
     case "review":
@@ -88,6 +111,7 @@ export function TodayPrimaryAction({ primary, now, exercises, trainingDays, noti
           <h2>Tu semana está lista para revisar</h2>
           <p>Un vistazo a la semana completa, con calma.</p>
           <Link className="btn primary big" to="/revision">Revisar mi semana</Link>
+          {anyway}
         </section>
       );
     case "rest":
@@ -97,6 +121,7 @@ export function TodayPrimaryAction({ primary, now, exercises, trainingDays, noti
           <h2>Hoy descansas</h2>
           <p>{nextText ? `Tu próximo entreno es ${nextText}.` : "Descansar también es parte del plan."}</p>
           <Link className="link-btn" to="/comer">Ver mi comida</Link>
+          {anyway}
         </section>
       );
   }

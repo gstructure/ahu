@@ -2,10 +2,12 @@ import type { FastifyInstance } from "fastify";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { FLAGS } from "@ahu/shared";
-import { LIFE_EVENT_TYPES, countReturns, effectsOf, lifeAction, localDay } from "@ahu/engine";
+import { LIFE_EVENT_TYPES, comebackDue, countReturns, effectsOf, lifeAction, localDay } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { getProtection } from "./protection.ts";
 import { track } from "./telemetry.ts";
+import { recordDays } from "./records.ts";
+import { todayState } from "./today.ts";
 
 const { workoutSessions, weeklyReviews, priceSurvey } = schema;
 
@@ -22,11 +24,23 @@ export function registerLifeRoutes(app: FastifyInstance, deps: { db: Db; now: ()
     return { action };
   });
 
-  /** «Tus regresos»: sesiones que llegan tras un hueco de 3 días o más. Sin rachas. */
-  app.get("/returns", async (req) => {
-    const rows = await db.select({ at: workoutSessions.startedAt, status: workoutSessions.status }).from(workoutSessions)
-      .where(and(eq(workoutSessions.userId, req.userId!), inArray(workoutSessions.status, ["completed", "partial", "external"])));
-    return { returns: countReturns(rows.map((r) => localDay(r.at))) };
+  /** «Tus regresos»: registros que llegan tras un hueco de 3 días o más (una sesión o «Hoy no, pero ya volví»). Sin rachas. */
+  app.get("/returns", async (req) => ({ returns: countReturns(await recordDays(db, req.userId!)) }));
+
+  /** Dos hechos de Hoy que solo el servidor conoce (los «ya volví» y los registros de la semana): ¿es un regreso? y ¿hay una sesión atrasada? */
+  app.get("/today/facts", async (req) => {
+    const s = await todayState(db, req.userId!, now());
+    return { comeback: s.input.comeback === true, overdue: s.overdue };
+  });
+
+  /** «Hoy no, pero ya volví»: cuenta como regreso (evento y piedra) sin pedir nada más. Solo si hoy de verdad es un regreso. */
+  app.post("/return/ack", async (req, reply) => {
+    const uid = req.userId!; const today = localDay(now());
+    const [already] = await db.select({ id: schema.events.id }).from(schema.events).where(and(eq(schema.events.userId, uid), eq(schema.events.dedupeKey, `return_ack:${today}`))).limit(1);
+    if (already) return { ok: true }; // doble toque: ya cuenta
+    if (!comebackDue(today, await recordDays(db, uid))) return reply.code(409).send({ error: "NOT_A_RETURN" });
+    await track(db, uid, "return_ack", {}, `return_ack:${today}`);
+    return { ok: true };
   });
 
   // ---- Encuesta de precio (Van Westendorp): después de cerrar la primera revisión; una vez; nunca bajo protección ----
