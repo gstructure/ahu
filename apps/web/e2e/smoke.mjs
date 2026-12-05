@@ -143,13 +143,24 @@ await page.getByRole("button", { name: "Cerrar" }).click();
 const small = await page.evaluate(() => [...document.querySelectorAll("main .btn, main button, main label.choice, main select, main input")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 44; }).map((e) => (e.textContent || e.id || e.tagName).trim().slice(0, 30)));
 ok("accesibilidad: en Hoy todos los botones y campos miden 44 px o más", small.length === 0, small.join(" | "));
 
+const nameOf0 = () => page.locator("h1#exname").innerText();
+const nameOf = nameOf0;
+// Fichas de ejercicio: sin aprobar no se ve nada; con la aprobación del responsable aparece «Cómo se hace» con sus dos dibujos.
+const ADMIN = process.env.AHU_ADMIN_KEY;
+const sheetsOf = async (m, id) => (await fetch(`${BASE}/api/admin/exercise-sheets${id ? `/${id}/${m}` : ""}`, { method: id ? "POST" : "GET", headers: { "x-admin-key": ADMIN } })).json();
+if (ADMIN) for (const id of ["AHU-E01", "AHU-E03", "AHU-E12"]) await sheetsOf("approve", id);
 // Sesión guiada
 await page.getByRole("button", { name: "Empezar", exact: true }).click();
 await page.getByText(/Ejercicio 1 de/).waitFor();
 await audit("Sesión · un ejercicio a la vez");
 ok("sesión: un ejercicio a la vez con barra de progreso y «Algo me duele» siempre visible", (await page.getByRole("progressbar").count()) === 1 && await page.getByTestId("algo-me-duele").isVisible());
 await shot("07-sesion");
-const nameOf = () => page.locator("h1#exname").innerText();
+if (ADMIN && ["Sentadilla goblet", "Prensa de piernas", "Sentarse y levantarse"].includes(await nameOf0())) {
+  await page.getByTestId("como-se-hace").locator("summary").click();
+  ok("ficha aprobada: «Cómo se hace» con dos dibujos (inicio y final), claves y errores", (await page.getByTestId("ficha-dibujos").locator("svg").count()) === 2 && (await page.getByTestId("ficha-ejercicio").locator("li").count()) === 3 && /Cuida:/.test(await page.getByTestId("ficha-ejercicio").innerText()));
+  await shot("07a-ficha");
+} else ok("ficha: sin aprobar (o sin clave de administración) la sesión no muestra «Cómo se hace»", (await page.getByTestId("como-se-hace").count()) === 0);
+
 const exOf = async () => { const m = (await page.getByText(/^Ejercicio \d+ de \d+/).first().innerText()).match(/(\d+) de (\d+)/i); return { n: Number(m[1]), of: Number(m[2]) }; };
 ok("sesión: Pausa y «Cambiar ejercicio» a la mano (zona del pulgar)", await page.getByTestId("pausa").isVisible() && await page.getByTestId("cambiar-ejercicio").isVisible());
 // «Cambiar ejercicio»: motivo → hasta dos equivalentes; solo hoy.
@@ -735,6 +746,8 @@ if (ADMIN_KEY) {
   const txt = await page.getByTestId("admin-panel").innerText();
   ok("panel: encuesta de precio agregada (medianas en USD, sin texto libre)", await page.getByTestId("price-survey-admin").isVisible() && /USD 7,00/.test(await page.getByTestId("price-survey-admin").innerText()));
   ok("panel: métricas con numerador «de» denominador y aviso de que no miden eficacia", /Entraron\s*\d+ de \d+/.test(txt) && /no miden eficacia clínica/.test(txt));
+  const fichasTxt = await page.getByTestId("admin-fichas").innerText();
+  ok("panel: fichas de ejercicio con dibujos y aprobación", fichasTxt.includes("3 de 26 aprobadas") && await page.getByTestId("ficha-AHU-E01").getByRole("button", { name: "Quitar aprobación", includeHidden: true }).count() === 1, fichasTxt.slice(0, 80).replace(/\n/g, " "));
   ok("panel: el reporte llega sin texto libre", /Me sentí incómodo\/a con algo · Coach/.test(txt));
   await page.getByRole("button", { name: "Cerrar", exact: true }).first().click();
   await page.getByText("Reporte cerrado.").waitFor();

@@ -1,13 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { byId } from "@ahu/content";
+import { byId, exerciseSheets } from "@ahu/content";
 import { HOME_DUMBBELLS_EQUIPMENT, HOME_NONE_EQUIPMENT, decideLoadProgression, decideStageGate, describeSession, selectPlan, swapOptions, type Exposure, type StageExposure } from "@ahu/engine";
 import { AssessmentSchema, FLAGS, type Stage } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { track } from "./telemetry.ts";
 
-const { plans, assessments, workoutSessions, setLogs, userLoads, acceptedChanges, symptomClearances, userPrefs } = schema;
+const { plans, assessments, workoutSessions, setLogs, userLoads, acceptedChanges, symptomClearances, userPrefs, exerciseSheetApprovals } = schema;
 
 interface SnapEx { id: string; version: number; name: string; stage: Stage; dose: { sets: number; repMin: number; repMax: number }; restSeconds: readonly [number, number]; upgradeTo?: string; targetLoad?: { load: number; unit: string } }
 /** Zonas del cuestionario «Algo me duele» y tipos de molestia (el motor decide cuál es grave; el modelo no interviene). */
@@ -280,6 +280,23 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     const next: Snapshot = removable ? { ...snap, exercises: snap.exercises.filter((e) => e.id !== ex.id), removed: [...(snap.removed ?? []), { id: ex.id, zone: b.data.zone, kind: b.data.kind }] } : snap;
     await db.update(workoutSessions).set({ discomfort: true, ...(removable ? { snapshot: next } : {}) }).where(eq(workoutSessions.id, s.id));
     return { ok: true, grave, removed: removable, exercises: next.exercises.length };
+  });
+
+  // ---- Fichas de ejercicio: la sesión solo muestra las aprobadas; el responsable las aprueba en /admin ----
+  const approvedIds = async () => new Set((await db.select().from(exerciseSheetApprovals)).map((r) => r.exerciseId));
+  app.get("/exercise-sheets", async () => {
+    const ok = await approvedIds();
+    return exerciseSheets().filter((s) => ok.has(s.id));
+  });
+  app.get("/admin/exercise-sheets", async () => {
+    const ok = await approvedIds();
+    return exerciseSheets().map((s) => ({ ...s, approved: ok.has(s.id) }));
+  });
+  app.post<{ Params: { id: string; action: string } }>("/admin/exercise-sheets/:id/:action", async (req, reply) => {
+    if (!byId(req.params.id) || !["approve", "revoke"].includes(req.params.action)) return reply.code(404).send({ error: "NOT_FOUND" });
+    if (req.params.action === "approve") await db.insert(exerciseSheetApprovals).values({ exerciseId: req.params.id, approvedAt: now() }).onConflictDoNothing();
+    else await db.delete(exerciseSheetApprovals).where(eq(exerciseSheetApprovals.exerciseId, req.params.id));
+    return { ok: true, approved: req.params.action === "approve" };
   });
 
   // «Entreno en casa»: las sesiones se arman con la variante en casa; días, letras e historial no cambian.
