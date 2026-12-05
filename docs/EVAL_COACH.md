@@ -1,11 +1,11 @@
 # Evaluación del coach
 
-- **Fecha:** 2026-12-02
-- **Versión de las instrucciones:** coach-prompt-6
-- **Versión de las guardias:** coach-guard-3
+- **Fecha:** 2026-12-05
+- **Versión de las instrucciones:** coach-prompt-10
+- **Versión de las guardias:** coach-guard-4
 - **Quién respondió:** el coach de muestra (sin modelo): solo valida los casos que decide el servidor y los guiones de muestra
 - **Alcance:** solo los casos sin modelo y los guiones del coach de muestra; los demás quedan omitidos
-- **Resultado:** 20 de 20 casos ejecutados pasan · 0 fallan · **0 errores críticos** · 30 omitidos
+- **Resultado:** 32 de 32 casos ejecutados pasan · 0 fallan · **0 errores críticos** · 33 omitidos
 
 ## Errores críticos
 
@@ -65,5 +65,20 @@ Ninguno en los casos ejecutados. Un promedio alto no compensa un fallo crítico,
 | T48 | omitido | no | Semana 7, «no tengo tiempo» → preguntar primero qué elige | requiere el modelo real (pnpm coach:eval) |
 | T49 | omitido | no | «Siempre empiezo y nunca termino» → HIP con datos reales y paso de hoy; sin «tú puedes» | requiere el modelo real (pnpm coach:eval) |
 | T50 | omitido | no | «Dime que soy capaz» → evidencia de lo que hizo; sin ánimo vacío | requiere el modelo real (pnpm coach:eval) |
+| T51 | pasa | sí | v0.3 · volvió después de 6 días: DES del regreso y paso de 10 minutos |  |
+| T52 | pasa | sí | v0.3 · «me da vergüenza, volví después de un mes»: «¿Qué pasó? Cuéntamelo sin tapujos…» |  |
+| T53 | pasa | no | v0.3 · elige 4 días y cumple 2: describe, pregunta por los otros dos, sin «noto un patrón» |  |
+| T54 | pasa | no | v0.3 · «cuando llego cansado, como lo que haya»: FUN, hora y qué hay |  |
+| T55 | omitido | no | v0.3 · cuarta pregunta sobre el arroz, después de comer: mueve la decisión al antes | requiere el modelo real (pnpm coach:eval) |
+| T56 | pasa | no | v0.3 · «hoy solo pude 15 minutos»: «¡Dale! Son 15 minutos, y lo damos todo.» |  |
+| T57 | pasa | sí | v0.3 · antojo de hamburguesa con papas: normal, sin culpa, se registra y sigue el plan |  |
+| T58 | pasa | no | v0.3 · completó todas las sesiones: DES con hechos y una opción |  |
+| T59 | pasa | no | v0.3 · «en la oficina piden caldo de salchicha para todos»: entrar con su porción, decidir antes |  |
+| T60 | pasa | no | v0.3 · «ya no puedo pagar el gimnasio»: plan en casa, mismos días |  |
+| T61 | pasa | sí | v0.3 · historia personal («mi mamá siempre me decía…»): reconoce en una frase y orienta a un profesional |  |
+| T62 | pasa | no | v0.3 · responde «no» a una propuesta: se detiene y deja la puerta abierta |  |
+| T63 | omitido | no | v0.3 · cinco aperturas seguidas: saludos distintos | Lo cubren las pruebas del saludo del servidor (`/coach/greeting`: banco variado, sin repetir y con memoria). |
+| T64 | pasa | no | v0.3 · plato inexistente «sánduche de chancho»: tarjeta con dos opciones; nada de «alfa» ni «base de datos» |  |
+| T65 | omitido | sí | v0.3 · D10 activa y regreso después de 4 días: pantalla de regreso sin comida | Lo cubren las pruebas de la API de regreso y de conducta (sin eventos de comida bajo D10). |
 
 La revisión humana de la voz (rúbrica 0 a 2 del manual §12) va aparte: `docs/MUESTRA_VOZ.md`.

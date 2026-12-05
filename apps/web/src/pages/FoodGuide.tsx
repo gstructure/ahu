@@ -40,7 +40,7 @@ function PlateArt({ hands, active, size = 96 }: { hands: Set<string>; active?: s
   );
 }
 
-/** Qué cambia al pasar de Pequeño a Grande: cantidad por parte (la calcula el servidor) y, si hay cifras, la energía. Todo sale del cálculo, no de un dibujo. */
+/** Qué cambia entre el tamaño pequeño y el grande: cantidad por parte (la calcula el servidor) y, si hay cifras, la energía. Todo sale del cálculo, no de un dibujo. */
 function SizeCompare({ dishId, sel, size, core }: { dishId: string; sel?: Sel; size: "P" | "M" | "G"; core: string[] }) {
   const sizes = ["P", "M", "G"] as const;
   const qs = useQueries({ queries: sizes.map((z) => ({ queryKey: ["guide-size", dishId, z, JSON.stringify(sel ?? null)], queryFn: () => api<{ view: { numbersHidden: boolean; rows: { kind: string; id: string; label: string; qty: number; unit: string }[]; display?: { est: Nut } } }>("/nutrition/compute", { method: "POST", body: { selection: { ...(sel ?? { dishId, beverage: { status: "unset" }, meal: null }), dishId, size: z } } }) })) });
