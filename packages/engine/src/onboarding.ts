@@ -37,5 +37,5 @@ export function safetyAnswered(a: Partial<Assessment>): boolean {
 
 /** Datos mínimos del onboarding completos (antes de armar el plan). */
 export function onboardingComplete(a: Partial<Assessment>): boolean {
-  return !!(a.name && a.sex && a.ageYears && a.experienceLevel && a.place && a.whoCooks && a.daysPerWeek && a.minutes && a.priorAttempts && safetyAnswered(a));
+  return !!(a.name && a.sex && a.ageYears && a.experienceLevel && a.place && a.daysPerWeek && a.minutes && a.priorAttempts && safetyAnswered(a));
 }

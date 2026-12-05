@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MEASURES_COPY } from "@ahu/content";
 import { api } from "../api";
-import { useAssessment, useGoal, usePlan, useProgress, useRefreshWeekly } from "../hooks";
+import { useAssessment, useExperiment, useGoal, usePlan, useProgress, useRefreshWeekly } from "../hooks";
 import { DEFAULT_DAYS, WEEK_FULL, WEEK_SHORT } from "../training/days";
 import { GoalCard, GoalSetup, RetireGoal } from "../goal-ui";
 import { Choice, ErrorBox, Loading } from "../ui";
@@ -11,6 +11,7 @@ import { HistoryList } from "./History";
 import { MeasureForm, ProgressCard, fmtCm, fmtDay, fmtKg, parseNum } from "../weekly-ui";
 
 export default function Semana() {
+  const experiment = useExperiment();
   const qc = useQueryClient(); const refresh = useRefreshWeekly();
   const progress = useProgress(); const goal = useGoal();
   const available = progress.data?.available === true;
@@ -50,6 +51,7 @@ export default function Semana() {
     <main className="shell">
       <p className="label"><Link to="/yo">‹ Yo</Link></p>
       <h1>Mi semana y medidas</h1>
+      {experiment.data?.current?.label && <p className="hint" data-testid="experimento-linea-semana">Desde esta semana: {experiment.data.current.label}.</p>}
       {planned && (
         <section className="card" aria-label="Mis días de entreno" data-testid="mis-dias">
           <h2>Mis días de entreno</h2>

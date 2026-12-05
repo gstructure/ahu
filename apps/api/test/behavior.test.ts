@@ -116,4 +116,18 @@ describe("v6 · eventos de conducta", () => {
     expect(c.experiment).toBe("Si salgo tarde, hago la versión corta"); expect(c.antecedent).toBe("Salgo tarde del trabajo");
     expect(Object.keys(c).sort()).toEqual(["antecedent", "experiment", "latest"]);
   });
+  it("domingo funcional: el experimento elegido rige la semana siguiente, se cierra con su resultado y el coach lo ve", async () => {
+    const t = await ready("b9@a.co");
+    expect((await call(t, "PUT", "/experiment", { experiment: "texto libre" })).statusCode).toBe(400);
+    expect((await call(t, "PUT", "/experiment/result", { result: "si" })).statusCode).toBe(404);
+    expect((await call(t, "PUT", "/experiment", { experiment: "dejar_listo" })).statusCode).toBe(200);
+    let g = (await call(t, "GET", "/experiment")).json();
+    expect(g.current).toBeNull(); expect(g.next).toMatchObject({ id: "dejar_listo" }); expect(g.options).toHaveLength(5);
+    clock = new Date("2026-12-14T17:00:00Z"); // la semana siguiente
+    g = (await call(t, "GET", "/experiment")).json();
+    expect(g.current).toMatchObject({ id: "dejar_listo", result: null });
+    expect((await call(t, "PUT", "/experiment/result", { result: "a_medias" })).statusCode).toBe(200);
+    expect((await call(t, "GET", "/experiment")).json().current).toMatchObject({ result: "a_medias" });
+    expect((await call(t, "PUT", "/experiment/result", { result: "genial" })).statusCode).toBe(400);
+  });
 });

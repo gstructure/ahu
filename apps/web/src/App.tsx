@@ -77,7 +77,7 @@ function Guard({ needOnboarded = true }: { needOnboarded?: boolean }) {
   if (!tokenStore.current()) return <Navigate to="/entrar" replace />;
   if (a.isLoading) return <Loader size="screen" label="Un momento" />;
   const d = a.data?.data;
-  const onboarded = !!(d?.name && d.ageYears && d.place && d.whoCooks && d.daysPerWeek && d.minutes);
+  const onboarded = !!(d?.name && d.ageYears && d.place && d.daysPerWeek && d.minutes);
   if (needOnboarded && !onboarded) return <Navigate to="/onboarding" replace />;
   return <Shell />;
 }

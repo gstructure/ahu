@@ -20,6 +20,8 @@ export function useStartSession() {
   });
 }
 /** Hechos de Hoy que decide el servidor: regreso (3 días o más sin registros) y sesión atrasada. */
+export interface ExperimentState { options: { id: string; label: string }[]; current: { id: string; label: string | null; result: string | null } | null; next: { id: string; label: string | null } | null }
+export const useExperiment = () => useQuery({ queryKey: ["experiment"], queryFn: () => api<ExperimentState>("/experiment"), staleTime: 0 });
 export const useTodayFacts = () => useQuery({ queryKey: ["today-facts"], queryFn: () => api<{ comeback: boolean; overdue: boolean }>("/today/facts"), staleTime: 0 });
 /** Fichas de ejercicio que el responsable aprobó (si no hay ninguna, la sesión se ve como siempre). */
 export const useExerciseSheets = () => useQuery({ queryKey: ["exercise-sheets"], queryFn: () => api<ExerciseSheet[]>("/exercise-sheets"), staleTime: 5 * 60_000 });

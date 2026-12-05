@@ -70,7 +70,7 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
         const set = { ...(m.heightCm ? { heightCm: m.heightCm.toFixed(1) } : {}), ...(m.sex && !bp?.sex ? { sex: m.sex } : {}), updatedAt: now() };
         if (Object.keys(set).length > 1 || !bp) await db.insert(schema.bodyProfile).values({ userId: req.userId!, ...set }).onConflictDoUpdate({ target: schema.bodyProfile.userId, set });
       }
-      if (m.ageYears && m.place && m.whoCooks && m.daysPerWeek && m.minutes) await track(db, req.userId!, "onboarding_completed", {}, "onboarding_completed");
+      if (m.ageYears && m.place && m.daysPerWeek && m.minutes) await track(db, req.userId!, "onboarding_completed", {}, "onboarding_completed");
       return { version: row!.version, data: row!.data, changed: true };
     });
 

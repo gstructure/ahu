@@ -1,8 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { FLAGS } from "@ahu/shared";
-import { LIFE_EVENT_TYPES, comebackDue, countReturns, effectsOf, lifeAction, localDay } from "@ahu/engine";
+import { FLAGS, EXPERIMENTS, EXPERIMENT_LABEL, EXPERIMENT_RESULTS, type Experiment } from "@ahu/shared";
+import { LIFE_EVENT_TYPES, addDays, comebackDue, countReturns, effectsOf, lifeAction, localDay, weekStartOf } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { getProtection } from "./protection.ts";
 import { track } from "./telemetry.ts";
@@ -10,7 +10,7 @@ import { recordDays } from "./records.ts";
 import { todayState } from "./today.ts";
 import { recordBehavior } from "./behavior.ts";
 
-const { workoutSessions, weeklyReviews, priceSurvey } = schema;
+const { workoutSessions, weeklyReviews, priceSurvey, weeklyExperiments } = schema;
 
 export function registerLifeRoutes(app: FastifyInstance, deps: { db: Db; now: () => Date }) {
   const { db, now } = deps;
@@ -26,6 +26,38 @@ export function registerLifeRoutes(app: FastifyInstance, deps: { db: Db; now: ()
     if (type === "calle") await recordBehavior(db, uid, "off_plan_plate", now(), { reason: "comio_fuera" });
     if (type === "social") await recordBehavior(db, uid, "off_plan_plate", now(), { reason: "plan_social" });
     return { action };
+  });
+
+  /**
+   * Domingo funcional: «¿qué cambias?». El experimento elegido en la revisión rige la semana que empieza (lista cerrada, uno por semana);
+   * el de la semana en curso se cierra con su resultado en la revisión siguiente. Nada de texto libre.
+   */
+  const label = (e: string | undefined) => (e ? EXPERIMENT_LABEL[e as Experiment] ?? null : null);
+  app.get("/experiment", async (req) => {
+    const ws = weekStartOf(localDay(now()));
+    const rows = await db.select().from(weeklyExperiments).where(and(eq(weeklyExperiments.userId, req.userId!), inArray(weeklyExperiments.weekStart, [ws, addDays(ws, 7)])));
+    const cur = rows.find((r) => r.weekStart === ws); const nxt = rows.find((r) => r.weekStart === addDays(ws, 7));
+    return {
+      options: EXPERIMENTS.map((id) => ({ id, label: EXPERIMENT_LABEL[id] })),
+      current: cur ? { id: cur.experiment, label: label(cur.experiment), result: cur.result } : null,
+      next: nxt ? { id: nxt.experiment, label: label(nxt.experiment) } : null,
+    };
+  });
+  app.put("/experiment", async (req, reply) => {
+    const b = z.object({ experiment: z.enum(EXPERIMENTS) }).strict().safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: "INVALID_EXPERIMENT" });
+    const weekStart = addDays(weekStartOf(localDay(now())), 7);
+    await db.insert(weeklyExperiments).values({ userId: req.userId!, weekStart, experiment: b.data.experiment })
+      .onConflictDoUpdate({ target: [weeklyExperiments.userId, weeklyExperiments.weekStart], set: { experiment: b.data.experiment, result: null } });
+    return { next: { id: b.data.experiment, label: EXPERIMENT_LABEL[b.data.experiment] } };
+  });
+  app.put("/experiment/result", async (req, reply) => {
+    const b = z.object({ result: z.enum(EXPERIMENT_RESULTS) }).strict().safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: "INVALID_RESULT" });
+    const ws = weekStartOf(localDay(now()));
+    const r = await db.update(weeklyExperiments).set({ result: b.data.result }).where(and(eq(weeklyExperiments.userId, req.userId!), eq(weeklyExperiments.weekStart, ws))).returning({ id: weeklyExperiments.id });
+    if (!r.length) return reply.code(404).send({ error: "NO_EXPERIMENT" });
+    return { ok: true };
   });
 
   /** «Tus regresos»: registros que llegan tras un hueco de 3 días o más (una sesión o «Hoy no, pero ya volví»). Sin rachas. */

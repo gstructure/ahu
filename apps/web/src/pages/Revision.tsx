@@ -3,13 +3,16 @@ import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MEASURES_COPY, REVIEW_COPY } from "@ahu/content";
 import { api, newKey, type ReviewRes } from "../api";
-import { useAssessment, useGoal, useKnowledge, usePriceSurvey, useRefreshWeekly, useWeekly } from "../hooks";
+import { useAssessment, useExperiment, useGoal, useKnowledge, usePriceSurvey, useRefreshWeekly, useWeekly } from "../hooks";
 import { Loader } from "../loader";
 import { GoalCard } from "../goal-ui";
 import { Choice, ErrorBox, Loading } from "../ui";
 import { MeasureForm, OfferCard, SummaryBlock, fmtDay, parseNum } from "../weekly-ui";
 import { VERDICT_LABEL } from "./Aprender";
 import { localDay } from "../voice";
+import { EXPERIMENT_RESULTS } from "@ahu/shared";
+
+const RESULT_LABEL: Record<(typeof EXPERIMENT_RESULTS)[number], string> = { si: "Sí", a_medias: "A medias", no: "No" };
 
 function Done({ r }: { r: ReviewRes }) {
   const goal = useGoal();
@@ -34,6 +37,7 @@ export default function Revision() {
   const [days, setDays] = useState<"" | "2" | "3" | "4">(""); const [mins, setMins] = useState<"" | "20" | "30" | "45" | "60">("");
   const [step, setStep] = useState<1 | 2 | 3>(1); const know = useKnowledge(); const qcl = useQueryClient(); const assess = useAssessment(); const nm = assess.data?.data.name;
   const [result, setResult] = useState<ReviewRes | null>(null);
+  const exp = useExperiment(); const [expPick, setExpPick] = useState(""); const [expResult, setExpResult] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);
   const go = (n: 1 | 2 | 3) => { setStep(n); setTimeout(() => titleRef.current?.focus(), 0); };
 
@@ -41,12 +45,15 @@ export default function Revision() {
   const complete = useMutation({
     mutationFn: async () => {
       const d = weekly.data!;
+      // El experimento es opcional y nunca impide cerrar la semana.
+      if (expResult) await api("/experiment/result", { method: "PUT", body: { result: expResult } }).catch(() => undefined);
+      if (expPick) await api("/experiment", { method: "PUT", body: { experiment: expPick } }).catch(() => undefined);
       return api<{ review: ReviewRes }>("/weekly/complete", { method: "POST", idempotencyKey: key.current, body: {
         weekStart: d.window.weekStart, weekend: weekend || "skip", next: next || "skip",
         ...(next === "change_plan" ? { availability: { ...(days ? { daysPerWeek: Number(days) } : {}), ...(mins ? { minutes: Number(mins) } : {}) } } : {}),
       } });
     },
-    onSuccess: (r) => { setResult(r.review); refresh(); },
+    onSuccess: (r) => { setResult(r.review); refresh(); qcl.invalidateQueries({ queryKey: ["experiment"] }); },
   });
 
   if (weekly.isLoading) return <main className="shell"><Loading /></main>;
@@ -144,6 +151,17 @@ export default function Revision() {
             <legend>{REVIEW_COPY.closeQuestion}</legend>
             {REVIEW_COPY.nextOptions.map((o) => <Choice key={o.id} type="radio" name="next" value={o.id} checked={next === o.id} onChange={() => setNext(o.id as "keep_all")}>{o.label}</Choice>)}
           </fieldset>
+          {exp.data?.current && exp.data.current.result === null && (
+            <fieldset data-testid="experimento-resultado"><legend>Esta semana probaste: «{exp.data.current.label}». ¿Te funcionó?</legend>
+              <div className="row">{EXPERIMENT_RESULTS.map((k) => <Choice key={k} type="radio" name="exp-res" checked={expResult === k} onChange={() => setExpResult(k)}>{RESULT_LABEL[k]}</Choice>)}</div>
+            </fieldset>
+          )}
+          {exp.data && (
+            <fieldset data-testid="experimento"><legend>¿Quieres cambiar una cosa la próxima semana? (opcional)</legend>
+              {exp.data.options.map((o) => <Choice key={o.id} type="radio" name="exp" checked={expPick === o.id} onChange={() => setExpPick(o.id)}>{o.label}</Choice>)}
+              {expPick && <button className="btn ghost" onClick={() => setExpPick("")}>Mejor no cambio nada</button>}
+            </fieldset>
+          )}
           {next === "change_plan" && (
             <div className="card">
               <div className="grid2">
