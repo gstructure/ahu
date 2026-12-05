@@ -25,25 +25,8 @@ export function weekStart(d: Date): string {
   const g0 = gye(d); const back = (g0.getUTCDay() + 6) % 7;
   return new Date(g0.getTime() - back * 86_400_000).toISOString().slice(0, 10);
 }
-/** «MARTES · SEMANA 2 DE BASE»: la semana cuenta desde el día en que aceptó su plan. */
+/** «MARTES · TU PRIMERA SEMANA» durante la primera semana; después, solo el día. */
 export function dayLabel(now: Date, acceptedAt: string | null | undefined): string {
   const week = acceptedAt ? Math.max(1, Math.floor((Date.parse(`${weekStart(now)}T00:00:00Z`) - Date.parse(`${weekStart(new Date(acceptedAt))}T00:00:00Z`)) / (7 * 86_400_000)) + 1) : 1;
-  return `${DIAS[gye(now).getUTCDay()]} · SEMANA ${week} DE BASE`;
-}
-
-export interface DaySession { letter: "A" | "B"; status: string; startedAt: string }
-/**
- * Una línea armada con datos, sin modelo: lo que la persona hizo y lo que toca hoy.
- * Nunca culpa; una semana sin sesiones se cuenta como punto de partida.
- */
-export function coachLine(p: { name?: string | null | undefined; now: Date; sessions: readonly DaySession[]; nextLetter: "A" | "B"; hasOpen: boolean}): string {
-  if (p.hasOpen) return `Tu sesión ${p.nextLetter} sigue abierta. Puedes retomarla donde la dejaste.`;
-  const done = p.sessions.filter((s) => s.status === "completed" || s.status === "partial").sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-  const last = done[0];
-  const today = localDay(p.now);
-  if (!last) return `Hoy toca la sesión ${p.nextLetter}${p.name ? `, ${p.name}` : ""}. Si hoy no se puede, también cuenta decidirlo.`;
-  const when = localDay(new Date(last.startedAt));
-  const dayTxt = when === today ? "Hoy" : `El ${weekdayName(new Date(last.startedAt))}`;
-  const what = last.status === "completed" ? `hiciste la sesión ${last.letter} completa` : `hiciste una parte de la sesión ${last.letter}`;
-  return when === today ? `Hoy ya ${what}. Eso cuenta. La ${p.nextLetter} te espera cuando quieras.` : `${dayTxt} ${what}. Hoy toca la ${p.nextLetter}.`;
+  return week === 1 ? `${DIAS[gye(now).getUTCDay()]} · TU PRIMERA SEMANA` : DIAS[gye(now).getUTCDay()]!;
 }

@@ -89,6 +89,28 @@ describe("disponibilidad y consentimiento", () => {
   });
 });
 
+describe("saludo y «qué sigue» únicos", () => {
+  it("el saludo nunca se repite seguido y dice lo mismo que el contexto del modelo", async () => {
+    const f = fake([reply()]); const app = mk(f.p); const t = await ready(app);
+    const ids: string[] = []; let text = "";
+    for (let i = 0; i < 6; i++) {
+      text = (await call(app, t, "GET", "/coach/greeting")).json().text as string;
+      const [pr] = await db.select().from(schema.userPrefs); ids.push(pr!.lastGreeting!);
+    }
+    for (let i = 1; i < ids.length; i++) expect(ids[i]).not.toBe(ids[i - 1]);
+    await say(app, t, "¿Qué tal si hoy hago algo ligero?");
+    const sys = f.calls[0]!.system; const ctx = JSON.parse(sys.split("\n").find((l) => l.startsWith("{\"persona\""))!) as { hoy: { next: { line: string } | null } };
+    expect(ctx.hoy.next?.line).toBeTruthy();
+    expect(text).toContain(ctx.hoy.next!.line);
+    expect(text).not.toMatch(/sesión [AB]\b/);
+  });
+  it("«desde la sesión» conserva su texto fijo y «desde hoy» agrega la pregunta", async () => {
+    const app = mk(fake([]).p); const t = await ready(app);
+    expect((await call(app, t, "GET", "/coach/greeting?desde=sesion")).json().text).toMatch(/uéntame qué pasa/);
+    expect((await call(app, t, "GET", "/coach/greeting?desde=hoy")).json().text).toMatch(/¿Cómo llegas\?$/);
+  });
+});
+
 describe("D10 va primero y sin modelo (T03, T04, T06, T25)", () => {
   it("urgencia: recursos con enlaces tel:, 911 primero, aviso de alcance; no se llama al modelo ni se guarda el texto", async () => {
     const { p, calls } = fake([]); const app = mk(p); const t = await ready(app);
@@ -199,7 +221,7 @@ describe("el turno con el modelo", () => {
     expect(r.statusCode).toBe(503); expect(r.json()).toMatchObject({ error: "COACH_UNAVAILABLE" }); expect(r.json().kind).toBeUndefined();
     expect(await count(schema.coachMessages)).toBe(0);
     const u = (await db.select().from(schema.coachUsage))[0]!;
-    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-6", inputTokens: 200, outputTokens: 100 });
+    expect(u).toMatchObject({ outcome: "invalid", modelId: "test-model", promptVersion: "coach-prompt-7", inputTokens: 200, outputTokens: 100 });
     expect(Object.keys(u)).not.toContain("text");
     expect((await call(app, t, "GET", "/plan")).statusCode).toBe(200); // lo determinista sigue
   });

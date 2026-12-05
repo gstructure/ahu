@@ -58,6 +58,8 @@ export default function TrainingPlanReview({ onRedo }: { onRedo?: () => void } =
   const left = need - chosen.length;
   const countText = left === 0 ? `${need} días elegidos` : left > 0 ? `Elige ${left} día${left === 1 ? "" : "s"} más` : "";
   const A = sel?.sessions?.A ?? []; const B = sel?.sessions?.B ?? [];
+  // Si el plan dura menos de lo que la persona dijo que tenía y vuelve tras una pausa, se explica en vez de prometer «hasta N minutos».
+  const shortBase = assessment.data?.data.experienceLevel === "returning" && Math.max(dayName(A).minutes, dayName(B).minutes) < (assessment.data?.data.minutes ?? 0);
   const stale = accept.error instanceof ApiError && (accept.error.code === "STALE_PROPOSAL" || accept.error.code === "CONSENT_VERSION_MISMATCH");
 
   if (step === "acuerdo") {
@@ -98,7 +100,7 @@ export default function TrainingPlanReview({ onRedo }: { onRedo?: () => void } =
         return (
           <div className="day-card" key={l as string}>
             <div className={`letter ${l === "B" ? "b" : ""}`} aria-hidden="true">{l as string}</div>
-            <div><p className="name">{n.title}</p><p className="sub">{n.sub}</p></div>
+            <div><p className="name">{n.title} · unos {n.minutes} min</p><p className="sub">{n.sub}</p></div>
           </div>
         );
       })}
@@ -112,7 +114,7 @@ export default function TrainingPlanReview({ onRedo }: { onRedo?: () => void } =
       )}
       <div className="cta-col">
         <button type="button" className="btn primary big" disabled={left !== 0} onClick={() => setStep("acuerdo")}>Me queda bien</button>
-        <p className="hint" style={{ textAlign: "center", margin: 0 }}>{assessment.data?.data.minutes ? `Hasta ${assessment.data.data.minutes} minutos` : "Sesiones cortas"} · lo puedes cambiar luego</p>
+        <p className="hint" style={{ textAlign: "center", margin: 0 }}>{shortBase ? "Vuelves con base corta: dos semanas y sube solo." : `Unos ${Math.max(dayName(A).minutes, dayName(B).minutes)} min por sesión.`} Lo puedes cambiar luego.</p>
         {onRedo
           ? <button type="button" className="link-btn" style={{ alignSelf: "center", textDecoration: "none" }} onClick={onRedo}>Corregir mis respuestas</button>
           : <Link className="link-btn" style={{ alignSelf: "center", textDecoration: "none", display: "inline-flex", alignItems: "center" }} to="/onboarding">Corregir mis respuestas</Link>}

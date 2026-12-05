@@ -65,7 +65,6 @@ export function PlateCard({ card, onReveal }: { card: PlateCardT; onReveal?: () 
       {card.sizeAssumed && <p className="hint">No dijiste el tamaño: mostramos el Regular.</p>}
       <p className="hint">{card.scope}</p>
       {card.numbersHidden ? <p><strong>Guía visual</strong> — sin cifras.</p> : <NutrientBlock view={card} label={card.referenceLabel} />}
-      {card.demo && <p className="hint">Esta referencia está en revisión por el equipo de nutrición.</p>}
       <div className="row">
         <Link className="btn select" to={`/comer?plato=${card.dishId}&tam=${card.size}`}>Ajustar el plato</Link>
         {card.canReveal && onReveal && <button className="btn ghost" onClick={onReveal}>Mostrar cifras solo esta vez</button>}

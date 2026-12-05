@@ -15,7 +15,7 @@ export default function FirstWeek() {
   const days = p?.trainingDays ?? DEFAULT_DAYS[sel?.calendarPattern?.length ?? a.data?.data.daysPerWeek ?? 2] ?? [0, 3];
   const first = useMemo(() => firstTrainingDay(new Date(), days), [days]);
   const letter = first ? letterFor(days, sel?.calendarPattern ?? [])[first.day] : undefined;
-  const type = letter && sel?.sessions ? dayName(sel.sessions[letter]).title.replace("Día de ", "día de ") : null;
+  const type = letter && sel?.sessions ? (() => { const d = dayName(sel.sessions[letter]); return `${d.title.replace("Día de ", "día de ")}, unos ${d.minutes} min`; })() : null;
   // Se marca como visto al llegar: recargar o volver no repite el puente.
   const marked = useRef(false);
   useEffect(() => {

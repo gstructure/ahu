@@ -165,7 +165,7 @@ export default function Food() {
         <ul className="dish-list" aria-label="Platos">
           {c.dishes.filter((d) => !d.ejecutivo).map((d) => (
             <li key={d.id}><button className="btn ghost dish-btn" onClick={() => setSel({ dishId: d.id, size: "M", beverage: { status: "unset" }, meal: null })}>
-              <span><strong>{d.name}</strong><span className="hint" style={{ display: "block" }}>{d.tag}{d.reviewPending ? " · en revisión" : ""}</span></span></button></li>
+              <span><strong>{d.name}</strong><span className="hint" style={{ display: "block" }}>{d.tag}</span></span></button></li>
           ))}
         </ul>
         <CustomPlates />
@@ -185,7 +185,6 @@ export default function Food() {
       <p className="label"><button className="btn ghost" onClick={() => { setSel(null); setMicro(null); }}>← Todos los platos</button></p>
       <h1>{dish.name}</h1>
       {dish.variant && <p className="hint">{dish.variant}</p>}
-      {dish.reviewPending && <p className="hint" data-testid="review-chip">Referencia en revisión por el equipo de nutrición.</p>}
       {whoCooks === "other" && <p className="hint" data-testid="nota-cocina">Si otra persona cocina, tú decides cuánto te sirves y qué tomas: empieza por el tamaño y la bebida.</p>}
       {whoCooks === "buy_out" && <p className="hint" data-testid="nota-cocina">Si compras fuera, puedes pedir el arroz a la mitad, la yapa aparte o el jugo sin azúcar.</p>}
       {protectedMode && <div className="status" role="note">Por ahora te mostramos solo la guía visual, sin cifras y sin sugerencias de cambio. Puedes armar y guardar tu plato igual.</div>}
@@ -318,7 +317,7 @@ function Summary({ energy, decOpen, onDecision, handGuide, view, dishName, contr
     <section className="card soft" aria-labelledby="sum" aria-busy={loading}>
       <h2 id="sum">Tu plato</h2>
       {view.coverage.complete ? null : (
-        <div className="status" role="status"><strong>Registro parcial.</strong> {view.coverage.reasons.map(reasonLabel).join(" · ")}. Podemos guardar lo que sabes y dejar lo demás sin completar.</div>
+        <div className="status" role="status"><strong>Algunas partes no tienen cifras.</strong> {view.coverage.reasons.map(reasonLabel).join(" · ")}. Podemos guardar lo que sabes y dejar lo demás sin completar.</div>
       )}
       {view.numbersHidden ? (
         <>
@@ -329,7 +328,7 @@ function Summary({ energy, decOpen, onDecision, handGuide, view, dishName, contr
       ) : <NutrientBlock view={view} label={c.referenceLabel} />}
       {!view.numbersHidden && energy?.active && view.display && (
         <p data-testid="plato-vs-dia" className="hint">
-          Este plato ≈ {view.display.est.kcal} kcal · te quedan ≈ {energy.remaining} de tu referencia de {energy.target}{energy.partial ? " (registro parcial)" : ""}.
+          Este plato ≈ {view.display.est.kcal} kcal · te quedan ≈ {energy.remaining} de tu referencia de {energy.target}{energy.partial ? " (sin sumar las partes que no tengo)" : ""}.
           {(energy.remaining ?? 0) < view.display.est.kcal ? " Con este plato el día queda un poco más alto; no pasa nada, mañana sigue tu plan normal." : ""}
         </p>
       )}
@@ -356,7 +355,7 @@ export function History({ plates, cat, onEaten, onDelete }: { plates: SavedPlate
         {plates.map((p) => (
           <li key={p.id} className="card">
             <strong>{name(p.dishId)}</strong> · {SIZE_NAME[p.size]} · {p.eaten ? "comido" : "guardado"}
-            {!p.view.coverage.complete && <span className="hint"> · registro parcial</span>}
+            {!p.view.coverage.complete && <span className="hint"> · hay partes sin cifras</span>}
             {p.view.display && <div className="hint">≈ {p.view.display.est.kcal} kcal (estimación de referencia)</div>}
             <div className="row" style={{ marginTop: 8 }}>
               {!p.eaten && <button className="btn ghost" onClick={() => onEaten(p.id)}>Lo comí</button>}

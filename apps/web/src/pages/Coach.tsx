@@ -3,7 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, newKey, type CoachProposal, type CoachReply, type HelpResource, type MemoryCandidate } from "../api";
 import { HelpResources, PlateCard, PlateHintView } from "../components";
-import { useAssessment, useCoach, useHistory } from "../hooks";
+import { useCoach, useCoachGreeting } from "../hooks";
+import { PREVIEW } from "@ahu-preview";
 import { Loader } from "../loader";
 const Aprender = lazy(() => import("./Aprender"));
 import { Choice, ErrorBox, Loading } from "../ui";
@@ -31,16 +32,9 @@ const PROMPTS = ["¿Qué puedo comer antes de entrenar?", "Hoy no tengo tiempo, 
 function Hablar() {
   const { data: st, isLoading, error, refetch } = useCoach();
   const qc = useQueryClient();
-  const assess = useAssessment(); const hist = useHistory(); const [params] = useSearchParams();
-  const done = (hist.data ?? []).filter((x) => x.status === "completed" || x.status === "partial").length;
-  const nm = assess.data?.data.name;
-  const letter = done % 2 === 0 ? "A" : "B";
-  const desde = params.get("desde");
-  const greeting = desde === "sesion"
-    ? `${nm ? `${nm}, ` : ""}cuéntame qué pasa: si te falta tiempo, no hay una máquina o algo te molesta, lo resolvemos.`.replace(/^(.)/, (c) => c.toUpperCase())
-    : desde === "hoy"
-    ? `Hoy te toca la sesión ${letter}${nm ? `, ${nm}` : ""}. ¿Cómo llegas?`
-    : `${nm ? `${nm}, ` : ""}cuéntame cómo va tu semana. Hoy te toca la sesión ${letter}.`.replace(/^(.)/, (c) => c.toUpperCase());
+  const [params] = useSearchParams();
+  const greet = useCoachGreeting(params.get("desde"), !!st);
+  const greeting = greet.data?.text ?? "";
   const [items, setItems] = useState<Item[] | null>(null);
   const [draft, setDraft] = useState(() => new URLSearchParams(window.location.hash.split("?")[1] ?? window.location.search).get("q") ?? "");
   const [proposals, setProposals] = useState<CoachProposal[]>([]);
@@ -107,10 +101,10 @@ function Hablar() {
   const paused = st.mode !== "standard";
   return (
     <main className="shell">
-      {st.provider === "demo" && <div className="status" role="note">Coach de muestra: responde con guiones, no con un modelo real.</div>}
+      {PREVIEW && st.provider === "demo" && <div className="status" role="note">Coach de muestra: responde con guiones, no con un modelo real.</div>}
       <p className="label">Tu coach</p>
       <h1>{(items ?? []).length === 0 ? "Hablemos." : "Tu coach"}</h1>
-      {(items ?? []).length === 0 && <div className="bubble coach" data-testid="coach-saludo">{greeting}</div>}
+      {(items ?? []).length === 0 && greeting && <div className="bubble coach" data-testid="coach-saludo">{greeting}</div>}
       {(items ?? []).length === 0 && <p className="hint">{st.intro}</p>}
 
       <div className="chat" role="log" aria-live="polite" aria-label="Conversación">
@@ -170,7 +164,7 @@ function Hablar() {
       {!hasConsent && (
         <section className="card clay" aria-label="Activar el coach con IA" data-testid="coach-activacion">
           <p className="label">Antes de empezar</p>
-          <p style={{ marginTop: 0 }}><strong>{st.provider === "demo" ? "Coach de muestra: responde con guiones, sin modelo real." : "Hablas con una IA (Claude, a través de Amazon Bedrock)."}</strong></p>
+          <p style={{ marginTop: 0 }}><strong>{PREVIEW && st.provider === "demo" ? "Coach de muestra: responde con guiones, sin modelo real." : "Hablas con una IA (Claude, a través de Amazon Bedrock)."}</strong></p>
           <p>{st.consentTexts.coach_ai.text}</p>
           <p className="hint"><Link to="/yo/privacidad">Ver Privacidad y datos</Link> · {st.disclaimer}</p>
           <button className="btn primary" disabled={consent.isPending} onClick={() => consent.mutate({ kind: "coach_ai", accepted: true })}>Activar coach con IA</button>

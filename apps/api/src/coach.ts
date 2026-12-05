@@ -5,19 +5,20 @@ import {
   COACH_CONSENT, COACH_INTRO, COACH_PROMPT_VERSION, DISCLAIMER, HELP_RESOURCES, buildSystemPrompt, resourcesFor, safetyText,
   type CoachPromptContext,
 } from "@ahu/content";
-import { ENERGY, countReturns, localDay, energyEligibility, energyPlan, RULES_VERSION, detectsBelief, guardTurn, matchCards, matchDish, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
+import { ENERGY, countReturns, pickGreeting, greetingQuestion, localDay, energyEligibility, energyPlan, RULES_VERSION, detectsBelief, guardTurn, matchCards, matchDish, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
 import { NUTRITION_DISHES, cardById } from "@ahu/content";
 import { AssessmentSchema, type Assessment, type CoachAction, type CoachTurn } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { energyInputFor } from "./energy.ts";
 import type { LlmMessage, LlmProvider } from "./llm.ts";
 import { plateCard, resolveFood } from "./nutrition.ts";
+import { greetingMemory, todayState } from "./today.ts";
 import { applyModelSignal, applyRisk, getProtection } from "./protection.ts";
 import { computeProgression, currentStages } from "./sessions.ts";
 import { planOutcome, track } from "./telemetry.ts";
 import { sha, stable } from "./util.ts";
 
-const { assessments, plans, planAcceptances, workoutSessions, plateSelections, beliefMap, consents, coachMessages, memoryItems, coachProposals, coachUsage } = schema;
+const { userPrefs, assessments, plans, planAcceptances, workoutSessions, plateSelections, beliefMap, consents, coachMessages, memoryItems, coachProposals, coachUsage } = schema;
 
 type ConsentKind = "coach_ai" | "coach_memory";
 const RETENTION_DAYS = 30; // la conversación se conserva 30 días (texto de consentimiento)
@@ -28,7 +29,7 @@ const LLM_TIMEOUT_MS = 20_000;
 export const coachDailyCap = (): number => { const n = Number(typeof process !== "undefined" ? process.env?.AHU_COACH_DAILY_CAP : undefined); return Number.isInteger(n) && n > 0 ? n : 40; };
 const startOfLocalDay = (d: Date): Date => new Date(Date.parse(`${new Date(d.getTime() - 5 * 3600_000).toISOString().slice(0, 10)}T00:00:00Z`) + 5 * 3600_000);
 
-interface CoachDeps { db: Db; now: () => Date; llm: LlmProvider | null; allowDemo: boolean; log: (e: string, d?: Record<string, string | number>) => void }
+interface CoachDeps { db: Db; now: () => Date; llm: LlmProvider | null; allowDemo: boolean; anyDay?: boolean | (() => boolean); log: (e: string, d?: Record<string, string | number>) => void }
 
 export async function hasConsent(db: Db, uid: string, kind: ConsentKind): Promise<boolean> {
   const [c] = await db.select().from(consents).where(and(eq(consents.userId, uid), eq(consents.kind, kind))).orderBy(desc(consents.acceptedAt)).limit(1);
@@ -45,7 +46,7 @@ export function summarize(action: CoachAction): string {
 }
 
 /** Contexto MÍNIMO para el modelo: sin respuestas de salud (síntomas, condiciones, lesiones, embarazo). */
-export async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean, text = ""): Promise<{ prompt: CoachPromptContext; guard: GuardContext }> {
+export async function buildContext(db: Db, uid: string, now: Date, memoryOn: boolean, text = "", anyDay = false): Promise<{ prompt: CoachPromptContext; guard: GuardContext }> {
   const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
   const data = (a?.data ?? {}) as Partial<Assessment>;
   const [plan] = await db.select().from(plans).where(and(eq(plans.userId, uid), eq(plans.status, "accepted"))).limit(1);
@@ -82,6 +83,7 @@ export async function buildContext(db: Db, uid: string, now: Date, memoryOn: boo
   const weekOfBase = accAt ? Math.max(1, Math.floor((now.getTime() - accAt.getTime()) / (7 * 86_400_000)) + 1) : null;
   const decisionsMade = bm.filter((r) => r.decisionOption && r.decidedAt).map((r) => cardById(r.cardId)?.title).filter((t): t is string => !!t);
   const returnRows = await db.select({ at: workoutSessions.startedAt }).from(workoutSessions).where(and(eq(workoutSessions.userId, uid), inArray(workoutSessions.status, ["completed", "partial", "external"])));
+  const ts = await todayState(db, uid, now, anyDay);
   return {
     prompt: {
       relationshipStage: weekOfBase === null || weekOfBase <= 1 ? "week1" : weekOfBase <= 4 ? "weeks2_4" : "week5_plus",
@@ -91,7 +93,7 @@ export async function buildContext(db: Db, uid: string, now: Date, memoryOn: boo
         letter: plan ? nextLetter : null, exercises: plan ? (sel?.sessions?.[nextLetter] ?? []).map((e) => e.name ?? e.id) : [], stage: sel?.startStage ?? null,
         weekOfBase,
         lastSession: lastS ? { letter: lastS.letter, status: lastS.status, daysAgo: Math.floor((now.getTime() - lastS.at.getTime()) / 86_400_000) } : null,
-        painHold: prog.some((p) => p.symptomHold), platesSavedThisWeek: platesWeek.length,
+        painHold: prog.some((p) => p.symptomHold), next: ts.line ? { kind: ts.primary.kind, line: ts.line } : null, platesSavedThisWeek: platesWeek.length,
       },
       plan: { daysPerWeek: days, minutes, place: data.place ?? null, whoCooks: data.whoCooks ?? null, hasAcceptedPlan: !!plan },
       recentSessions: { windowDays: 14, completed: count("completed"), partial: count("partial"), notDone: count("not_done"), external: count("external") },
@@ -139,6 +141,7 @@ export async function applyAvailability(tx: Db, deps: Pick<CoachDeps, "allowDemo
 export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
   const { db, now, llm, log } = deps;
 
+  const anyDayNow = (): boolean => (typeof deps.anyDay === "function" ? deps.anyDay() : deps.anyDay === true);
   const needConsent = async (uid: string, kind: ConsentKind) => hasConsent(db, uid, kind);
   const consentRequired = { error: "CONSENT_REQUIRED" };
 
@@ -157,6 +160,25 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
       memory: items.map((m) => ({ id: m.id, kind: m.kind, text: m.text, status: m.status })),
       proposals: open.map((p) => ({ id: p.id, kind: p.kind, summary: summarize(p.payload as CoachAction), payload: p.payload })),
     };
+  });
+
+  /** Saludo del coach: varía (nunca el mismo dos veces seguidas), tiene memoria y dice el MISMO «qué sigue» que la tarjeta de Hoy. */
+  app.get("/coach/greeting", async (req) => {
+    const uid = req.userId!;
+    const { desde } = z.object({ desde: z.enum(["hoy", "sesion"]).optional() }).parse(req.query);
+    const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+    const name = ((a?.data ?? {}) as { name?: string }).name ?? null;
+    const cap = (t: string) => t.replace(/^(.)/, (c) => c.toUpperCase());
+    if (desde === "sesion") return { text: cap(`${name ? `${name}, ` : ""}cuéntame qué pasa: si te falta tiempo, no hay una máquina o algo te molesta, lo resolvemos.`) };
+    const state = await todayState(db, uid, now(), anyDayNow());
+    if (desde === "hoy") return { text: state.line ? `${state.line} ¿Cómo llegas?` : "¿Cómo llegas?" };
+    const protectedNow = (await getProtection(db, uid)).mode !== "standard";
+    const [pr] = await db.select().from(userPrefs).where(eq(userPrefs.userId, uid)).limit(1);
+    const g = pickGreeting(`${uid}|${pr?.greetingOpens ?? 0}`, pr?.lastGreeting ?? null);
+    const question = protectedNow ? null : greetingQuestion(await greetingMemory(db, uid, now(), state));
+    await db.insert(userPrefs).values({ userId: uid, numbersVisible: null, lastGreeting: g.id, greetingOpens: 1 })
+      .onConflictDoUpdate({ target: userPrefs.userId, set: { lastGreeting: g.id, greetingOpens: (pr?.greetingOpens ?? 0) + 1 } });
+    return { text: [g.text(name), question ?? state.line].filter(Boolean).join(" ") };
   });
 
   app.post("/coach/consent", async (req) => {
@@ -198,7 +220,7 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
 
     // 4) Contexto mínimo + historial reciente (solo conversaciones guardadas con consentimiento)
     const memoryOn = await hasConsent(db, uid, "coach_memory");
-    const ctx = await buildContext(db, uid, now(), memoryOn, text);
+    const ctx = await buildContext(db, uid, now(), memoryOn, text, anyDayNow());
     // El SERVIDOR reconoce el plato (alias, sin tildes); el modelo solo recibe el resultado y redacta sin cifras.
     const match = matchDish(text);
     const nameOf = (id: string) => NUTRITION_DISHES.find((d) => d.id === id)?.name ?? id;

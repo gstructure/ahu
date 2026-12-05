@@ -104,7 +104,7 @@ export async function alfaMetrics(db: Db, now: Date) {
       eligible: ratio(offers.length, entered.size, "ofertas elegibles / entraron"),
       viewed: ratio(offers.filter((o) => o.shownAt).length, offers.length, "la vieron / elegibles"),
       interested: ratio(offers.filter((o) => o.outcome === "interest").length, offers.filter((o) => o.shownAt).length, "«Me interesaría» / la vieron"),
-      dismissed: ratio(offers.filter((o) => o.outcome === "dismissed").length, offers.filter((o) => o.shownAt).length, "«Seguir con el Alfa» / la vieron"),
+      dismissed: ratio(offers.filter((o) => o.outcome === "dismissed").length, offers.filter((o) => o.shownAt).length, "«Seguir con el piloto» / la vieron"),
       /** Prueba de precio: por precio asignado, cuántas personas la vieron y cuántas dijeron «me interesaría». */
       byPrice: Object.fromEntries(OFFER.prices.map((pr) => {
         const mine = offers.filter((o) => OFFER.priceFor(o.userId) === pr);

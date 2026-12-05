@@ -3,17 +3,17 @@ import { COACH_PROMPT_VERSION, buildSystemPrompt, type CoachPromptContext } from
 
 const base: CoachPromptContext = {
   persona: { name: "Ana", gender: "female", level: "beginner", priorAttempts: "varias", priorReasons: ["no_time"] },
-  today: { letter: "A", exercises: ["Sentadilla goblet"], stage: "A0", weekOfBase: 3, lastSession: null, painHold: false, platesSavedThisWeek: 0 },
+  today: { letter: "A", exercises: ["Sentadilla goblet"], stage: "A0", weekOfBase: 3, lastSession: null, painHold: false, next: { kind: "train", line: "Hoy toca el día de piernas, unos 30 min." }, platesSavedThisWeek: 0 },
   plan: { daysPerWeek: 3, minutes: 30, place: "gym", whoCooks: "yo", hasAcceptedPlan: true },
   recentSessions: { windowDays: 14, completed: 4, partial: 0, notDone: 1, external: 0 },
   memory: [], availableDays: [2, 3, 4], availableMinutes: [20, 30, 45, 60], knownSourceIds: [], knowledge: [], beliefDetected: false, heardBeliefs: [], plate: null,
   relationshipStage: "weeks2_4", foodMode: "plato", engineReference: null, decisionsMade: [], returns: 0, protectionActive: false,
 };
 
-describe("instrucciones del coach (coach-prompt-6)", () => {
+describe("instrucciones del coach (coach-prompt-7)", () => {
   const p = buildSystemPrompt(base);
   it("versión 6 y sin la regla vieja que contradecía al motor", () => {
-    expect(COACH_PROMPT_VERSION).toBe("coach-prompt-6");
+    expect(COACH_PROMPT_VERSION).toBe("coach-prompt-7");
     expect(p).not.toContain("Este Alfa no calcula necesidades personales");
     expect(p).not.toMatch(/Fuera de alcance en el Alfa/);
   });
