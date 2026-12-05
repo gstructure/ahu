@@ -158,3 +158,32 @@ describe("métricas del Alfa: numerador y denominador siempre juntos", () => {
     expect(m.offer.interested).toMatchObject({ numerator: 1, denominator: 1 }); expect(m.offer.byOrigin).toEqual({ A: 0, B: 1 });
   });
 });
+
+describe("v6 · los tres números del lunes (/admin)", () => {
+  it("semana 2, regreso y paso flexible: conteos con su definición, sin datos personales", async () => {
+    await invite(["a@a.co", "b@a.co", "c@a.co", "d@a.co"]);
+    const toks: Record<string, string> = {};
+    for (const e of ["a@a.co", "b@a.co", "c@a.co", "d@a.co"]) toks[e] = await onboard(e);
+    const uid = async (email: string) => (await db.select().from(schema.users).where(eq(schema.users.email, email)))[0]!.id;
+    const plan = async (id: string) => (await db.select().from(schema.plans).where(eq(schema.plans.userId, id)))[0]!.id;
+    const sess = async (email: string, day: string) => { const id = await uid(email); await db.insert(schema.workoutSessions).values({ userId: id, planId: await plan(id), letter: "A", status: "completed", snapshot: {}, startedAt: new Date(`${day}T17:00:00Z`) }); };
+    const accepted = async (email: string, day: string) => { await db.update(schema.events).set({ createdAt: new Date(`${day}T12:00:00Z`) }).where(eq(schema.events.userId, await uid(email))); };
+    // a y b aceptaron hace 10 y 9 días; solo a entrenó entre el día 7 y el 13
+    await accepted("a@a.co", "2026-11-20"); await sess("a@a.co", "2026-11-28");
+    await accepted("b@a.co", "2026-11-21");
+    // c volvió tras un hueco; d no
+    await accepted("c@a.co", "2026-10-01"); await accepted("d@a.co", "2026-10-01");
+    await sess("c@a.co", "2026-11-01"); await sess("c@a.co", "2026-11-08"); await sess("d@a.co", "2026-11-01");
+    expect((await user(toks["c@a.co"]!, "POST", "/events", { name: "comeback_viewed" })).statusCode).toBe(200);
+    const bev = async (email: string, kind: string, day: string) => db.insert(schema.behaviorEvents).values({ userId: await uid(email), kind, day, weekday: 6, daypart: "tarde", dedupeKey: `${kind}::${day}` });
+    await bev("a@a.co", "short_or_home", "2026-11-29"); await bev("b@a.co", "rest", "2026-11-29");
+    const w = (await admin("GET", "/admin/alfa")).json().weekly3;
+    expect(w.week2).toMatchObject({ numerator: 1, denominator: 2 });
+    expect(w.comeback.returned).toMatchObject({ numerator: 1, denominator: 2 });
+    expect(w.comeback.sawScreen).toMatchObject({ numerator: 1, denominator: 2 });
+    expect(w.comeback.sawScreenAndReturned).toMatchObject({ numerator: 1, denominator: 1 });
+    expect(w.flexibleStep).toMatchObject({ numerator: 1, denominator: 2 });
+    expect(JSON.stringify(w)).not.toMatch(/@a\.co|2026-11/); // conteos: ni correos ni fechas de nadie
+  });
+});
+

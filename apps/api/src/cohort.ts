@@ -49,7 +49,33 @@ export async function alfaMetrics(db: Db, now: Date) {
 
   const offers = (await db.select().from(schema.offerState));
   const surveys = await db.select().from(schema.priceSurvey);
-  const behaviors = await db.select({ kind: schema.behaviorEvents.kind, userId: schema.behaviorEvents.userId }).from(schema.behaviorEvents);
+  const behaviors = await db.select({ kind: schema.behaviorEvents.kind, userId: schema.behaviorEvents.userId, day: schema.behaviorEvents.day }).from(schema.behaviorEvents);
+
+  // --- v6 · los tres números que se leen cada lunes (conteos; nunca datos personales) ---
+  const trainedDays = (uid: string) => sess.filter((x) => x.userId === uid && (x.status === "completed" || x.status === "partial" || x.status === "external")).map((x) => localDay(x.startedAt));
+  const ackDays = (uid: string) => ev.filter((e) => e.userId === uid && e.name === "return_ack" && e.dedupeKey?.startsWith("return_ack:")).map((e) => e.dedupeKey!.slice("return_ack:".length));
+  const recordDaysOf = (uid: string) => [...new Set([...trainedDays(uid), ...ackDays(uid)])].sort();
+  // Semana 2: aceptaron su plan hace 8 a 14 días y entrenaron al menos una vez entre el día 7 y el 13 desde que aceptaron.
+  const acceptedOn = new Map<string, string>();
+  for (const e of [...ev].filter((x) => x.name === "plan_accepted").sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) if (!acceptedOn.has(e.userId)) acceptedOn.set(e.userId, localDay(e.createdAt));
+  const week2Pool = [...acceptedOn].filter(([, d]) => d >= addDays(today, -14) && d <= addDays(today, -8));
+  const week2Done = week2Pool.filter(([uid, d]) => trainedDays(uid).some((x) => x >= addDays(d, 7) && x <= addDays(d, 13)));
+  // Regreso: tuvieron un hueco de 3 días o más sin registro (y ya pasó la semana siguiente) y volvieron entre el día 4 y el 10 después de su último registro.
+  const gapPeople = [...entered].map((uid) => {
+    const days = recordDaysOf(uid);
+    const D = days.find((d) => today >= addDays(d, 10) && !days.some((x) => x > d && x <= addDays(d, 3)));
+    return D ? { uid, back: days.some((x) => x >= addDays(D, 4) && x <= addDays(D, 10)) } : null;
+  }).filter((x): x is { uid: string; back: boolean } => x !== null);
+  const sawComeback = new Set(ev.filter((e) => e.name === "comeback_viewed").map((e) => e.userId));
+  // Paso flexible: de los días en que no se hizo la sesión completa, en cuántos se hizo la versión corta o la de casa en vez de nada.
+  const dayKey = (uid: string, d: string) => `${uid}|${d}`;
+  const flexible = new Set(behaviors.filter((b) => b.kind === "short_or_home").map((b) => dayKey(b.userId, b.day)));
+  const notFull = new Set([
+    ...flexible,
+    ...behaviors.filter((b) => b.kind === "rest" || b.kind === "partial_session").map((b) => dayKey(b.userId, b.day)),
+    ...ev.filter((e) => e.name === "life_event").map((e) => dayKey(e.userId, localDay(e.createdAt))),
+    ...ev.filter((e) => e.name === "session_closed" && ((e.props as { status?: string }).status === "partial" || (e.props as { status?: string }).status === "not_done")).map((e) => dayKey(e.userId, localDay(e.createdAt))),
+  ]);
   const reasons = (name: string) => ev.filter((e) => e.name === name).length;
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
   const usage7 = usage.filter((u) => u.createdAt >= weekAgo);
@@ -64,6 +90,16 @@ export async function alfaMetrics(db: Db, now: Date) {
     firstPlateSaved: ratio(savedPlate.size, entered.size, "guardaron su primer plato / entraron"),
     weeklyReview: ratio([...reviewers].filter((u) => hadSunday.some((x) => x.id === u)).length, hadSunday.length, "cerraron su revisión / ya tuvieron su primer domingo"),
     returnNextWeek: ratio(returned.length, closedNextWeek.length, "con actividad la semana siguiente a su primera revisión (ya terminada) / cerraron su primera revisión"),
+    /** Los tres números de cada lunes (encargo v6, bloque 7). Conteos con su definición; sin nombres ni fechas de nadie. */
+    weekly3: {
+      week2: ratio(week2Done.length, week2Pool.length, "de quienes aceptaron su plan hace 8 a 14 días, entrenaron al menos una vez entre el día 7 y el 13 desde que aceptaron / aceptaron hace 8 a 14 días (métrica principal de la cohorte)"),
+      comeback: {
+        returned: ratio(gapPeople.filter((x) => x.back).length, gapPeople.length, "de quienes tuvieron un hueco de 3 días o más sin registro (con la semana siguiente ya cumplida), volvieron entre el día 4 y el 10 / tuvieron ese hueco"),
+        sawScreen: ratio(gapPeople.filter((x) => sawComeback.has(x.uid)).length, gapPeople.length, "vieron la pantalla de regreso / tuvieron ese hueco"),
+        sawScreenAndReturned: ratio(gapPeople.filter((x) => x.back && sawComeback.has(x.uid)).length, gapPeople.filter((x) => sawComeback.has(x.uid)).length, "volvieron / vieron la pantalla de regreso"),
+      },
+      flexibleStep: ratio([...flexible].length, notFull.size, "días-persona en que se hizo la versión corta o la de casa / días-persona en que no se hizo la sesión completa (versión corta o de casa, descanso, sesión parcial o sin hacer, o «Se me complicó el día»)"),
+    },
     /** Embudo: cuántas de las personas que entraron llegaron a cada paso. Solo conteos de eventos cerrados (sin texto libre). */
     funnel: {
       splashViewed: ratio(usersWith("splash_viewed").size, entered.size, "vieron la pantalla de inicio / entraron"),

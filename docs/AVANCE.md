@@ -249,3 +249,57 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 **Qué cambió.** El manual del coach pasa a v0.3 con el anexo 17b dentro. El coach de muestra (el de la vista previa) responde con las frases nuevas: al regreso lo describe («Volviste, y eso es lo que mueve el plan…»), a «hoy solo pude 15 minutos» le dice «¡Dale! Son 15 minutos, y lo damos todo.», y al antojo lo trata como normal y sin culpa. Los textos de la app que celebraban ahora describen lo que hiciste: al cerrar un entreno ves «Esta piedra es tu entreno de hoy.»
 **Cómo probar.** (1) Coach → escribe «Hoy solo pude 15 minutos», «Tengo ganas de una hamburguesa con papas» y «Volví después de un mes. Me da vergüenza.»: ninguna respuesta dice «me alegra», «trampa» ni «sesión A». (2) Termina un entreno: el cierre dice «Entreno hecho» y «Esta piedra es tu entreno de hoy.» (3) Revisa `docs/MUESTRA_VOZ.md`: las 20 respuestas y, arriba, las cinco frases del CTO que esperan tu voz. (4) `pnpm lint:lang` falla si alguien escribe una de las frases vetadas.
 **Lo que necesito de ti.** Calificar las 20 respuestas de `docs/MUESTRA_VOZ.md` y dar tu voz a las cinco frases pendientes. La corrida con el modelo real (`pnpm coach:eval` con AWS) sigue siendo tuya.
+
+## v6 · Bloque 7 — Medir antes de seguir, y cierre de la v6
+**Qué cambió.** `/admin` muestra «Los tres números del lunes»: semana 2 (entrenaron al menos una vez), regreso (volvieron tras un hueco de 3 días o más y cuántos vieron la pantalla de regreso) y paso flexible (versión corta o de casa en vez de nada). La prueba de comprensión pasa a ocho tareas. Hay una prueba completa con dos perfiles: Andrea y «pierde el lunes, vuelve el jueves».
+**Cómo probar.** (1) Abre `/admin`, escribe la clave de administración y entra: arriba de las métricas está «Los tres números del lunes», con «N de M · %» en cada fila; pasa el cursor sobre una fila para leer su definición. (2) Con una cuenta de prueba que no entrena unos días, entra a Hoy: ves «Hoy, tu primer paso es este: 10 minutos…». Toca «Hoy no, pero ya volví» y vuelve a `/admin`: «Regreso: vieron la pantalla de regreso» sube. (3) Para la prueba con personas, sigue `docs/PRUEBA_COMPRENSION.md` (tareas 6 a 8 nuevas).
+
+### Lista punto por punto de la revisión 15 (qué cambió)
+«Hecho» = está en la app y con pruebas. «Parcial» = una parte falta y se dice cuál. «Beta» = queda para después de ver a personas reales.
+
+| # | Hallazgo de la revisión 15 | Estado | Dónde / qué falta |
+| --- | --- | --- | --- |
+| 1–10 | El problema, para quién, valor primero, otras apps y diferencia de Ahú | Hecho (lineamiento) | Sin código propio: guían las decisiones 3 y 4 (valor primero = entrenar y retomar; bloque 4) |
+| 11 | Un elemento por pantalla; dónde compiten dos acciones | Hecho | Un solo botón rosa por pantalla, comprobado en los e2e |
+| 12 | ¿Se anticipa qué pasará al tocar? | Parcial | Los botones dicen lo que hacen («Empezar 10 minutos», «Hoy no, pero ya volví»); falta revisarlo con personas |
+| 13 | Tres lugares que faltan en las cuatro puertas | Hecho | «Mis platos» vive en Comer; «Mi semana» y «Acerca de Ahú» en Yo (bloques 1 y 3) |
+| 14 | Nombres que solo entiende el equipo | Hecho | Días por foco («día de pierna») con duración del motor; sin «sesión A/B»; etiquetas internas purgadas con una prueba que recorre las pantallas (bloque 3 y 6) |
+| 15 | Exigir recordar la pantalla anterior (Comer, paso 3) | Hecho | El plato pequeño acompaña el paso 3 (bloque 1) |
+| 16 | Entrar directo a Comer o Coach; saludo que suena a sistema | Hecho | Saludo variado, con nombre una vez y memoria (molestia, última sesión, experimento, regreso) (bloque 3) |
+| 17 | Volver, cambiar de pestaña o volver mañana | Hecho | La guía de Comer guarda plato y paso en el servidor (v5-b10) |
+| 18 | Hoy tras entrenar: dos «qué sigue» | Hecho | Una sola fuente para la tarjeta, la línea y el saludo (bloque 3) |
+| 19 | Tu primera semana | Hecho | Nombres por foco y duración real; fuera «Hasta 45 minutos» y «Semana 1 de base» (bloque 3) |
+| 20 | Sesión: salidas, pausa, molestia, cierre | Hecho | Cambiar ejercicio, abrir en el primer ejercicio sin terminar, «Algo me duele» por zona y tipo, cierre de una pregunta, pausa en la zona del pulgar (bloque 2) |
+| 20b | Demostración sin videos: dibujos y ficha | Parcial | Las fichas y los dibujos existen pero solo se muestran los que R-01 aprueba en `/admin`; hoy hay 3 de 26 aprobadas |
+| 21 | Comer enseña poco y a veces mal | Hecho | Análisis por partes con rango, modificadores y «todavía no lo tengo» sin cifras; Mano sin gramos; Macros y Calorías explican cada parte (bloque 1). Contenido nuevo `pending` en R-01 |
+| 22 | Coach | Hecho | Botones de acción, saludo, voz v0.3 y guardias nuevas (bloques 3, 5 y 6) |
+| 23 | Yo | Hecho | «Tu base» con piedras ligadas a conductas y registro descriptivo al tocar (bloque 5b) |
+| 24 | Revisión semanal: ¿se aplicó el ajuste? | Parcial | El experimento elegido aparece como «Desde esta semana: …» y se cierra con su resultado; falta mostrar que un cambio de días se aplicó (bloque 5b) |
+| 25 | Teléfono pequeño y texto ampliado | Hecho | Medidas en rem y prueba al 200 % a 360 px (bloque 3) |
+| 26 | Sin color | Hecho | Piedras y estados distinguibles sin color (v5) |
+| 27 | Íconos e ilustraciones | Parcial | El plato tiene zonas tocables por mano y por parte; faltan los dibujos de ejercicios aprobados (ver 20b) |
+| 28 | Teclado y lector de pantalla | Hecho | Leyenda por pregunta, foco al título, avisos una vez (v5-b8; se mantiene) |
+| 29 | Qué se mueve mientras llegan los datos | Hecho | La pregunta del día y las partes no mueven el botón principal |
+| 30 | Lo que se repite | Hecho | Aviso de IA, «Yo», nombre y cierre dichos una sola vez (bloque 3) |
+| 31 | Controles consistentes | Parcial | Sesión y Hoy ya comparten tamaños y posiciones; falta revisar Yo y Coach con personas |
+| 32 | Perdió el lunes y hoy es miércoles | Hecho | Pantalla de regreso y «Entrenar hoy de todas formas»; probado en la API con reloj simulado, no en navegador (bloque 4) |
+| 33 | 15 minutos, máquina ocupada o lugar distinto | Hecho | Cambiar ejercicio por equivalente, versión en casa en cada sesión de cada plan e interruptor «Entreno en casa» (bloque 2) |
+| 34 | Ingredientes que no reconoce; plato que no está | Hecho | Fragmento por fragmento («reconocida», «todavía no lo tengo», «¿qué quisiste decir?»); tarjeta del coach con dos opciones y aviso «Ya tengo el …» (bloque 1) |
+| 35 | «Ya lo comí» guardó y falló la confirmación | Beta | Hay que cortar la red en la versión con servidor; no se puede en la vista previa |
+| 36 | Se cae la conexión o el coach tarda | Beta | Igual: se prueba con el servidor real |
+| 37 | Cerró la app durante una sesión | Hecho | La sesión se retoma en el primer ejercicio sin terminar (bloque 2) |
+| 38 | Avisos y permisos donde se decide | Parcial | El aviso del coach aparece una vez, donde se activa; el resto de avisos de entorno están en «Acerca de Ahú» |
+| 39 | Qué es evidencia y qué es hipótesis | Beta | Ninguna observación con personas todavía: depende de la prueba de comprensión y la cohorte (fundador) |
+| 40 | Encontró el botón, entendió la decisión o la aplicó fuera | Beta | Lo mide la prueba de comprensión (tareas 1 a 8) |
+| 41 | Partes que dependen de que alguien explique la app | Hecho | Nombres por foco, duración real, línea de 15 minutos y «Acerca de Ahú» (bloque 3) |
+| 42 | Cuenta nueva, semana a medias y regreso después de varios días | Hecho | Los seis estados de Hoy y los dos perfiles de la prueba completa (bloques 3, 4 y 7) |
+| 43 | Qué revertiríamos y qué lo activaría | Beta | Se decide con los tres números del lunes |
+| 44 | Problemas que intentamos resolver con texto | Parcial | Las etiquetas y frases vetadas están en `lint:lang`; faltan los que solo aparecen al usar la app |
+| 45 | ¿Puede completar todo y seguir con el mismo problema? (Comer) | Hecho | Ahora cada parte tiene su cifra o su «todavía no lo tengo»; el total avisa lo que no suma (bloque 1) |
+| 46 | Dónde trabajamos más para Ahú que para la persona | Parcial | Se quitaron preguntas del onboarding («¿Quién cocina?»); peso, estatura, cintura y creencias siguen allí (ver DECISIONES, 5b) |
+
+**Las cinco decisiones prioritarias:** 1 (Comer enseña algo verdadero), 2 (sesión que aguanta la vida real), 3 (un solo «qué sigue») y 4 (valor primero) están hechas; la 5 (prueba de comprensión y cohorte con la métrica «entrena en la semana 2») depende de ti y ya tiene su número en `/admin`.
+
+**Capa conductual (revisión 16).** Hecho: los ocho eventos, el regreso, el domingo funcional con experimento, las piedras ligadas a conductas y el coach que describe y no elogia (bloques 5 y 6). Beta, a propósito: patrones, planes «si pasa X, hago Y», «2 días fijos y 2 de bonus» y «Pídelo así».
+
+**Lo que queda de tu lado.** R-01: platos nuevos, líneas de Macros y Calorías, fichas y dibujos de ejercicios y versión en casa. Voz: las cinco frases del CTO y las 20 respuestas de `docs/MUESTRA_VOZ.md`. Prueba de comprensión con cinco personas y la cohorte de 10 a 30. Llaves de AWS Bedrock para el coach real. Después de esto, la v6 se congela.

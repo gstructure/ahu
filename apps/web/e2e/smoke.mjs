@@ -762,6 +762,7 @@ if (ADMIN_KEY) {
   await page.getByText(/Invitaciones nuevas: 2/).waitFor();
   ok("panel: invitar personas y verlas en la cohorte", await page.getByText("nueva@ahu.test").waitFor({ timeout: 5000 }).then(() => true, () => false));
   const txt = await page.getByTestId("admin-panel").innerText();
+  ok("panel: «Los tres números del lunes» (semana 2, regreso y paso flexible) con conteos", await page.getByTestId("admin-tres").isVisible() && (await page.getByTestId("admin-semana2").innerText()).includes(" de ") && (await page.getByTestId("admin-flexible").innerText()).includes(" de ") && (await page.getByTestId("admin-regreso").innerText()).includes(" de "));
   ok("panel: encuesta de precio agregada (medianas en USD, sin texto libre)", await page.getByTestId("price-survey-admin").isVisible() && /USD 7,00/.test(await page.getByTestId("price-survey-admin").innerText()));
   ok("panel: métricas con numerador «de» denominador y aviso de que no miden eficacia", /Entraron\s*\d+ de \d+/.test(txt) && /no miden eficacia clínica/.test(txt));
   const fichasTxt = await page.getByTestId("admin-fichas").innerText();

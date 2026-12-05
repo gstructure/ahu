@@ -151,7 +151,7 @@ export type GoalPreview = { ok: false; reason: string } | {
 };
 
 /** Eventos de embudo (lista cerrada, sin texto libre). Nunca rompen la pantalla. */
-export const trackEvent = (body: { name: "splash_viewed" | "plan_viewed" } | { name: "onboarding_step_completed"; step: "cuentame" | "historia" | "contexto" | "semana" | "antes" }): void => {
+export const trackEvent = (body: { name: "splash_viewed" | "plan_viewed" | "comeback_viewed" } | { name: "onboarding_step_completed"; step: "cuentame" | "historia" | "contexto" | "semana" | "antes" }): void => {
   api("/events", { method: "POST", body }).catch(() => undefined);
 };
 
