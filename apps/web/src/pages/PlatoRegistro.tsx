@@ -27,7 +27,8 @@ const MORE_DRINKS: typeof DRINKS = [{ key: "jugo_stevia", label: "Jugo sin azúc
 const drinkKey = (b: Sel["beverage"] | undefined): string | null => !b || b.status === "unset" ? null : b.status === "none" ? "none" : b.status === "unknown" ? "unknown" : b.id === "jugo" && b.stevia ? "jugo_stevia" : String(b.id);
 
 /** Registrar un plato: una sola pantalla (tamaño, yapas, bebida y tu plato medido con la mano). */
-export default function PlatoRegistro({ cat, sel, firstTime, onSel, onBack, onLearn }: { cat: NutCatalog; sel: Sel; firstTime: boolean; onSel: (s: Sel) => void; onBack: () => void; onLearn: () => void }) {
+export default function PlatoRegistro({ cat, sel, firstTime: firstTimeProp, onSel, onBack, onLearn }: { cat: NutCatalog; sel: Sel; firstTime: boolean; onSel: (s: Sel) => void; onBack: () => void; onLearn: () => void }) {
+  const [firstTime] = useState(firstTimeProp); // se fija al abrir: guardar el plato no debe quitarle el aviso en esta misma pantalla
   const qc = useQueryClient();
   const dish = cat.dishes.find((d) => d.id === sel.dishId);
   const keyRef = useRef(newKey()); const selJson = JSON.stringify(sel);
