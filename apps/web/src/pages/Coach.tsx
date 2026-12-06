@@ -11,7 +11,7 @@ const Aprender = lazy(() => import("./Aprender"));
 import { Choice, ErrorBox, Loading } from "../ui";
 
 type Item =
-  | { id: string; role: "user" | "coach"; text: string; plateCard?: import("../api").PlateCardT | null; plateHint?: import("../api").PlateHint | null; action?: { label: string; to: string } | null; knowledgeCard?: { id: string; title: string; verdict: string | null; short: string; kind: string } | null }
+  | { id: string; role: "user" | "coach"; text: string; failed?: boolean; plateCard?: import("../api").PlateCardT | null; plateHint?: import("../api").PlateHint | null; action?: { label: string; to: string } | null; knowledgeCard?: { id: string; title: string; verdict: string | null; short: string; kind: string } | null }
   | { id: string; role: "safety"; text: string; resources: HelpResource[]; disclaimer: string | null };
 
 let seq = 0; const uid = () => `l${++seq}`;
@@ -54,8 +54,14 @@ function Hablar() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["coach"] }); },
   });
   const send = useMutation({
-    mutationFn: (text: string) => api<CoachReply>("/coach/message", { method: "POST", body: { text } }),
-    onMutate: (text) => { setSendError(null); setItems((l) => [...(l ?? []), { id: uid(), role: "user", text }]); setDraft(""); },
+    mutationFn: (v: { text: string; id?: string }) => api<CoachReply>("/coach/message", { method: "POST", body: { text: v.text } }),
+    // El mensaje de la persona se ve apenas lo envía y nunca desaparece: si falla, se queda con «No se envió · Reintentar».
+    onMutate: (v) => {
+      setSendError(null); setDraft("");
+      const id = v.id ?? uid();
+      setItems((l) => v.id ? (l ?? []).map((m) => m.id === id ? { ...m, failed: false } : m) : [...(l ?? []), { id, role: "user", text: v.text }]);
+      return { id };
+    },
     onSuccess: (r) => {
       if (r.kind === "reply") {
         setItems((l) => [...(l ?? []), { id: uid(), role: "coach", text: r.text, plateCard: r.plateCard, plateHint: r.plateHint, action: r.action ?? null, knowledgeCard: r.knowledgeCard ?? null }]);
@@ -67,7 +73,12 @@ function Hablar() {
         setProposals([]); setCandidates([]); qc.invalidateQueries({ queryKey: ["protection"] }); qc.invalidateQueries({ queryKey: ["coach"] });
       }
     },
-    onError: (e, text) => { setSendError(friendlyError(e)); setItems((l) => (l ?? []).slice(0, -1)); setDraft(text); if (e instanceof ApiError && e.code === "CONSENT_REQUIRED") refetch(); },
+    onError: (e, _v, ctx) => {
+      // Solo se explica aparte lo que la persona puede entender y no se arregla reintentando (límite diario, ir muy rápido).
+      setSendError(e instanceof ApiError && (e.code === "COACH_DAILY_LIMIT" || e.status === 429) ? friendlyError(e) : null);
+      setItems((l) => (l ?? []).map((m) => m.id === ctx?.id && m.role === "user" ? { ...m, failed: true } : m));
+      if (e instanceof ApiError && e.code === "CONSENT_REQUIRED") refetch();
+    },
   });
   const accept = useMutation({
     mutationFn: (p: CoachProposal) => api(`/coach/proposals/${p.id}/accept`, { method: "POST", idempotencyKey: (keys.current[p.id] ??= newKey()) }),
@@ -120,7 +131,7 @@ function Hablar() {
           <p className="coach-sub">O empieza por aquí</p>
           <div className="atajos">
             {st.starters.map((x) => (
-              <button key={x.id} type="button" disabled={send.isPending} onClick={() => send.mutate(x.label)}><span className="punto" style={{ background: x.color }} aria-hidden="true" /><span>{x.label}</span></button>
+              <button key={x.id} type="button" disabled={send.isPending} onClick={() => send.mutate({ text: x.label })}><span className="punto" style={{ background: x.color }} aria-hidden="true" /><span>{x.label}</span></button>
             ))}
           </div>
         </section>
@@ -136,6 +147,9 @@ function Hablar() {
               {m.text}
               {m.role === "coach" && m.action && <Link className="coach-accion" to={m.action.to} data-testid="coach-boton">{m.action.label}</Link>}
             </div>
+            {m.role === "user" && m.failed && (
+              <p className="no-enviado" role="alert" data-testid="no-enviado">No se envió · <button type="button" className="link-btn" data-testid="reintentar" disabled={send.isPending} onClick={() => send.mutate({ text: m.text, id: m.id })}>Reintentar</button></p>
+            )}
             {m.role === "coach" && m.plateCard && <PlateCard card={m.plateCard} />}
             {m.role === "coach" && m.plateHint && <PlateHintView hint={m.plateHint} />}
             {m.role === "coach" && m.knowledgeCard && (
@@ -187,7 +201,7 @@ function Hablar() {
           <button className="btn primary" disabled={consent.isPending} onClick={() => consent.mutate({ kind: "coach_ai", accepted: true })}>Activar coach con IA</button>
         </section>
       )}
-      <form className="coach-campo" onSubmit={(e) => { e.preventDefault(); if (!draft.trim() || send.isPending || !hasConsent) return; send.mutate(draft.trim()); }}>
+      <form className="coach-campo" onSubmit={(e) => { e.preventDefault(); if (!draft.trim() || send.isPending || !hasConsent) return; send.mutate({ text: draft.trim() }); }}>
         <label className="campo-pildora">
           <span className="sr-only">Escribe tu mensaje</span>
           <input type="text" ref={msgRef} maxLength={1500} value={draft} placeholder="Escríbele a tu coach" onChange={(e) => setDraft(e.target.value)} autoComplete="off" />

@@ -6,7 +6,7 @@ import type { LlmProvider, LlmRequest, LlmResult } from "./llm.ts";
  * petición del coach, la valida con topes estrictos y la reenvía a Bedrock con su propio rol. El motor, la guardia y las
  * reglas de seguridad siguen corriendo en el navegador; aquí solo viaja la llamada al modelo.
  */
-export const RELAY_LIMITS = { maxMessages: 40, maxTextChars: 4000, maxSystemChars: 24000, maxTotalChars: 40000, maxTokens: 800 } as const;
+export const RELAY_LIMITS = { maxMessages: 40, maxTextChars: 4000, maxSystemChars: 40000, maxTotalChars: 60000, maxTokens: 800 } as const;
 
 const schema = z.object({
   system: z.string().min(1).max(RELAY_LIMITS.maxSystemChars),

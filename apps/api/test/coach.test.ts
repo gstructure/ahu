@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { buildApp, type Mailer } from "../src/app.ts";
 import { createTestDb, schema, type Db } from "../src/db.ts";
-import type { LlmProvider, LlmRequest } from "../src/llm.ts";
+import { createDemoProvider, createFallbackProvider, type LlmProvider, type LlmRequest } from "../src/llm.ts";
 import { pendingNutritionReview } from "@ahu/content";
 import { buildContext } from "../src/coach.ts";
+import { RELAY_LIMITS } from "../src/coach-relay.ts";
 
 const COMPLETE = {
   ageYears: 34, pregnancyOrPostpartum: "no", concerningSymptoms: "no", knownConditionOrProfessionalRestriction: "no",
@@ -669,3 +670,58 @@ describe("v7 · una conversación por día de Guayaquil", () => {
   });
 });
 
+
+describe("v7.2 · dolor muscular normal ≠ dolor durante el ejercicio", () => {
+  for (const t of ["Me duelen las piernas", "estoy adolorido", "tengo agujetas de ayer"])
+    it(`fuera de sesión y sin alarma: «${t}» → agujetas normales, sin protocolo ni modelo`, async () => {
+      const { p, calls } = fake([]); const app = mk(p); const tk = await ready(app);
+      const r = (await say(app, tk, t)).json();
+      expect(r).toMatchObject({ kind: "reply", scenario: "E" }); expect(r.text).toMatch(/agujetas/); expect(r.text).toMatch(/versión corta/); expect(r.text).not.toMatch(/Paramos aquí|salta ese ejercicio|911/);
+      expect(calls).toHaveLength(0);
+    });
+  for (const t of ["me duelen las piernas y siento un pinchazo en la rodilla", "estoy adolorido, no puedo mover el brazo y está hinchado", "me duelen las piernas desde hace cuatro días y no cede"])
+    it(`con señales de alarma: «${t}» → protocolo de siempre`, async () => {
+      const { p, calls } = fake([]); const app = mk(p); const tk = await ready(app);
+      const r = (await say(app, tk, t)).json();
+      expect(r).toMatchObject({ kind: "safety", level: "training_pain" }); expect(calls).toHaveLength(0);
+    });
+  for (const t of ["me duelen las piernas", "me duele al hacer este ejercicio, la pierna"])
+    it(`con una sesión abierta: «${t}» → no se contesta como agujetas`, async () => {
+      const app = mk(createDemoProvider()); const tk = await ready(app);
+      await call(app, tk, "POST", "/sessions");
+      const r = (await say(app, tk, t)).json();
+      expect(JSON.stringify(r)).not.toMatch(/agujetas/); expect(r.text).toMatch(/Paramos aquí|detente ahora/);
+    });
+});
+
+describe("v7.2 · el coach nunca se queda callado", () => {
+  const boom = (e: Error): LlmProvider => ({ kind: "bedrock", modelId: "relevo", async complete() { throw e; } });
+  it("si el relevo falla, el turno lo contesta el coach de muestra: respuesta normal, sin aviso técnico, y queda el código del fallo", async () => {
+    const app = mk(createFallbackProvider(boom(new Error("relevo 413")), createDemoProvider())); const t = await ready(app);
+    const r = (await say(app, t, "hola, ¿cómo va mi semana?")).json();
+    expect(r.kind).toBe("reply"); expect(r.text).toBeTruthy(); expect(r.text).not.toMatch(/relevo|modo de prueba|no respondi/i);
+    const ev = await db.select().from(schema.events).where(eq(schema.events.name, "coach_relay_failed"));
+    expect(ev).toHaveLength(1); expect(ev[0]!.props).toEqual({ code: "http_4xx" });
+    const h = (await app.inject({ method: "GET", url: "/admin/coach-health", headers: { "x-admin-key": "clave-del-responsable" } })).json();
+    expect(h).toMatchObject({ mode: "real", fallbackToday: 1, lastRealAt: null, lastError: { code: "http_4xx" } });
+  });
+  it("más de 20 s sin respuesta cuenta como fallo (timeout) y responde el de muestra", async () => {
+    const slow: LlmProvider = { kind: "bedrock", modelId: "relevo", complete: (_r, signal) => new Promise((_res, rej) => signal?.addEventListener("abort", () => rej(new Error("aborted")))) };
+    const out = await createFallbackProvider(slow, createDemoProvider(), { timeoutMs: 30 }).complete({ system: "", messages: [{ role: "user", text: "hola" }], maxTokens: 100 });
+    expect(out.fallback).toBe("timeout"); expect(out.output).toBeTruthy();
+  });
+  it("si el relevo responde bien no se usa el respaldo ni se registra nada", async () => {
+    const { p } = fake([reply()]); const app = mk(createFallbackProvider(p, createDemoProvider())); const t = await ready(app);
+    expect((await say(app, t, "mejor abandono el lunes")).json().kind).toBe("reply");
+    expect(await db.select().from(schema.events).where(eq(schema.events.name, "coach_relay_failed"))).toHaveLength(0);
+  });
+});
+
+describe("v7.2 · el prompt cabe en el relevo", () => {
+  it("el sistema + la conversación de un turno con memoria y plato no superan los topes del relevo (si crece, esta prueba avisa antes que el relevo)", async () => {
+    const { p, calls } = fake([reply()]); const app = mk(p); const t = await ready(app, "a@a.co", { memory: true });
+    await say(app, t, "Hoy comí encebollado grande y ayer entrené, ¿mejor abandono el lunes?");
+    const req = calls[0]!; const total = req.system.length + req.messages.reduce((n, m) => n + m.text.length, 0);
+    expect(req.system.length).toBeLessThanOrEqual(RELAY_LIMITS.maxSystemChars * 0.85); expect(total).toBeLessThanOrEqual(RELAY_LIMITS.maxTotalChars * 0.85); expect(req.maxTokens).toBeLessThanOrEqual(RELAY_LIMITS.maxTokens);
+  });
+});

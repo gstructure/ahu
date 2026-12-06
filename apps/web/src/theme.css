@@ -403,3 +403,7 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 [tabindex="-1"]:focus { outline: none; }
 input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* v7.2: el mensaje que no se pudo enviar se queda en la conversación con su reintento. */
+.coach .no-enviado { align-self: flex-end; margin: 2px 4px 0; font-size: .875rem; color: var(--texto-2); }
+.coach .no-enviado .link-btn { display: inline; min-height: 44px; padding: 0 4px; color: var(--menta, var(--texto)); text-decoration: underline; font-weight: 700; }

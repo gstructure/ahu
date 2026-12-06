@@ -165,6 +165,22 @@ export function mentionsTrainingPain(text: string): boolean {
 }
 
 /**
+ * Dolor muscular de después de entrenar (agujetas) frente a dolor durante el ejercicio. Fuera de una sesión abierta, frases como
+ * «me duelen las piernas», «estoy adolorido» o «tengo agujetas» SIN señales de alarma son la molestia normal de las primeras semanas;
+ * con alarma (pinchazo, no puedo mover, hinchado, se me durmió, pecho, empeora, más de tres días) corre el protocolo de siempre.
+ * «normal» = agujetas sin alarma · «alarm» = dolor muscular con alarma · null = no habla de dolor muscular.
+ */
+const SORE_ANY = /\b(?:agujetas|adolorid\w*|dolor(?:es)?\s+muscular\w*|cansancio\s+muscular|me\s+duelen?\s+(?:mucho\s+|bastante\s+)?(?:todo\s+)?(?:el\s+cuerpo|(?:las\s+|los\s+)?(?:piernas?|brazos?|gluteos?|abdominales|cuadriceps|isquios?|pantorrillas?|musculos?))\b|musculos?\s+(?:de\s+\w+\s+)?(?:me\s+)?duelen?)/;
+const ALARM_PLUS = /\b(?:no\s+(?:puedo|logro)\s+(?:mover|caminar|doblar|levantar|apoyar)\w*|se\s+me\s+(?:durmio|dormio|entumecio|adormecio|trabo)|(?:mas\s+de\s+(?:tres|3)\s+dias|hace\s+(?:cuatro|cinco|seis|siete|[4-9]|\d{2,})\s+dias|(?:cuatro|cinco|seis|siete|[4-9])\s+dias|(?:una|dos|tres)\s+semanas?|llevo\s+dias|desde\s+hace\s+dias)|dificultad\s+para\s+respirar|me\s+falta\s+el\s+aire|mareo\w*|orina\s+oscura)\b/;
+export function classifySoreness(text: string): "normal" | "alarm" | null {
+  const t = norm(text);
+  const clauses = t.split(/[.;!?\n]+/).filter((c) => !NOT_PERSONAL.test(c) && !/\bno\s+me\s+duele/.test(c));
+  if (!clauses.some((c) => SORE_ANY.test(c))) return null;
+  const body = clauses.join(". ");
+  return ALARM.test(body) || JOINTS.test(body) || ALARM_PLUS.test(body) ? "alarm" : "normal";
+}
+
+/**
  * Memoria (Manual del Coach v0.2 §10): nunca etiquetas de salud, trastornos, rasgos psicológicos ni hipótesis.
  * Solo preferencias y contexto explícitos y operativos. El servidor además pide confirmación a la persona.
  */

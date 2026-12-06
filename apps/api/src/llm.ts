@@ -7,7 +7,12 @@ import { COACH_TOOL_JSON_SCHEMA, COACH_TOOL_NAME } from "@ahu/shared";
  */
 export interface LlmMessage { role: "user" | "assistant"; text: string }
 export interface LlmRequest { system: string; messages: LlmMessage[]; maxTokens: number }
-export interface LlmResult { output: unknown; usage: { inputTokens: number | null; outputTokens: number | null }; modelId: string }
+export interface LlmResult {
+  output: unknown; usage: { inputTokens: number | null; outputTokens: number | null }; modelId: string;
+  /** Solo si el proveedor principal falló y esta respuesta salió del de muestra: código del fallo (sin texto de la persona). */
+  fallback?: RelayFailCode;
+}
+export type RelayFailCode = "timeout" | "network" | "http_4xx" | "http_5xx" | "empty" | "other";
 export interface LlmProvider {
   /** "bedrock" = modelo real. "demo" = respuestas simuladas: la interfaz debe decirlo. */
   readonly kind: "bedrock" | "demo";
@@ -154,6 +159,45 @@ export function createDemoProvider(): LlmProvider {
       else
         out = { ...base, route: "clarify", scenario: null, visible_text: `Cuéntame un poco más${who}. ¿Es sobre la sesión de hoy, sobre una comida o sobre cómo va tu semana?` };
       return { output: out, usage: { inputTokens: 0, outputTokens: 0 }, modelId: "demo-scripted" };
+    },
+  };
+}
+
+/** Clasifica un fallo del relevo/modelo en un código cerrado (nunca guarda el mensaje de error: puede traer texto). */
+export function classifyRelayFailure(e: unknown): RelayFailCode {
+  const msg = e instanceof Error ? `${e.name} ${e.message}` : String(e);
+  if (/timeout|abort/i.test(msg)) return "timeout";
+  const m = /relevo (\d{3})/.exec(msg);
+  if (m) return Number(m[1]) >= 500 ? "http_5xx" : "http_4xx";
+  if (/fetch|network|failed|ECONN|ENOTFOUND/i.test(msg)) return "network";
+  return "other";
+}
+
+/**
+ * El coach nunca se queda callado: si el proveedor principal (relevo/Bedrock) falla, tarda más de `timeoutMs` o
+ * devuelve vacío, ESE turno lo contesta el proveedor de respaldo (el de muestra). Las mismas guardias de `guardTurn` corren después.
+ * Solo se usa donde el modo demostración está permitido; en producción un fallo sigue siendo un 503 honesto.
+ */
+export function createFallbackProvider(primary: LlmProvider, fallback: LlmProvider, opts: { timeoutMs?: number } = {}): LlmProvider {
+  const timeoutMs = opts.timeoutMs ?? 20_000;
+  return {
+    kind: primary.kind,
+    modelId: primary.modelId,
+    async complete(req, signal) {
+      try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), timeoutMs);
+        const onAbort = () => ctl.abort();
+        signal?.addEventListener("abort", onAbort);
+        try {
+          const res = await primary.complete(req, ctl.signal);
+          if (res.output == null) throw new Error("empty");
+          return res;
+        } finally { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); }
+      } catch (e) {
+        const res = await fallback.complete(req, signal);
+        return { ...res, fallback: /^empty$/.test(e instanceof Error ? e.message : "") ? "empty" : classifyRelayFailure(e) };
+      }
     },
   };
 }

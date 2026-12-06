@@ -351,3 +351,14 @@ Los ocho puntos, con su captura de antes y después (`docs/diseno/v7/resultado/v
 8. **Regresión visual** dentro de `e2e:bundle`: las seis pantallas contra `Ahu_18b_capturas/` (luminancia por bloques, diferencias 0,05–0,12) y comprobaciones de que Hoy, Yo y Coach caben a 390×844 y Comer nunca muestra «PASO 1 DE 3».
 
 Verificación: `pnpm test` (API 327, engine 462, web 33, content 29), `typecheck`, `lint:lang`, `e2e:bundle` 223/223, `e2e:preview` 35/35.
+
+## v7.2 · Bloque 1 — Coach que nunca se queda callado
+Cómo verlo en la vista previa (cuenta con plan aceptado y coach activado): toca **Coach** y escribe «Me duelen las piernas» → el coach explica que son agujetas, normal en las primeras semanas, dice qué toca hoy y ofrece la versión corta o descansar (nada de «Paramos aquí, salta ese ejercicio»). Escribe «Me duelen las piernas y siento un pinchazo en la rodilla» → aparece el aviso de dolor de siempre. Si empiezas una sesión (**Hoy → Empezar**) y desde ahí escribes «me duele al hacer este ejercicio», sí te dice que pares. Para ver el reintento: apaga el internet del teléfono, escribe un mensaje y envía → tu mensaje se queda con «No se envió · Reintentar»; enciende el internet y toca **Reintentar**.
+
+**Qué revisar si el coach real no responde** (en palabras simples):
+1. Entra a `/admin` con tu clave y mira el bloque **Coach**. «Qué coach usa» dice si la vista previa habla con el modelo real o con el de muestra. Si dice «El de muestra», falta la dirección del relevo (`VITE_COACH_RELAY_URL` en Amplify).
+2. Si dice «El real» pero **«Turnos de hoy con el coach de muestra por un fallo»** sube, el relevo está fallando y la persona recibió igual una respuesta (la del coach de muestra). El **último error** dice por qué: `http_4xx` = el relevo rechazó el mensaje (casi siempre por tamaño: vuelve a desplegar el relevo), `http_5xx` o `network` = AWS o la red caídos, `timeout` = tardó más de 20 segundos.
+3. Cuando cambien los topes del relevo (como en este bloque, de 24.000 a 40.000 caracteres) hay que volver a desplegarlo: `AHU_COACH_MODEL_ID=us.anthropic.claude-sonnet-4-6 pnpm --filter @ahu/infra coach-preview:deploy`, con tus credenciales de AWS solo en tu terminal.
+4. «Última respuesta del coach real» debe tener una hora de hoy después de desplegar y probar un mensaje.
+
+Pruebas: motor (3 frases normales + 5 con alarma + 4 que no son dolor muscular), API (3 normales en día libre, 3 con alarma, 2 con sesión abierta, relevo que falla → respuesta normal + evento + `/admin`, timeout, relevo sano no usa respaldo, el prompt cabe en el relevo), web (fetch caído y 502), e2e (envío caído → «No se envió · Reintentar» → reintento).

@@ -317,6 +317,17 @@ await page.getByTestId("atajos").getByRole("button", { name: "Comí fuera de lo 
 await page.locator(".bubble.coach").first().waitFor();
 ok("coach: un atajo se envía como mensaje y los atajos desaparecen al empezar", (await page.getByTestId("atajos").count()) === 0 && await page.locator(".bubble.user", { hasText: "Comí fuera de lo normal" }).isVisible());
 
+// v7.2: si el envío falla (sin conexión), el mensaje de la persona NO desaparece: se queda con «No se envió · Reintentar» y el reintento lo reenvía.
+await page.route("**/coach/message", (r) => r.abort());
+await page.getByLabel("Escribe tu mensaje").fill("Hola, ¿qué toca mañana?");
+await page.getByRole("button", { name: "Enviar" }).click();
+await page.getByTestId("no-enviado").waitFor();
+ok("v7.2 coach: con el envío caído el mensaje se queda en la conversación con «No se envió · Reintentar»", await page.locator(".bubble.user", { hasText: "Hola, ¿qué toca mañana?" }).isVisible() && /No se envió/.test(await page.getByTestId("no-enviado").innerText()));
+await page.unroute("**/coach/message");
+await page.getByTestId("reintentar").click();
+await page.getByTestId("no-enviado").waitFor({ state: "detached" });
+ok("v7.2 coach: «Reintentar» reenvía el mismo mensaje (una sola burbuja) y llega la respuesta", (await page.locator(".bubble.user", { hasText: "Hola, ¿qué toca mañana?" }).count()) === 1 && (await page.locator(".bubble.coach").count()) >= 2);
+
 await page.getByLabel("Escribe tu mensaje").fill("La próxima semana solo puedo martes y jueves");
 await page.getByRole("button", { name: "Enviar" }).click();
 await page.getByText("Puedo proponerte dos sesiones por semana").waitFor();
