@@ -193,3 +193,20 @@ describe("v6 · Comer enseña algo verdadero", () => {
     }
   });
 });
+
+describe("v7.2 · Registrar un plato: la mano del plato", () => {
+  const sel = (size: string, extra: Record<string, unknown> = {}) => ({ dishId: "encebollado", size, beverage: { status: "none" }, meal: null, ...extra });
+  it("Encebollado normal = 1 palma (la albacora) y 2 puños (la yuca y los chifles); crece con el tamaño y con la yapa", async () => {
+    const t = await login("a@a.co");
+    const m = (await call(t, "POST", "/nutrition/compute", { selection: sel("M") })).json();
+    expect(m.hands).toEqual([{ hand: "palma", n: "1", title: "palma de proteína", from: "La albacora" }, { hand: "puño", n: "2", title: "puños de carbohidrato", from: "La yuca, los chifles" }]);
+    const big = (await call(t, "POST", "/nutrition/compute", { selection: sel("XG", { extra: { albacora: 2 } }) })).json();
+    expect(big.hands[0].n).toBe("3"); expect(Number(big.hands[1].n.replace("½", ".5"))).toBeGreaterThan(2);
+  });
+  it("la mano no lleva cifras y se entrega también bajo D10 y en modo Mano", async () => {
+    const t = await login("a@a.co");
+    await call(t, "PUT", "/nutrition/food-mode", { mode: "mano" });
+    const r = (await call(t, "POST", "/nutrition/compute", { selection: sel("M") })).json();
+    expect(r.hands.length).toBe(2); expect(JSON.stringify(r.hands)).not.toMatch(NUMBERS); expect(JSON.stringify(r.hands)).not.toMatch(/\d+\s*g\b/);
+  });
+});

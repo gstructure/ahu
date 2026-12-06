@@ -106,7 +106,8 @@ export interface PlateViewT {
   total?: { est: Nut; min: Nut; max: Nut }; display?: { est: Nut; min: Nut; max: Nut };
 }
 export interface PlateControl { id: string; kind: "component" | "extra"; label: string; unit: string; default: number; current: number; max: number; canRemove: boolean; canAdd: boolean; note?: string }
-export interface ComputeRes { view: PlateViewT; controls: PlateControl[]; stevia: boolean; referenceLabel: string }
+export interface HandLineT { hand: "palma" | "puño" | "pulgar"; n: string; title: string; from: string }
+export interface ComputeRes { view: PlateViewT; controls: PlateControl[]; stevia: boolean; hands: HandLineT[]; referenceLabel: string }
 export interface SavedPlate { id: string; dishId: string; size: "P" | "M" | "G" | "XG"; createdAt: string; eaten: boolean; catalogVersion: string; demo: boolean; view: PlateViewT }
 export interface PlateCardT extends PlateViewT { name: string; sizeLabel: string; sizeAssumed: boolean; scope: string; referenceLabel: string; canReveal: boolean }
 export type PlateHint = { kind: "ambiguous"; options: { id: string; name: string }[] } | { kind: "variant_unsupported"; label: string; dishId: string; name: string } | { kind: "no_card" };

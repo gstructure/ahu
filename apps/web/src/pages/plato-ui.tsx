@@ -29,3 +29,16 @@ export function PlatoTres({ soup, main, drink, size = 76 }: { soup: boolean; mai
     </svg>
   );
 }
+
+/** Una línea de lo que lleva el plato, sin gramos (los textos largos de la ficha se acortan). */
+const BLURB: Record<string, string> = {
+  encebollado: "Albacora, yuca y curtido de cebolla", bolon: "Verde majado con queso fresco", tigrillo: "Verde majado con queso y huevo",
+  seco_pollo: "Pollo estofado, arroz amarillo, maduro y aguacate", seco_chivo: "Chivo guisado, arroz, maduro y curtido", guatita: "Mondongo y papa en salsa de maní, con arroz y maduro",
+  menestra: "Carne asada, arroz, menestra y patacones", ceviche: "Camarón en jugo de tomate y naranja, con chifles", encocado: "Pescado en salsa de coco, con arroz y patacones",
+  hornado: "Cerdo horneado con mote, papa y curtido", churrasco: "Bistec, arroz, papas fritas, huevo y aguacate", fritada: "Cerdo dorado con mote, choclo y maduro", llapingachos: "Tortillas de papa con chorizo y huevo",
+};
+export function dishBlurb(id: string, base: string): string {
+  if (BLURB[id]) return BLURB[id]!;
+  const t = base.split(/[;.]/)[0]!.replace(/\s*\(?\d+\s?g\)?/g, "").replace(/\s+/g, " ").trim();
+  return t.length > 64 ? `${t.slice(0, 61).trimEnd()}…` : t;
+}

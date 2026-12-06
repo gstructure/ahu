@@ -6,7 +6,7 @@ import {
   nutritionServable, pendingNutritionReview, type SizeCode,
 } from "@ahu/content";
 import {
-  HAND_OF, ENERGY, analyzeParts, computeParts, computePlate, effectsOf, handText, matchDish, norm, partShortLabel, questionsFor, pickMicrocopy, plateControls, plateView, qtyOptions, roundForDisplay,
+  HAND_OF, ENERGY, handTitle, plateHands, analyzeParts, computeParts, computePlate, effectsOf, handText, matchDish, norm, partShortLabel, questionsFor, pickMicrocopy, plateControls, plateView, qtyOptions, roundForDisplay,
   type PlateResult, type PlateSelection, type PlateView,
 } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
@@ -257,7 +257,9 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
     const r = computePlate(sel);
     if (!r.ok) return reply.code(404).send({ error: "UNKNOWN_DISH" });
     const c = plateControls(sel, { effects });
-    return { view: present(r, numbersVisible || b.reveal === true, effects), ...c, referenceLabel: REFERENCE_LABEL };
+    // La mano no lleva cifras: va siempre (también bajo D10 o sin números). Palmas, puños y pulgares del plato elegido, en vivo con tamaño y yapas.
+    const hands = plateHands(r.dishId, r.size, r.rows, c.controls.filter((k) => k.kind === "component").map((k) => k.id)).map((l) => ({ hand: l.hand, from: l.from, ...handTitle(l) }));
+    return { view: present(r, numbersVisible || b.reveal === true, effects), ...c, hands, referenceLabel: REFERENCE_LABEL };
   });
 
   // ---- platos guardados ----
