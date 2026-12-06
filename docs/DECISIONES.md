@@ -407,3 +407,11 @@
 - **Evento `comeback_viewed`** (nuevo, cerrado, una vez por día): sin él no había forma de saber cuántas personas ven la pantalla de regreso. Entra a la descarga y al borrado como cualquier evento.
 - **Prueba completa final:** `apps/api/test/perfiles.test.ts` recorre con reloj simulado a Andrea (revisión 15: vuelve tras una pausa, gimnasio, 3 días de 45 minutos, sin la pregunta de quién cocina) y a un perfil que pierde el lunes y vuelve el jueves. Comprueba regreso, piedras con conducta real, saludo sin etiquetas internas y que el experimento rige desde el lunes siguiente. No sustituye la prueba con personas reales.
 - **`PRUEBA_COMPRENSION.md`:** de cinco a ocho tareas; las tres nuevas miden nombres de día por foco y duración, piedras ligadas a conductas y Comer en texto libre.
+
+## v7 · Bloque 1 — sistema visual
+- **Alfa oscuro para todos.** Se quitó el cambio automático por `prefers-color-scheme` y el tema claro de la interfaz de la persona (`theme.css`, `index.html`: `color-scheme` y `theme-color` oscuros). El tema claro vuelve en la beta.
+- **Tokens del diseño** (`--fondo`, `--superficie`, `--superficie-2`, `--borde`, `--selva-hondo`, `--menta`, `--elefante`, `--sol`, `--lila`, `--texto`, `--texto-2`…). Los nombres anteriores (`--papel`, `--tinta`, `--selva`…) apuntan a los nuevos para que las pantallas que no se rediseñan hereden el tema; los colores fijos pensados para fondo claro (`#fff` sobre menta, etc.) se cambiaron.
+- **Campos de formulario** con el estilo del diseño (sin apariencia del navegador).
+- **Barra inferior** de cuatro puertas con los íconos del diseño; la activa va en menta y negrita, sin píldora.
+- **Píldora «Vista previa» fuera.** «Acerca de esta prueba» (alcance, datos, modo de prueba, empezar de cero) pasa a «Yo › Acerca de Ahú», solo en la versión de demostración (`preview-about.tsx`). Hasta que el bloque 4 cree «Ajustes y datos», se llega por `/yo/acerca`.
+- **Capturas del resultado:** `V7_SHOTS=<carpeta> pnpm e2e:preview` guarda cada captura a 390×844 y 360×640.
