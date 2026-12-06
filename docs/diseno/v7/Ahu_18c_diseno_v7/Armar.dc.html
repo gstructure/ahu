@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Armar mi almuerzo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Schibsted+Grotesk:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#7CC6A0}a:hover{color:#A8DDBF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0D1311; color: #F2F0EA; font-family: 'Schibsted Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 18px 18px 0; display: flex; align-items: center; gap: 10px">
+    <a href="Comer.dc.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 22px; background: #18211D; color: #F2F0EA; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.03em">Armar mi almuerzo</h1>
+  </div>
+
+  <div style="flex-grow: 1; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+    <div style="background: #18211D; border-radius: 24px; padding: 14px; display: flex; align-items: center; gap: 14px">
+      <svg width="76" height="76" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" fill="#F2F0EA"></circle>
+        <circle cx="32" cy="32" r="22" fill="#FFFFFF"></circle>
+        <path d="M32 32 L32 10 A22 22 0 0 1 54 32 Z" fill="{{soupColor}}"></path>
+        <path d="M32 32 L54 32 A22 22 0 0 1 21 51 Z" fill="{{mainColor}}"></path>
+        <path d="M32 32 L21 51 A22 22 0 0 1 32 10 Z" fill="{{drinkColor}}"></path>
+      </svg>
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+        <span style="font-size: 13px; color: #A9B3AD; font-weight: 600">Tu almuerzo de hoy</span>
+        <span style="font-weight: 700; font-size: 16px; line-height: 1.3">{{summary}}</span>
+      </div>
+    </div>
+
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span style="width: 26px; height: 26px; border-radius: 13px; background: {{g.dot}}; color: #0D1311; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px">{{g.n}}</span>
+          <p style="margin: 0; font-weight: 700; font-size: 17px">{{g.title}}</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{g.options}}" as="o" hint-placeholder-count="5">
+            <button type="button" onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="min-height: 42px; padding: 0 13px; border-radius: 999px; border: {{o.border}}; background: {{o.bg}}; color: {{o.fg}}; font-size: 14px; font-weight: 700">{{o.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+
+    <p style="margin: 0; font-size: 14px; color: #A9B3AD; line-height: 1.4">¿No está? Escríbelo en «Otro» y lo armamos por partes.</p>
+  </div>
+
+  <div style="padding: 0 18px 26px; display: flex; flex-direction: column; gap: 6px">
+    <button type="button" style="min-height: 60px; border: none; border-radius: 18px; background: #FF5C8A; color: #1A0A10; font-weight: 700; font-size: 19px">Guardar almuerzo</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sopa: 'Caldo de bolas', segundo: 'Seco de chivo', bebida: 'Jugo sin azúcar' }; }
+  renderVals() {
+    const G = [
+      { key: 'sopa', n: '1', title: 'Sopa', dot: '#FFB547', opts: ['Caldo de bolas', 'Caldo de patas', 'Locro', 'Sin sopa', 'Otra'] },
+      { key: 'segundo', n: '2', title: 'Segundo', dot: '#FF8FAE', opts: ['Seco de chivo', 'Guatita', 'Seco de pollo', 'Menestra con carne', 'Otro'] },
+      { key: 'bebida', n: '3', title: 'Bebida', dot: '#7CC6A0', opts: ['Jugo sin azúcar', 'Cola', 'Agua', 'Sin bebida', 'Otra'] },
+    ];
+    const C = { sopa: { 'Sin sopa': '#E7E4DC' }, segundo: {}, bebida: { 'Sin bebida': '#E7E4DC' } };
+    const groups = G.map((g) => ({
+      n: g.n, title: g.title, dot: g.dot,
+      options: g.opts.map((label) => {
+        const on = this.state[g.key] === label;
+        return {
+          label, on: on ? 'true' : 'false',
+          bg: on ? '#F2F0EA' : '#18211D', fg: on ? '#0D1311' : '#F2F0EA',
+          border: on ? '2px solid #F2F0EA' : '2px solid #2A3832',
+          pick: () => this.setState({ [g.key]: label }),
+        };
+      }),
+    }));
+    const s = this.state;
+    const parts = [s.sopa, s.segundo, s.bebida].filter((x) => !x.startsWith('Sin '));
+    return {
+      groups,
+      summary: parts.join(' + ') || 'Elige lo que comiste',
+      soupColor: s.sopa.startsWith('Sin') ? '#E7E4DC' : '#F2C46B',
+      mainColor: '#B5562B',
+      drinkColor: s.bebida.startsWith('Sin') ? '#E7E4DC' : '#A8DDBF',
+    };
+  }
+}
+</script>
+</body>
+</html>

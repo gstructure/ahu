@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hoy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Schibsted+Grotesk:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#7CC6A0}a:hover{color:#A8DDBF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0D1311; color: #F2F0EA; font-family: 'Schibsted Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+  <div style="flex-grow: 1; padding: 22px 18px 10px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -0.04em; color: #7CC6A0">ahú</span>
+      <a href="Yo.dc.html" aria-label="Tu perfil" style="width: 40px; height: 40px; border-radius: 20px; background: #22302A; color: #F2F0EA; display: flex; align-items: center; justify-content: center; font-weight: 700; text-decoration: none">G</a>
+    </div>
+
+    <div>
+      <p style="margin: 0; font-size: 15px; color: #A9B3AD">Sábado 5 · Hola, Guillermo</p>
+      <h1 style="margin: 2px 0 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 36px; line-height: 1; letter-spacing: -0.04em">Hoy toca torso.</h1>
+    </div>
+
+    <div style="position: relative; border-radius: 28px; background: #17402F; overflow: hidden; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 292px; box-sizing: border-box">
+      <svg width="172" height="188" viewBox="0 0 210 230" aria-hidden="true" style="position: absolute; right: -14px; top: 4px">
+        <circle cx="128" cy="104" r="96" fill="#1F5A45"></circle>
+        <circle cx="128" cy="104" r="62" fill="#246B51"></circle>
+        <rect x="40" y="96" width="176" height="14" rx="7" fill="#F2F0EA"></rect>
+        <rect x="30" y="74" width="20" height="58" rx="6" fill="#FF5C8A"></rect>
+        <rect x="52" y="82" width="14" height="42" rx="5" fill="#FF8FAE"></rect>
+        <rect x="190" y="74" width="20" height="58" rx="6" fill="#FF5C8A"></rect>
+        <rect x="174" y="82" width="14" height="42" rx="5" fill="#FF8FAE"></rect>
+        <circle cx="122" cy="150" r="17" fill="#F2F0EA"></circle>
+        <path d="M98 230 C98 192 106 172 122 172 C138 172 146 192 146 230 Z" fill="#F2F0EA"></path>
+        <path d="M106 178 L84 118 M138 178 L160 118" stroke="#F2F0EA" stroke-width="12" stroke-linecap="round"></path>
+      </svg>
+      <div style="position: relative; display: flex; flex-direction: column; gap: 6px; max-width: 180px">
+        <span style="align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; background: #0D1311; color: #7CC6A0; padding: 5px 10px; border-radius: 999px">TU ENTRENO DE HOY</span>
+        <p style="margin: 6px 0 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 30px; line-height: 1; letter-spacing: -0.03em">Día de torso</p>
+        <p style="margin: 0; font-size: 15px; color: #CFE3D8">Pecho, espalda y brazos</p>
+      </div>
+      <div style="position: relative; display: flex; gap: 8px; margin-top: auto">
+        <span style="font-size: 14px; font-weight: 600; background: rgba(13, 19, 17, 0.55); padding: 7px 12px; border-radius: 999px">≈ 25 min</span>
+        <span style="font-size: 14px; font-weight: 600; background: rgba(13, 19, 17, 0.55); padding: 7px 12px; border-radius: 999px">6 ejercicios</span>
+      </div>
+      <a href="#" style="position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; border-radius: 18px; background: #FF5C8A; color: #1A0A10; font-weight: 700; font-size: 19px; text-decoration: none">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#1A0A10" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg>Empezar
+      </a>
+    </div>
+    <button type="button" onClick="{{openSheet}}" style="align-self: center; margin-top: -8px; min-height: 44px; border: none; background: none; color: #A9B3AD; font-size: 15px; font-weight: 600; text-decoration: underline">Hoy no puedo así</button>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <p style="margin: 0; font-weight: 700; font-size: 17px">Tu semana</p>
+        <p style="margin: 0; font-size: 14px; color: #A9B3AD">2 de 3 hechos</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+            <div style="width: 40px; height: 40px; border-radius: 14px; background: {{d.bg}}; border: {{d.border}}; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #0D1311; font-weight: 800; font-size: 13px">{{d.mark}}</div>
+            <span style="font-size: 12px; color: {{d.labelColor}}; font-weight: 600">{{d.label}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <a href="Comer.dc.html" style="text-decoration: none; color: #F2F0EA; background: #18211D; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 112px; box-sizing: border-box">
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#F2F0EA"></circle><path d="M20 20 L20 3 A17 17 0 0 1 37 20 Z" fill="#FFB547"></path><path d="M20 20 L37 20 A17 17 0 0 1 12 35 Z" fill="#7CC6A0"></path><path d="M20 20 L12 35 A17 17 0 0 1 20 3 Z" fill="#FF8FAE"></path></svg>
+        <span style="font-weight: 700; font-size: 16px; line-height: 1.15">Anota lo que comiste</span>
+      </a>
+      <a href="Yo.dc.html" style="text-decoration: none; color: #F2F0EA; background: #18211D; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 112px; box-sizing: border-box">
+        <svg width="44" height="40" viewBox="0 0 44 40" aria-hidden="true"><g transform="translate(13 0) scale(0.19)"><rect x="12" y="34" width="13" height="42" rx="6" fill="#7CC6A0"></rect><rect x="75" y="34" width="13" height="42" rx="6" fill="#7CC6A0"></rect><rect x="20" y="2" width="60" height="138" rx="16" fill="#7CC6A0"></rect><rect x="22" y="34" width="56" height="9" rx="4.5" fill="#0D1311" opacity="0.45"></rect><rect x="29" y="45" width="15" height="7" rx="3.5" fill="#0D1311" opacity="0.4"></rect><rect x="56" y="45" width="15" height="7" rx="3.5" fill="#0D1311" opacity="0.4"></rect><path d="M45 44 L55 44 L60 80 Q50 87 40 80 Z" fill="#FFFFFF" opacity="0.18"></path><rect x="37" y="92" width="26" height="6" rx="3" fill="#0D1311" opacity="0.5"></rect><rect x="33" y="108" width="34" height="4" rx="2" fill="#0D1311" opacity="0.25"></rect></g><rect x="2" y="30" width="12" height="9" rx="2.5" fill="#F2F0EA"></rect><rect x="16" y="30" width="12" height="9" rx="2.5" fill="#F2F0EA"></rect><rect x="30" y="30" width="12" height="9" rx="2.5" fill="#F2F0EA"></rect></svg>
+        <span style="font-weight: 700; font-size: 16px; line-height: 1.15">Tu moai · 3 piedras</span>
+      </a>
+    </div>
+  </div>
+
+  <nav aria-label="Principal" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #0D1311; border-top: 1px solid #1F2A25; padding: 6px 8px 18px">
+    <a href="Main.dc.html" aria-current="page" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #7CC6A0; font-size: 13px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+    <a href="Comer.dc.html" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #A9B3AD; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18a9 9 0 0 1-18 0zM9 3c0 2 2 2 2 4M13 3c0 2 2 2 2 4"></path></svg>Comer</a>
+    <a href="Coach.dc.html" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #A9B3AD; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-6 4z"></path></svg>Coach</a>
+    <a href="Yo.dc.html" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #A9B3AD; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Yo</a>
+  </nav>
+
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; justify-content: flex-end">
+      <div role="dialog" aria-label="Hoy no puedo así" style="background: #18211D; border-radius: 28px 28px 0 0; padding: 20px 18px 30px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.02em">¿Qué pasa hoy?</p>
+          <button type="button" onClick="{{closeSheet}}" aria-label="Cerrar" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #22302A; color: #F2F0EA; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        </div>
+        <button type="button" onClick="{{closeSheet}}" style="min-height: 68px; border: none; border-radius: 18px; background: #22302A; color: #F2F0EA; display: flex; align-items: center; gap: 14px; padding: 0 16px; text-align: left"><span style="width: 44px; height: 44px; border-radius: 14px; background: #FFB547; color: #1A1206; display: flex; align-items: center; justify-content: center; font-weight: 800">15</span><span style="font-size: 17px; font-weight: 700">Tengo poco tiempo</span></button>
+        <button type="button" onClick="{{closeSheet}}" style="min-height: 68px; border: none; border-radius: 18px; background: #22302A; color: #F2F0EA; display: flex; align-items: center; gap: 14px; padding: 0 16px; text-align: left"><span style="width: 44px; height: 44px; border-radius: 14px; background: #7CC6A0; color: #0D1311; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"></path></svg></span><span style="font-size: 17px; font-weight: 700">Entreno en casa</span></button>
+        <button type="button" onClick="{{closeSheet}}" style="min-height: 68px; border: none; border-radius: 18px; background: #22302A; color: #F2F0EA; display: flex; align-items: center; gap: 14px; padding: 0 16px; text-align: left"><span style="width: 44px; height: 44px; border-radius: 14px; background: #8FA7FF; color: #0B1030; display: flex; align-items: center; justify-content: center; font-weight: 800">Zz</span><span style="font-size: 17px; font-weight: 700">Necesito descansar</span></button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sheet: false }; }
+  renderVals() {
+    const D = [
+      ['L', 'done'], ['M', 'rest'], ['M', 'missed'], ['J', 'done2'], ['V', 'rest'], ['S', 'today'], ['D', 'rest']
+    ];
+    const days = D.map(([label, s]) => ({
+      label,
+      bg: s === 'done' || s === 'done2' ? '#7CC6A0' : s === 'today' ? '#FF5C8A' : '#18211D',
+      border: s === 'missed' ? '2px dashed #4A5A52' : 'none',
+      mark: s === 'done' || s === 'done2' ? '✓' : s === 'today' ? 'HOY' : '',
+      labelColor: s === 'today' ? '#FF8FAE' : '#A9B3AD',
+    }));
+    return {
+      days,
+      sheet: this.state.sheet,
+      openSheet: () => this.setState({ sheet: true }),
+      closeSheet: () => this.setState({ sheet: false }),
+    };
+  }
+}
+</script>
+</body>
+</html>

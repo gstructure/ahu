@@ -1,13 +1,12 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
-import { PREVIEW, resetPreview, setTestMode, testModeOn } from "@ahu-preview";
 import { tokenStore, trackEvent } from "./api";
 import { useAssessment, useMeta } from "./hooks";
 import { Loading } from "./ui";
 import { Loader } from "./loader";
 import { Splash } from "./splash";
-import { BottomNav, BottomSheet, showNav } from "./chrome";
+import { BottomNav, showNav } from "./chrome";
 import { OfflineScreen, UpdateNotice, useOffline } from "./pwa/Shell";
 import Login from "./pages/Login";
 const Onboarding = lazy(() => import("./pages/Onboarding"));
@@ -32,37 +31,12 @@ function RedirectKeepQuery({ to }: { to: string }) {
   return <Navigate to={`${to}${search}`} replace />;
 }
 
-/** Solo en la vista previa de Amplify: una píldora que abre «Acerca de esta prueba» (alcance, datos y empezar de cero). */
-function PreviewPill() {
-  const qc = useQueryClient();
-  const relay = useMeta().data?.coachRelay === true;
-  const [open, setOpen] = useState(false); const [test, setTest] = useState(() => testModeOn?.() === true);
-  if (!PREVIEW) return null;
-  const reset = async () => { if (!confirm("Esto borra a la persona de muestra y todo lo que hiciste en este navegador. ¿Empezar de cero?")) return; await resetPreview?.(); location.assign(location.pathname); };
-  return (
-    <>
-      <div className="preview-row"><button type="button" className="preview-pill" data-testid="preview-banner" aria-haspopup="dialog" onClick={() => setOpen(true)}>Vista previa</button></div>
-      {open && (
-        <BottomSheet title="Acerca de esta prueba" onClose={() => setOpen(false)}>
-          <p>Esto es una vista previa de Ahú con una persona de muestra. Todo corre en tu navegador{relay ? ", salvo los mensajes que le escribes al coach, que se envían a un servicio de IA (Amazon Bedrock) para responderte." : " y no se envía a ningún servidor; el coach responde con textos de muestra."}</p>
-          <p>Tus datos de la prueba viven en este teléfono o navegador. Si abres la prueba en otro lugar, empiezas de cero.</p>
-          <p data-testid="about-install">Si instalas Ahú en tu pantalla de inicio, la app instalada guarda sus propios datos: empieza de cero, aparte de lo que hiciste en el navegador.</p>
-          <label className="choice" data-testid="modo-prueba"><input type="checkbox" checked={test} onChange={(e) => { setTest(e.target.checked); setTestMode?.(e.target.checked); qc.invalidateQueries(); }} /><span>Modo de prueba: poder hacer la revisión de la semana cualquier día (solo para probar; en la app real la revisión es el domingo).</span></label>
-          <button type="button" className="btn ghost" onClick={reset}>Empezar de cero</button>
-          <button type="button" className="btn primary" onClick={() => setOpen(false)}>Entendido</button>
-        </BottomSheet>
-      )}
-    </>
-  );
-}
-
 function Shell() {
   const path = useLocation().pathname;
   const offline = useOffline();
   if (offline) return <div className="app"><OfflineScreen /></div>;
   return (
     <div className={`app${showNav(path) ? " has-nav" : ""}`}>
-      <PreviewPill />
       <UpdateNotice />
       <Suspense fallback={<Loader size="screen" label="Un momento" />}><Outlet /></Suspense>
       <BottomNav />

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Comer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Schibsted+Grotesk:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#7CC6A0}a:hover{color:#A8DDBF}
+button{font-family:inherit;cursor:pointer}
+input::placeholder{color:#A9B3AD}
+.shelf{scrollbar-width:none}.shelf::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0D1311; color: #F2F0EA; font-family: 'Schibsted Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex-grow: 1; padding: 22px 18px 10px; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 36px; line-height: 1; letter-spacing: -0.04em">¿Qué comiste?</h1>
+
+    <label style="display: flex; align-items: center; gap: 12px; background: #F2F0EA; color: #0D1311; border-radius: 18px; padding: 0 16px; min-height: 58px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0D1311" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Busca o escribe lo que comiste</span>
+      <input type="text" placeholder="Ej.: encebollado, bolón mixto…" style="flex-grow: 1; border: none; background: none; font-family: inherit; font-size: 17px; font-weight: 600; color: #0D1311; outline: none; min-width: 0">
+    </label>
+
+    <a href="Armar.dc.html" style="text-decoration: none; color: #1A1206; background: #FFB547; border-radius: 24px; padding: 18px; display: flex; align-items: center; gap: 14px">
+      <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#FFF4DF"></circle><circle cx="32" cy="32" r="22" fill="#FFFFFF"></circle><path d="M32 32 L32 10 A22 22 0 0 1 54 32 Z" fill="#7CC6A0"></path><path d="M32 32 L54 32 A22 22 0 0 1 21 51 Z" fill="#E8913A"></path><path d="M32 32 L21 51 A22 22 0 0 1 32 10 Z" fill="#F7E3B5"></path></svg>
+      <span style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1">
+        <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.02em; line-height: 1.05">Armar mi almuerzo</span>
+        <span style="font-size: 14px; font-weight: 600">Sopa, segundo y bebida, como lo comiste</span>
+      </span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A1206" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+    </a>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-weight: 700; font-size: 17px">Lo de siempre</p>
+      <div class="shelf" style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 2px">
+        <sc-for list="{{recent}}" as="r" hint-placeholder-count="3">
+          <button type="button" style="flex-shrink: 0; width: 132px; border: none; background: #18211D; color: #F2F0EA; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; text-align: left">
+            <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#F2F0EA"></circle><circle cx="24" cy="24" r="15" fill="{{r.c1}}"></circle><circle cx="30" cy="20" r="7" fill="{{r.c2}}"></circle></svg>
+            <span style="font-weight: 700; font-size: 15px; line-height: 1.15">{{r.name}}</span>
+            <span style="font-size: 13px; color: #A9B3AD">{{r.when}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-weight: 700; font-size: 17px">Platos de aquí</p>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{dishes}}" as="d" hint-placeholder-count="6">
+          <button type="button" style="border: none; background: #18211D; color: #F2F0EA; border-radius: 20px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 96px">
+            <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#F2F0EA"></circle><circle cx="24" cy="24" r="16" fill="{{d.c1}}"></circle><circle cx="18" cy="21" r="6" fill="{{d.c2}}"></circle><circle cx="29" cy="28" r="5" fill="{{d.c3}}"></circle></svg>
+            <span style="font-weight: 700; font-size: 14px; line-height: 1.15; text-align: center">{{d.name}}</span>
+          </button>
+        </sc-for>
+      </div>
+      <button type="button" style="align-self: center; min-height: 44px; border: none; background: none; color: #7CC6A0; font-size: 15px; font-weight: 700">Ver todos los platos</button>
+    </div>
+  </div>
+
+  <nav aria-label="Principal" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #0D1311; border-top: 1px solid #1F2A25; padding: 6px 8px 18px">
+    <a href="Main.dc.html" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #A9B3AD; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+    <a href="Comer.dc.html" aria-current="page" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #7CC6A0; font-size: 13px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18a9 9 0 0 1-18 0zM9 3c0 2 2 2 2 4M13 3c0 2 2 2 2 4"></path></svg>Comer</a>
+    <a href="Coach.dc.html" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #A9B3AD; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-6 4z"></path></svg>Coach</a>
+    <a href="Yo.dc.html" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #A9B3AD; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Yo</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      recent: [
+        { name: 'Bolón mixto', when: 'Ayer', c1: '#D9B25E', c2: '#8C5A2B' },
+        { name: 'Seco de pollo', when: 'Jueves', c1: '#F7E3B5', c2: '#B5562B' },
+        { name: 'Encebollado', when: 'Martes', c1: '#E9C98A', c2: '#F2F0EA' },
+      ],
+      dishes: [
+        { name: 'Encebollado', c1: '#E9C98A', c2: '#F2F0EA', c3: '#8BBF6A' },
+        { name: 'Bolón', c1: '#D9B25E', c2: '#8C5A2B', c3: '#F7E3B5' },
+        { name: 'Seco de chivo', c1: '#F7E3B5', c2: '#7A3B1E', c3: '#E8913A' },
+        { name: 'Guatita', c1: '#F7E3B5', c2: '#E3B85C', c3: '#C9D96A' },
+        { name: 'Ceviche', c1: '#F2A56B', c2: '#FF8FAE', c3: '#8BBF6A' },
+        { name: 'Empanada', c1: '#E3B85C', c2: '#C9852F', c3: '#F7E3B5' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

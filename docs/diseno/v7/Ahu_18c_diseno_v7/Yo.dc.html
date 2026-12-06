@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Yo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Schibsted+Grotesk:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#7CC6A0}a:hover{color:#A8DDBF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0D1311; color: #F2F0EA; font-family: 'Schibsted Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="flex-grow: 1; padding: 22px 18px 10px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 32px; letter-spacing: -0.04em">Tu moai</h1>
+      <span style="font-size: 14px; font-weight: 700; background: #18211D; padding: 8px 12px; border-radius: 999px; color: #7CC6A0">3 de 8 piedras</span>
+    </div>
+
+    <div style="background: #17402F; border-radius: 28px; padding: 16px 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px">
+      <svg width="220" height="196" viewBox="0 0 220 196" role="img" aria-label="Moai sobre su base de piedras">
+        <circle cx="110" cy="96" r="88" fill="#1F5A45"></circle>
+        <g transform="translate(66 58) scale(0.88)"><rect x="12" y="34" width="13" height="42" rx="6" fill="{{moaiFill}}"></rect><rect x="75" y="34" width="13" height="42" rx="6" fill="{{moaiFill}}"></rect><rect x="20" y="2" width="60" height="138" rx="16" fill="{{moaiFill}}"></rect><rect x="22" y="34" width="56" height="9" rx="4.5" fill="#0D1311" opacity="0.45"></rect><rect x="29" y="45" width="15" height="7" rx="3.5" fill="#0D1311" opacity="0.4"></rect><rect x="56" y="45" width="15" height="7" rx="3.5" fill="#0D1311" opacity="0.4"></rect><path d="M45 44 L55 44 L60 80 Q50 87 40 80 Z" fill="#FFFFFF" opacity="0.18"></path><rect x="37" y="92" width="26" height="6" rx="3" fill="#0D1311" opacity="0.5"></rect><rect x="33" y="108" width="34" height="4" rx="2" fill="#0D1311" opacity="0.25"></rect></g>
+      </svg>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; margin-top: -14px">
+        <sc-for list="{{stones}}" as="s" hint-placeholder-count="8">
+          <button type="button" onClick="{{s.pick}}" aria-label="{{s.aria}}" aria-pressed="{{s.selected}}" style="min-height: 46px; border-radius: 12px; border: {{s.border}}; background: {{s.bg}}; color: #0D1311; display: flex; align-items: center; justify-content: center">
+            <sc-if value="{{s.done}}" hint-placeholder-val="{{ true }}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0D1311" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+            </sc-if>
+          </button>
+        </sc-for>
+      </div>
+      <p style="margin: 4px 0 0; font-size: 14px; color: #CFE3D8; text-align: center">Cada cosa que haces es una piedra de tu base. Toca una.</p>
+    </div>
+
+    <div style="background: #18211D; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <span style="align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: {{tagColor}}">{{tag}}</span>
+      <p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.02em">{{title}}</p>
+      <p style="margin: 0; font-size: 15px; line-height: 1.4; color: #CFD6D2">{{body}}</p>
+      <sc-if value="{{hasCta}}" hint-placeholder-val="{{ true }}">
+        <a href="Main.dc.html" style="margin-top: 4px; display: flex; align-items: center; justify-content: center; min-height: 50px; border-radius: 16px; background: #FF5C8A; color: #1A0A10; font-weight: 700; font-size: 17px; text-decoration: none">{{cta}}</a>
+      </sc-if>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <a href="Medidas.dc.html" style="text-decoration: none; color: #F2F0EA; background: #18211D; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 92px; box-sizing: border-box"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFB547" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg><span style="font-weight: 700; font-size: 14px; line-height: 1.15">Medidas y meta</span></a>
+      <a href="Main.dc.html" style="text-decoration: none; color: #F2F0EA; background: #18211D; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 92px; box-sizing: border-box"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7CC6A0" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><span style="font-weight: 700; font-size: 14px; line-height: 1.15">Mi semana</span></a>
+      <a href="#" style="text-decoration: none; color: #F2F0EA; background: #18211D; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 92px; box-sizing: border-box"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8FA7FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"></path></svg><span style="font-weight: 700; font-size: 14px; line-height: 1.15">Ajustes y datos</span></a>
+    </div>
+  </div>
+
+  <nav aria-label="Principal" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #0D1311; border-top: 1px solid #1F2A25; padding: 6px 8px 18px">
+    <a href="Main.dc.html" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #A9B3AD; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+    <a href="Comer.dc.html" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #A9B3AD; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18a9 9 0 0 1-18 0zM9 3c0 2 2 2 2 4M13 3c0 2 2 2 2 4"></path></svg>Comer</a>
+    <a href="Coach.dc.html" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #A9B3AD; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-6 4z"></path></svg>Coach</a>
+    <a href="Yo.dc.html" aria-current="page" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #7CC6A0; font-size: 13px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Yo</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pick: 3 }; }
+  renderVals() {
+    const S = [
+      { name: 'Tu primera semana', done: true, body: 'Elegiste tus días y aceptaste tu plan el 3 de diciembre. Así empezó tu base.' },
+      { name: 'Tu primer entreno', done: true, body: 'Hiciste las 6 series del día de pierna. La sentadilla te salió con margen.' },
+      { name: 'Un regreso', done: true, body: 'Volviste el jueves después de dos días y empezaste con la versión corta. Así se retoma.' },
+      { name: 'Tres entrenos', done: false, body: 'Te faltan 2. El próximo es hoy: día de torso.', cta: 'Ir a mi entreno de hoy' },
+      { name: 'Un plato armado', done: false, body: 'Anota un almuerzo tal cual lo comiste, con sus partes.', cta: 'Anotar mi almuerzo' },
+      { name: 'Un día difícil', done: false, body: 'Llega cuando, en un día complicado, haces la versión corta en vez de nada.' },
+      { name: 'Una semana completa', done: false, body: 'Haz los días que elegiste en una semana.' },
+      { name: 'Tu experimento', done: false, body: 'El domingo eliges un cambio pequeño. Esta piedra llega si lo pruebas.' },
+    ];
+    const i = this.state.pick;
+    const cur = S[i];
+    const firstOpen = S.findIndex((s) => !s.done);
+    const stones = S.map((s, k) => {
+      const sel = k === i;
+      return {
+        done: s.done,
+        selected: sel ? 'true' : 'false',
+        aria: s.name + (s.done ? ', puesta' : ', pendiente'),
+        bg: s.done ? '#7CC6A0' : k === firstOpen ? '#2A5A47' : '#123326',
+        border: sel ? '3px solid #F2F0EA' : s.done ? '3px solid #7CC6A0' : '2px dashed #4F8A70',
+        pick: () => this.setState({ pick: k }),
+      };
+    });
+    return {
+      stones,
+      moaiFill: '#8C9A92',
+      tag: cur.done ? 'PIEDRA PUESTA' : k2(i === firstOpen),
+      tagColor: cur.done ? '#7CC6A0' : '#FFB547',
+      title: cur.name,
+      body: cur.body,
+      hasCta: !cur.done && !!cur.cta,
+      cta: cur.cta || '',
+    };
+    function k2(next) { return next ? 'TU PRÓXIMA PIEDRA' : 'PENDIENTE'; }
+  }
+}
+</script>
+</body>
+</html>

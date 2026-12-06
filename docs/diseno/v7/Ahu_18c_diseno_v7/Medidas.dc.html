@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Medidas y meta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Schibsted+Grotesk:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#7CC6A0}a:hover{color:#A8DDBF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0D1311; color: #F2F0EA; font-family: 'Schibsted Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 18px 18px 0; display: flex; align-items: center; gap: 10px">
+    <a href="Yo.dc.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 22px; background: #18211D; color: #F2F0EA; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.03em">Medidas y meta</h1>
+  </div>
+
+  <div style="flex-grow: 1; padding: 16px 18px 26px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+    <p style="margin: 0; font-size: 14px; color: #A9B3AD">Hombre · 170 cm · <a href="#" style="font-weight: 700">cambiar</a></p>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{fields}}" as="f" hint-placeholder-count="3">
+        <div style="background: #18211D; border-radius: 20px; padding: 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px">
+          <span style="font-size: 13px; font-weight: 700; color: #A9B3AD">{{f.label}}</span>
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 30px; letter-spacing: -0.03em; line-height: 1">{{f.value}}</span>
+          <span style="font-size: 12px; color: #A9B3AD">{{f.unit}}</span>
+          <div style="display: flex; gap: 6px">
+            <button type="button" onClick="{{f.dec}}" aria-label="{{f.decLabel}}" style="width: 44px; height: 44px; border-radius: 14px; border: none; background: #22302A; color: #F2F0EA; font-size: 22px; font-weight: 700">−</button>
+            <button type="button" onClick="{{f.inc}}" aria-label="{{f.incLabel}}" style="width: 44px; height: 44px; border-radius: 14px; border: none; background: #22302A; color: #F2F0EA; font-size: 22px; font-weight: 700">+</button>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="background: #17402F; border-radius: 24px; padding: 18px; display: flex; align-items: center; gap: 16px">
+      <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">
+        <circle cx="42" cy="42" r="34" fill="none" stroke="#123326" stroke-width="12"></circle>
+        <circle cx="42" cy="42" r="34" fill="none" stroke="#7CC6A0" stroke-width="12" stroke-linecap="round" stroke-dasharray="{{dash}}" transform="rotate(-90 42 42)"></circle>
+      </svg>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 13px; font-weight: 700; color: #CFE3D8">Grasa corporal estimada</span>
+        <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 40px; letter-spacing: -0.03em; line-height: 1">≈ {{bf}} %</span>
+        <span style="font-size: 13px; color: #CFE3D8; line-height: 1.35">Con cinta métrica puede variar unos puntos.</span>
+      </div>
+    </div>
+
+    <div style="background: #18211D; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.02em">Tu meta</p>
+        <span style="font-size: 12px; font-weight: 700; color: #FFB547; letter-spacing: 0.06em">TÚ LA ELIGES</span>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <sc-for list="{{goals}}" as="g" hint-placeholder-count="3">
+          <button type="button" onClick="{{g.pick}}" aria-pressed="{{g.on}}" style="flex: 1 1 0; min-height: 48px; border-radius: 14px; border: {{g.border}}; background: {{g.bg}}; color: {{g.fg}}; font-size: 14px; font-weight: 700">{{g.label}}</button>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.4; color: #CFD6D2">{{goalText}}</p>
+    </div>
+
+    <button type="button" style="margin-top: auto; min-height: 60px; border: none; border-radius: 18px; background: #FF5C8A; color: #1A0A10; font-weight: 700; font-size: 19px">Guardar medidas</button>
+    <p style="margin: -6px 0 0; font-size: 13px; color: #A9B3AD; text-align: center">Tu historial: 91 kg el 5 de diciembre</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { peso: 91, cintura: 91, cuello: 40, goal: 'baja' }; }
+  renderVals() {
+    const s = this.state, h = 170;
+    const step = (k, d) => () => this.setState({ [k]: Math.round((s[k] + d) * 10) / 10 });
+    const F = [['peso', 'Peso', 'kg'], ['cintura', 'Cintura', 'cm'], ['cuello', 'Cuello', 'cm']];
+    const fields = F.map(([k, label, unit]) => ({
+      label, unit, value: String(s[k]).replace('.', ','),
+      dec: step(k, -1), inc: step(k, 1),
+      decLabel: 'Bajar ' + label.toLowerCase(), incLabel: 'Subir ' + label.toLowerCase(),
+    }));
+    const inch = (cm) => cm / 2.54;
+    const bfRaw = 86.010 * Math.log10(inch(s.cintura - s.cuello)) - 70.041 * Math.log10(inch(h)) + 36.76;
+    const bf = Math.max(3, Math.min(60, Math.round(bfRaw)));
+    const circ = 2 * Math.PI * 34;
+    const G = [['baja', 'Bajar grasa'], ['mantener', 'Mantener'], ['fuerza', 'Ganar fuerza']];
+    const T = {
+      baja: 'Un ritmo sano para ti: entre 0,5 y 0,9 kg por semana. Primer hito: 87 kg, hacia fines de enero.',
+      mantener: 'Mantienes tu peso y el plan se enfoca en que entrenes constante.',
+      fuerza: 'Comes para entrenar y el plan sube cargas poco a poco.',
+    };
+    return {
+      fields, bf,
+      dash: (circ * bf / 50).toFixed(1) + ' ' + circ.toFixed(1),
+      goals: G.map(([id, label]) => {
+        const on = s.goal === id;
+        return { label, on: on ? 'true' : 'false', bg: on ? '#F2F0EA' : '#22302A', fg: on ? '#0D1311' : '#F2F0EA', border: on ? '2px solid #F2F0EA' : '2px solid #22302A', pick: () => this.setState({ goal: id }) };
+      }),
+      goalText: T[s.goal],
+    };
+  }
+}
+</script>
+</body>
+</html>

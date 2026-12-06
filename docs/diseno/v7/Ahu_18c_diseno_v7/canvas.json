@@ -1,0 +1,12 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-05T12:20:00Z"},"title":"Ahú — Rediseño visual v7","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":390,"h":844,"title":"1 · Hoy","is_interactive":true},
+"Comer.dc.html":{"x":470,"y":0,"w":390,"h":844,"title":"2 · Comer","is_interactive":true},
+"Armar.dc.html":{"x":940,"y":0,"w":390,"h":844,"title":"3 · Armar mi almuerzo","is_interactive":true},
+"Yo.dc.html":{"x":1410,"y":0,"w":390,"h":844,"title":"4 · Yo","is_interactive":true},
+"Medidas.dc.html":{"x":1880,"y":0,"w":390,"h":844,"title":"5 · Medidas y meta","is_interactive":true},
+"Coach.dc.html":{"x":2350,"y":0,"w":390,"h":844,"title":"6 · Coach, día nuevo","is_interactive":true}
+},
+"order":["Main.dc.html","Comer.dc.html","Armar.dc.html","Yo.dc.html","Medidas.dc.html","Coach.dc.html"],
+"notes":{"t1":{"x":0,"y":-260,"text":"Ahú v7 · una cosa grande por pantalla","kind":"title1","maxW":2740}},
+"designSystems":[]}

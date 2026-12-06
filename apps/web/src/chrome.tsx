@@ -3,13 +3,13 @@ import { NavLink, useLocation } from "react-router-dom";
 
 /** Íconos de las cuatro puertas (SVG propio, sin dependencias). Decorativos: la palabra va siempre al lado. */
 export function Icon({ name }: { name: "hoy" | "comer" | "coach" | "yo" }) {
-  const p = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+  const p = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" } as const;
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      {name === "hoy" && <g {...p}><circle cx="12" cy="12" r="4.2" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></g>}
-      {name === "comer" && <g {...p}><path d="M4 11h16a8 8 0 0 1-16 0Z" /><path d="M9 7c0-1.5 1.5-1.5 1.5-3M14 7c0-1.5 1.5-1.5 1.5-3" /></g>}
-      {name === "coach" && <g {...p}><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5Z" /></g>}
-      {name === "yo" && <g {...p}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></g>}
+      {name === "hoy" && <g {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></g>}
+      {name === "comer" && <g {...p}><path d="M3 12h18a9 9 0 0 1-18 0zM9 3c0 2 2 2 2 4M13 3c0 2 2 2 2 4" /></g>}
+      {name === "coach" && <g {...p} strokeLinejoin="round"><path d="M4 5h16v11H10l-6 4z" /></g>}
+      {name === "yo" && <g {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></g>}
     </svg>
   );
 }

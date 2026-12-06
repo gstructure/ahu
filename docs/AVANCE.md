@@ -303,3 +303,6 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 **Capa conductual (revisión 16).** Hecho: los ocho eventos, el regreso, el domingo funcional con experimento, las piedras ligadas a conductas y el coach que describe y no elogia (bloques 5 y 6). Beta, a propósito: patrones, planes «si pasa X, hago Y», «2 días fijos y 2 de bonus» y «Pídelo así».
 
 **Lo que queda de tu lado.** R-01: platos nuevos, líneas de Macros y Calorías, fichas y dibujos de ejercicios y versión en casa. Voz: las cinco frases del CTO y las 20 respuestas de `docs/MUESTRA_VOZ.md`. Prueba de comprensión con cinco personas y la cohorte de 10 a 30. Llaves de AWS Bedrock para el coach real. Después de esto, la v6 se congela.
+
+## v7 · Bloque 1 — Sistema visual y barra inferior
+Toda la app pasa a oscuro, con los colores, radios y botón principal (60 px) del diseño. Cómo verlo en la vista previa: abre la app, completa el onboarding y mira Hoy. Abajo hay cuatro puertas (Hoy, Comer, Coach, Yo); la activa va en menta y negrita. Ya no hay píldora «Vista previa» flotante: para ver «Acerca de esta prueba» toca **Yo**, abre el enlace «Acerca de Ahú» y baja a la tarjeta de la prueba (ahí están el modo de prueba y «Empezar de cero»). Capturas del resultado en `docs/diseno/v7/resultado/b1/` (390×844 y 360×640).

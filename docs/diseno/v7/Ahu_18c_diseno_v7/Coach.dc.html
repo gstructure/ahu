@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Coach</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Schibsted+Grotesk:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#7CC6A0}a:hover{color:#A8DDBF}
+button{font-family:inherit;cursor:pointer}
+input::placeholder{color:#A9B3AD}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0D1311; color: #F2F0EA; font-family: 'Schibsted Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 18px 18px 6px; display: flex; justify-content: space-between; align-items: center">
+    <div>
+      <p style="margin: 0; font-size: 14px; color: #A9B3AD">Sábado 5 de diciembre</p>
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 30px; letter-spacing: -0.04em">Coach</h1>
+    </div>
+    <button type="button" aria-label="Conversaciones anteriores" style="min-height: 44px; padding: 0 14px; border-radius: 999px; border: none; background: #18211D; color: #F2F0EA; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Anteriores</button>
+  </div>
+
+  <div style="flex-grow: 1; padding: 10px 18px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0 4px">
+      <div style="width: 76px; height: 76px; border-radius: 38px; background: #17402F; display: flex; align-items: center; justify-content: center">
+        <svg width="34" height="46" viewBox="0 0 100 142" aria-hidden="true"><rect x="12" y="34" width="13" height="42" rx="6" fill="#7CC6A0"></rect><rect x="75" y="34" width="13" height="42" rx="6" fill="#7CC6A0"></rect><rect x="20" y="2" width="60" height="138" rx="16" fill="#7CC6A0"></rect><rect x="22" y="34" width="56" height="9" rx="4.5" fill="#0D1311" opacity="0.45"></rect><rect x="29" y="45" width="15" height="7" rx="3.5" fill="#0D1311" opacity="0.4"></rect><rect x="56" y="45" width="15" height="7" rx="3.5" fill="#0D1311" opacity="0.4"></rect><path d="M45 44 L55 44 L60 80 Q50 87 40 80 Z" fill="#FFFFFF" opacity="0.18"></path><rect x="37" y="92" width="26" height="6" rx="3" fill="#0D1311" opacity="0.5"></rect><rect x="33" y="108" width="34" height="4" rx="2" fill="#0D1311" opacity="0.25"></rect></svg>
+      </div>
+      <p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -0.02em; text-align: center; line-height: 1.15; max-width: 300px">Hola, Guillermo. ¿Cómo siguen las piernas después del jueves?</p>
+    </div>
+
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ true }}">
+      <p style="margin: 6px 0 0; font-size: 14px; font-weight: 700; color: #A9B3AD">O empieza por aquí</p>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{starters}}" as="s" hint-placeholder-count="4">
+          <button type="button" onClick="{{s.pick}}" style="min-height: 96px; border: none; border-radius: 20px; background: #18211D; color: #F2F0EA; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; text-align: left">
+            <span style="width: 32px; height: 32px; border-radius: 10px; background: {{s.color}}"></span>
+            <span style="font-weight: 700; font-size: 15px; line-height: 1.2">{{s.label}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{talking}}" hint-placeholder-val="{{ false }}">
+      <div style="align-self: flex-end; max-width: 78%; background: #22302A; border-radius: 20px 20px 6px 20px; padding: 12px 14px; font-size: 16px">{{asked}}</div>
+      <div style="align-self: flex-start; max-width: 86%; background: #18211D; border-radius: 20px 20px 20px 6px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 16px; line-height: 1.45">{{reply}}</span>
+        <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; background: #FF5C8A; color: #1A0A10; font-weight: 700; font-size: 16px; text-decoration: none">{{action}}</a>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="padding: 8px 18px 4px">
+    <label style="display: flex; align-items: center; gap: 10px; background: #18211D; border-radius: 999px; padding: 0 6px 0 18px; min-height: 56px">
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Escríbele a tu coach</span>
+      <input type="text" placeholder="Escríbele a tu coach" style="flex-grow: 1; min-width: 0; border: none; background: none; color: #F2F0EA; font-family: inherit; font-size: 16px; outline: none">
+      <button type="button" aria-label="Enviar" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: #7CC6A0; color: #0D1311; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+    </label>
+  </div>
+
+  <nav aria-label="Principal" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #0D1311; border-top: 1px solid #1F2A25; padding: 6px 8px 18px; margin-top: 8px">
+    <a href="Main.dc.html" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #A9B3AD; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+    <a href="Comer.dc.html" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #A9B3AD; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18a9 9 0 0 1-18 0zM9 3c0 2 2 2 2 4M13 3c0 2 2 2 2 4"></path></svg>Comer</a>
+    <a href="Coach.dc.html" aria-current="page" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #7CC6A0; font-size: 13px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-6 4z"></path></svg>Coach</a>
+    <a href="Yo.dc.html" style="min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #A9B3AD; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Yo</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pick: null }; }
+  renderVals() {
+    const S = [
+      { id: 'time', label: 'Hoy no tengo tiempo', color: '#FFB547', reply: 'Pasa. Para días así está la versión de 15 minutos del día de torso. Cuenta como tu entreno de hoy.', action: 'Hacer la versión de 15 minutos' },
+      { id: 'sore', label: 'Me duelen las piernas', color: '#FF8FAE', reply: 'Hoy toca torso, así que las piernas descansan mientras entrenas. Si el dolor es fuerte o no baja, me avisas y lo vemos.', action: 'Ir a mi entreno de hoy' },
+      { id: 'week', label: 'Quiero mover mis días', color: '#8FA7FF', reply: 'Dale. Elige qué días te quedan mejor y el plan se acomoda sin perder lo que ya hiciste.', action: 'Mover mis días' },
+      { id: 'food', label: 'Comí fuera de lo normal', color: '#7CC6A0', reply: 'Anótalo tal cual fue, sin arreglarlo. Con eso el plan se ajusta a tu semana real.', action: 'Anotar lo que comí' },
+    ];
+    const cur = S.find((s) => s.id === this.state.pick);
+    return {
+      empty: !cur, talking: !!cur,
+      starters: S.map((s) => ({ ...s, pick: () => this.setState({ pick: s.id }) })),
+      asked: cur ? cur.label : '', reply: cur ? cur.reply : '', action: cur ? cur.action : '',
+    };
+  }
+}
+</script>
+</body>
+</html>
