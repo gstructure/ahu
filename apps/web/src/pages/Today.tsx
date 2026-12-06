@@ -103,7 +103,7 @@ export default function Today() {
     if (isDone) return "done";
     if (i === t) return planned_ && !rested ? "today" : "todayFree";
     if (!planned_) return "free";
-    return i < t && history.length > 0 ? "missed" : "pending"; // quien aún no ha entrenado no «se pasó» de nada
+    return i < t && history.length > 0 ? "missed" : "pending"; // sin historial, los días anteriores de la semana siguen por entrenar
   });
   const doneN = stones.filter((x) => x === "done").length; const totalN = Math.max(trainingDays.length, doneN);
   // Antes del primer entreno de la persona la semana todavía no cuenta: «Empieza mañana» / «Empieza el lunes».
