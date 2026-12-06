@@ -3,14 +3,21 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MEASURES_COPY } from "@ahu/content";
 import { api } from "../api";
-import { useAssessment, useExperiment, useGoal, usePlan, useProgress, useRefreshWeekly } from "../hooks";
+import { useAssessment, useExperiment, useGoal, useHistory, usePlan, useProgress, useRefreshWeekly, useReturns } from "../hooks";
+import { localDay } from "../voice";
 import { DEFAULT_DAYS, WEEK_FULL, WEEK_SHORT } from "../training/days";
 import { GoalCard, GoalSetup, RetireGoal } from "../goal-ui";
 import { Choice, ErrorBox, Loading } from "../ui";
 import { HistoryList } from "./History";
 import { MeasureForm, ProgressCard, fmtCm, fmtDay, fmtKg, parseNum } from "../weekly-ui";
 
+/** Lunes de la semana en hora de Guayaquil (para contar los entrenos de «esta semana»). */
+const mondayOf = (d: Date) => { const day = localDay(d); const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7; return localDay(new Date(new Date(`${day}T12:00:00Z`).getTime() - dow * 86_400_000)); };
+
 export default function Semana() {
+  const hist = useHistory(); const ret = useReturns();
+  const monday = mondayOf(new Date());
+  const week = (hist.data ?? []).filter((s) => ["completed", "partial", "external"].includes(s.status) && localDay(new Date(s.startedAt)) >= monday).length;
   const experiment = useExperiment();
   const qc = useQueryClient(); const refresh = useRefreshWeekly();
   const progress = useProgress(); const goal = useGoal();
@@ -52,6 +59,11 @@ export default function Semana() {
       <p className="label"><Link to="/yo">‹ Yo</Link></p>
       <h1>Mi semana y medidas</h1>
       {experiment.data?.current?.label && <p className="hint" data-testid="experimento-linea-semana">Desde esta semana: {experiment.data.current.label}.</p>}
+      <section className="card" aria-label="Dos datos" data-testid="dos-datos">
+        <div className="stat"><span>Entrenos esta semana</span><strong data-testid="dato-entrenos">{week}</strong></div>
+        <div className="stat"><span>Regresos</span><strong data-testid="dato-regresos">{ret.data?.returns ?? 0}</strong></div>
+        <p className="hint" style={{ margin: "6px 0 0" }}>Lo que importa es volver.</p>
+      </section>
       {planned && (
         <section className="card" aria-label="Mis días de entreno" data-testid="mis-dias">
           <h2>Mis días de entreno</h2>

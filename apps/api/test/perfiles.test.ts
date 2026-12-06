@@ -53,7 +53,9 @@ describe("v6 · prueba completa: perfil de Andrea", () => {
     expect((await call(t, "GET", "/returns")).json().returns).toBe(1);
     const base = (await call(t, "GET", "/base")).json();
     expect(base.stones.find((s: { id: string }) => s.id === "regreso").at).not.toBeNull();
-    expect(base.stones.find((s: { id: string }) => s.id === "dia_dificil").at).not.toBeNull(); // la versión corta es una conducta real
+    expect(base.stones.find((s: { id: string }) => s.id === "dia_dificil").at).toBeNull(); // la versión corta sola no basta: antes hay que decir «Hoy no puedo así»
+    await call(t, "POST", "/life-events", { type: "tarde" });
+    expect((await call(t, "GET", "/base")).json().stones.find((s: { id: string }) => s.id === "dia_dificil").at).not.toBeNull(); // «Hoy no puedo así» + versión corta ese día
     for (const s of base.stones) expect(`${s.how} ${s.because}`).not.toMatch(/ganada el|por ganar/);
   });
   it("el experimento de la semana queda para el lunes siguiente", async () => {
