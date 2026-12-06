@@ -166,7 +166,7 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
   // ---- Armar por partes: el servidor separa y calcula; el modelo no decide partes ----
   // Sin gramos en la Mano: `hand` dice «Atún · 1 palma». Con una parte sin cifras no hay total: `missingNote` dice cuál falta.
   const partView = (r: ReturnType<typeof computeParts>, show: boolean) => ({
-    numbersHidden: !show, complete: r.complete, unknown: r.unknown, missingNote: r.missingNote,
+    numbersHidden: !show, complete: r.complete, unknown: r.unknown, missingNote: r.missingNote, assumedNote: r.assumedNote,
     rows: r.rows.map((x) => ({ id: x.id, label: x.label, short: partShortLabel(x.id), unit: x.unit, qty: x.qty, hand: HAND_OF[x.id] ?? null, handText: handText(x.id, x.qty), ...(show ? { est: roundForDisplay(x.est) } : {}) })),
     ...(show && r.rows.length && r.complete ? { total: { est: roundForDisplay(r.total.est), min: roundForDisplay(r.total.min), max: roundForDisplay(r.total.max) } } : {}),
     ...(show ? { macroLines: MACRO_LINES } : {}),

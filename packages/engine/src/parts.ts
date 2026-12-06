@@ -181,6 +181,8 @@ export interface PartsResult {
   complete: boolean;
   /** Si falta una parte, el total no se muestra y esta frase dice cuál falta (nunca un total sin avisar qué falta). */
   missingNote: string | null;
+  /** Algo que se sumó sin que la persona lo eligiera (el mezclador del trago): se dice, nunca se esconde. */
+  assumedNote: string | null;
 }
 const ZERO: Nutrients = { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 };
 const add = (a: Nutrients, b: Nutrients): Nutrients => ({ kcal: a.kcal + b.kcal, protein_g: a.protein_g + b.protein_g, carbs_g: a.carbs_g + b.carbs_g, fat_g: a.fat_g + b.fat_g });
@@ -191,7 +193,12 @@ export const missingNote = (unknown: string[]): string | null => unknown.length 
   : `No sumamos ${unknown.map((u) => `«${u}»`).join(" ni ")} porque todavía no ${unknown.length === 1 ? "lo tenemos" : "los tenemos"}.`; // lint-lang-allow:why
 
 /** Suma componentes reales × cantidad, con el mismo margen del catálogo. Una parte desconocida NO suma cifras. */
-export function computeParts(parts: { id: string; qty: number }[], unknown: string[] = []): PartsResult {
+const MIXERS = ["cola_mezcla", "mezcla_jugo", "agua_tonica", "cola", "cola_zero", "sin_mezcla"];
+export const MIXER_ASSUMED_NOTE = "Sumamos una cola de 200 ml con el trago porque no elegiste con qué lo bajaste.";
+export function computeParts(partsIn: { id: string; qty: number }[], unknown: string[] = []): PartsResult {
+  // El trago no se guarda solo: sin mezclador elegido se suma el más común (cola, 200 ml) y se dice.
+  const needsMixer = partsIn.some((p) => p.id === "trago" && p.qty > 0) && !partsIn.some((p) => MIXERS.includes(p.id));
+  const parts = needsMixer ? [...partsIn, { id: "cola_mezcla", qty: 1 }] : partsIn;
   const rows: PartsResult["rows"] = [];
   let est = ZERO; let min = ZERO; let max = ZERO;
   for (const p of parts) {
@@ -201,7 +208,7 @@ export function computeParts(parts: { id: string; qty: number }[], unknown: stri
     rows.push({ id: c.id, label: c.label, unit: c.unit, qty: p.qty, est: e, min: lo, max: hi });
     est = add(est, e); min = add(min, lo); max = add(max, hi);
   }
-  return { rows, total: { est, min, max }, unknown, complete: unknown.length === 0 && rows.length > 0, missingNote: missingNote(unknown) };
+  return { rows, total: { est, min, max }, unknown, complete: unknown.length === 0 && rows.length > 0, missingNote: missingNote(unknown), assumedNote: needsMixer ? MIXER_ASSUMED_NOTE : null };
 }
 
 /** Familia de la mano de cada componente real (la menestra es legumbre: cuenta como carbohidrato con proteína, sin doble conteo). */

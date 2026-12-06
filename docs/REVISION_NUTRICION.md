@@ -3,6 +3,8 @@
 > **R-01 · revisión efectuada el 2026-12-06.** Un nutriólogo (revisor externo R-01, que prefiere no figurar con su nombre) revisó y aprobó este contenido **tal cual, sin correcciones**. Su identidad consta solo en el registro privado de MOAI.
 
 
+> **R-01 · auditoría del 2026-12-06 (v7.3).** El mismo día, el revisor externo R-01 entregó un informe de auditoría científica, metodológica y aritmética (`docs/fuentes/R01_auditoria_2026-12-06.md`) con correcciones puntuales. La aprobación de arriba **se mantiene** y las correcciones se integran en los bloques de la v7.3. Cada hallazgo tiene su estado en la sección «Hallazgos de la auditoría de R-01 y su estado» (al final de este archivo): **corregido**, **pendiente de dato** o **decisión de producto**.
+
 **Revisor:** R-01 (externo). Informe detallado y siempre actualizado: `pnpm review:nutrition` (con `--delta <archivo>` verifica los valores contra `docs/fuentes/ahu_nutricion_delta_v1.json`). Las fuentes están guardadas en `docs/fuentes/`.
 
 ## Estado de la revisión
@@ -85,3 +87,14 @@ Revisar que «Ganar fuerza» no insinúe comer de más y que el ritmo de «Bajar
 
 ## R-01 · v7.2 · «Tu plato, con tu mano»: cifras de referencia (aprobado por R-01, 2026-12-06)
 Pantalla `apps/web/src/pages/AprendePlato.tsx`: proteína ≈ 30 g / 200 kcal por palma; carbohidrato ≈ 40 g / 180 kcal por puño; vegetales «Fibra» / ≈ 50 kcal por mitad del plato; grasa ≈ 10 g / 90 kcal por pulgar. Son referencias para enseñar, no metas. Requieren revisión de nutrición antes de salir de la vista previa.
+
+
+## Hallazgos de la auditoría de R-01 y su estado (v7.3)
+Fuente: `docs/fuentes/R01_auditoria_2026-12-06.md` (secciones 2, 5 y 6). Estados: **corregido** (con el cambio que lo cierra) · **pendiente de dato** (qué falta y quién lo trae) · **decisión de producto** (con la razón).
+
+| # | Hallazgo de R-01 | Estado | Detalle |
+|---|---|---|---|
+| 6.3-1 / 6.2 | Cada componente y plato debe guardar peso o volumen, estado del peso (crudo, cocido, escurrido, frito, listo), P/C/G, alcohol, fuente y si es provisional | **Corregido** (bloque 1) | `COMPONENT_META` en `components.ts`; `componentIssues()`; `pnpm review:nutrition` falla si falta alguno. Los platos del catálogo declaran su peso en la «visual» de cada tamaño y, los compuestos, la suma de sus componentes |
+| 6.3-2 | El validador debe usar `P×4 + C×4 + G×9 + alcohol×7` | **Corregido** (bloque 1) | `atwaterKcal()` con alcohol; cerveza (330 ml, 12,9 g de etanol) y trago (45 ml, 14,2 g) cuadran |
+| 3 / 1.3 | «Desconocido ≠ cero»: nada que se come vale 0 kcal | **Corregido en el validador** (bloque 1); los valores de ensalada y embutidos se corrigen en el bloque 2 | `componentIssues` rechaza 0 kcal salvo agua, té o café sin azúcar, bebida sin energía por composición o aliño sin aceite (con motivo escrito) |
+| 6.2 | El trago no puede registrarse solo: la mezcla suma +60–120 kcal | **Corregido** (bloque 1) | Pregunta «¿Con qué lo bajaste?» (Cola, Jugo, Agua tónica, Agua, Nada); sin elegir se suma cola de 200 ml y la pantalla lo dice. Mezcladores nuevos provisionales: `cola_mezcla`, `mezcla_jugo`, `agua_tonica` y `sin_mezcla` |

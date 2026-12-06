@@ -114,6 +114,15 @@ describe("v5 · armar por partes", () => {
     expect(r.parts.map((p: { componentId: string }) => p.componentId)).toEqual(["arroz", "menestra", "pollo_apanado"]);
     expect(r.parts[0].options.map((o: { qty: number }) => o.qty)).toContain(2);
   });
+  it("R-01: un trago pregunta «¿Con qué lo bajaste?»; sin elegir se suma cola de 200 ml y se dice (con cifras reveladas)", async () => {
+    const t = await login("a@a.co");
+    const r = (await call(t, "POST", "/nutrition/parts/analyze", { text: "un trago" })).json();
+    expect(r.questions.map((q: { id: string }) => q.id)).toContain("trago_mezcla");
+    const v = (await call(t, "POST", "/nutrition/parts/compute", { parts: [{ id: "trago", qty: 1 }], unknown: [], reveal: true })).json();
+    expect(v.assumedNote).toMatch(/cola de 200 ml/); expect(v.total.est.kcal).toBeGreaterThanOrEqual(175); expect(v.total.est.kcal).toBeLessThanOrEqual(190);
+    const nada = (await call(t, "POST", "/nutrition/parts/compute", { parts: [{ id: "trago", qty: 1 }, { id: "sin_mezcla", qty: 1 }], unknown: [], reveal: true })).json();
+    expect(nada.assumedNote).toBeNull(); expect(nada.total.est.kcal).toBeGreaterThanOrEqual(95); expect(nada.total.est.kcal).toBeLessThanOrEqual(105);
+  });
   it("una parte desconocida se guarda sin cifras, cuenta una vez por persona y sale en /admin", async () => {
     const t = await login("a@a.co"); const b = await login("b@b.co");
     const r = (await call(t, "POST", "/nutrition/parts/analyze", { text: "arroz, ensalada de chochos" })).json();

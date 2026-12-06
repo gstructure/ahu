@@ -1,7 +1,7 @@
 // Informe para el revisor de las fichas nutricionales: qué está sin validar, qué es supuesto y qué es incoherente.
 // Uso: pnpm review:nutrition [--delta <ruta a ahu_nutricion_delta_v1.json>]   (con --delta verifica los valores contra el archivo)
 import { readFileSync } from "node:fs";
-import { ADJUSTED_ITEMS, AUDIT_SOURCE, BEVERAGES, COMPONENTS, DISH_CURATION, MD_SOURCE, NUTRITION_CATALOG_VERSION, NUTRITION_DISHES, NUTRITION_INCONSISTENCIES, SIZES, SOUPS, coreNotMonotonic, pendingNutritionReview } from "@ahu/content";
+import { ADJUSTED_ITEMS, AUDIT_SOURCE, BEVERAGES, COMPONENTS, DISH_CURATION, MD_SOURCE, NUTRITION_CATALOG_VERSION, NUTRITION_DISHES, NUTRITION_INCONSISTENCIES, SIZES, SOUPS, atwaterKcal, componentIssues, coreNotMonotonic, pendingNutritionReview } from "@ahu/content";
 
 const out: string[] = []; const p = (s = "") => out.push(s);
 const st = (x: string) => x.replace(/^\[|\]$/g, "");
@@ -33,8 +33,11 @@ p("\n## 4. Interpretaciones de la descripción (a confirmar)");
 for (const c of DISH_CURATION) for (const n of c.notes ?? []) p(`- ${c.name}: ${n}`);
 
 p("\n## 5. Componentes");
-p("| componente | unidad | kcal | margen | procedencia |"); p("|---|---|---|---|---|");
-for (const c of Object.values(COMPONENTS)) p(`| ${c.label} | ${c.unit} | ${c.perUnit.kcal.toFixed(1)} | ${c.marginPct} % | ${c.sourceRef} |`);
+p("| componente | unidad | peso o volumen | estado | alcohol (g) | kcal | Atwater (P×4+C×4+G×9+alcohol×7) | margen | provisional | procedencia |"); p("|---|---|---|---|---|---|---|---|---|---|");
+for (const c of Object.values(COMPONENTS)) p(`| ${c.label} | ${c.unit} | ${c.weightG ? `${c.weightG} g` : c.volumeMl ? `${c.volumeMl} ml` : "—"} | ${c.weightState ?? "—"} | ${c.alcoholG ?? "—"} | ${c.perUnit.kcal.toFixed(1)} | ${atwaterKcal(c.perUnit, c.alcoholG).toFixed(1)} | ${c.marginPct} % | ${c.provisional === true ? "sí" : c.provisional === false ? "no" : "—"} | ${c.sourceRef} |`);
+const govIssues = Object.values(COMPONENTS).flatMap((c) => componentIssues(c).map((i) => `${c.label}: ${i}`));
+p(govIssues.length ? `\nGobernanza de datos: ${govIssues.length} problema(s).\n${govIssues.map((i) => `- ✗ ${i}`).join("\n")}` : "\nGobernanza de datos: todos los componentes declaran peso o volumen, estado, fuente y marca de provisional; ninguno que se come vale 0 kcal; el alcohol cuenta 7 kcal/g.");
+if (govIssues.length) process.exitCode = 1;
 
 p("\n## 6. Bebidas y sopas");
 for (const b of BEVERAGES) p(`- ${b.label} (${b.unit}): ${b.n.kcal} kcal${b.sweetener ? `. SUPUESTO: ${b.sweetener.sugarNote} ${b.sweetener.steviaNote}` : ""}`);

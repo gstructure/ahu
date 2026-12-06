@@ -10,7 +10,7 @@ export interface FoodProfile { foodMode: "mano" | "plato" | "calorias" | "macros
 interface PartOption { qty: number; label: string }
 interface AnalyzedPart { raw: string; normalized: string; componentId: string | null; status: "known" | "maybe" | "unknown"; mods: string[]; label: string | null; unit: string | null; options: PartOption[]; similar?: { id: string; label: string }[]; suggest?: { name: string; parts: { id: string; label: string }[] } }
 interface PartQuestion { id: string; component: string; ask: string; options: { id: string; label: string; add?: { id: string; qty: number }; swap?: string }[] }
-interface PartsView { numbersHidden: boolean; complete: boolean; unknown: string[]; missingNote: string | null; rows: { id: string; label: string; short: string; unit: string; qty: number; hand: "palma" | "puño" | "pulgar" | null; handText: string | null; est?: Nut }[]; total?: { est: Nut; min: Nut; max: Nut }; macroLines?: { protein: string; carbs: string; fat: string } }
+interface PartsView { numbersHidden: boolean; complete: boolean; unknown: string[]; missingNote: string | null; assumedNote?: string | null; rows: { id: string; label: string; short: string; unit: string; qty: number; hand: "palma" | "puño" | "pulgar" | null; handText: string | null; est?: Nut }[]; total?: { est: Nut; min: Nut; max: Nut }; macroLines?: { protein: string; carbs: string; fat: string } }
 export interface CustomPlate { id: string; name: string; createdAt: string; eaten: boolean; view: PartsView }
 export type Plate = { kind: "dish"; dishId: string; size: "P" | "M" | "G"; sel?: Sel } | { kind: "parts"; parts: { id: string; qty: number }[]; unknown: string[]; name: string };
 // Frases fijas del encargo («todavía no lo tengo»): son el nombre de un estado, no una promesa que se limita sola.
@@ -69,6 +69,7 @@ export default function FoodGuide({ onDirect }: { cat?: NutCatalog; guide?: Guid
         <section className="registro-mano" data-testid="tab-mano" aria-label="Tu plato, medido con tu mano">
           <p className="registro-rot">TU PLATO, MEDIDO CON TU MANO</p>
           {lines.map((l) => <div key={l.id} className="registro-fila"><span className="n" style={{ background: COLOR[l.hand] }}>{l.n}</span><span className="t"><b>{l.text.split(" · ")[1]}</b><small>{l.what}</small></span></div>)}
+          {v.assumedNote && <p className="hint" role="status" data-testid="mezclador-supuesto">{v.assumedNote}</p>}
           {!v.complete && <p className="hint" role="status" data-testid="parcial">{v.missingNote ?? (v.unknown.length ? `No sumamos «${v.unknown.join("», «")}» porque ${NO_LO_TENGO} y queda sin cifras.` : "Falta algún dato del plato, así que queda sin sumar.")}</p>}
         </section>
       )}

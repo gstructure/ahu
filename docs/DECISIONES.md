@@ -512,3 +512,10 @@
 - **Efecto:** desaparece la etiqueta «en revisión» de platos y fichas; Macros y Calorías pasan de «referencia por plato» a **conteo diario real** para quien es elegible (no D10, mayor de 18, sin embarazo/posparto, IMC ≥ 20, con estatura y sexo). Las reglas de elegibilidad, los pisos y D10 no cambian: bajo D10 siguen sin cifras ni fichas sensibles.
 - **Fuera de esta aprobación:** la voz de los atajos del coach y los momentos (`coach-moments.ts`), los textos de seguridad y las fichas y dibujos de entrenamiento siguen su propio camino.
 - **Pruebas:** `energy-review.test.ts` y `review-r01.test.ts` fijan el estado aprobado; las pruebas del flujo pendiente usan `setEnergyReview` explícito.
+
+## v7.3 · Bloque 1 — Gobernanza de datos de nutrición (auditoría de R-01)
+- **Fuente:** `docs/fuentes/R01_auditoria_2026-12-06.md` (informe del Revisor externo R-01). La aprobación del 2026-12-06 se mantiene; el informe pide correcciones puntuales que entran en los bloques 2 a 5 de la v7.3.
+- **Metadatos obligatorios por componente** (`COMPONENT_META`): `peso_g` o `volumen_ml` (uno solo), `estado_peso`, `alcohol_g` si aplica, `provisional`, y la fuente que ya existía (`sourceRef`). `pnpm review:nutrition` termina con error si falta alguno, si algo que se come vale 0 kcal sin motivo escrito o si no cuadra con Atwater (tolerancia 2,5 kcal por porción).
+- **Alcohol a 7 kcal/g** en el validador (`atwaterKcal`): la cerveza y el trago dejan de dar descuadre. Los platos del catálogo no llevan alcohol.
+- **Provisional:** los componentes sin dato auditado (`derived-v3`) quedan marcados `provisional: true` en el código; el texto que ve la persona no dice «provisional» ni «en revisión» (regla 3 del encargo).
+- **Trago:** pregunta de un toque «¿Con qué lo bajaste?» con los mismos chips que la bebida del plato. Sin respuesta, el motor suma cola de 200 ml y lo dice («Sumamos una cola de 200 ml con el trago porque no elegiste con qué lo bajaste.»). «Agua» y «Nada» son un componente `sin_mezcla` de 0 kcal permitido por su motivo (no añade energía).
