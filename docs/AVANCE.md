@@ -336,3 +336,18 @@ Cómo verlo: recorre la vista previa de principio a fin (entrar, «Empezamos», 
 - **Sistema visual** (bloque 1) y **pantallas heredadas** (bloque 7).
 - **Seguridad:** D10, protocolo de dolor y recursos de ayuda no se tocaron; las pruebas de seguridad siguen en verde.
 - **Pendiente del fundador:** aprobaciones R-01 (frases de «Tu meta», platos y componentes nuevos), voz de los atajos del Coach, prueba de comprensión con personas, credenciales de Bedrock para el coach real.
+
+## v7.1 — Correcciones de la revisión del CTO
+Cómo verlo en la vista previa (cuenta nueva, plan aceptado): toca **Comer** → ves «¿Qué comiste?» con «Armar mi almuerzo», nunca «PASO 1 DE 3»; abajo, el enlace discreto **¿Cómo armar un plato?** abre la guía. Toca **Hoy** → «Hoy: cuerpo completo.», la tarjeta dice «Cuerpo completo» y todo cabe sin desplazar; toca **Hoy no puedo así** → los íconos «15» y «Zz» se leen. Toca **Yo** → moai, piedra y tres accesos, sin tarjeta de revisión (el domingo aparece un punto en **Mi semana** y «Hoy cierras tu semana» en Hoy). Toca **Coach** → fecha, saludo y atajos arriba, campo fijo sobre la barra; la privacidad y lo que recuerda el coach están en **Yo › Ajustes y datos › Privacidad**.
+
+Los ocho puntos, con su captura de antes y después (`docs/diseno/v7/resultado/v7-1/lado-a-lado/`; antes = `docs/diseno/v7/revision-cto/`):
+1. **Comer abre la pantalla nueva** también la primera vez; sin tarjeta «Te falta la guía»; enlace «¿Cómo armar un plato?»; el puente va a Comer. `1-comer-primera-vez.png`
+2. **Hoy cabe:** el héroe usa el foco sin «Día de» («Cuerpo completo»), titular «Hoy: cuerpo completo.»; a 390×844 titular, héroe, «Hoy no puedo así», semana y accesos caben sin desplazar. `2-hoy-nombre-largo.png`
+3. **Yo sin tarjeta fuera del diseño** ni segundo botón rosa; la revisión vive en Hoy y como punto en «Mi semana». La primera revisión es el domingo siguiente al alta (`reviewWindow`). `3-yo-sin-tarjeta.png`
+4. **Coach:** campo fijo sobre la barra, un día sin mensajes abre arriba, sin «Privacidad…» ni «Aprender: mitos y decisiones» (la memoria pasó a Privacidad); saludo «Hoy toca cuerpo completo, unos 20 min.» con la memoria primero. `4-coach-campo-fijo.png`
+5. **Contraste de la hoja «¿Qué pasa hoy?»:** `#1A1206` sobre amarillo y `#0B1030` sobre lila. `5-hoja-contraste-360.png`
+6. **Colores por plato** en `packages/content/src/nutrition/colors.ts` (paleta de seis variantes sin repetir al vecino). `6-platos-colores.png`
+7. **Textos:** «Tu semana está lista.», «Unas preguntas para cuidarte.», y «Tu primera semana» sin «A/B» (inicial del foco). `7-plan-sin-AB.png`
+8. **Regresión visual** dentro de `e2e:bundle`: las seis pantallas contra `Ahu_18b_capturas/` (luminancia por bloques, diferencias 0,05–0,12) y comprobaciones de que Hoy, Yo y Coach caben a 390×844 y Comer nunca muestra «PASO 1 DE 3».
+
+Verificación: `pnpm test` (API 327, engine 462, web 33, content 29), `typecheck`, `lint:lang`, `e2e:bundle` 223/223, `e2e:preview` 35/35.
