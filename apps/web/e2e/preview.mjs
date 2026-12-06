@@ -128,7 +128,7 @@ await page.getByTestId("plato-registro").waitFor(); await audit("Comer · Regist
 await page.getByTestId("plato-numeros").getByText("≈ 460 kcal").waitFor();
 ok("comida: Encebollado Normal = 460 kcal (el mismo cálculo del servidor real)", true);
 await page.getByRole("button", { name: "Agua", exact: true }).click(); await page.getByRole("button", { name: "Lo voy a comer" }).click();
-await page.getByTestId("plato-guardado").waitFor(); await shot("03-comida");
+await page.getByTestId("plato-guardado").waitFor(); await shot("03-comida"); await page.getByRole("button", { name: "Listo" }).click();
 
 // Coach guionado de demostración
 await page.getByRole("link", { name: "Coach", exact: true }).click();
