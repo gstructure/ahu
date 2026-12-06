@@ -35,7 +35,7 @@ for (const c of DISH_CURATION) for (const n of c.notes ?? []) p(`- ${c.name}: ${
 p("\n## 5. Componentes");
 p("| componente | unidad | peso o volumen | estado | alcohol (g) | kcal | Atwater (P×4+C×4+G×9+alcohol×7) | margen | provisional | procedencia |"); p("|---|---|---|---|---|---|---|---|---|---|");
 for (const c of Object.values(COMPONENTS)) p(`| ${c.label} | ${c.unit} | ${c.weightG ? `${c.weightG} g` : c.volumeMl ? `${c.volumeMl} ml` : "—"} | ${c.weightState ?? "—"} | ${c.alcoholG ?? "—"} | ${c.perUnit.kcal.toFixed(1)} | ${atwaterKcal(c.perUnit, c.alcoholG).toFixed(1)} | ${c.marginPct} % | ${c.provisional === true ? "sí" : c.provisional === false ? "no" : "—"} | ${c.sourceRef} |`);
-const govIssues = Object.values(COMPONENTS).flatMap((c) => componentIssues(c).map((i) => `${c.label}: ${i}`));
+const govIssues = [...Object.values(COMPONENTS).flatMap((c) => componentIssues(c).map((i) => `${c.label}: ${i}`)), ...NUTRITION_DISHES.flatMap((d) => SIZES.filter((sz) => !(d.sizes[sz].weightG! > 0)).map((sz) => `${d.name} (${sz}): falta peso o volumen`))];
 p(govIssues.length ? `\nGobernanza de datos: ${govIssues.length} problema(s).\n${govIssues.map((i) => `- ✗ ${i}`).join("\n")}` : "\nGobernanza de datos: todos los componentes declaran peso o volumen, estado, fuente y marca de provisional; ninguno que se come vale 0 kcal; el alcohol cuenta 7 kcal/g.");
 if (govIssues.length) process.exitCode = 1;
 

@@ -54,3 +54,22 @@ describe("gobernanza de datos de los componentes (R-01)", () => {
     expect(componentIssues({ ...base, perUnit: { ...base.perUnit, kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 } })).toContain("0 kcal en algo que se come");
   });
 });
+
+import { COMPOSED_DEFS } from "./composed";
+import { MD_DISHES } from "./data.generated";
+describe("identificadores de las fichas", () => {
+  it("ningún plato compuesto comparte mdId con otro ni con una fila de la base (si no, un plato muestra los datos de otro)", () => {
+    const ids = COMPOSED_DEFS.map((d) => d.mdId);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id in MD_DISHES, `mdId ${id}`).toBe(false);
+  });
+});
+
+import { SIZES } from "./types";
+describe("gobernanza de datos de los platos (R-01)", () => {
+  it("cada tamaño de cada plato declara su peso o volumen y su estado", () => {
+    const missing = NUTRITION_DISHES.flatMap((d) => SIZES.filter((s) => !(d.sizes[s].weightG! > 0)).map((s) => `${d.id} ${s}`));
+    expect(missing).toEqual([]);
+    expect(NUTRITION_DISHES.every((d) => SIZES.every((s) => d.sizes[s].weightState === "listo_para_consumir"))).toBe(true);
+  });
+});

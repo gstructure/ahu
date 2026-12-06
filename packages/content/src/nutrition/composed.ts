@@ -47,19 +47,19 @@ export const EJECUTIVO_DEFS = EJ_DEFS;
 
 /** v6: platos de la vida real de Ecuador, con la preparación más común donde se compra. Derivados y pendientes de R-01. */
 export const ECUADOR_DEFS: readonly (ComposedDef & { id: string })[] = [
-  { id: "bolon_chicharron", mdId: 120, name: "Bolón de chicharrón", base: "Verde majado con chicharrón", parts: { verde_majado: [1, 1, 2, 2], chicharron: [1, 1, 2, 2] },
+  { id: "bolon_chicharron", mdId: 140, name: "Bolón de chicharrón", base: "Verde majado con chicharrón", parts: { verde_majado: [1, 1, 2, 2], chicharron: [1, 1, 2, 2] },
     visual: ["1 bolón chico con chicharrón", "1 bolón con chicharrón", "2 bolones con chicharrón", "2 bolones grandes con chicharrón"] },
-  { id: "bolon_mixto", mdId: 121, name: "Bolón mixto", base: "Verde majado con queso y chicharrón", parts: { verde_majado: [1, 1, 2, 2], queso: [1, 1, 1, 2], chicharron: [1, 1, 2, 2] },
+  { id: "bolon_mixto", mdId: 141, name: "Bolón mixto", base: "Verde majado con queso y chicharrón", parts: { verde_majado: [1, 1, 2, 2], queso: [1, 1, 1, 2], chicharron: [1, 1, 2, 2] },
     visual: ["1 bolón chico mixto", "1 bolón mixto", "2 bolones mixtos", "2 bolones mixtos grandes"] },
-  { id: "caldo_salchicha", mdId: 122, name: "Caldo de salchicha", base: "Caldo con salchicha, papa y fideo", parts: { caldo_salchicha: [1, 1, 2, 2] },
+  { id: "caldo_salchicha", mdId: 142, name: "Caldo de salchicha", base: "Caldo con salchicha, papa y fideo", parts: { caldo_salchicha: [1, 1, 2, 2] },
     visual: ["1 plato mediano", "1 plato hondo", "1½ platos hondos", "2 platos hondos"] },
-  { id: "pastel_carne", mdId: 123, name: "Pastel de carne", base: "Pastel frito relleno de carne", parts: { pastel_carne: [1, 2, 3, 4] },
+  { id: "pastel_carne", mdId: 143, name: "Pastel de carne", base: "Pastel frito relleno de carne", parts: { pastel_carne: [1, 2, 3, 4] },
     visual: ["1 pastel", "2 pasteles", "3 pasteles", "4 pasteles"] },
-  { id: "empanada_verde", mdId: 124, name: "Empanada de verde", base: "Empanada de masa de verde frita", parts: { empanada_verde: [1, 2, 3, 4] },
+  { id: "empanada_verde", mdId: 144, name: "Empanada de verde", base: "Empanada de masa de verde frita", parts: { empanada_verde: [1, 2, 3, 4] },
     visual: ["1 empanada", "2 empanadas", "3 empanadas", "4 empanadas"] },
-  { id: "empanada_viento", mdId: 125, name: "Empanada de viento", base: "Empanada de viento con queso, frita", parts: { empanada_viento: [1, 2, 3, 4] },
+  { id: "empanada_viento", mdId: 145, name: "Empanada de viento", base: "Empanada de viento con queso, frita", parts: { empanada_viento: [1, 2, 3, 4] },
     visual: ["1 empanada", "2 empanadas", "3 empanadas", "4 empanadas"] },
-  { id: "tortilla_verde", mdId: 126, name: "Tortilla de verde", base: "Tortilla de masa de verde", parts: { tortilla_verde: [1, 2, 3, 4] },
+  { id: "tortilla_verde", mdId: 146, name: "Tortilla de verde", base: "Tortilla de masa de verde", parts: { tortilla_verde: [1, 2, 3, 4] },
     visual: ["1 tortilla", "2 tortillas", "3 tortillas", "4 tortillas"] },
 ];
 
