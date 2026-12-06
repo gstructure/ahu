@@ -270,7 +270,7 @@ await page.getByRole("button", { name: "Activar coach con IA" }).click();
 await page.getByTestId("coach-activacion").waitFor({ state: "detached" });
 await page.getByTestId("atajos").waitFor();
 ok("coach: «O empieza por aquí» trae atajos del estado del día (2 a 4)", (await page.getByTestId("atajos").getByRole("button").count()) >= 2 && (await page.getByTestId("atajos").getByRole("button").count()) <= 4);
-await shot("12-coach-consentimiento");
+await page.evaluate(() => window.scrollTo(0, 0)); await shot("12-coach-consentimiento");
 ok("coach: la versión de cohorte no muestra etiquetas internas («Coach de muestra»)", (await page.getByText("Coach de muestra").count()) === 0);
 ok("coach: sin botón rosa antes de hablar (el enviar es menta)", (await pinkCount()) === 0);
 await page.getByRole("button", { name: "Conversaciones anteriores" }).click(); await page.getByTestId("anteriores").waitFor();
