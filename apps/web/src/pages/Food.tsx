@@ -21,7 +21,7 @@ const SIZE_NAME: Record<Size, string> = { P: "Pequeña", M: "Regular", G: "Grand
 
 export default function Food() {
   const qc = useQueryClient();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const cat = useQuery({ queryKey: ["nut-catalog"], queryFn: () => api<NutCatalog>("/nutrition/catalog") });
   const plates = useQuery({ queryKey: ["plates"], queryFn: () => api<SavedPlate[]>("/plates") });
   const ready = useQuery({ queryKey: ["dish-ready"], queryFn: () => api<{ ready: { id: string; dishId: string; name: string } | null }>("/nutrition/requests/ready") }).data?.ready ?? null;
@@ -44,7 +44,7 @@ export default function Food() {
   // Preselección desde el coach: /comer?plato=encebollado&tam=G
   useEffect(() => {
     const d = params.get("plato"); const t = params.get("tam") as Size | null;
-    if (d === "ejecutivo") { setArmar(true); return; } // el coach lo manda a «Armar mi almuerzo»
+    if (d === "ejecutivo") { setArmar(true); setParams({}, { replace: true }); return; } // el coach lo manda a «Armar mi almuerzo»
     if (d === "ayer") {
       const list = plates.data ?? []; if (!list.length) return;
       const yest = localDay(new Date(Date.now() - 86_400_000));

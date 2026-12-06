@@ -379,10 +379,10 @@ await page.getByTestId("guide-done").waitFor();
 ok("guía: practicar no guarda nada", (await page.getByText("No guardamos nada").count()) === 1);
 await page.getByRole("button", { name: "Registrar otro plato" }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
+await shot("16-comida-lista");
 ok("comida v7: inicio con «Armar mi almuerzo», seis platos de aquí y «Ver todos los platos» muestra los 34 del catálogo", await page.getByTestId("armar-entrada").isVisible() && (await page.locator('[data-testid="platos-aqui"] button').count()) === 6 && await page.getByRole("button", { name: "Ver todos los platos" }).click().then(() => page.locator('[data-testid="platos-aqui"] button').count()).then((n) => n === 34) && await page.locator('[data-testid="platos-aqui"] button', { hasText: "Parrillada" }).isVisible());
 ok("comida v7: sin etiquetas de momento ni de lugar y sin modo «Almuerzo ejecutivo»", (await page.getByText(/Fin de semana|Desayuno · |Almuerzo ejecutivo/).count()) === 0);
 ok("comida: sin avisos de demostración en la pantalla", (await page.getByText("Estimaciones de demostración").count()) === 0);
-await shot("16-comida-lista");
 await openDish("Encebollado");
 await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor();
 await block.getByText("≈ 460 kcal").waitFor();
@@ -417,10 +417,10 @@ await page.goto(BASE + "/comer?plato=ejecutivo");
 await page.getByTestId("armar").waitFor();
 ok("armar: el guardado espera a las tres elecciones", await page.getByRole("button", { name: "Guardar almuerzo" }).isDisabled());
 await page.getByTestId("armar-sopa").getByRole("button", { name: "Caldo de bolas" }).click();
-await page.getByTestId("armar-segundo").getByRole("button", { name: "Seco de pollo" }).click();
+await page.getByTestId("armar-segundo").getByRole("button", { name: "Seco de chivo" }).click();
 await page.getByTestId("armar-bebida").getByRole("button", { name: "Jugo sin azúcar" }).click();
 await page.getByTestId("armar-total").waitFor();
-ok("armar: el resumen nombra las tres partes y suma solo con datos", /Caldo de bolas \+ Seco de pollo \+ Jugo sin azúcar/.test(await page.getByTestId("armar-resumen").innerText()) && /≈ \d+ kcal/.test(await page.getByTestId("armar-total").innerText()));
+ok("armar: el resumen nombra las tres partes y suma solo con datos", /Caldo de bolas \+ Seco de chivo \+ Jugo sin azúcar/.test(await page.getByTestId("armar-resumen").innerText()) && /≈ \d+ kcal/.test(await page.getByTestId("armar-total").innerText()));
 await shot("16b-armar");
 // combinación que antes no existía: sopa con un segundo que no era «de almuerzo», y sopa/bebida que no tengo = parcial, nunca cero inventado
 await page.getByTestId("armar-segundo").getByRole("button", { name: "Otro" }).click();
@@ -429,7 +429,7 @@ await page.getByTestId("armar-bebida").getByRole("button", { name: "Otra" }).cli
 await page.getByTestId("armar-bebida-otras").getByRole("button", { name: "Otra bebida" }).click();
 await page.getByTestId("armar-total").getByText(/sin sumar/i).waitFor();
 ok("armar: bolón + caldo de bolas + bebida desconocida suma lo que sabe y dice qué falta", /Bolón de queso/.test(await page.getByTestId("armar-resumen").innerText()));
-await page.getByTestId("armar-segundo").getByRole("button", { name: "Seco de pollo" }).click();
+await page.getByTestId("armar-segundo").getByRole("button", { name: "Seco de chivo" }).click();
 await page.getByTestId("armar-bebida").getByRole("button", { name: "Jugo sin azúcar" }).click();
 await page.getByRole("button", { name: "Guardar almuerzo" }).click();
 await page.getByTestId("armar-guardado").waitFor();
@@ -437,6 +437,7 @@ ok("armar: «Guardar almuerzo» lo registra como comido en un toque", true);
 await page.getByRole("button", { name: "Listo" }).click();
 await page.getByTestId("comer-home").waitFor();
 ok("comida v7: «Lo de siempre» muestra lo guardado con «Hoy»", await page.getByTestId("lo-de-siempre").getByText("Hoy").first().isVisible());
+await shot("16c-comida-con-historial");
 await openDish("Seco de pollo");
 
 // Modo visual: sin cifras en ninguna parte, y persiste al recargar

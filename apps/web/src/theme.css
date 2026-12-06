@@ -281,8 +281,8 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 .siempre::-webkit-scrollbar { display: none; }
 .siempre button { flex: none; width: 132px; min-height: 7.5rem; scroll-snap-align: start; text-align: left; border: 0; border-radius: 20px; background: var(--superficie); color: var(--texto); padding: 14px; display: flex; flex-direction: column; gap: 10px; font: inherit; cursor: pointer; }
 .siempre strong { font-size: 0.9375rem; line-height: 1.2; } .siempre small { font-size: 0.8125rem; color: var(--texto-2); }
-.platos-aqui { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.platos-aqui button { min-height: 6.75rem; border: 0; border-radius: 20px; background: var(--superficie); color: var(--texto); padding: 12px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 700; font-size: 0.875rem; line-height: 1.15; text-align: center; cursor: pointer; }
+.platos-aqui { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.1rem), 1fr)); gap: 10px; }
+.platos-aqui button { min-height: 6.75rem; border: 0; border-radius: 20px; background: var(--superficie); color: var(--texto); padding: 12px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 700; font-size: 0.875rem; line-height: 1.15; text-align: center; cursor: pointer; overflow-wrap: anywhere; }
 .comer .ver-todos { align-self: center; border: 0; background: none; color: var(--menta); font: inherit; font-weight: 700; min-height: 2.75rem; cursor: pointer; }
 .platos-aqui button:focus-visible, .siempre button:focus-visible, .comer .ver-todos:focus-visible { outline: 3px solid var(--menta); outline-offset: 2px; }
 .plato-dot { flex: none; }
