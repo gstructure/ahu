@@ -27,7 +27,7 @@ const q = (p: number, m: number, g: number, xg: number): Record<SizeCode, number
 const TRAD = { marginPct: 12, basis: "listed" as const, label: "Plato típico preparado (12 %)" };
 const TRAD_INF = { marginPct: 12, basis: "inferred" as const, label: "Plato típico preparado (12 %, inferido)" };
 
-const NOTE_SALAD = "La ensalada acompaña sin sumar energía: no hay dato auditado y su aporte es pequeño.";
+const NOTE_SALAD = "La ensalada con su aliño típico suma un valor de trabajo (≈ 40 kcal).";
 const COMP = (id: string, mdId: number, name: string, tag: string, aliases: string[], qty: DishCuration["qty"], soup: boolean, extra: Partial<DishCuration> = {}): DishCuration =>
   ({ id, mdId, name, tag, aliases, soupCompatible: soup, tier: TRAD_INF, qty, notes: ["Plato compuesto de componentes auditados; sin fila propia en la base. En revisión.", ...(extra.notes ?? [])], ...(extra.unsupportedVariants ? { unsupportedVariants: extra.unsupportedVariants } : {}), ...(extra.extras ? { extras: extra.extras } : {}) });
 
@@ -64,7 +64,7 @@ export const DISH_CURATION: readonly DishCuration[] = [
   COMP("pollo_asado", 104, "Pollo asado con arroz y maduro", "Almuerzo", ["pollo asado", "pollo a la brasa", "pollo al horno", "pollo broaster", "broaster"], { arroz: q(1, 1, 2, 2), maduro: q(0, 1, 1, 2) }, false,
     { unsupportedVariants: [{ alias: "broaster", label: "Pollo broaster (frito)" }], notes: ["El pollo broaster es frito: no usa estos datos."] }),
   COMP("parrillada", 105, "Parrillada individual", "Fin de semana", ["parrillada", "parrillada individual", "parrilla"], { arroz: q(1, 2, 3, 4), maduro: q(0, 1, 2, 2) }, false,
-    { notes: ["Carne de res y pollo con arroz y maduro. Chorizo, morcilla y chinchulín no suman: no tienen dato auditado."] }),
+    { notes: ["Carne de res y pollo con chorizo, morcilla y chinchulín (valores de trabajo), arroz y maduro."] }),
   { id: "bolon", mdId: 1, name: "Bolón de queso", variant: "De queso. El de chicharrón y el mixto tienen su propia ficha.", tag: "Desayuno",
     aliases: ["bolon", "bolon de verde", "bolon de queso", "bolon con queso"],     soupCompatible: false, tier: TRAD, qty: {}, extras: [{ component: "huevoduro", max: 2 }] },
   { id: "tigrillo", mdId: 2, name: "Tigrillo", tag: "Desayuno", aliases: ["tigrillo", "tigrillo de verde"], soupCompatible: false, tier: TRAD,

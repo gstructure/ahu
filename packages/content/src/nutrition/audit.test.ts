@@ -10,7 +10,7 @@ describe("citas por valor del JSON auditado (insumo del proveedor, no aprobació
     expect([...BEVERAGES, ...SOUPS].every((x) => x.citation)).toBe(true);
     // Sin cita del proveedor: el chifle (derivado de la base) y los componentes derivados de la v3, todos `pending` en review.ts (clave comp:v3).
     expect(Object.values(COMPONENTS).filter((c) => !c.citation && c.source !== "derived-v3").map((c) => c.id)).toEqual(["chifle"]);
-    expect(Object.values(COMPONENTS).filter((c) => c.source === "derived-v3").map((c) => c.id).sort()).toEqual(["agua_tonica", "albacora_aceite", "alino", "cola_mezcla", "mezcla_jugo", "sin_mezcla", "carne_frita", "carne_seca", "chancho", "chicharron", "chuleta_frita", "chuleta_plancha", "cerveza", "cola", "cola_zero", "caldo_salchicha", "curtido", "empanada_verde", "empanada_viento", "encebollado", "ensalada", "pastel_carne", "pollo_apanado", "pollo_asado", "pollo_seco", "tortilla_verde", "trago", "verde_majado"].sort());
+    expect(Object.values(COMPONENTS).filter((c) => c.source === "derived-v3").map((c) => c.id).sort()).toEqual(["agua_tonica", "chinchulin", "chorizo", "morcilla", "chicharron_lado", "cola_355", "cola_500", "albacora_aceite", "alino", "cola_mezcla", "mezcla_jugo", "sin_mezcla", "carne_frita", "carne_seca", "chancho", "chicharron", "chuleta_frita", "chuleta_plancha", "cerveza", "cola", "cola_zero", "caldo_salchicha", "curtido", "empanada_verde", "empanada_viento", "encebollado", "ensalada", "pastel_carne", "pollo_apanado", "pollo_asado", "pollo_seco", "tortilla_verde", "trago", "verde_majado"].sort());
   });
   it("ajustes adoptados: encocado 696 y cazuela 512 kcal (Regular), jugo 126 kcal con 24 g de azúcar", () => {
     const d = (id: string) => NUTRITION_DISHES.find((x) => x.id === id)!;
@@ -71,5 +71,31 @@ describe("gobernanza de datos de los platos (R-01)", () => {
     const missing = NUTRITION_DISHES.flatMap((d) => SIZES.filter((s) => !(d.sizes[s].weightG! > 0)).map((s) => `${d.id} ${s}`));
     expect(missing).toEqual([]);
     expect(NUTRITION_DISHES.every((d) => SIZES.every((s) => d.sizes[s].weightState === "listo_para_consumir"))).toBe(true);
+  });
+});
+
+import { HAND_REFERENCE } from "./hands";
+describe("correcciones de cifras de la auditoría de R-01 (v7.3, bloque 2)", () => {
+  it("la sopa de «Armar mi almuerzo» es una taza de entrada de ≈ 250 ml, menor que el plato completo", () => {
+    for (const s of SOUPS) { expect(s.volumeMl, s.id).toBe(250); expect(s.n.kcal, s.id).toBeLessThan(s.fullPlate.n.kcal); expect(Math.abs(atwaterKcal(s.n) - s.n.kcal), s.id).toBeLessThanOrEqual(2.5); }
+    for (const id of ["caldo_bolas", "caldo_patas", "locro"] as const) { const k = SOUPS.find((s) => s.id === id)!.n.kcal; expect(k, id).toBeGreaterThanOrEqual(180); expect(k, id).toBeLessThanOrEqual(240); }
+  });
+  it("la palma es de ≈ 25 g y ≈ 150 kcal; el puño y el pulgar no cambian", () => {
+    expect(HAND_REFERENCE.palma).toEqual({ g: 25, kcal: 150 }); expect(HAND_REFERENCE.puño).toEqual({ g: 40, kcal: 180 }); expect(HAND_REFERENCE.pulgar).toEqual({ g: 10, kcal: 90 });
+  });
+  it("embutidos de la parrillada y ensalada del ejecutivo ya no valen 0; la parrillada trae chorizo, morcilla y chinchulín", () => {
+    for (const id of ["chorizo", "morcilla", "chinchulin", "chicharron_lado"]) expect(COMPONENTS[id]!.perUnit.kcal, id).toBeGreaterThan(0);
+    const par = NUTRITION_DISHES.find((d) => d.id === "parrillada")!;
+    expect(par.sizes.M.visual).toMatch(/chorizo/); 
+    const ej = NUTRITION_DISHES.find((d) => d.id === "ej_pollo_apanado")!;
+    expect(ej.sizes.M.reference.kcal).toBeGreaterThan(0);
+  });
+  it("el chicharrón de lado es de 70 g, el relleno de 30 g; el encebollado base no incluye chifles; el caldo de salchicha es un rango de 350 a 500 kcal", () => {
+    expect(COMPONENTS.chicharron_lado!.weightG).toBe(70); expect(COMPONENTS.chicharron!.weightG).toBe(30);
+    const base = COMPONENTS.encebollado!; const chifle = COMPONENTS.chifle!;
+    expect(Math.round(base.perUnit.kcal + chifle.perUnit.kcal)).toBe(464);
+    const cs = COMPONENTS.caldo_salchicha!; const lo = cs.perUnit.kcal * (1 - cs.marginPct / 100); const hi = cs.perUnit.kcal * (1 + cs.marginPct / 100);
+    expect(lo).toBeGreaterThanOrEqual(345); expect(hi).toBeLessThanOrEqual(505);
+    expect(COMPONENTS.cola_355!.perUnit.kcal).toBe(149); expect(COMPONENTS.cola_500!.perUnit.kcal).toBe(210);
   });
 });

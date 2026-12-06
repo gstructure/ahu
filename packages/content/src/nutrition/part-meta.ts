@@ -13,7 +13,7 @@ export const SHORT_LABEL: Record<string, string> = {
 };
 
 /** Cuántas manos hay en UNA unidad de la parte (por defecto 1). Con esto la Mano habla en palmas, puños y pulgares, nunca en gramos. */
-export const HAND_PER_UNIT: Record<string, number> = { huevo: 1, huevoduro: 1, ensalada: 0, alino: 1, curtido: 0 };
+export const HAND_PER_UNIT: Record<string, number> = { huevo: 1, huevoduro: 1, ensalada: 0, alino: 1, curtido: 0, chorizo: 0.5, morcilla: 0.5, chinchulin: 0.5 };
 
 /** Una línea por macro: qué hace. Es enseñanza de nutrición: pendiente de R-01. */
 export const MACRO_LINES = {

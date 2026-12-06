@@ -8,7 +8,11 @@ import { addDays, daysBetween, type Sex } from "./weekly";
 
 export const GOAL_RULES_VERSION = "goal-1";
 export const GOAL = {
-  /** Ritmo semanal de pérdida (fracción del peso). Rango previsto 0,5–0,7 %; punto medio por defecto. */
+  /**
+   * Ritmo semanal de pérdida (fracción del peso). Rango previsto 0,5–0,7 %; punto medio por defecto.
+   * Es un CRITERIO CONSERVADOR DE AHÚ, no el único límite fisiológico válido: la literatura acepta 0,5–1,0 % por semana
+   * (Helms, Aragon y Fitschen, 2014, J Int Soc Sports Nutr, DOI 10.1186/1550-2783-11-20; auditoría de R-01, 2026-12-06).
+   */
   rateMid: 0.006, rateLean: 0.005, rateMax: 0.007, rateMin: 0.0025,
   /** Factor de adherencia (la fecha no es la del mejor caso) y semana de mantenimiento cada N. */
   adherence: 0.85, maintenanceEvery: 8,

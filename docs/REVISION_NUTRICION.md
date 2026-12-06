@@ -51,7 +51,7 @@ Los platos compuestos no tienen fila propia en la base: su referencia suma compo
 - El modelo del coach **no escribe cifras**: la tarjeta del plato la calcula el motor.
 
 ## v3: preparaciones del almuerzo ejecutivo (aprobado por R-01, 2026-12-06)
-No hay datos auditados de fritura, apanado ni seco. Se derivaron 7 componentes (por 60 g de porción cocida) y quedan en la clave `comp:v3`:
+No hay datos auditados de fritura, apanado ni seco. Se derivaron 7 componentes **por ración basada en 60 g de carne cocida más el medio de cocción (peso final variable: 60–77 g; corregido el 2026-12-06 según R-01)** y quedan en la clave `comp:v3`:
 
 | Componente | Derivación | kcal | P | C | G |
 |---|---|---|---|---|---|
@@ -81,12 +81,12 @@ ensalada de lechuga y tomate (20 kcal), aliño de aceite y limón (40 kcal por c
 ## v7 · Frases de «Tu meta» (aprobado por R-01, 2026-12-06)
 Textos nuevos en `GOAL_CHOICE_COPY` (`packages/content/src/weekly.ts`), `review: pending`:
 - Mantener: «Mantienes tu peso y el plan se enfoca en que entrenes constante.»
-- Ganar fuerza: «Comes para entrenar y el plan sube cargas poco a poco.»
+- Ganar fuerza: «Comes suficiente proteína y energía para rendir y recuperarte, mientras el plan sube cargas poco a poco.» (cambiada el 2026-12-06 según R-01; antes «Comes para entrenar y el plan sube cargas poco a poco.»)
 - Bajar grasa (arma el motor): «Un ritmo sano para ti: entre X y Y kg por semana. Primer hito: Z kg, hacia …» (0,5–0,7 % del peso por semana, según `GOAL`).
 Revisar que «Ganar fuerza» no insinúe comer de más y que el ritmo de «Bajar grasa» coincide con lo aprobado en R-01.
 
 ## R-01 · v7.2 · «Tu plato, con tu mano»: cifras de referencia (aprobado por R-01, 2026-12-06)
-Pantalla `apps/web/src/pages/AprendePlato.tsx`: proteína ≈ 30 g / 200 kcal por palma; carbohidrato ≈ 40 g / 180 kcal por puño; vegetales «Fibra» / ≈ 50 kcal por mitad del plato; grasa ≈ 10 g / 90 kcal por pulgar. Son referencias para enseñar, no metas. Requieren revisión de nutrición antes de salir de la vista previa.
+Pantalla `apps/web/src/pages/AprendePlato.tsx`: proteína ≈ 25 g / 150 kcal por palma (corregida el 2026-12-06 según R-01; antes ≈ 30 g / 200 kcal); carbohidrato ≈ 40 g / 180 kcal por puño; vegetales «Fibra» / ≈ 50 kcal por mitad del plato; grasa ≈ 10 g / 90 kcal por pulgar. Son referencias para enseñar, no metas. Requieren revisión de nutrición antes de salir de la vista previa.
 
 
 ## Hallazgos de la auditoría de R-01 y su estado (v7.3)
@@ -98,3 +98,17 @@ Fuente: `docs/fuentes/R01_auditoria_2026-12-06.md` (secciones 2, 5 y 6). Estados
 | 6.3-2 | El validador debe usar `P×4 + C×4 + G×9 + alcohol×7` | **Corregido** (bloque 1) | `atwaterKcal()` con alcohol; cerveza (330 ml, 12,9 g de etanol) y trago (45 ml, 14,2 g) cuadran |
 | 3 / 1.3 | «Desconocido ≠ cero»: nada que se come vale 0 kcal | **Corregido en el validador** (bloque 1); los valores de ensalada y embutidos se corrigen en el bloque 2 | `componentIssues` rechaza 0 kcal salvo agua, té o café sin azúcar, bebida sin energía por composición o aliño sin aceite (con motivo escrito) |
 | 6.2 | El trago no puede registrarse solo: la mezcla suma +60–120 kcal | **Corregido** (bloque 1) | Pregunta «¿Con qué lo bajaste?» (Cola, Jugo, Agua tónica, Agua, Nada); sin elegir se suma cola de 200 ml y la pantalla lo dice. Mezcladores nuevos provisionales: `cola_mezcla`, `mezcla_jugo`, `agua_tonica` y `sin_mezcla` |
+| 2.1 / 6.1 | `comp:v3`: el encabezado dice «por 60 g de porción cocida» pero las derivaciones suman rebozado, aceite y salsa sobre los 60 g (porciones reales de 60 a 77 g) | **Corregido** (bloque 2) | La unidad de cada fila declara el peso final: pollo apanado ≈ 77 g, carne frita ≈ 65 g, chuleta frita ≈ 71 g (sin hueso ni borde graso grueso), secos ≈ 65–70 g. Las kcal se quedan: cierran por Atwater |
+| 6.2 | `v6`: componentes sin peso o volumen | **Corregido** (bloque 2) | Albacora en aceite «60 g escurridos»; verde majado «150 g de verde cocido + 5 g de grasa»; chicharrón «30 g, de relleno»; cerveza 330 ml; trago «45 ml de licor»; cola 300 ml; aliño «1 cucharadita de aceite (5 ml) con limón». Colas de 355 ml (149 kcal) y 500 ml (210 kcal) como componentes nuevos |
+| 6.2 | Chicharrón como porción aparte | **Corregido** (bloque 2) | `chicharron_lado`: 70 g, 365 kcal (cifra por 100 g de R-01: 50 g P y 35,7 g G). Suelto en «Armar por partes» es lado; dentro del bolón sigue siendo relleno de 30 g |
+| 2.3 | `encebollado (464 kcal)` es del plato sin chifles, pan ni arroz; nombre distinto en la ficha y el componente | **Corregido** (bloque 2) | La fila 3 de la base **sí traía** los 25 g de chifles (129 kcal): el componente base pasa a 335 kcal (495 g, «sin chifles, pan ni arroz») y el chifle se suma aparte. El plato Regular sigue sumando 464 kcal con su yapa de chifle marcada |
+| 1.3 | Parrillada individual: chorizo, morcilla y chinchulín en 0 kcal | **Corregido con valor provisional** (bloque 2) | Componentes nuevos de 40 g cada uno (USDA, de trabajo): chorizo 180, morcilla 148, chinchulín 108 kcal. **Pendiente de dato:** contrastarlos con la tabla USFQ (Herrera et al., 2021); lo trae R-01 al revisar el archivo `para_R01` |
+| 1.3 | Ensalada del almuerzo ejecutivo en 0 kcal | **Corregido con valor provisional** (bloque 2) | Los ejecutivos suman la ensalada (80 g, 22 kcal) con ½ cucharadita de aceite (≈ 20 kcal); sin aceite, «Sin aliño» deja los vegetales solos |
+| 2.3 / 6.2 | Sopas del almuerzo: caldo de bolas, caldo de patas y locro sumaban el plato completo | **Corregido** (bloque 2) | Cada sopa es ahora una **taza de entrada (≈ 250 ml)** derivada por volumen del plato completo (locro sin el aguacate): caldo de bolas ≈ 233, caldo de patas ≈ 210, locro ≈ 203 kcal; sopa del almuerzo ≈ 118 y consomé ≈ 73. Provisionales. El plato completo se conserva como referencia (`fullPlate`) |
+| 2.3 / 6.2 | Caldo de salchicha (232 kcal) es sospechoso | **Pendiente de dato** (bloque 2) | Registrado con valor central 425 kcal y margen ±18 % (rango 350–500 kcal, «aproximado»). **Bloqueado para aprobación** hasta tener su desglose en gramos (caldo, morcilla, vísceras, verde o yuca); lo trae R-01 con el archivo `para_R01` |
+| 1.3 / 2.2 | «Tu plato, con tu mano»: palma de 30 g / 200 kcal | **Corregido** (bloque 2) | Palma ≈ 25 g / ≈ 150 kcal (R-01: 140–160). Puño ≈ 40 g / ≈ 180, pulgar ≈ 10 g / ≈ 90 y vegetales ≈ 50 no cambian. Una sola constante: `HAND_REFERENCE` en `hands.ts` |
+| 1.3 | Método de la mano distinto al de Precision Nutrition | **Decisión de producto** (bloque 2) | Se mantiene la escala propia de Ahú (palma = proteína, puño = carbohidrato, mitad del plato = vegetales, pulgar = grasa): pasar el carbohidrato a «mano ahuecada» obligaría a rediseñar dos pantallas aprobadas y todo el contenido educativo y el manual del coach. Se declara «escala de Ahú, inspirada en el método de la mano» y deja de atribuirse a Precision Nutrition. La pantalla suma esa línea en 13 px |
+| 5 / 3.4 | «Ganar fuerza» no aclara si es mantenimiento o superávit | **Corregido** (bloque 2) | «Comes suficiente proteína y energía para rendir y recuperarte, mientras el plan sube cargas poco a poco.» |
+| 1.2 | Ritmo de 0,5–0,7 % por semana | **Decisión de producto** (bloque 2) | Se mantiene como criterio conservador de Ahú (la literatura acepta 0,5–1,0 %; Helms et al., 2014); queda documentado en `goal.ts` |
+| 2.3 | Escalado proporcional uniforme de P/G/XG en fichas importadas | **Decisión de producto** | Deuda técnica conocida: se corrige ficha por ficha cuando haya dato de campo; ninguna ficha nueva usa multiplicador uniforme |
+| 2.3 | Aliño: 40 kcal por cucharadita | **Corregido** (bloque 2) | La unidad dice «1 cucharadita de aceite (5 ml) con limón» |

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { HAND_REFERENCE, HAND_SCALE_NOTE } from "@ahu/content";
 import { useFoodProfile } from "./FoodGuide";
 
 type Tab = "mano" | "macros" | "calorias";
@@ -6,10 +7,10 @@ type Part = "pro" | "car" | "veg" | "fat";
 
 // Textos y cifras de «Aprende a armar tu plato» (diseño v7.2). Las cifras de Macros y Calorías son de referencia para un plato normal: pending R-01 (REVISION_NUTRICION.md).
 const P: Record<Part, { hand: string; color: string; mano: string; macros: string; kcal: string; tag: string; title: string; body: string; ex: string }> = {
-  pro: { hand: "Palma", color: "#FF8FAE", mano: "1 palma", macros: "≈ 30 g", kcal: "≈ 200", tag: "UN CUARTO · PROTEÍNA", title: "Una palma de proteína", body: "Del tamaño y grosor de la palma de tu mano, sin los dedos. Te ayuda a mantener el músculo mientras entrenas.", ex: "Pollo, carne, pescado, huevo, menestra." },
-  car: { hand: "Puño", color: "#FFB547", mano: "1 puño", macros: "≈ 40 g", kcal: "≈ 180", tag: "UN CUARTO · CARBOHIDRATO", title: "Un puño de carbohidrato", body: "Lo que cabe en tu puño cerrado. Es la energía para entrenar. No se elimina: se mide.", ex: "Arroz, papa, yuca, maduro, verde, pan." },
-  veg: { hand: "Mano abierta", color: "#7CC6A0", mano: "Mitad", macros: "Fibra", kcal: "≈ 50", tag: "LA MITAD · VEGETALES", title: "Medio plato de vegetales", body: "Llena la mitad del plato. Casi no suman energía y te dejan lleno más tiempo.", ex: "Ensalada, curtido, brócoli, vainita, tomate." },
-  fat: { hand: "Pulgar", color: "#8FA7FF", mano: "1 pulgar", macros: "≈ 10 g", kcal: "≈ 90", tag: "UN TOQUE · GRASA", title: "Un pulgar de grasa", body: "Del tamaño de tu dedo pulgar. Da sabor y es necesaria, pero suma rápido.", ex: "Aceite, aguacate, maní, queso." },
+  pro: { hand: "Palma", color: "#FF8FAE", mano: "1 palma", macros: `≈ ${HAND_REFERENCE.palma.g} g`, kcal: `≈ ${HAND_REFERENCE.palma.kcal}`, tag: "UN CUARTO · PROTEÍNA", title: "Una palma de proteína", body: "Del tamaño y grosor de la palma de tu mano, sin los dedos. Te ayuda a mantener el músculo mientras entrenas.", ex: "Pollo, carne, pescado, huevo, menestra." },
+  car: { hand: "Puño", color: "#FFB547", mano: "1 puño", macros: `≈ ${HAND_REFERENCE.puño.g} g`, kcal: `≈ ${HAND_REFERENCE.puño.kcal}`, tag: "UN CUARTO · CARBOHIDRATO", title: "Un puño de carbohidrato", body: "Lo que cabe en tu puño cerrado. Es la energía para entrenar. No se elimina: se mide.", ex: "Arroz, papa, yuca, maduro, verde, pan." },
+  veg: { hand: "Mano abierta", color: "#7CC6A0", mano: "Mitad", macros: "Fibra", kcal: `≈ ${HAND_REFERENCE.vegetales.kcal}`, tag: "LA MITAD · VEGETALES", title: "Medio plato de vegetales", body: "Llena la mitad del plato. Casi no suman energía y te dejan lleno más tiempo.", ex: "Ensalada, curtido, brócoli, vainita, tomate." },
+  fat: { hand: "Pulgar", color: "#8FA7FF", mano: "1 pulgar", macros: `≈ ${HAND_REFERENCE.pulgar.g} g`, kcal: `≈ ${HAND_REFERENCE.pulgar.kcal}`, tag: "UN TOQUE · GRASA", title: "Un pulgar de grasa", body: "Del tamaño de tu dedo pulgar. Da sabor y es necesaria, pero suma rápido.", ex: "Aceite, aguacate, maní, queso." },
 };
 const ORDER: Part[] = ["pro", "car", "veg", "fat"];
 const TABS: [Tab, string][] = [["mano", "Mano"], ["macros", "Macros"], ["calorias", "Calorías"]];
@@ -63,6 +64,7 @@ export default function AprendePlato({ onBack }: { onBack: () => void }) {
         <p className="body">{cur.body + extra}</p>
         <p className="ex">{cur.ex}</p>
       </section>
+      <p className="aprende-nota" data-testid="aprende-nota">{HAND_SCALE_NOTE}</p>
     </main>
   );
 }

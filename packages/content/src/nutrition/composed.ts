@@ -7,7 +7,7 @@ import type { SizeCode } from "./types";
  * Platos COMPUESTOS: no tienen fila propia en la base (`base_datos_nutricional_ecuador.md`), así que su referencia se arma
  * sumando componentes de la misma fuente auditada (arroz, menestra, maduro, pechuga de pollo, carne asada).
  * Cada tamaño suma SUS componentes; no hay multiplicador uniforme. Todos nacen `pending` (ver review.ts) y se rotulan «en revisión».
- * La ensalada no suma energía: no hay dato auditado y su aporte es pequeño (se indica en las notas del plato).
+ * La ensalada con su aliño suma un valor provisional (R-01, v7.3); los embutidos de la parrillada, también.
  */
 export interface ComposedDef {
   mdId: number; name: string; base: string;
@@ -34,12 +34,13 @@ export interface EjecutivoMeta { segundo: "pollo" | "carne" | "chuleta"; prep: P
 /** id de plato por (segundo, preparación): `ej_pollo_apanado`… */
 export const ejecutivoId = (segundo: string, slug: string) => `ej_${segundo}_${slug}`;
 
-const SIDES = { arroz: [1, 2, 3, 4], menestra: [1, 2, 2, 3], maduro: [0, 1, 1, 2] } as const;
+// R-01 (bloque 2): la ensalada con su aliño típico suma lo suyo (valor provisional); antes «acompañaba sin sumar energía».
+const SIDES = { arroz: [1, 2, 3, 4], menestra: [1, 2, 2, 3], maduro: [0, 1, 1, 2], ensalada: [1, 1, 1, 1], alino: [0.5, 0.5, 0.5, 0.5] } as const;
 const PROTEIN_QTY = [2, 3, 4, 5] as const;
 const EJ_DEFS: (ComposedDef & { id: string; meta: EjecutivoMeta })[] = EJECUTIVO_SEGUNDOS.flatMap((sg, si) => sg.preps.map((pr, pi) => ({
   id: ejecutivoId(sg.segundo, pr.slug), meta: { segundo: sg.segundo, prep: pr.prep }, mdId: 110 + si * 10 + pi,
   name: `Almuerzo ejecutivo · ${pr.name} (sopa + segundo + jugo)`,
-  base: `${pr.name[0]!.toUpperCase()}${pr.name.slice(1)} con arroz, menestra y maduro; la ensalada acompaña sin sumar energía. La sopa y el jugo se eligen aparte`,
+  base: `${pr.name[0]!.toUpperCase()}${pr.name.slice(1)} con arroz, menestra, maduro y ensalada con su aliño. La sopa y el jugo se eligen aparte`,
   parts: { [pr.protein]: PROTEIN_QTY, ...SIDES } as ComposedDef["parts"],
   visual: ["120 g de proteína + ½ taza de arroz + ½ cucharón de menestra", "180 g de proteína + 1 taza de arroz + 1 cucharón de menestra + ½ maduro", "240 g de proteína + 1½ tazas de arroz + 1 cucharón de menestra + ½ maduro", "300 g de proteína + 2 tazas de arroz + 1½ cucharones de menestra + 1 maduro"] as const,
 })));
@@ -80,9 +81,9 @@ export const COMPOSED_DEFS: readonly ComposedDef[] = [
   },
   {
     mdId: 105, name: "Parrillada individual",
-    base: "Carne de res asada y pollo a la parrilla con arroz y maduro. Chorizo, morcilla y chinchulín no suman porque no tienen dato auditado",
-    parts: { carne: [2, 3, 4, 5], pollo_asado: [1, 2, 3, 4], arroz: [1, 2, 3, 4], maduro: [0, 1, 2, 2] },
-    visual: ["120 g de carne + 60 g de pollo + ½ taza de arroz", "180 g de carne + 120 g de pollo + 1 taza de arroz + ½ maduro", "240 g de carne + 180 g de pollo + 1½ tazas de arroz + 1 maduro", "300 g de carne + 240 g de pollo + 2 tazas de arroz + 1 maduro"],
+    base: "Carne de res asada y pollo a la parrilla con chorizo, morcilla y chinchulín, arroz y maduro",
+    parts: { carne: [2, 3, 4, 5], pollo_asado: [1, 2, 3, 4], chorizo: [1, 1, 2, 2], morcilla: [0, 1, 1, 2], chinchulin: [0, 1, 1, 2], arroz: [1, 2, 3, 4], maduro: [0, 1, 2, 2] },
+    visual: ["120 g de carne + 60 g de pollo + 1 trozo de chorizo + ½ taza de arroz", "180 g de carne + 120 g de pollo + chorizo, morcilla y chinchulín + 1 taza de arroz + ½ maduro", "240 g de carne + 180 g de pollo + 2 chorizos, morcilla y chinchulín + 1½ tazas de arroz + 1 maduro", "300 g de carne + 240 g de pollo + 2 chorizos, 2 morcillas y 2 chinchulines + 2 tazas de arroz + 1 maduro"],
   },
 ];
 

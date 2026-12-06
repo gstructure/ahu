@@ -34,18 +34,33 @@ export const BEVERAGES: readonly Beverage[] = [
 ];
 
 const SOUP_CITATION: Citation = {
-  source: "Base nutricional de platos de Ecuador (tamaño Regular); sin fila propia para la sopa sola",
-  detail: "Las cifras son las del plato de la base en tamaño Regular (el caldo o locro con su guarnición). En revisión R-01.",
+  source: "Taza de entrada derivada del plato de la base (tamaño Regular) o del archivo delta, por volumen",
+  detail: "Una taza de entrada (≈ 250 ml, sin la guarnición completa) derivada del plato completo. Valor de trabajo provisional: R-01 lo confirma (auditoría del 2026-12-06).",
   confidence: "derivado", auditStatus: "PENDIENTE",
 };
 export type SoupId = "sopa_almuerzo" | "consome" | "caldo_bolas" | "caldo_patas" | "locro" | "sopa_fideo";
-export interface Soup { id: SoupId; label: string; volumeMl: number; unit: string; visual: string; n: Nutrients; marginPct: number; source: Source; sourceRef: string; citation?: Citation }
+export interface Soup {
+  id: SoupId; label: string; volumeMl: number; unit: string; visual: string; n: Nutrients; marginPct: number; source: Source; sourceRef: string; citation?: Citation;
+  /** Plato completo del que se deriva la taza (referencia; «Armar mi almuerzo» NO lo suma). */
+  fullPlate: { unit: string; n: Nutrients };
+  provisional: true; weightState: "listo_para_consumir";
+}
+/** R-01 (bloque 2): en «Armar mi almuerzo» la sopa es una taza de entrada (≈ 250 ml). Se deriva del plato completo por volumen; el locro pierde antes el aguacate de la guarnición. */
+export const ENTRADA_ML = 250;
+const entrada = (full: Nutrients, fullMl: number, drop?: Nutrients): Nutrients => {
+  const base = drop ? nn(full.kcal - drop.kcal, full.protein_g - drop.protein_g, full.carbs_g - drop.carbs_g, full.fat_g - drop.fat_g) : full;
+  const k = ENTRADA_ML / fullMl; const r1 = (x: number) => Math.round(x * k * 10) / 10;
+  const protein_g = r1(base.protein_g), carbs_g = r1(base.carbs_g), fat_g = r1(base.fat_g);
+  return nn(Math.round(4 * protein_g + 4 * carbs_g + 9 * fat_g), protein_g, carbs_g, fat_g);
+};
+const cup = (id: SoupId, label: string, fullMl: number, fullUnit: string, full: Nutrients, visual: string, margin: number, ref: string, drop?: Nutrients): Soup =>
+  ({ id, label, volumeMl: ENTRADA_ML, unit: "1 taza de entrada (≈ 250 ml)", visual, n: entrada(full, fullMl, drop), marginPct: margin, source: "derived-v3", sourceRef: ref, citation: SOUP_CITATION, fullPlate: { unit: fullUnit, n: full }, provisional: true, weightState: "listo_para_consumir" });
 export const SOUPS: readonly Soup[] = [
-  { id: "sopa_almuerzo", label: "Sopa del almuerzo (verduras, fideo o papa)", volumeMl: 300, unit: "1 plato hondo mediano (300 ml)", visual: "Un plato hondo mediano, 1½ cucharones", n: nn(142, 4.5, 22, 4), marginPct: 12, source: "delta-v1", sourceRef: `${DELTA}: dish_id 65`, ...q(65) },
-  { id: "consome", label: "Consomé o caldo de pollo ligero", volumeMl: 300, unit: "1 plato hondo mediano (300 ml)", visual: "Una taza grande o plato hondo mediano", n: nn(87, 7, 8, 3), marginPct: 12, source: "delta-v1", sourceRef: `${DELTA}: dish_id 66`, ...q(66) },
-  // v7 (Armar mi almuerzo): sopas de la vida real. Cifras tomadas del tamaño Regular de la base auditada (platos 15, 19, 13); `pending` R-01.
-  { id: "caldo_bolas", label: "Caldo de bolas", volumeMl: 480, unit: "1 plato hondo mediano con 1 bola de verde", visual: "Un plato hondo mediano con una bola", n: nn(448, 24, 52, 16), marginPct: 15, source: "md-derived", sourceRef: "base_datos_nutricional_ecuador.md: plato 15, tamaño Regular", citation: SOUP_CITATION },
-  { id: "caldo_patas", label: "Caldo de patas", volumeMl: 450, unit: "1 plato hondo mediano con mote", visual: "Un plato hondo mediano con mote", n: nn(378, 24, 38, 14.5), marginPct: 15, source: "md-derived", sourceRef: "base_datos_nutricional_ecuador.md: plato 19, tamaño Regular", citation: SOUP_CITATION },
-  { id: "locro", label: "Locro de papa", volumeMl: 400, unit: "1 plato hondo mediano con queso y aguacate", visual: "Un plato hondo mediano con ¼ de aguacate", n: nn(396, 13.5, 46, 17.5), marginPct: 15, source: "md-derived", sourceRef: "base_datos_nutricional_ecuador.md: plato 13, tamaño Regular", citation: SOUP_CITATION },
-  { id: "sopa_fideo", label: "Sopa de fideo", volumeMl: 300, unit: "1 plato hondo mediano (300 ml)", visual: "Un plato hondo mediano, 1½ cucharones", n: nn(142, 4.5, 22, 4), marginPct: 15, source: "md-derived", sourceRef: "Igual que la sopa del almuerzo (verduras, fideo o papa): sin fila propia", citation: SOUP_CITATION },
+  cup("sopa_almuerzo", "Sopa del almuerzo (verduras, fideo o papa)", 300, "1 plato hondo mediano (300 ml)", nn(142, 4.5, 22, 4), "Una taza de entrada, 1 cucharón", 15, `${DELTA}: dish_id 65 (plato de 300 ml) × 250/300`),
+  cup("consome", "Consomé o caldo de pollo ligero", 300, "1 plato hondo mediano (300 ml)", nn(87, 7, 8, 3), "Una taza", 15, `${DELTA}: dish_id 66 (plato de 300 ml) × 250/300`),
+  // v7 (Armar mi almuerzo): sopas de la vida real. Plato completo = tamaño Regular de la base auditada (platos 15, 19, 13).
+  cup("caldo_bolas", "Caldo de bolas", 480, "1 plato hondo mediano con 1 bola de verde", nn(448, 24, 52, 16), "Una taza de entrada con media bola", 18, "base_datos_nutricional_ecuador.md: plato 15 (Regular, 480 ml) × 250/480"),
+  cup("caldo_patas", "Caldo de patas", 450, "1 plato hondo mediano con mote", nn(378, 24, 38, 14.5), "Una taza de entrada con un poco de mote", 18, "base_datos_nutricional_ecuador.md: plato 19 (Regular, 450 ml) × 250/450"),
+  cup("locro", "Locro de papa", 400, "1 plato hondo mediano con queso y aguacate", nn(396, 13.5, 46, 17.5), "Una taza de entrada, sin el aguacate", 18, "base_datos_nutricional_ecuador.md: plato 13 (Regular, 400 ml) menos ¼ de aguacate, × 250/400", nn(71, 0.8, 3.4, 6)),
+  cup("sopa_fideo", "Sopa de fideo", 300, "1 plato hondo mediano (300 ml)", nn(142, 4.5, 22, 4), "Una taza de entrada, 1 cucharón", 15, "Igual que la sopa del almuerzo (verduras, fideo o papa): sin fila propia"),
 ];
