@@ -7,7 +7,8 @@ import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 import { api, trackEvent } from "../api";
 import { useStartSession } from "../hooks";
-import { dayName, firstTrainingDay } from "../training/days";
+import { dayName, nextTrainingDayAfterToday, WEEK_FULL, weekdayIndex } from "../training/days";
+import { localDay } from "../voice";
 import type { PlannedEx } from "../api";
 import type { Primary } from "./nextAction";
 
@@ -60,15 +61,18 @@ function Hero({ label, title, sub, chips, testid, aria, children, extra }: { lab
 }
 
 /** La única tarea de Hoy: una tarjeta, un botón. */
-export function TodayPrimaryAction({ primary, now, exercises, trainingDays, notice, quiet, short, overdue, stones }: Props) {
+export function TodayPrimaryAction({ primary, now, exercises, trainingDays, notice, quiet, short, stones }: Props) {
   const nav = useNavigate(); const start = useStartSession(); const qc = useQueryClient();
   useEffect(() => { if (primary.kind === "comeback") trackEvent({ name: "comeback_viewed" }); }, [primary.kind]); // para medir cuántas personas ven la pantalla de regreso
   const ack = useMutation({ mutationFn: () => api("/return/ack", { method: "POST" }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["today-facts"] }); qc.invalidateQueries({ queryKey: ["base"] }); qc.invalidateQueries({ queryKey: ["returns"] }); } });
-  const anyway = overdue ? <button type="button" className="link-btn block" data-testid="entrenar-igual" disabled={start.isPending} onClick={() => go()}>Entrenar hoy de todas formas</button> : null;
+  // Fuera de la tarjeta (nunca sobre el dibujo) y en todo día libre: abre la próxima sesión pendiente.
+  const anyway = <button type="button" className="hoy-link" data-testid="entrenar-igual" disabled={start.isPending} onClick={() => go()}>Entrenar hoy de todas formas</button>;
   const go = (o: { minimal?: boolean; home?: boolean } = {}) => start.mutate(o, { onSuccess: () => nav("/sesion") });
   const btn = "btn primary big";
-  const next = firstTrainingDay(new Date(now.getTime() + 86_400_000), trainingDays);
-  const nextText = next ? (next.label === "mañana" ? "mañana" : next.label === "hoy" ? "hoy" : next.label) : null;
+  // El próximo entreno a partir de MAÑANA (hoy ya está resuelto): nunca dice «hoy» si hoy no hay sesión.
+  const next = trainingDays.length ? nextTrainingDayAfterToday(now, trainingDays, trainingDays.length) : null;
+  const nextText = next ? next.label : null;
+  const nextDate = next ? (() => { const k = ((next.day - weekdayIndex(now) + 7) % 7) || 7; return { abbr: WEEK_FULL[next.day]!.slice(0, 3).toUpperCase(), n: Number(localDay(new Date(now.getTime() + k * 86_400_000)).slice(8)) }; })() : null;
   switch (primary.kind) {
     case "plan_pending":
       return (
@@ -92,14 +96,14 @@ export function TodayPrimaryAction({ primary, now, exercises, trainingDays, noti
       );
     case "comeback": {
       const d = exercises.length ? dayName(exercises) : null; const mins = short && short.length ? dayName(short).minutes : 10;
-      return (
+      return (<>
         <Hero testid="hoy-regreso" aria="Tu primer paso de hoy" label="Tu primer paso" title={`${mins} minutos ${d ? `del ${d.title.replace(/^D/, "d")}` : "de entrenamiento"}`} sub="Hoy, tu primer paso es este. Nada más.">
           <button type="button" className={btn} disabled={start.isPending} onClick={() => go({ minimal: true })}><Play />Empezar {mins} minutos</button>
           {start.isError && <ErrorBox error={start.error} onRetry={() => go({ minimal: true })} />}
-          <button type="button" className="link-btn block" data-testid="ya-volvi" disabled={ack.isPending} onClick={() => ack.mutate()}>Hoy no, pero ya volví</button>
-          {ack.isError && <ErrorBox error={ack.error} onRetry={() => ack.mutate()} />}
         </Hero>
-      );
+        <button type="button" className="hoy-link" data-testid="ya-volvi" disabled={ack.isPending} onClick={() => ack.mutate()}>Hoy no, pero ya volví</button>
+        {ack.isError && <ErrorBox error={ack.error} onRetry={() => ack.mutate()} />}
+      </>);
     }
     case "train": {
       const d = dayName(exercises); const muscles = d.sub.split(" · ")[0] ?? "";
@@ -115,16 +119,37 @@ export function TodayPrimaryAction({ primary, now, exercises, trainingDays, noti
         <Hero testid="hoy-hecho" aria="Entreno de hoy" label="Hecho" title="Entreno hecho" sub="Esta piedra es tu entreno de hoy." chips={[stones === 1 ? "1 piedra" : `${stones ?? 0} piedras`, nextText ? `Próximo: ${nextText}` : "Descansa y come bien"]} />
       );
     case "review":
-      return (
+      return (<>
         <Hero testid="review-card" aria="Tu revisión" label="Tu semana" title="Hoy cierras tu semana" sub="Un vistazo a la semana completa, con calma.">
           <Link className={btn} to="/revision">Revisar mi semana</Link>
-          {anyway}
         </Hero>
-      );
+        {anyway}
+      </>);
     case "meal_guide":
-    case "rest":
-      return (
-        <Hero testid="hoy-descanso" aria="Hoy descansas" label="Día libre" title="Hoy descansas" sub={nextText ? `Tu próximo entreno es ${nextText}.` : "Descansar también es parte del plan."} extra={anyway} />
-      );
+    case "rest": {
+      const d = exercises.length ? dayName(exercises) : null;
+      const title = next ? (next.label === "mañana" ? "Recuperas para mañana" : `Recuperas para ${next.label}`) : "Recuperas hoy";
+      return (<>
+        <section className="main-card hero noche" aria-label="Hoy descansas" data-testid="hoy-descanso">
+          <svg className="hero-art luna" width="150" height="150" viewBox="0 0 150 150" aria-hidden="true" focusable="false">
+            <circle cx="86" cy="70" r="62" fill="#283063" />
+            <path d="M104 30 A40 40 0 1 0 120 92 A32 32 0 1 1 104 30 Z" fill="#F2F0EA" />
+            <circle cx="40" cy="36" r="3" fill="#8FA7FF" /><circle cx="58" cy="18" r="2" fill="#8FA7FF" /><circle cx="30" cy="70" r="2" fill="#8FA7FF" />
+          </svg>
+          <div className="hero-body">
+            <span className="hero-pill">Día libre</span>
+            <h2 className="hero-title">{title}</h2>
+            <p className="hero-sub">El músculo crece mientras descansas.</p>
+          </div>
+          {nextDate && (
+            <div className="proximo" data-testid="proximo-entreno">
+              <span className="dia" aria-hidden="true">{nextDate.abbr}<br />{nextDate.n}</span>
+              <span className="txt"><span className="rot">Tu próximo entreno</span><b>{d ? `${d.focus.charAt(0).toUpperCase() + d.focus.slice(1)} · ≈ ${d.minutes} min` : `${WEEK_FULL[next!.day]}`}</b></span>
+            </div>
+          )}
+        </section>
+        {anyway}
+      </>);
+    }
   }
 }

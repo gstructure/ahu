@@ -380,3 +380,15 @@ Cómo verlo en la vista previa (cuenta con plan aceptado): toca **Comer** → ab
 Capturas: `docs/diseno/v7/resultado/v7-2-b3/` (390×844 y 360×640) y `lado-a-lado/aprende-a-armar-tu-plato_diseno-vs-resultado.png`. La regresión visual de `e2e:bundle` ahora compara también «Registrar un plato» y «Aprende a armar tu plato» con `Ahu_20b_capturas/`.
 
 Verificación: `pnpm test`, `typecheck`, `lint:lang`, `e2e:bundle` 234/234, `e2e:preview` 34/34.
+
+## v7.2 · Bloque 4 — Hoy en día libre
+Cómo verlo en la vista previa (cuenta con plan aceptado): en **Hoy**, un día que no entrenas (o toca **Hoy no puedo así › Necesito descansar**) ves el titular «Hoy descansas.» y debajo la tarjeta azul noche con la luna: rótulo «DÍA LIBRE», «Recuperas para mañana» (o «para el lunes» si el próximo entreno no es mañana), «El músculo crece mientras descansas.» y la ficha **Tu próximo entreno** (cuadro rosa con el día y la fecha, p. ej. «LUN 7», y «Cuerpo completo · ≈ 20 min», datos del motor). Justo **debajo de la tarjeta**, nunca sobre el dibujo, está el enlace verde de 44 px **Entrenar hoy de todas formas**: tócalo y se abre la próxima sesión. «Tu semana» marca hoy en lila («HOY»), los días por entrenar con borde menta y punto, los hechos con ✓ y los que se pasaron con borde punteado; a la derecha dice «Empieza mañana» hasta que haces el primer entreno y luego «N de M hechos».
+
+También se corrigió «Tu próximo entreno es hoy» (se calculaba desde mañana, así que «mañana» salía como «hoy»), y los enlaces secundarios de las otras tarjetas (por ejemplo «Hoy no, pero ya volví») salieron de la tarjeta, debajo de ella.
+
+Capturas: `docs/diseno/v7/resultado/v7-2-b4/` (390×844 y 360×640) y `lado-a-lado/hoy-dia-libre_diseno-vs-resultado.png`. La regresión visual de `e2e:bundle` compara este estado con `7_Hoy_dia_libre.png` (diferencia 0,05).
+
+Verificación: `pnpm test`, `typecheck`, `lint:lang`, `e2e:bundle` 240/240, `e2e:preview` 34/34.
+
+## v7.2 · Cierre
+Los cuatro bloques están hechos: coach que nunca se queda callado (#59), Registrar un plato (#60), Aprende a armar tu plato (#61) y Hoy en día libre. Pendiente del fundador: redesplegar el relevo del coach (topes nuevos), revisión R-01 de las cifras de la mano y de «Tu plato, con tu mano», voz, prueba de comprensión y credenciales de Bedrock.

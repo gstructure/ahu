@@ -2,7 +2,7 @@ import { DEFAULT_DAYS, dayName, dayTitleWithTime, nextTrainingDayAfterToday, ses
 import type { PlannedEx } from "../api";
 
 // El motor es la única fuente del nombre del día, la duración y el reparto por defecto (la web y el servidor usan lo mismo).
-export { DEFAULT_DAYS, dayName, dayTitleWithTime, sessionMinutes };
+export { DEFAULT_DAYS, dayName, dayTitleWithTime, nextTrainingDayAfterToday, sessionMinutes };
 
 export const WEEK_SHORT = ["L", "M", "X", "J", "V", "S", "D"] as const;
 export const WEEK_FULL = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"] as const;

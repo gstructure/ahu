@@ -459,3 +459,20 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .aprende-card .body { font-size: 0.9375rem; line-height: 1.45; color: #CFD6D2; }
 .aprende-card .ex { margin-top: 2px; font-size: 0.875rem; color: #A9B3AD; }
 .aprende button:focus-visible { outline: 3px solid var(--menta); outline-offset: 2px; }
+
+/* v7.2 · Hoy en día libre (captura 7): héroe azul noche con la luna; los enlaces secundarios van debajo de la tarjeta */
+.main-card.hero.noche { background: #1E2547; min-height: 0; }
+.main-card.hero.noche .hero-art.luna { right: -10px; top: -6px; }
+.main-card.hero.noche .hero-body { max-width: 200px; }
+.main-card.hero.noche .hero-pill { color: var(--lila); }
+.main-card.hero.noche .hero-title { font-size: 1.75rem; line-height: 1.05; }
+.main-card.hero.noche .hero-sub { color: #C9D2F5; }
+.proximo { position: relative; background: rgba(13, 19, 17, 0.45); border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.proximo .dia { width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--elefante); color: #1A0A10; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 0.6875rem; line-height: 1.1; }
+.proximo .txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.proximo .rot { font-size: 0.8125rem; color: #C9D2F5; font-weight: 600; }
+.proximo b { font-size: 1rem; }
+.hoy-link { align-self: center; margin-top: -6px; min-height: 2.75rem; padding: 0 12px; background: none; border: 0; color: #A8DDBF; font: 700 0.9375rem/1 var(--font-text); text-decoration: underline; cursor: pointer; }
+.hoy-link:focus-visible { outline: 3px solid var(--menta); outline-offset: 2px; }
+.wcell.todayFree .wbox { background: var(--lila); color: #0B1030; } .wcell.todayFree .wlet { color: var(--lila); }
+.wcell.pending .wbox { border: 2px solid var(--menta); }
