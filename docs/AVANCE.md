@@ -371,3 +371,12 @@ Capturas: `docs/diseno/v7/resultado/v7-2-b2/` (390×844 y 360×640) y `lado-a-la
 Se quitó de esta pantalla: «Este plato ya incluye…», el texto de tamaño repetido, «Guía visual — sin cifras», «Cambiar cómo manejo la comida», «Mostrar cifras solo esta vez» y «Cómo se arma este plato».
 
 Verificación: `pnpm test` (API 341), `typecheck`, `lint:lang`, `e2e:bundle` 230/230, `e2e:preview` 35/35.
+
+## v7.2 · Bloque 3 — Aprende a armar tu plato («Tu plato, con tu mano»)
+Cómo verlo en la vista previa (cuenta con plan aceptado): toca **Comer** → abajo toca **¿Cómo armar un plato?** (o, dentro de un plato, el enlace «¿Qué es una palma, un puño? Aprende en 1 minuto»). Ves el plato de 250 px (mitad vegetales, un cuarto proteína, un cuarto carbohidrato y el pulgar de grasa) con la píldora **Mano · Macros · Calorías**; toca **Puño**: el plato resalta el carbohidrato y la tarjeta explica «Un puño de carbohidrato»; toca **Macros** → el plato dice «≈ 40 g» y la tarjeta aclara que es de referencia para un plato normal; **Calorías** → «≈ 180». Nunca aparece «Paso 1 de 3». Con la protección activada (D10) solo existe la vista Mano.
+
+**Cómo veo mis platos** (Mano · Macros · Calorías) se elige ahora en **Yo › Ajustes y datos**. **No está mi plato** (junto a «¿Cómo armar un plato?» en Comer) abre el armado por partes: escribes lo que comiste, respondes como mucho dos preguntas y el plato se guarda con la misma tarjeta de la mano («Ya lo comí» / «Lo voy a comer»). El estado de la guía ya no abre ni bloquea nada.
+
+Capturas: `docs/diseno/v7/resultado/v7-2-b3/` (390×844 y 360×640) y `lado-a-lado/aprende-a-armar-tu-plato_diseno-vs-resultado.png`. La regresión visual de `e2e:bundle` ahora compara también «Registrar un plato» y «Aprende a armar tu plato» con `Ahu_20b_capturas/`.
+
+Verificación: `pnpm test`, `typecheck`, `lint:lang`, `e2e:bundle` 234/234, `e2e:preview` 34/34.

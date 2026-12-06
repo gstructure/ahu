@@ -3,7 +3,8 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type NutCatalog, type SavedPlate, type Sel } from "../api";
 import { Loading, ErrorBox } from "../ui";
-import FoodGuide, { CustomPlates, useGuide } from "./FoodGuide";
+import FoodGuide, { CustomPlates } from "./FoodGuide";
+import AprendePlato from "./AprendePlato";
 import ComerHome from "./ComerHome";
 import Armar from "./Armar";
 import PlatoRegistro from "./PlatoRegistro";
@@ -20,14 +21,13 @@ export default function Food() {
   const ready = useQuery({ queryKey: ["dish-ready"], queryFn: () => api<{ ready: { id: string; dishId: string; name: string } | null }>("/nutrition/requests/ready") }).data?.ready ?? null;
 
   const [sel, setSelRaw] = useState<Sel | null>(null);
-  const nav = useNavigate(); const path = useLocation().pathname; const armar = path === "/comer/armar";
+  const nav = useNavigate(); const path = useLocation().pathname; const armar = path === "/comer/armar"; const aprende = path === "/comer/aprende";
   const setArmar = (on: boolean) => nav(on ? "/comer/armar" : "/comer");
   // Registrar un plato vive en su propia ruta (sin barra inferior): elegir un plato la abre; volver la cierra.
   const setSel = (s: Sel | null) => { setSelRaw(s); if (s && path === "/comer") nav("/comer/plato"); };
   const back = () => { setSelRaw(null); nav("/comer"); };
   useEffect(() => { if (!sel && path === "/comer/plato") nav("/comer", { replace: true }); }, [sel, path, nav]);
-  const [partsStart, setPartsStart] = useState(false);
-  const guide = useGuide(); const [direct, setDirect] = useState(false); const [guideOpen, setGuideOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false); // «No está mi plato»: armar por partes
 
   // Preselección desde el coach: /comer?plato=encebollado&tam=G
   useEffect(() => {
@@ -60,30 +60,23 @@ export default function Food() {
   // ------------ Armar mi almuerzo (v7) ------------
   if (armar && !sel) return <Armar cat={c} onBack={() => setArmar(false)} />;
 
-  // ------------ guía (v5): primera vez o retomar; «Registrar directamente» la deja en pausa ------------
-  const g = guide.data; const bypass = !!params.get("plato") || direct;
-  if (!sel && !bypass) {
-    if (guide.isLoading) return <main className="shell"><Loading what="Preparando Comer" /></main>;
-    // Una vez abierta, la guía se queda hasta que la persona salga (si no, al completarse se desmontaría y perdería su pantalla final).
-    // La guía nunca se abre sola (v7.1): Comer entra siempre en la pantalla nueva y la guía es un enlace discreto.
-    if (g && guideOpen) {
-      return <FoodGuide cat={c} guide={g} startParts={partsStart} onDirect={() => { setGuideOpen(false); setPartsStart(false); setDirect(true); }} onFreeConstructor={(s) => { setGuideOpen(false); setPartsStart(false); setSel(s); }} />;
-    }
-  }
+  // ------------ Aprende a armar tu plato (v7.2): el plato de la mano; no es un paso obligatorio ------------
+  if (aprende) return <AprendePlato onBack={() => nav(sel ? "/comer/plato" : "/comer")} />;
+
+  // ------------ armar por partes («No está mi plato») ------------
+  if (!sel && guideOpen) return <FoodGuide onDirect={() => setGuideOpen(false)} />;
 
   // ------------ inicio de Comer (v7) ------------
   if (!sel || !dish) {
     return (
       <ComerHome cat={c} plates={plates.data ?? []} onPick={setSel} onArmar={() => setArmar(true)}
-        onParts={() => { setPartsStart(true); setGuideOpen(true); setDirect(false); }}
+        onParts={() => setGuideOpen(true)}
         top={ready ? (
           <div className="card clay coach-card" data-testid="plato-listo"><p className="label">Tu coach</p>
             <p style={{ marginTop: 0 }}>Ya tengo el {ready.name.toLowerCase()}. Lo puedes registrar directo.</p>
             <button className="btn select" onClick={() => { api(`/nutrition/requests/${ready.id}/ack`, { method: "POST" }).catch(() => undefined); setSel({ dishId: ready.dishId, size: "M", beverage: { status: "unset" }, meal: null }); }}>Registrarlo</button></div>
         ) : null}>
-        {g && (
-          <p className="comer-guia"><button type="button" className="link-btn" data-testid="abrir-guia" onClick={() => { api("/nutrition/guide", { method: "PUT", body: { status: "in_progress" } }).then(() => { qc.invalidateQueries({ queryKey: ["nut-guide"] }); setPartsStart(false); setGuideOpen(true); setDirect(false); }).catch(() => undefined); }}>¿Cómo armar un plato?</button></p>
-        )}
+        <p className="comer-guia"><button type="button" className="link-btn" data-testid="abrir-guia" onClick={() => nav("/comer/aprende")}>¿Cómo armar un plato?</button> · <button type="button" className="link-btn" data-testid="no-esta-plato" onClick={() => setGuideOpen(true)}>No está mi plato</button></p>
         <CustomPlates />
         <History plates={plates.data ?? []} cat={c} onEaten={(id) => eaten.mutate(id)} onDelete={(id) => del.mutate(id)} />
         <EduCards cards={c.edu} />
@@ -92,7 +85,7 @@ export default function Food() {
   }
 
   return (
-    <PlatoRegistro cat={c} sel={sel} firstTime={(plates.data ?? []).length === 0} onSel={(x) => setSel(x)} onBack={back} onLearn={() => { api("/nutrition/guide", { method: "PUT", body: { status: "in_progress" } }).then(() => { qc.invalidateQueries({ queryKey: ["nut-guide"] }); setPartsStart(false); setGuideOpen(true); setDirect(false); back(); }).catch(() => undefined); }} />
+    <PlatoRegistro cat={c} sel={sel} firstTime={(plates.data ?? []).length === 0} onSel={(x) => setSel(x)} onBack={back} onLearn={() => nav("/comer/aprende")} />
   );
 }
 

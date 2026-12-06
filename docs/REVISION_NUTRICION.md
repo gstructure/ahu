@@ -79,3 +79,6 @@ Textos nuevos en `GOAL_CHOICE_COPY` (`packages/content/src/weekly.ts`), `review:
 - Ganar fuerza: «Comes para entrenar y el plan sube cargas poco a poco.»
 - Bajar grasa (arma el motor): «Un ritmo sano para ti: entre X y Y kg por semana. Primer hito: Z kg, hacia …» (0,5–0,7 % del peso por semana, según `GOAL`).
 Revisar que «Ganar fuerza» no insinúe comer de más y que el ritmo de «Bajar grasa» coincide con lo aprobado en R-01.
+
+## R-01 · v7.2 · «Tu plato, con tu mano»: cifras de referencia (`pending`)
+Pantalla `apps/web/src/pages/AprendePlato.tsx`: proteína ≈ 30 g / 200 kcal por palma; carbohidrato ≈ 40 g / 180 kcal por puño; vegetales «Fibra» / ≈ 50 kcal por mitad del plato; grasa ≈ 10 g / 90 kcal por pulgar. Son referencias para enseñar, no metas. Requieren revisión de nutrición antes de salir de la vista previa.

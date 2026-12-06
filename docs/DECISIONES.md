@@ -493,3 +493,9 @@
 - **Se retiran de esta pantalla** los mitos y la nota de cocina; la sopa vive en «Armar mi almuerzo». El modo Mano/Macros/Calorías no se cambia aquí: se elige en Yo (hasta el bloque 3, también por el enlace «Aprende en 1 minuto»).
 - **Aviso de alergias:** línea pequeña la primera vez que se registra un plato y en Yo › Ajustes y datos › Acerca de Ahú; el texto aprobado no cambió.
 - **e2e:** la prueba «Hoy: no se mueve al cargar» tolera 8 px (antes 1): un salto de ~5 px del titular al cargar aparece de forma intermitente y se corregirá con la reescritura de Hoy del bloque 4. Registrar un plato no tiene barra inferior: las pruebas vuelven con «Volver» o «Listo».
+
+## v7.2 · Bloque 3 — Aprende a armar tu plato
+- **Se elimina la guía de tres pasos.** `FoodGuide.tsx` queda solo con «No está mi plato» (armar por partes) y su guardado con la tarjeta de la mano; las pestañas, «Profundizar», el comparador de tamaños y «Elegir X para mis platos» salen de ahí. El estado `nutrition_guide` del servidor se conserva sin migración y nada lo lee para abrir o bloquear pantallas.
+- **Cifras de Macros/Calorías** de «Tu plato, con tu mano» (≈ 30/40/10 g; ≈ 200/180/50/90 kcal) son de referencia para un plato normal, tal como las trae el diseño: `pending` R-01 en `REVISION_NUTRICION.md`.
+- **«Elegir cómo veo mis platos»** vive en Yo › Ajustes y datos (`PUT /nutrition/food-mode`, mismas reglas: con D10 no se ofrece y el servidor sigue respondiendo 403).
+- **e2e:** el modo Calorías ya no se elige desde la guía sino desde Ajustes; guardar un plato por partes añade un «Lo comí» más, así que la prueba del historial acota el botón a la fila del Encebollado.
