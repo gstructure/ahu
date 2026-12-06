@@ -367,7 +367,7 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 
 /* v7 · Coach */
 .coach { display: flex; flex-direction: column; gap: 12px; }
-.coach-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.coach-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .coach-cab .fecha { margin: 0; font-size: 0.875rem; color: var(--texto-2); }
 .coach-cab h1 { margin: 0; font: 800 1.875rem/1.1 var(--font-display); letter-spacing: -0.04em; }
 .anteriores { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--superficie); color: var(--texto); display: flex; align-items: center; gap: 8px; font: 700 0.875rem/1 var(--font-text); cursor: pointer; }
@@ -390,3 +390,8 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 .anteriores-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .anteriores-lista button { width: 100%; text-align: left; min-height: 56px; border: 0; border-radius: 16px; background: var(--superficie); color: var(--texto); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; }
 .anteriores-lista span { font-size: 0.8125rem; color: var(--texto-2); overflow-wrap: anywhere; }
+
+/* v7 · Pantallas heredadas: sin recuadro en los títulos que reciben el foco por código, y sin flechas en los campos numéricos */
+[tabindex="-1"]:focus { outline: none; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

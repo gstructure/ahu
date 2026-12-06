@@ -464,3 +464,9 @@
 - **Botón de acción dentro de la burbuja** (rosa, texto y destino fijos del servidor). El aviso de IA queda solo en la tarjeta de activación; después vive en «Privacidad y lo que recuerda el coach». Se quitan «Coach de muestra», «Tu coach», la presentación y el pie repetido. Campo píldora oscuro con enviar menta.
 - **«Aprender»** (fichas de decisiones y mitos) deja de ser una pestaña: el diseño no la tiene. Se abre con el enlace «Aprender: mitos y decisiones» (conversación vacía) o con «Abrir ficha» desde el chat, y vuelve con «‹ Coach».
 - Las frases de los atajos son contenido nuevo: voz pendiente de revisión del fundador.
+
+## v7 · Bloque 7 — Pantallas heredadas y cierre
+- **Revisión a 390 y 360 px** de las pantallas que el rediseño no tocó (entrar, bienvenida, «Cuéntame», «Antes de entrenar», «Tu primera semana», acuerdo, sesión y su ficha, cierre, revisión, oferta, Ajustes, Privacidad, Mis platos): ya heredan los tokens oscuros, los campos no usan el cuadro del navegador y los grises pasan 4,5:1. Capturas en `docs/diseno/v7/resultado/b7/`.
+- **Dos arreglos:** los títulos que reciben el foco por código (para lectores de pantalla) ya no dibujan un recuadro, y los campos numéricos (edad, repeticiones, carga) no muestran flechitas del navegador.
+- **Prueba de texto al 200 % a 360 px** ampliada a Coach, Medidas y meta, Ajustes y datos, Privacidad y Mis platos (ya cubría Hoy, Comer, Yo, Mi semana y Sesión). Encontró que la cabecera del Coach se salía: ahora envuelve.
+- **Lo que no se tocó:** textos de seguridad, protocolo de dolor, D10 y recursos de ayuda; solo cambió cómo se ven.

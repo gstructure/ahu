@@ -322,3 +322,17 @@ Cómo verlo en la vista previa: toca **Yo** → **Medidas y meta**. Arriba ves t
 
 ## v7 · Bloque 6 — Coach
 Cómo verlo en la vista previa: toca **Coach** (tercera puerta). Arriba ves la fecha, «Coach» y el botón **Anteriores**. Toca **Activar coach con IA** la primera vez; después aparecen el saludo y **O empieza por aquí** con hasta cuatro atajos (por ejemplo «Comí fuera de lo normal»): tócalo y se envía como mensaje. Si la respuesta trae una acción, es el botón rosa dentro de la burbuja. Toca **Anteriores** para ver los días con conversación (solo lectura) y **Hoy** para volver. Al día siguiente la conversación empieza en blanco, pero el coach recuerda lo mismo. Abajo, el campo «Escríbele a tu coach» con el botón verde. Capturas junto al diseño: `docs/diseno/v7/resultado/b6/`.
+
+## v7 · Bloque 7 — Pantallas heredadas y cierre de la v7
+Cómo verlo: recorre la vista previa de principio a fin (entrar, «Empezamos», «Cuéntame», «Antes de entrenar», «Tu primera semana», acuerdo, **Hoy → Empezar** una sesión, **Yo → Medidas y meta**, **Coach**). Todo comparte el mismo tema oscuro, los mismos botones y los mismos campos; ya no hay cuadros blancos ni grises ilegibles. Capturas: `docs/diseno/v7/resultado/b7/`.
+
+### Definición de terminado de la v7, punto por punto
+- **Hoy** (bloque 2): saludo, héroe con «Empezar», «Hoy no puedo así», «Tu semana» y dos accesos; sin pregunta del día ni línea del coach. Capturas en `resultado/b2/`.
+- **Comer** (bloque 3): «¿Qué comiste?», buscador, «Armar mi almuerzo», «Lo de siempre» y «Platos de aquí». `resultado/b3/`.
+- **Armar mi almuerzo** (bloque 3): sopa, segundo y bebida; «Guardar almuerzo». `resultado/b3/`.
+- **Yo** (bloque 4): «Tu moai» con ocho piedras y tres accesos. `resultado/b4/`.
+- **Medidas y meta** (bloque 5): medidas con − / +, grasa estimada en vivo, meta elegible desde el día 1. `resultado/b5/`.
+- **Coach** (bloque 6): conversación por día, «Anteriores», atajos del estado del día. `resultado/b6/`.
+- **Sistema visual** (bloque 1) y **pantallas heredadas** (bloque 7).
+- **Seguridad:** D10, protocolo de dolor y recursos de ayuda no se tocaron; las pruebas de seguridad siguen en verde.
+- **Pendiente del fundador:** aprobaciones R-01 (frases de «Tu meta», platos y componentes nuevos), voz de los atajos del Coach, prueba de comprensión con personas, credenciales de Bedrock para el coach real.
