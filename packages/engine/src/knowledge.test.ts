@@ -6,9 +6,9 @@ const P = (o: Partial<KnowledgeProfile> = {}): KnowledgeProfile => ({ days: 3, s
 const get = (id: string) => cardById(id)!;
 
 describe("fichas de conocimiento (contenido)", () => {
-  it("hay 5 decisiones (4 + reforzar) y 15 mitos, todas pendientes de revisión", () => {
+  it("hay 5 decisiones (4 + reforzar) y 15 mitos, todas aprobadas por R-01", () => {
     expect(DECISIONS).toHaveLength(5); expect(MYTHS).toHaveLength(15);
-    expect(KNOWLEDGE_CARDS.every((c) => c.review.status === "pending")).toBe(true);
+    expect(KNOWLEDGE_CARDS.every((c) => c.review.status === "approved")).toBe(true);
   });
   it("cada ficha trae pregunta de identificar, respuesta corta de máx. 2 líneas, capas, ejemplo de Ecuador y fuentes con URL", () => {
     for (const c of KNOWLEDGE_CARDS) {
@@ -21,10 +21,10 @@ describe("fichas de conocimiento (contenido)", () => {
     for (const m of MYTHS) expect(m.verdict, m.id).not.toBeNull();
     for (const d of DECISIONS) { expect(d.verdict).toBeNull(); expect(d.options!.length).toBeGreaterThanOrEqual(3); expect(d.recommendation).toBeTruthy(); }
   });
-  it("las fichas sensibles (suplementos, dietas restrictivas) existen pero no se muestran mientras estén pendientes", () => {
+  it("las fichas sensibles (suplementos, dietas restrictivas) existen y se muestran ahora que R-01 las aprobó", () => {
     const sens = KNOWLEDGE_CARDS.filter((c) => c.sensitive).map((c) => c.id).sort();
     expect(sens).toEqual(["dec_estilo", "myth_detox", "myth_suplementos"]);
-    for (const id of sens) expect(cardVisible(get(id), { d10: false })).toBe(false);
+    for (const id of sens) expect(cardVisible(get(id), { d10: false })).toBe(true);
     expect(cardVisible(get("myth_arroz"), { d10: false })).toBe(true); // contenido no sensible pendiente: se muestra con etiqueta
   });
 });
@@ -76,8 +76,8 @@ describe("el coach reconoce creencias y elige fichas (máx. 3)", () => {
     expect(matchCards("hola", { d10: false })).toEqual([]);
     expect(matchCards("arroz papa pan fruta jugo noche", { d10: false }).length).toBeLessThanOrEqual(3);
   });
-  it("las fichas sensibles pendientes nunca llegan al coach", () => {
-    expect(matchCards("¿sirve la creatina como suplemento?", { d10: false }).map((c) => c.id)).not.toContain("myth_suplementos");
+  it("las fichas sensibles aprobadas pueden llegar al coach", () => {
+    expect(matchCards("¿sirve la creatina como suplemento?", { d10: false }).map((c) => c.id)).toContain("myth_suplementos");
   });
 });
 

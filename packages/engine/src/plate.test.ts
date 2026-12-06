@@ -15,7 +15,7 @@ describe("catálogo: 34 platos × 4 tamaños", () => {
     expect(NUTRITION_DISHES.flatMap((d) => SIZES.map((s) => d.sizes[s]))).toHaveLength(136);
     expect(NUTRITION_DISHES.find((d) => d.id === "churrasco")!.name).toBe("Churrasco");
     expect(NUTRITION_DISHES.find((d) => d.id === "parrillada")).toBeTruthy();
-    for (const id of ["ej_pollo_apanado", "ej_carne_asada", "ej_chuleta_frita", "arroz_con_pollo", "pollo_asado", "parrillada"]) expect(dishById(id)!.review.status).toBe("pending");
+    for (const id of ["ej_pollo_apanado", "ej_carne_asada", "ej_chuleta_frita", "arroz_con_pollo", "pollo_asado", "parrillada"]) expect(dishById(id)!.review.status).toBe("approved");
   });
   it("los tamaños de un plato compuesto suman SUS componentes (sin multiplicador uniforme) y crecen", () => {
     const d = dishById("ej_pollo_apanado")!;
@@ -41,7 +41,7 @@ describe("catálogo: 34 platos × 4 tamaños", () => {
   it("la marca de demostración sigue al estado de revisión (se apaga solo con todo aprobado)", () => {
     const sets = pendingNutritionReview().some((k) => k.startsWith("set:"));
     expect(computePlate(sel("encebollado", "M")).demo).toBe(sets || pendingNutritionReview().includes("encebollado"));
-    expect(computePlate(sel("parrillada", "M")).demo).toBe(true); // ficha en revisión → se rotula
+    expect(computePlate(sel("parrillada", "M")).demo).toBe(false); // R-01 aprobó todo → sin marca de demostración
   });
   it("sopa solo en secos, guatita, arroz con menestra y almuerzos ejecutivos", () => {
     expect(NUTRITION_DISHES.filter((d) => d.soupCompatible).map((d) => d.id).filter((id) => !id.startsWith("ej_")).sort()).toEqual(["guatita", "menestra", "seco_chivo", "seco_pollo"]);

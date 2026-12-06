@@ -34,7 +34,7 @@ describe("catálogo", () => {
     expect(r.beverages.filter((b: { hasSweetener: boolean }) => b.hasSweetener).map((b: { id: string }) => b.id)).toEqual(["jugo"]); // stevia solo aplica al jugo
     expect(r.soups).toHaveLength(6); expect(r.demo).toBe(PENDING());
     expect(JSON.stringify(r)).not.toMatch(NUMBER_KEYS);
-    expect(r.dishes.find((d: { id: string }) => d.id === "parrillada")).toMatchObject({ reviewPending: true });
+    expect(r.dishes.find((d: { id: string }) => d.id === "parrillada")).toMatchObject({ reviewPending: false });
     expect(r.dishes.filter((d: { soupCompatible: boolean }) => d.soupCompatible).map((d: { id: string }) => d.id).filter((id: string) => !id.startsWith("ej_")).sort()).toEqual(["guatita", "menestra", "seco_chivo", "seco_pollo"]);
     expect(r.allergenNote).toMatch(/no certifica/);
   });
