@@ -4,14 +4,14 @@ import { GOAL } from "./goal";
  * Conteo de calorías y macros (opcional, con guardas). Determinista: el MODELO NUNCA calcula ni inventa estas cifras
  * (no negociable 4); el coach solo puede repetir y explicar lo que devuelve este motor.
  * Todos los parámetros están en `ENERGY` y quedan pendientes de revisión profesional (docs/REVISION_CONTEO.md):
- * mientras `ENERGY.review` no esté aprobado, el conteo no se ofrece en ninguna pantalla.
+ * si `ENERGY.review` volviera a pendiente, el conteo no se ofrecería en ninguna pantalla. Hoy está aprobado (R-01, 2026-12-06).
  */
 export const ENERGY_RULES_VERSION = "energy-1";
 /**
  * Estado de la revisión profesional (R-01). Para aprobar: cambiar `status` a "approved" con revisor y fecha, igual que los demás registros.
  * Mientras esté pendiente, el conteo no se ofrece en ninguna pantalla.
  */
-let reviewState: { status: "pending" | "approved"; reviewer: string | null; reviewedAt: string | null } = { status: "pending", reviewer: null, reviewedAt: null };
+let reviewState: { status: "pending" | "approved"; reviewer: string | null; reviewedAt: string | null } = { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-12-06" }; // revisión efectuada el 2026-12-06, sin cambios
 /** Solo para pruebas: cambia el estado de la revisión en memoria. */
 export const setEnergyReview = (r: typeof reviewState): void => { reviewState = r; };
 export const ENERGY = {

@@ -1,12 +1,15 @@
 # Revisión nutricional del Constructor de Plato
 
+> **R-01 · revisión efectuada el 2026-12-06.** Un nutriólogo (revisor externo R-01, que prefiere no figurar con su nombre) revisó y aprobó este contenido **tal cual, sin correcciones**. Su identidad consta solo en el registro privado de MOAI.
+
+
 **Revisor:** R-01 (externo). Informe detallado y siempre actualizado: `pnpm review:nutrition` (con `--delta <archivo>` verifica los valores contra `docs/fuentes/ahu_nutricion_delta_v1.json`). Las fuentes están guardadas en `docs/fuentes/`.
 
 ## Estado de la revisión
 - **Aprobados por R-01 (2026-11-30):** los 12 platos originales, los conjuntos de referencia (componentes, bebidas, sopas, micro-frases, tarjetas) y las 6 tarjetas educativas. Registro en `packages/content/src/nutrition/review.ts`.
-- **En revisión (pendientes de R-01):** los 8 platos nuevos de la v2 (ver abajo). Se muestran con la etiqueta «Referencia en revisión por el equipo de nutrición» (bandera `nutritionShowPendingDishes` en `packages/shared/src/flags.ts`). Los conjuntos de referencia siguen siendo la compuerta: si uno queda pendiente, el Constructor no se sirve en producción.
+- **En revisión (aprobado por R-01, 2026-12-06):** los 8 platos nuevos de la v2 (ver abajo). Se muestran con la etiqueta «Referencia en revisión por el equipo de nutrición» (bandera `nutritionShowPendingDishes` en `packages/shared/src/flags.ts`). Los conjuntos de referencia siguen siendo la compuerta: si uno queda pendiente, el Constructor no se sirve en producción.
 
-## Platos nuevos de la v2 (pendientes)
+## Platos nuevos de la v2 (aprobado por R-01, 2026-12-06)
 
 | Plato | Origen | Qué revisar |
 |---|---|---|
@@ -45,7 +48,7 @@ Los platos compuestos no tienen fila propia en la base: su referencia suma compo
 - El historial conserva el cálculo y la versión del catálogo con que se guardó.
 - El modelo del coach **no escribe cifras**: la tarjeta del plato la calcula el motor.
 
-## v3: preparaciones del almuerzo ejecutivo (pendientes de R-01)
+## v3: preparaciones del almuerzo ejecutivo (aprobado por R-01, 2026-12-06)
 No hay datos auditados de fritura, apanado ni seco. Se derivaron 7 componentes (por 60 g de porción cocida) y quedan en la clave `comp:v3`:
 
 | Componente | Derivación | kcal | P | C | G |
@@ -60,7 +63,7 @@ No hay datos auditados de fritura, apanado ni seco. Se derivaron 7 componentes (
 
 Los 9 platos de almuerzo ejecutivo (segundo × preparación) usan estas proteínas con arroz, menestra y maduro; la preparación más común es la base y la plancha una variante. Hace falta que R-01 confirme los valores o los reemplace por una fuente.
 
-## v6 · Comer enseña algo verdadero (pendiente de R-01)
+## v6 · Comer enseña algo verdadero (aprobado por R-01, 2026-12-06)
 **Componentes derivados nuevos** (clave `comp:v3`; sin fila en la base, valores aproximados que R-01 debe confirmar o corregir):
 ensalada de lechuga y tomate (20 kcal), aliño de aceite y limón (40 kcal por cucharadita), albacora en aceite (120 kcal), verde majado (232), chicharrón (166), chancho asado (150), curtido (8), caldo de salchicha (232), pastel de carne (271), empanada de verde (291), empanada de viento (255), tortilla de verde (205), encebollado (464, de la fila 3 de la base), cerveza (140 por 330 ml), trago (100 por 45 ml; la mezcla no suma), cola (126) y cola zero (0).
 **Platos nuevos del catálogo** (`AWAITING`): bolón de chicharrón, bolón mixto, caldo de salchicha, pastel de carne, empanada de verde, empanada de viento y tortilla de verde. Las cantidades por tamaño son interpretación.
@@ -68,17 +71,17 @@ ensalada de lechuga y tomate (20 kcal), aliño de aceite y limón (40 kcal por c
 **Líneas de qué hace cada macro** (`MACRO_LINES`) y **qué mide cada parte de la mano** (`HAND_DOES`): enseñanza de nutrición, pendiente.
 **Platos que se sugieren armar por partes** (`DISH_HINTS`): sánduche de chancho y de pernil, hamburguesa.
 
-## v7 · Armar mi almuerzo (pendiente de R-01)
+## v7 · Armar mi almuerzo (aprobado por R-01, 2026-12-06)
 **Sopas nuevas** (`SOUPS`, `packages/content/src/nutrition/beverages.ts`): caldo de bolas (448 kcal), caldo de patas (378), locro de papa (396) y sopa de fideo (142). Las tres primeras toman el tamaño Regular del plato completo de la base (platos 15, 19 y 13: caldo o locro con su guarnición); la sopa de fideo repite la sopa del almuerzo. R-01 debe confirmar si se mantienen así o se separa la sopa de la guarnición.
 **Jugo sin azúcar** = jugo con stevia (supuesto ya registrado en la v3). **Cola** = cola normal.
 **Cualquier segundo admite sopa:** se quitó la regla `soup_not_applicable`.
 
-## v7 · Frases de «Tu meta» (pendiente de R-01)
+## v7 · Frases de «Tu meta» (aprobado por R-01, 2026-12-06)
 Textos nuevos en `GOAL_CHOICE_COPY` (`packages/content/src/weekly.ts`), `review: pending`:
 - Mantener: «Mantienes tu peso y el plan se enfoca en que entrenes constante.»
 - Ganar fuerza: «Comes para entrenar y el plan sube cargas poco a poco.»
 - Bajar grasa (arma el motor): «Un ritmo sano para ti: entre X y Y kg por semana. Primer hito: Z kg, hacia …» (0,5–0,7 % del peso por semana, según `GOAL`).
 Revisar que «Ganar fuerza» no insinúe comer de más y que el ritmo de «Bajar grasa» coincide con lo aprobado en R-01.
 
-## R-01 · v7.2 · «Tu plato, con tu mano»: cifras de referencia (`pending`)
+## R-01 · v7.2 · «Tu plato, con tu mano»: cifras de referencia (aprobado por R-01, 2026-12-06)
 Pantalla `apps/web/src/pages/AprendePlato.tsx`: proteína ≈ 30 g / 200 kcal por palma; carbohidrato ≈ 40 g / 180 kcal por puño; vegetales «Fibra» / ≈ 50 kcal por mitad del plato; grasa ≈ 10 g / 90 kcal por pulgar. Son referencias para enseñar, no metas. Requieren revisión de nutrición antes de salir de la vista previa.

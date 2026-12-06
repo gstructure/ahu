@@ -111,8 +111,8 @@ await page.getByRole("button", { name: "Lo voy a comer" }).click(); await page.g
 await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { level: 1, name: "Tu moai" }).waitFor();
 await page.getByRole("link", { name: /Ajustes y datos/ }).click(); await page.getByTestId("modo-platos").waitFor();
 await page.getByTestId("modo-platos").getByRole("button", { name: "Calorías", exact: true }).click();
-await page.getByText(/Guardado\. El conteo diario/).waitFor();
-ok("Ajustes: «Cómo veo mis platos» guarda Calorías como referencia por plato", true);
+await page.getByText("Listo: verás tus platos en Calorías.").waitFor();
+ok("Ajustes: «Cómo veo mis platos» guarda Calorías y, con la revisión de nutrición aprobada (R-01), ya no dice que el conteo está pendiente", true);
 await page.getByRole("link", { name: "Comer", exact: true }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
 ok("comida v7: inicio con «Armar mi almuerzo» y seis platos de aquí", await page.getByTestId("armar-entrada").isVisible() && (await page.locator('[data-testid="platos-aqui"] button').count()) === 6);

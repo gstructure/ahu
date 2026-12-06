@@ -21,8 +21,8 @@ async function ready(email: string, over: object = {}) {
   return t;
 }
 const approve = () => setEnergyReview({ status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-12-10" });
-beforeEach(async () => { db = await createTestDb(); sent = {}; const mailer: Mailer = { async sendLoginLink(e, t) { sent[e] = t; } }; app = buildApp({ db, mailer, allowDemo: true }); });
-afterEach(() => setEnergyReview({ status: "pending", reviewer: null, reviewedAt: null }));
+beforeEach(async () => { setEnergyReview({ status: "pending", reviewer: null, reviewedAt: null }); db = await createTestDb(); sent = {}; const mailer: Mailer = { async sendLoginLink(e, t) { sent[e] = t; } }; app = buildApp({ db, mailer, allowDemo: true }); });
+afterEach(() => setEnergyReview({ status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-12-06" }));
 
 describe("conteo de calorías (API)", () => {
   it("mientras la revisión profesional esté pendiente no se ofrece en ninguna pantalla", async () => {

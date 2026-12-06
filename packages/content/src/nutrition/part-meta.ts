@@ -3,7 +3,7 @@
  * qué hace cada macro y qué platos todavía no están pero se pueden armar. Es contenido (no código de pantalla) y queda
  * pendiente de R-01 en docs/REVISION_NUTRICION.md (líneas de macros y preguntas) y docs/REVISION_CONOCIMIENTO.md (manos).
  */
-export const PART_META_REVIEW = { id: "R-01-partes", status: "pending" as const };
+export const PART_META_REVIEW = { id: "R-01-partes", status: "approved" as const, reviewer: "Revisor externo R-01", reviewedAt: "2026-12-06" };
 
 /** Nombre corto de cada parte para la vista Mano («Atún · 1 palma»). Sin esto se usa la etiqueta del componente sin paréntesis. */
 export const SHORT_LABEL: Record<string, string> = {

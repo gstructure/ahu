@@ -615,7 +615,7 @@ describe("v3: malestar nunca recibe una respuesta genérica; violencia con recur
 });
 
 describe("v3: el coach enseña solo desde fichas", () => {
-  it("el contexto lleva la ficha relevante (≤ 3) y la creencia detectada; no lleva fichas sensibles pendientes", async () => {
+  it("el contexto lleva la ficha relevante (≤ 3) y la creencia detectada; las fichas sensibles aprobadas sí", async () => {
     const { p, calls } = fake([reply({ scenario: "C", intervention: "EDU", visible_text: "El arroz no engorda por sí solo: cuenta cuánto sirves.", source_ids: ["myth_arroz"] })]);
     const app = mk(p); const t = await ready(app, "kn1@a.co");
     const r = (await say(app, t, "dicen que el arroz engorda")).json();
@@ -625,7 +625,7 @@ describe("v3: el coach enseña solo desde fichas", () => {
     const { p: p2, calls: c2 } = fake([reply({ scenario: "C", intervention: "EDU", visible_text: "De suplementos no tengo una ficha, así que no voy a improvisar." })]);
     const app2 = mk(p2); const t2 = await ready(app2, "kn2@a.co");
     expect((await say(app2, t2, "¿sirve la creatina como suplemento?")).statusCode).toBe(200);
-    expect(c2[0]!.system).not.toContain("myth_suplementos");
+    expect(c2[0]!.system).toContain("myth_suplementos"); // R-01 aprobó las fichas sensibles
   });
   it("una afirmación de salud sin ficha citada se descarta y se repara; si el modelo insiste, 503 honesto", async () => {
     const bad = reply({ scenario: "C", intervention: "EDU", visible_text: "Los suplementos de proteína te ayudan a bajar de grasa más rápido." });

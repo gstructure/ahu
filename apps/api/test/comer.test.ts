@@ -87,8 +87,8 @@ describe("v5 · una sola resolución de cómo se ve la comida", () => {
     const sel = { dishId: "encebollado", size: "M", beverage: { status: "none" }, meal: null };
     expect((await call(t, "POST", "/nutrition/compute", { selection: sel })).json().view.numbersHidden).toBe(true);
     const r = (await call(t, "PUT", "/nutrition/food-mode", { mode: "calorias" })).json();
-    expect(r.requested).toBe("calorias"); expect(r.foodMode).toBe("plato"); expect(r.pendingReview).toBe(true); // el conteo diario espera la revisión profesional
-    expect((await call(t, "GET", "/nutrition/profile")).json()).toMatchObject({ foodMode: "plato", numbersVisible: true });
+    expect(r.requested).toBe("calorias"); expect(r.foodMode).toBe("calorias"); expect(r.pendingReview).toBe(false); // R-01 aprobó el conteo diario
+    expect((await call(t, "GET", "/nutrition/profile")).json()).toMatchObject({ foodMode: "calorias", numbersVisible: true });
     expect((await call(t, "POST", "/nutrition/compute", { selection: sel })).json().view.numbersHidden).toBe(false);
     expect((await call(t, "PUT", "/nutrition/food-mode", { mode: "mano" })).json().foodMode).toBe("mano");
   });

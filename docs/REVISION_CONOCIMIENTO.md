@@ -1,5 +1,8 @@
 # Revisión del conocimiento (pilar «Aprender para elegir»)
 
+> **R-01 · revisión efectuada el 2026-12-06.** Un nutriólogo (revisor externo R-01, que prefiere no figurar con su nombre) revisó y aprobó las fichas de conocimiento, las frases de «Tu meta», la mano del plato y las cifras de «Tu plato, con tu mano» **tal cual, sin correcciones**. Su identidad consta solo en el registro privado de MOAI.
+
+
 Generado por `apps/api/scripts/review-knowledge.ts` desde `packages/content/src/knowledge/`. **R-01** revisa cada ficha y, para aprobarla, cambia su `review` a `{ status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "AAAA-MM-DD" }`.
 
 - Las fichas **sensibles** (suplementos, intestino, dietas restrictivas, metas de calorías) **no se muestran** hasta que estén aprobadas.
@@ -264,17 +267,17 @@ Los elige el motor (`selectCoachMoment`), uno al día, sin llamar al modelo, sol
 
 ## Pendientes del bloque 5 (v5): Comer
 
-Todo esto está en la pantalla pero **pendiente de aprobación (R-01)**; nada de aquí se ha dado por revisado:
+Todo esto está en la pantalla pero **aprobado por R-01 el 2026-12-06**; nada de aquí se ha dado por revisado:
 
 - **Medidas con la mano** (palma = proteína, puño = carbohidrato, pulgar = grasa, vegetales sin medida; la menestra cuenta como carbohidrato con proteína, una vez). Las cantidades de cada parte en «Armar por partes» (Poco = la mitad · Normal · Más = el doble) también.
 - **Textos de las pestañas Macros y Calorías** del paso «Aprende tu plato» y el mensaje «el conteo diario llega cuando el equipo de nutrición termine su revisión».
 - **Partes sin cifras:** la lista de partes que la gente pide y no existe (panel `/admin`) alimenta nuevos componentes; cada uno entra como `pending` con fuente.
 
-## R-01 · Qué aporta «el resto del plato» en la guía de Mano (`pending`)
+## R-01 · Qué aporta «el resto del plato» en la guía de Mano (aprobado por R-01, 2026-12-06)
 `packages/content/src/nutrition/hands.ts` asigna a cada plato del catálogo la familia de la mano (palma / puño / pulgar) de lo que lleva su ficha de referencia además de los componentes separados (p. ej. arroz con pollo → palma: pollo; guatita → palma: mondongo, puño: papa y arroz, pulgar: salsa de maní). Es una referencia visual sin cifras; pide revisión del equipo de nutrición junto con las medidas de la mano.
 
-## v6 · Manos de los platos nuevos y qué mide cada parte (pendiente de R-01)
+## v6 · Manos de los platos nuevos y qué mide cada parte (aprobado por R-01, 2026-12-06)
 `CORE_HANDS` de los 7 platos de Ecuador (bolón de chicharrón y mixto, caldo de salchicha, pastel de carne, empanadas de verde y de viento, tortilla de verde) y las tres líneas de `HAND_DOES` («La palma mide la proteína…», «El puño mide el carbohidrato…», «El pulgar mide la grasa…»).
 
-## R-01 · v7.2 · Cantidades de la mano al registrar un plato (`pending`)
+## R-01 · v7.2 · Cantidades de la mano al registrar un plato (aprobado por R-01, 2026-12-06)
 `CORE_HAND_N` (palmas/puños/pulgares de la ficha base por tamaño P/M/G/XG) y `HAND_UNITS` (cuánto suma cada yapa o componente) en `packages/content/src/nutrition/hands.ts`. Son referencias para mirar el plato, no metas. Requieren revisión de nutrición antes de salir de la vista previa.

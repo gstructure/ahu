@@ -22,13 +22,13 @@ async function ready(email: string, over: object = {}) {
 beforeEach(async () => { db = await createTestDb(); sent = {}; const mailer: Mailer = { async sendLoginLink(e, t) { sent[e] = t; } }; app = buildApp({ db, mailer, allowDemo: true }); });
 
 describe("conocimiento: biblioteca y decisiones", () => {
-  it("la biblioteca trae mitos y decisiones; las fichas sensibles pendientes NO se muestran", async () => {
+  it("la biblioteca trae mitos y decisiones; las fichas sensibles ya aprobadas sí se muestran", async () => {
     const t = await ready("k1@a.co");
     const r = (await call(t, "GET", "/knowledge")).json();
     const ids = r.cards.map((c: { id: string }) => c.id);
     expect(ids).toContain("myth_arroz"); expect(ids).toContain("dec_entrenar");
-    for (const hidden of ["dec_estilo", "myth_suplementos", "myth_detox"]) expect(ids).not.toContain(hidden);
-    expect((await call(t, "POST", "/knowledge/myth_suplementos/seen")).statusCode).toBe(404);
+    for (const hidden of ["dec_estilo", "myth_suplementos", "myth_detox"]) expect(ids).toContain(hidden);
+    expect((await call(t, "POST", "/knowledge/myth_suplementos/seen")).statusCode).toBe(200);
   });
   it("«Elijo esta» cambia el plan en el momento: torso y pierna reordena la sesión A (piernas)", async () => {
     const t = await ready("k2@a.co");
