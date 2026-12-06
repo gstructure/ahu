@@ -519,3 +519,12 @@
 - **Alcohol a 7 kcal/g** en el validador (`atwaterKcal`): la cerveza y el trago dejan de dar descuadre. Los platos del catálogo no llevan alcohol.
 - **Provisional:** los componentes sin dato auditado (`derived-v3`) quedan marcados `provisional: true` en el código; el texto que ve la persona no dice «provisional» ni «en revisión» (regla 3 del encargo).
 - **Trago:** pregunta de un toque «¿Con qué lo bajaste?» con los mismos chips que la bebida del plato. Sin respuesta, el motor suma cola de 200 ml y lo dice («Sumamos una cola de 200 ml con el trago porque no elegiste con qué lo bajaste.»). «Agua» y «Nada» son un componente `sin_mezcla` de 0 kcal permitido por su motivo (no añade energía).
+
+## v7.3 · Bloque 2 — Correcciones de cifras (auditoría de R-01)
+- **Mismas cifras, mejor declaradas:** `comp:v3` conserva sus kcal (cierran por Atwater) y declara el peso final de cada ración. Las unidades de `v6` ahora dicen peso o volumen.
+- **Nunca 0 kcal para algo que se come.** Embutidos de la parrillada (USDA) y ensalada con aliño del ejecutivo entran con valores de trabajo `provisional`. La etiqueta «registro parcial» que sugería R-01 **no se adopta** (regla 3 del encargo: ningún texto dice «registro parcial»); donde falta un dato se usa la frase de v6 «No sumamos [la parte] porque todavía no la tenemos».
+- **Sopa = taza de entrada (≈ 250 ml)** por defecto en «Armar mi almuerzo» (decisión del CTO). Se deriva del plato completo por volumen; el locro pierde el aguacate. Se aplica a las seis sopas, también a las dos del archivo delta, para que todas midan lo mismo.
+- **Caldo de salchicha:** valor central 425 kcal con ±18 % (rango 350–500). Su ficha sigue aprobada en `review.ts` porque quitarla a «pendiente» haría salir la etiqueta «en revisión» en pantalla; el bloqueo vive en `REVISION_NUTRICION.md` y en `COMPONENT_META` (`provisional: true`).
+- **Encebollado:** la fila 3 de la base traía 25 g de chifles; el componente base queda en 335 kcal «sin chifles, pan ni arroz» y el chifle se suma como yapa. El plato Regular sigue en 464 kcal con el chifle incluido de forma explícita.
+- **Mano:** escala propia de Ahú (decisión del CTO), palma ≈ 25 g / ≈ 150 kcal. Constante única `HAND_REFERENCE`. Línea de 13 px debajo de la tarjeta: «Escala de Ahú, inspirada en el método de la mano. Cifras de referencia para un plato normal.»
+- **Meta:** frase de «Ganar fuerza» nueva; el ritmo 0,5–0,7 %/semana queda documentado como criterio conservador de Ahú.

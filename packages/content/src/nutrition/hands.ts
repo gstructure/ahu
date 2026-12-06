@@ -17,7 +17,7 @@ export const CORE_HANDS: Record<string, readonly CoreHand[]> = {
   ej_chuleta_frita: [P("Chuleta frita")], ej_chuleta_plancha: [P("Chuleta a la plancha")],
   arroz_con_pollo: [P("Pollo")],
   pollo_asado: [P("Pollo asado")],
-  parrillada: [P("Carne de res y pollo")],
+  parrillada: [P("Carne de res, pollo y embutidos")],
   bolon: [U("Verde majado"), P("Queso fresco")],
   bolon_chicharron: [U("Verde majado"), P("Chicharrón")], bolon_mixto: [U("Verde majado"), P("Queso y chicharrón")],
   caldo_salchicha: [P("Salchicha"), U("Papa y fideo")], pastel_carne: [P("Carne"), U("Masa")],
@@ -60,3 +60,13 @@ export function withArticle(label: string): string {
   const w = label.split(/\s+/)[0]!.toLowerCase(); const a = ART[w];
   return a ? `${a} ${label.charAt(0).toLowerCase()}${label.slice(1)}` : label;
 }
+
+/**
+ * Escala propia de Ahú, inspirada en el método de la mano y en el plato saludable (no es la de Precision Nutrition): palma = proteína,
+ * puño = carbohidrato, mitad del plato = vegetales, pulgar = grasa. Cifras de referencia para un plato normal; R-01 (2026-12-06) pidió
+ * la palma magra en 25 g y 150 kcal (antes 30 g y 200 kcal). Un solo lugar: lo usan «Tu plato, con tu mano» y las pruebas.
+ */
+export const HAND_REFERENCE = {
+  palma: { g: 25, kcal: 150 }, puño: { g: 40, kcal: 180 }, pulgar: { g: 10, kcal: 90 }, vegetales: { kcal: 50 },
+} as const;
+export const HAND_SCALE_NOTE = "Escala de Ahú, inspirada en el método de la mano. Cifras de referencia para un plato normal.";

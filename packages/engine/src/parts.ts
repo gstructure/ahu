@@ -41,6 +41,9 @@ const ALIASES: Record<string, string[]> = {
   cerveza: ["cerveza", "cervezas", "chela", "chelas"],
   trago: ["trago", "tragos", "licor", "aguardiente", "ron", "whisky", "vino"],
   cola: ["cola", "gaseosa", "coca cola"],
+  cola_355: ["cola 355", "cola 355 ml", "cola de 355 ml", "cola de 355"],
+  cola_500: ["cola 500", "cola 500 ml", "cola de 500 ml", "cola de 500", "cola grande"],
+  chorizo: ["chorizo", "chorizos"], morcilla: ["morcilla", "morcillas"], chinchulin: ["chinchulin", "chinchulines"],
   cola_zero: ["cola zero", "cola light", "cola sin azucar"],
 };
 /** Platos con más de una parte que se escriben en una sola frase: «bolón mixto» = verde majado + queso + chicharrón. */
@@ -135,6 +138,8 @@ export function analyzeParts(text: string): PartMatch[] {
     }
     for (let id of ids) {
       if (oil && id === "albacora") id = "albacora_aceite";
+      // El chicharrón del bolón es relleno (30 g); suelto, es una porción de lado (70 g).
+      if (id === "chicharron" && !ids.includes("verde_majado")) id = "chicharron_lado";
       for (const w of preps) { const sw = PREP_SWAP[id]?.[w]; if (sw) { id = sw; break; } }
       known(id, raw, mods);
     }
@@ -193,7 +198,7 @@ export const missingNote = (unknown: string[]): string | null => unknown.length 
   : `No sumamos ${unknown.map((u) => `«${u}»`).join(" ni ")} porque todavía no ${unknown.length === 1 ? "lo tenemos" : "los tenemos"}.`; // lint-lang-allow:why
 
 /** Suma componentes reales × cantidad, con el mismo margen del catálogo. Una parte desconocida NO suma cifras. */
-const MIXERS = ["cola_mezcla", "mezcla_jugo", "agua_tonica", "cola", "cola_zero", "sin_mezcla"];
+const MIXERS = ["cola_mezcla", "mezcla_jugo", "agua_tonica", "cola", "cola_355", "cola_500", "cola_zero", "sin_mezcla"];
 export const MIXER_ASSUMED_NOTE = "Sumamos una cola de 200 ml con el trago porque no elegiste con qué lo bajaste.";
 export function computeParts(partsIn: { id: string; qty: number }[], unknown: string[] = []): PartsResult {
   // El trago no se guarda solo: sin mezclador elegido se suma el más común (cola, 200 ml) y se dice.
@@ -217,7 +222,7 @@ export const HAND_OF: Record<string, "palma" | "puño" | "pulgar"> = {
   chuleta_frita: "palma", chuleta_plancha: "palma", huevo: "palma", huevoduro: "palma", queso: "palma", albacora: "palma",
   arroz: "puño", maduro: "puño", patacon: "puño", chifle: "puño", pan: "puño", menestra: "puño",
   aguacate: "pulgar", alino: "pulgar",
-  albacora_aceite: "palma", chancho: "palma", chicharron: "palma",
+  albacora_aceite: "palma", chancho: "palma", chicharron: "palma", chicharron_lado: "palma", chorizo: "palma", morcilla: "palma", chinchulin: "palma",
   verde_majado: "puño", empanada_verde: "puño", empanada_viento: "puño", tortilla_verde: "puño",
 };
 

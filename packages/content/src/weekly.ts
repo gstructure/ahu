@@ -110,7 +110,7 @@ export const GOAL_CHOICE_COPY = {
   title: "Tu meta", tag: "TÚ LA ELIGES",
   labels: { baja: "Bajar grasa", mantener: "Mantener", fuerza: "Ganar fuerza" },
   mantener: "Mantienes tu peso y el plan se enfoca en que entrenes constante.",
-  fuerza: "Comes para entrenar y el plan sube cargas poco a poco.",
+  fuerza: "Comes suficiente proteína y energía para rendir y recuperarte, mientras el plan sube cargas poco a poco.",
   bajaNeeds: "Guarda tu peso y tu estatura y te digo tu ritmo.",
   bajaBlocked: "Con lo que me cuentas hoy no recomiendo bajar de peso; elige mantener o ganar fuerza.",
 } as const;

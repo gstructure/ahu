@@ -458,6 +458,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .aprende-card h2 { margin: 0; font: 800 1.375rem/1.2 var(--font-display); letter-spacing: -0.02em; }
 .aprende-card .body { font-size: 0.9375rem; line-height: 1.45; color: #CFD6D2; }
 .aprende-card .ex { margin-top: 2px; font-size: 0.875rem; color: #A9B3AD; }
+.aprende-nota { margin: 0; font-size: 13px; line-height: 1.4; color: #A9B3AD; text-align: center; }
 .aprende button:focus-visible { outline: 3px solid var(--menta); outline-offset: 2px; }
 
 /* v7.2 · Hoy en día libre (captura 7): héroe azul noche con la luna; los enlaces secundarios van debajo de la tarjeta */
