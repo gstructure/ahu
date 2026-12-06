@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HAND_OF, effectsOf, pickMicrocopy, type MicroEvent } from "@ahu/engine";
 import { api, newKey, type ComputeRes, type NutCatalog, type PlateControl, type PlateViewT, type SavedPlate, type Sel } from "../api";
@@ -21,7 +21,7 @@ const SIZE_NAME: Record<Size, string> = { P: "Pequeña", M: "Regular", G: "Grand
 
 export default function Food() {
   const qc = useQueryClient();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const cat = useQuery({ queryKey: ["nut-catalog"], queryFn: () => api<NutCatalog>("/nutrition/catalog") });
   const plates = useQuery({ queryKey: ["plates"], queryFn: () => api<SavedPlate[]>("/plates") });
   const ready = useQuery({ queryKey: ["dish-ready"], queryFn: () => api<{ ready: { id: string; dishId: string; name: string } | null }>("/nutrition/requests/ready") }).data?.ready ?? null;
@@ -30,7 +30,8 @@ export default function Food() {
   const [reveal, setReveal] = useState(false);
   const [micro, setMicro] = useState<{ key: string; text: string } | null>(null);
   const [saved, setSaved] = useState<{ id: string; micro: { key: string; text: string }; eaten: boolean } | null>(null);
-  const [armar, setArmar] = useState(false); const [partsStart, setPartsStart] = useState(false);
+  const nav = useNavigate(); const armar = useLocation().pathname === "/comer/armar"; const setArmar = (on: boolean) => nav(on ? "/comer/armar" : "/comer");
+  const [partsStart, setPartsStart] = useState(false);
   const guide = useGuide(); const [direct, setDirect] = useState(false); const [guideOpen, setGuideOpen] = useState(false);
   const assess = useAssessment(); const flags = useFlags(); const know = useKnowledge(); const energy = useEnergyToday();
   const [jit, setJit] = useState<string | null>(null); const [decOpen, setDecOpen] = useState(false);
@@ -44,7 +45,7 @@ export default function Food() {
   // Preselección desde el coach: /comer?plato=encebollado&tam=G
   useEffect(() => {
     const d = params.get("plato"); const t = params.get("tam") as Size | null;
-    if (d === "ejecutivo") { setArmar(true); setParams({}, { replace: true }); return; } // el coach lo manda a «Armar mi almuerzo»
+    if (d === "ejecutivo") { nav("/comer/armar", { replace: true }); return; } // el coach lo manda a «Armar mi almuerzo»
     if (d === "ayer") {
       const list = plates.data ?? []; if (!list.length) return;
       const yest = localDay(new Date(Date.now() - 86_400_000));
@@ -108,6 +109,9 @@ export default function Food() {
   const setExtra = (id: string, q: number, ev: MicroEvent) => { setSel((s) => (s ? { ...s, extra: { ...(s.extra ?? {}), [id]: q } } : s)); say(ev); if (JIT[id]) setJit(JIT[id]!); };
   const bev = sel?.beverage ?? { status: "unset" as const };
 
+  // ------------ Armar mi almuerzo (v7) ------------
+  if (armar && !sel) return <Armar cat={c} onBack={() => setArmar(false)} />;
+
   // ------------ guía (v5): primera vez o retomar; «Registrar directamente» la deja en pausa ------------
   const g = guide.data; const bypass = !!params.get("plato") || direct;
   if (!sel && !bypass) {
@@ -118,9 +122,6 @@ export default function Food() {
       return <FoodGuide cat={c} guide={g} startParts={partsStart} onDirect={() => { setGuideOpen(false); setPartsStart(false); setDirect(true); }} onFreeConstructor={(s) => { setGuideOpen(false); setPartsStart(false); setSel(s); }} />;
     }
   }
-
-  // ------------ Armar mi almuerzo (v7) ------------
-  if (armar && !sel) return <Armar cat={c} onBack={() => setArmar(false)} />;
 
   // ------------ inicio de Comer (v7) ------------
   if (!sel || !dish) {

@@ -269,8 +269,8 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 .comer h1 { margin: 0; font: 800 clamp(2rem, 9.2vw, 2.25rem)/1.05 var(--font-display); letter-spacing: -0.04em; }
 .comer-buscar { position: relative; display: block; }
 .comer-buscar svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #0D1311; pointer-events: none; }
-.comer-buscar input { min-height: 3.5rem; padding: 0 16px 0 46px; border-radius: 18px; border: 0; background: #F2F0EA; color: #0D1311; font-size: 1rem; font-weight: 600; }
-.comer-buscar input::placeholder { color: #5E6B65; font-weight: 500; }
+.comer .comer-buscar input[type="search"] { min-height: 3.5rem; padding: 0 16px 0 48px; border-radius: 18px; border: 0; background: #F2F0EA; color: #0D1311; font-size: 1rem; font-weight: 600; }
+.comer .comer-buscar input::placeholder { color: #5E6B65; font-weight: 500; }
 .armar-card { display: flex; align-items: center; gap: 14px; text-decoration: none; border: 0; width: 100%; text-align: left; font: inherit; cursor: pointer; padding: 14px 16px; min-height: 5.5rem; border-radius: 24px; background: var(--sol); color: #1A1206; }
 .armar-card:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
 .armar-card strong { display: block; font: 800 1.25rem/1.1 var(--font-display); letter-spacing: -0.02em; }

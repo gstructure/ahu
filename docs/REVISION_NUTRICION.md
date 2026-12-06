@@ -67,3 +67,8 @@ ensalada de lechuga y tomate (20 kcal), aliño de aceite y limón (40 kcal por c
 **Preguntas de un toque** (`PART_QUESTIONS`, `packages/content/src/nutrition/part-meta.ts`): aliño de la ensalada, atún en agua o en aceite, preparación del pollo y de la carne. R-01 confirma las opciones y su impacto.
 **Líneas de qué hace cada macro** (`MACRO_LINES`) y **qué mide cada parte de la mano** (`HAND_DOES`): enseñanza de nutrición, pendiente.
 **Platos que se sugieren armar por partes** (`DISH_HINTS`): sánduche de chancho y de pernil, hamburguesa.
+
+## v7 · Armar mi almuerzo (pendiente de R-01)
+**Sopas nuevas** (`SOUPS`, `packages/content/src/nutrition/beverages.ts`): caldo de bolas (448 kcal), caldo de patas (378), locro de papa (396) y sopa de fideo (142). Las tres primeras toman el tamaño Regular del plato completo de la base (platos 15, 19 y 13: caldo o locro con su guarnición); la sopa de fideo repite la sopa del almuerzo. R-01 debe confirmar si se mantienen así o se separa la sopa de la guarnición.
+**Jugo sin azúcar** = jugo con stevia (supuesto ya registrado en la v3). **Cola** = cola normal.
+**Cualquier segundo admite sopa:** se quitó la regla `soup_not_applicable`.
