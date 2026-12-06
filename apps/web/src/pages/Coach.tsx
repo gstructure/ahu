@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, newKey, type CoachProposal, type CoachReply, type HelpResource, type MemoryCandidate } from "../api";
 import { HelpResources, PlateCard, PlateHintView } from "../components";
@@ -26,8 +27,6 @@ function friendlyError(e: unknown): string {
   return "Algo no salió como esperábamos. Tu entrenamiento y tu historial siguen disponibles.";
 }
 
-/** Preguntas listas: llenan el campo, no se envían solas. (Voz pendiente de revisión del fundador.) */
-const PROMPTS = ["¿Qué puedo comer antes de entrenar?", "Hoy no tengo tiempo, ¿qué hago?", "Dicen que el arroz engorda, ¿es cierto?"];
 
 function Hablar() {
   const { data: st, isLoading, error, refetch } = useCoach();
@@ -41,7 +40,8 @@ function Hablar() {
   const [candidates, setCandidates] = useState<MemoryCandidate[]>([]);
       const [sendError, setSendError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const msgRef = useRef<HTMLTextAreaElement>(null);
+  const msgRef = useRef<HTMLInputElement>(null);
+  const [vista, setVista] = useState<"hoy" | "lista" | string>("hoy"); // «Anteriores»: la lista de días o un día (solo lectura)
   const keys = useRef<Record<string, string>>({});
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -99,13 +99,34 @@ function Hablar() {
 
   const hasConsent = st.consents.coach_ai;
   const paused = st.mode !== "standard";
+  const fecha = new Date(`${st.date}T12:00:00Z`).toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).replace(/^./, (c) => c.toUpperCase());
+  const empty = (items ?? []).length === 0;
   return (
-    <main className="shell">
-      {PREVIEW && st.provider === "demo" && <div className="status" role="note">Coach de muestra: responde con guiones, no con un modelo real.</div>}
-      <p className="label">Tu coach</p>
-      <h1>{(items ?? []).length === 0 ? "Hablemos." : "Tu coach"}</h1>
-      {(items ?? []).length === 0 && greeting && <div className="bubble coach" data-testid="coach-saludo">{greeting}</div>}
-      {(items ?? []).length === 0 && <p className="hint">{st.intro}</p>}
+    <main className="shell coach" data-testid="coach">
+      <header className="coach-cab">
+        <div><p className="fecha">{fecha}</p><h1>Coach</h1></div>
+        {<button type="button" className="anteriores" aria-label="Conversaciones anteriores" aria-expanded={vista !== "hoy"} onClick={() => setVista(vista === "hoy" ? "lista" : "hoy")}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>{vista === "hoy" ? "Anteriores" : "Hoy"}</button>}
+      </header>
+      {vista !== "hoy" ? <Anteriores vista={vista} setVista={setVista} /> : (<>
+      {empty && (
+        <div className="coach-hola">
+          <div className="coach-avatar" aria-hidden="true"><svg width="34" height="46" viewBox="0 0 100 142"><rect x="12" y="34" width="13" height="42" rx="6" fill="#7CC6A0" /><rect x="75" y="34" width="13" height="42" rx="6" fill="#7CC6A0" /><rect x="20" y="2" width="60" height="138" rx="16" fill="#7CC6A0" /><rect x="22" y="34" width="56" height="9" rx="4.5" fill="#0D1311" opacity="0.45" /><rect x="29" y="45" width="15" height="7" rx="3.5" fill="#0D1311" opacity="0.4" /><rect x="56" y="45" width="15" height="7" rx="3.5" fill="#0D1311" opacity="0.4" /><path d="M45 44 L55 44 L60 80 Q50 87 40 80 Z" fill="#FFFFFF" opacity="0.18" /><rect x="37" y="92" width="26" height="6" rx="3" fill="#0D1311" opacity="0.5" /><rect x="33" y="108" width="34" height="4" rx="2" fill="#0D1311" opacity="0.25" /></svg></div>
+          {greeting && <p className="coach-saludo" data-testid="coach-saludo">{greeting}</p>}
+        </div>
+      )}
+
+      {empty && hasConsent && !paused && st.starters.length > 0 && (
+        <section aria-label="O empieza por aquí" data-testid="atajos">
+          <p className="coach-sub">O empieza por aquí</p>
+          <div className="atajos">
+            {st.starters.map((x) => (
+              <button key={x.id} type="button" disabled={send.isPending} onClick={() => send.mutate(x.label)}><span className="punto" style={{ background: x.color }} aria-hidden="true" /><span>{x.label}</span></button>
+            ))}
+          </div>
+        </section>
+      )}
+      {empty && <p className="coach-aprender"><Link to="/coach?vista=aprender">Aprender: mitos y decisiones</Link></p>}
 
       <div className="chat" role="log" aria-live="polite" aria-label="Conversación">
         {(items ?? []).map((m) => m.role === "safety" ? (
@@ -113,10 +134,12 @@ function Hablar() {
             <HelpResources resources={m.resources} disclaimer={m.disclaimer} /></div>
         ) : (
           <div key={m.id} className="coach-turn">
-            <div className={`bubble ${m.role}`}>{m.text}</div>
+            <div className={`bubble ${m.role}`}>
+              {m.text}
+              {m.role === "coach" && m.action && <Link className="coach-accion" to={m.action.to} data-testid="coach-boton">{m.action.label}</Link>}
+            </div>
             {m.role === "coach" && m.plateCard && <PlateCard card={m.plateCard} />}
             {m.role === "coach" && m.plateHint && <PlateHintView hint={m.plateHint} />}
-            {m.role === "coach" && m.action && <p><Link className="btn ghost" to={m.action.to} data-testid="coach-boton">{m.action.label}</Link></p>}
             {m.role === "coach" && m.knowledgeCard && (
               <section className="card soft" aria-label={`Ficha: ${m.knowledgeCard.title}`} data-testid="chat-ficha">
                 <p className="label">Ficha</p><p style={{ margin: "0 0 6px" }}><strong>{m.knowledgeCard.title}</strong></p><p className="hint">{m.knowledgeCard.short}</p>
@@ -157,26 +180,24 @@ function Hablar() {
       {paused && <div className="status" role="note">Por ahora estoy en modo de acompañamiento: no hago propuestas ni ajustes. Tu entrenamiento y tu historial siguen disponibles.</div>}
       {paused && st.mode === "support_only" && <HelpResources resources={st.resources} disclaimer={st.disclaimer} />}
 
-      {(items ?? []).length === 0 && (
-        <div className="chips" role="group" aria-label="Preguntas para empezar" data-testid="preguntas-listas">
-          {PROMPTS.map((q) => <button key={q} type="button" className="chip" onClick={() => { setDraft(q); msgRef.current?.focus(); }}>{q}</button>)}
-        </div>
-      )}
       {!hasConsent && (
         <section className="card clay" aria-label="Activar el coach con IA" data-testid="coach-activacion">
           <p className="label">Antes de empezar</p>
-          <p style={{ marginTop: 0 }}><strong>{PREVIEW && st.provider === "demo" ? "Coach de muestra: responde con guiones, sin modelo real." : "Hablas con una IA (Claude, a través de Amazon Bedrock)."}</strong></p>
+          <p style={{ marginTop: 0 }}><strong>Hablas con una IA (Claude, a través de Amazon Bedrock).</strong></p>
           <p>{st.consentTexts.coach_ai.text}</p>
           <p className="hint"><Link to="/yo/privacidad">Ver Privacidad y datos</Link> · {st.disclaimer}</p>
           <button className="btn primary" disabled={consent.isPending} onClick={() => consent.mutate({ kind: "coach_ai", accepted: true })}>Activar coach con IA</button>
         </section>
       )}
-      <form onSubmit={(e) => { e.preventDefault(); if (!draft.trim() || send.isPending || !hasConsent) return; send.mutate(draft.trim()); }}>
-        <label htmlFor="msg"><strong>Escribe tu mensaje</strong></label>
-        <textarea id="msg" ref={msgRef} maxLength={1500} value={draft} onChange={(e) => setDraft(e.target.value)} />
+      <form className="coach-campo" onSubmit={(e) => { e.preventDefault(); if (!draft.trim() || send.isPending || !hasConsent) return; send.mutate(draft.trim()); }}>
+        <label className="campo-pildora">
+          <span className="sr-only">Escribe tu mensaje</span>
+          <input type="text" ref={msgRef} maxLength={1500} value={draft} placeholder="Escríbele a tu coach" onChange={(e) => setDraft(e.target.value)} autoComplete="off" />
+          <button type="submit" aria-label="Enviar" disabled={!draft.trim() || send.isPending || !hasConsent}>
+            {send.isPending ? <Loader size="inline" label="Esperando al coach" /> : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>}
+          </button>
+        </label>
         {sendError && <div className="status" role="alert" style={{ marginTop: 8 }}>{sendError}</div>}
-        <button className={hasConsent ? "btn primary" : "btn select"} style={{ marginTop: 10 }} disabled={!draft.trim() || send.isPending || !hasConsent}>{send.isPending ? <Loader size="inline" label="Esperando al coach" /> : "Enviar"}</button>
-        {hasConsent && <p className="hint" style={{ marginTop: 10 }}>{st.disclaimer} El coach es una IA y puede equivocarse. Tú decides qué cambios aplicar.</p>}
       </form>
 
       <details className="panel">
@@ -193,25 +214,48 @@ function Hablar() {
           <button className="btn ghost" onClick={() => consent.mutate({ kind: "coach_ai", accepted: false })}>Retirar permiso del coach</button>
         </div>
       </details>
+      </>)}
     </main>
   );
 }
 
-
-/** La pestaña Coach tiene dos vistas del mismo coach: «Hablar» (chat) y «Aprender» (fichas de decisiones y mitos). */
-export default function CoachPage() {
-  const [params, setParams] = useSearchParams();
-  const vista = params.get("vista") === "aprender" ? "aprender" : "hablar";
-  const go = (v: "hablar" | "aprender") => { const n = new URLSearchParams(params); if (v === "aprender") n.set("vista", "aprender"); else { n.delete("vista"); n.delete("ficha"); } setParams(n); };
+/** «Anteriores»: los días con conversación (solo lectura). La memoria del coach sigue siendo una sola. */
+function Anteriores({ vista, setVista }: { vista: string; setVista: (v: string) => void }) {
+  const days = useQuery({ queryKey: ["coach-days"], queryFn: () => api<{ days: { day: string; count: number; first: string }[] }>("/coach/days") });
+  const one = useQuery({ queryKey: ["coach-day", vista], queryFn: () => api<{ day: string; messages: { id: string; role: "user" | "coach"; text: string }[] }>(`/coach/day/${vista}`), enabled: vista !== "lista" });
+  const lab = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).replace(/^./, (c) => c.toUpperCase());
+  if (vista === "lista") {
+    if (days.isLoading) return <Loading />;
+    const list = days.data?.days ?? [];
+    return (
+      <section aria-label="Conversaciones anteriores" data-testid="anteriores">
+        <p className="coach-sub">Conversaciones anteriores</p>
+        {list.length === 0 ? <p className="hint">Aquí aparecerán las conversaciones de otros días.</p> : (
+          <ul className="anteriores-lista">{list.map((d) => <li key={d.day}><button type="button" onClick={() => setVista(d.day)}><strong>{lab(d.day)}</strong><span>{d.first} · {d.count} mensaje{d.count === 1 ? "" : "s"}</span></button></li>)}</ul>
+        )}
+      </section>
+    );
+  }
   return (
-    <>
-      <div className="shell" style={{ paddingBottom: 0 }}>
-        <div className="chips" role="tablist" aria-label="Coach">
-          <button className="chip" role="tab" aria-selected={vista === "hablar"} aria-pressed={vista === "hablar"} onClick={() => go("hablar")}>Hablar</button>
-          <button className="chip" role="tab" aria-selected={vista === "aprender"} aria-pressed={vista === "aprender"} onClick={() => go("aprender")}>Aprender</button>
-        </div>
-      </div>
-      {vista === "aprender" ? <Suspense fallback={<Loader size="screen" label="Un momento" />}><Aprender /></Suspense> : <Hablar />}
-    </>
+    <section aria-label={lab(vista)} data-testid="dia-anterior">
+      <p className="coach-sub"><button type="button" className="linkish" onClick={() => setVista("lista")}>‹ Anteriores</button> · {lab(vista)}</p>
+      {one.isLoading ? <Loading /> : <div className="chat">{(one.data?.messages ?? []).map((m) => <div key={m.id} className={`bubble ${m.role}`}>{m.text}</div>)}</div>}
+      <p className="hint">Es solo lectura: la conversación de hoy sigue en «Hoy».</p>
+    </section>
   );
+}
+
+
+/** Coach: la conversación de hoy. «Aprender» (fichas de decisiones y mitos) se abre desde un enlace y vuelve con «‹ Coach». */
+export default function CoachPage() {
+  const [params] = useSearchParams();
+  if (params.get("vista") === "aprender") {
+    return (
+      <>
+        <div className="shell" style={{ paddingBottom: 0 }}><p className="label"><Link to="/coach">‹ Coach</Link></p></div>
+        <Suspense fallback={<Loader size="screen" label="Un momento" />}><Aprender /></Suspense>
+      </>
+    );
+  }
+  return <Hablar />;
 }

@@ -456,3 +456,11 @@
 - **La primera medida es el punto de partida** (sin revisión previa). **Punto de partida y check-in del mismo día son una sola medida:** al guardar, el check-in del día actualiza el punto de partida, y guardar el punto de partida borra un check-in del mismo día; la lectura también filtra duplicados antiguos.
 - **Estatura y sexo** se piden una sola vez, dentro de «cambiar» (se abre solo si faltan).
 - **Frases de mantener y ganar fuerza** son contenido nuevo → `pending` R-01 (`docs/REVISION_NUTRICION.md`).
+
+## v7 · Bloque 6 — Coach
+- **Una conversación nueva por día de Guayaquil.** `GET /coach/state` devuelve solo los mensajes del día; la memoria del coach, los acuerdos y las propuestas no cambian (solo cambia el lienzo). Sin migración: los mensajes ya guardan su hora. Se siguen guardando 30 días.
+- **«Anteriores»:** `GET /coach/days` (días con conversación, cuántos mensajes y cómo empezó) y `GET /coach/day/:día` (solo lectura, día con formato AAAA-MM-DD). No se puede escribir en un día anterior.
+- **«O empieza por aquí»:** hasta cuatro atajos que arma el servidor con el estado del día (`starters`): «Hoy no tengo tiempo» solo si hay entreno por hacer o regreso, «Me sigue molestando X» si hay una molestia abierta (o «Tengo agujetas» tras una sesión reciente), «Quiero mover mis días» con un plan aceptado y «Comí fuera de lo normal». Se envían como mensaje (pasan por las mismas guardias: dolor, D10) y desaparecen al empezar. Bajo protección no se muestran. Antes de activar el coach no hay atajos (enviar necesita el permiso).
+- **Botón de acción dentro de la burbuja** (rosa, texto y destino fijos del servidor). El aviso de IA queda solo en la tarjeta de activación; después vive en «Privacidad y lo que recuerda el coach». Se quitan «Coach de muestra», «Tu coach», la presentación y el pie repetido. Campo píldora oscuro con enviar menta.
+- **«Aprender»** (fichas de decisiones y mitos) deja de ser una pestaña: el diseño no la tiene. Se abre con el enlace «Aprender: mitos y decisiones» (conversación vacía) o con «Abrir ficha» desde el chat, y vuelve con «‹ Coach».
+- Las frases de los atajos son contenido nuevo: voz pendiente de revisión del fundador.
