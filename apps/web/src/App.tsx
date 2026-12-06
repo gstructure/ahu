@@ -85,6 +85,7 @@ export default function App() {
         <Route path="/comer" element={<Food />} />
         <Route path="/comer/armar" element={<Food />} />
         <Route path="/comer/plato" element={<Food />} />
+        <Route path="/comer/aprende" element={<Food />} />
         <Route path="/comida" element={<RedirectKeepQuery to="/comer" />} />
         <Route path="/coach" element={<CoachPage />} />
         <Route path="/historial" element={<Navigate to="/yo" replace />} />

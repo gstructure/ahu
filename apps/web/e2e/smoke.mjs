@@ -41,7 +41,7 @@ const regresion = async (nombre, archivo, tolerancia = 0.16) => {
   await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(250);
   const real = (await page.screenshot()).toString("base64");
   if (prev) await page.setViewportSize(prev);
-  const diseno = readFileSync(DISENO + archivo).toString("base64");
+  const diseno = readFileSync((/^[789]_/.test(archivo) ? DISENO.replace("Ahu_18b_capturas", "Ahu_20b_capturas") : DISENO) + archivo).toString("base64");
   const aux = await ctx.newPage();
   const d = await aux.evaluate(async ([a, b]) => {
     const grid = async (b64) => {
@@ -390,26 +390,24 @@ await page.getByTestId("comer-home").waitFor();
 ok("v7.1: un usuario nuevo entra a Comer y ve la pantalla nueva, sin «PASO 1 DE 3» ni tarjeta de guía pendiente", !/PASO 1 DE 3/i.test(await page.locator("main").innerText()) && (await page.getByTestId("retomar-guia").count()) === 0 && await page.getByTestId("armar-entrada").isVisible() && await page.getByRole("button", { name: "¿Cómo armar un plato?" }).isVisible());
 await page.evaluate(() => window.scrollTo(0, 0)); await shot("16a-comer-primera-vez");
 await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
+await page.getByTestId("aprende-plato").waitFor();
+ok("Aprende a armar tu plato: «¿Cómo armar un plato?» abre «Tu plato, con tu mano», nunca «Paso 1 de 3»", await page.getByRole("heading", { level: 1, name: "Tu plato, con tu mano" }).isVisible() && !/Paso \d de 3|PASO \d DE 3/i.test(await page.locator("main").innerText()));
+ok("Aprende a armar tu plato: píldora Mano · Macros · Calorías y cuatro partes (Palma, Puño, Mano abierta, Pulgar)", (await page.getByRole("group", { name: "Cómo mirar tu plato" }).getByRole("button").count()) === 3 && (await page.getByRole("group", { name: "Partes del plato" }).getByRole("button").count()) === 4);
+await shot("16c-aprende");
+await regresion("Aprende a armar tu plato", "9_Aprende_a_armar_tu_plato.png", 0.2);
+ok("Aprende a armar tu plato: Palma elegida por defecto con su tarjeta", /Una palma de proteína/.test(await page.getByTestId("aprende-card").innerText()) && await page.getByRole("button", { name: "Palma", exact: true }).getAttribute("aria-pressed") === "true");
+await page.getByRole("button", { name: "Puño", exact: true }).click();
+ok("Aprende a armar tu plato: al tocar «Puño» la tarjeta pasa a carbohidrato", /Un puño de carbohidrato/.test(await page.getByTestId("aprende-card").innerText()));
+await page.getByRole("button", { name: "Macros", exact: true }).click();
+ok("Aprende a armar tu plato: Macros muestra «≈ 40 g» en el plato y aclara que es de referencia", (await page.locator(".aprende-plato").innerText()).includes("≈ 40 g") && /de referencia para un plato normal/.test(await page.getByTestId("aprende-card").innerText()));
+await page.getByRole("button", { name: "Calorías", exact: true }).click();
+ok("Aprende a armar tu plato: Calorías muestra «≈ 180»", (await page.locator(".aprende-plato").innerText()).includes("≈ 180"));
+await page.getByRole("button", { name: "Mano", exact: true }).click();
+await page.getByRole("button", { name: "Volver" }).click();
+await page.getByTestId("comer-home").waitFor();
+ok("guía: el estado de la guía ya no bloquea nada: Comer sigue en «¿Qué comiste?»", await page.getByRole("heading", { name: "¿Qué comiste?" }).isVisible());
+await page.getByRole("button", { name: "No está mi plato" }).click();
 await page.getByTestId("guide-elegir").waitFor();
-ok("guía: «¿Cómo armar un plato?» abre el paso 1 (elegir) con «Cocinan en casa / Compro fuera» y sin lista larga", await page.getByRole("radio", { name: "Compro fuera" }).isVisible() && (await page.locator(".dish-list li").count()) <= 4);
-// Revisión: el plato elegido sobrevive a salir de Comer, Mano enseña también la proteína y el tamaño se compara con datos del cálculo.
-await guideDish("Arroz con pollo").click();
-await page.getByTestId("guide-aprende").waitFor(); await page.getByTestId("tab-mano").waitFor();
-{ const m = await page.getByTestId("tab-mano").innerText(); ok("guía: «Arroz con pollo» en Mano nombra el pollo (palma) además del arroz y el maduro, sin cifras", /Palma[\s\S]{0,40}Pollo/.test(m) && /Puño[\s\S]{0,60}arroz/i.test(m) && !/kcal|\d+\s*g\b/.test(m), m.replace(/\n/g, "|")); }
-await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { level: 1, name: "Tu moai" }).waitFor();
-await page.getByRole("link", { name: "Comer", exact: true }).click();
-await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
-await page.getByTestId("guide-aprende").waitFor({ timeout: 10000 });
-ok("guía: al volver de Yo sigue en el paso 2 con «Arroz con pollo» (no regresa al paso 1)", (await page.getByRole("heading", { level: 1 }).innerText()) === "Arroz con pollo");
-await page.getByRole("button", { name: "Seguir", exact: true }).click(); await page.getByTestId("guide-guarda").waitFor();
-await page.getByTestId("size-compare").waitFor();
-const cmp = await page.getByTestId("size-compare").innerText();
-ok("guía: «Qué cambia con el tamaño» muestra cantidades por parte para Pequeño, Normal y Grande", /Pequeño/.test(cmp) && /Normal/.test(cmp) && /Grande/.test(cmp) && /arroz/i.test(cmp) && /Al subir de tamaño cambia/.test(cmp) && /2 porciones/.test(cmp) && !/\d+\s*g\b/.test(cmp), cmp.replace(/\n/g, "|"));
-await page.reload(); await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click(); await page.getByTestId("guide-guarda").waitFor({ timeout: 10000 });
-ok("guía: recargar en el paso 3 conserva el plato", (await page.getByRole("heading", { level: 1 }).innerText()) === "Arroz con pollo");
-await page.getByRole("button", { name: "‹ Volver" }).click(); await page.getByTestId("guide-aprende").waitFor();
-await page.getByRole("button", { name: "‹ Cambiar de plato" }).click(); await page.getByTestId("guide-elegir").waitFor();
-await page.getByRole("button", { name: /Armar por partes/ }).click();
 // v6: ninguna palabra se pierde: «ensalada de atún y jugo de naranjilla sin azúcar» deja tres filas, dos preguntas de un toque y una tarjeta del coach
 await page.getByLabel("¿Qué tiene tu plato?").fill("ensalada de atún y jugo de naranjilla sin azúcar");
 await page.getByRole("button", { name: "Separar por partes" }).click();
@@ -423,24 +421,20 @@ await page.getByRole("button", { name: "Separar por partes" }).click();
 await page.getByTestId("parte-desconocida").waitFor();
 await page.getByRole("radio", { name: "Más (el doble)" }).first().check();
 await page.getByRole("button", { name: "Seguir con este plato" }).click();
-await page.getByTestId("guide-aprende").waitFor();
-await page.getByTestId("tab-mano").waitFor();
-ok("guía: mano sin gramos, y la parte desconocida queda sin cifras", await page.getByTestId("tab-mano").isVisible() && !/\d+\s*g\b/.test(await page.getByTestId("tab-mano").innerText()) && await page.getByText(/No sumamos «chochos»/).isVisible());
-await page.getByTestId("mide-mano").waitFor();
-await page.getByRole("button", { name: /Palma · proteína/ }).click();
-ok("guía: la Mano se toca: al tocar «Palma» se ilumina la proteína y dice qué mide", /mide la proteína/.test(await page.getByTestId("hand-does").innerText()) && (await page.locator('svg[data-testid="plate-art"] circle[data-active="true"]').count()) === 1);
-await page.getByRole("button", { name: "Seguir", exact: true }).waitFor();
-await page.getByRole("tab", { name: "Calorías" }).click();
-await page.getByTestId("kcal-rows").getByText(/≈ \d+ kcal/).first().waitFor();
-await page.getByRole("button", { name: /Elegir Calorías/ }).click();
-await page.getByText(/Guardado\. El conteo diario/).waitFor();
-ok("guía: «Elegir Calorías» queda como referencia por plato mientras la revisión profesional sigue pendiente", true);
-await page.getByRole("button", { name: "Seguir", exact: true }).click();
 await page.getByTestId("guide-guarda").waitFor();
-await page.getByRole("button", { name: "Solo practicar, no guardar" }).click();
+await page.getByTestId("tab-mano").waitFor();
+ok("armar por partes: se guarda con la tarjeta de la mano, sin gramos, y la parte desconocida queda sin cifras", !/\d+\s*g\b/.test(await page.getByTestId("tab-mano").innerText()) && /palma|puño|pulgar/.test(await page.getByTestId("tab-mano").innerText()) && await page.getByText(/No sumamos «chochos»/).isVisible());
+await page.getByRole("button", { name: "Lo voy a comer" }).click();
 await page.getByTestId("guide-done").waitFor();
-ok("guía: practicar no guarda nada", (await page.getByText("No guardamos nada").count()) === 1);
-await page.getByRole("button", { name: "Registrar otro plato" }).click();
+ok("armar por partes: «Lo voy a comer» guarda el plato", (await page.getByText("Plato guardado.").count()) === 1);
+await page.getByRole("link", { name: "Ir a Hoy" }).waitFor();
+await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { level: 1, name: "Tu moai" }).waitFor();
+await page.getByRole("link", { name: /Ajustes y datos/ }).click(); await page.getByTestId("modo-platos").waitFor();
+await shot("16d-ajustes-modo");
+await page.getByTestId("modo-platos").getByRole("button", { name: "Calorías", exact: true }).click();
+await page.getByText(/Guardado\. El conteo diario/).waitFor();
+ok("Ajustes: «Cómo veo mis platos» guarda Calorías como referencia por plato mientras la revisión profesional sigue pendiente", true);
+await page.getByRole("link", { name: "Comer", exact: true }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
 await shot("16-comida-lista");
 await regresion("Comer", "2_Comer.png", 0.2);
@@ -483,8 +477,8 @@ await page.getByTestId("plato-guardado").waitFor();
 ok("comida: la primera vez que se registra un plato se muestra el aviso de alergias", await page.getByTestId("aviso-alergias").isVisible());
 await page.getByRole("button", { name: "Listo" }).click();
 await page.getByTestId("comer-home").waitFor();
-ok("comida: «lo voy a comer» queda guardado y se confirma después", await page.getByText(/Encebollado · Regular · guardado/).waitFor({ timeout: 5000 }).then(() => true, () => false) && await page.getByRole("button", { name: "Lo comí" }).first().isVisible());
-await page.getByRole("button", { name: "Lo comí" }).first().click();
+ok("comida: «lo voy a comer» queda guardado y se confirma después", await page.getByText(/Encebollado · Regular · guardado/).waitFor({ timeout: 5000 }).then(() => true, () => false) && await page.locator("li", { hasText: /Encebollado · Regular · guardado/ }).getByRole("button", { name: "Lo comí" }).isVisible());
+await page.locator("li", { hasText: /Encebollado · Regular · guardado/ }).getByRole("button", { name: "Lo comí" }).click();
 await page.getByText(/Encebollado · Regular · comido/).waitFor();
 ok("comida: marcarlo como comido después también funciona", true);
 // v7 · Armar mi almuerzo: sopa + segundo + bebida, cualquier combinación
@@ -535,6 +529,7 @@ await page.getByTestId("plato-mano").waitFor();
 await page.locator(".registro-fila").first().waitFor();
 ok("modo Mano: persiste al recargar", await noNumbers());
 await shot("18-comida-visual");
+await regresion("Registrar un plato", "8_Registrar_un_plato.png", 0.2);
 { const m = await page.evaluate(() => { const b = document.querySelector(".registro-pie")?.getBoundingClientRect(); return { h: document.documentElement.scrollHeight, w: window.innerHeight, bottom: b?.bottom ?? -1 }; });
 ok("v7.2 Registrar un plato (Mano): cabe en una sola pantalla de 390×844 y los dos botones se ven", m.h <= m.w + 1 && m.bottom > 0 && m.bottom <= m.w + 1, JSON.stringify(m)); }
 { // la mano cambia en vivo con el tamaño y con las yapas
@@ -848,12 +843,12 @@ ok("D10: se puede guardar el plato, sin cifras", await noNumbers());
 // D10: al repasar la guía solo hay Mano; no existen las pestañas Macros ni Calorías
 await page.getByRole("button", { name: "Listo" }).click();
 await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
-await page.getByTestId("guide-elegir").waitFor();
-await page.locator(".dish-btn").first().click();
-await page.getByTestId("guide-aprende").waitFor();
-await page.getByTestId("tab-mano").waitFor();
-ok("D10: la guía solo muestra Mano (sin pestañas Macros ni Calorías) y ninguna cifra", (await page.getByRole("tab", { name: /Macros|Calorías/ }).count()) === 0 && await page.getByTestId("tab-mano").isVisible() && await noNumbers());
-await page.getByRole("button", { name: "Seguir", exact: true }).click(); await page.getByRole("button", { name: "Solo practicar, no guardar" }).click(); await page.getByTestId("guide-done").waitFor();
+await page.getByTestId("aprende-plato").waitFor();
+ok("D10: «Tu plato, con tu mano» solo muestra Mano (sin Macros ni Calorías) y ninguna cifra", (await page.getByRole("button", { name: /^(Macros|Calorías)$/ }).count()) === 0 && await noNumbers());
+await page.getByRole("button", { name: "Volver" }).click(); await page.getByTestId("comer-home").waitFor();
+await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { level: 1, name: "Tu moai" }).waitFor();
+await page.getByRole("link", { name: /Ajustes y datos/ }).click(); await page.getByRole("heading", { level: 1, name: "Ajustes y datos" }).waitFor();
+ok("D10: Ajustes no ofrece «Cómo veo mis platos» (solo Mano)", (await page.getByTestId("modo-platos").count()) === 0);
 
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 // Coach bajo D10: respuesta fija con ayuda, sin modelo
