@@ -537,7 +537,7 @@ for (const w of [360, 390]) {
 {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-  for (const [name, path, wait] of [["Hoy", "/", "saludo"], ["Comer", "/comer", null], ["Yo", "/yo", null], ["Mi semana", "/yo/semana", "mis-dias"], ["Sesión", "/sesion", null]]) {
+  for (const [name, path, wait] of [["Hoy", "/", "saludo"], ["Comer", "/comer", null], ["Yo", "/yo", null], ["Mi semana", "/yo/semana", "mis-dias"], ["Sesión", "/sesion", null], ["Coach", "/coach", "coach"], ["Medidas y meta", "/yo/medidas", "medidas-meta"], ["Ajustes y datos", "/yo/ajustes", null], ["Privacidad", "/yo/privacidad", null], ["Mis platos", "/comer/platos", null]]) {
     await page.goto(BASE + path); await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     if (wait) await page.getByTestId(wait).waitFor(); else await page.waitForLoadState("networkidle");
     await page.waitForTimeout(400);
