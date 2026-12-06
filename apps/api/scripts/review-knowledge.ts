@@ -20,7 +20,7 @@ p("- Cada ficha cita fuentes primarias con DOI o PMID (`packages/content/src/kno
 p("");
 p("| Ficha | Tipo | Tema | Veredicto | Evidencia | Sensible | Oculta en D10 | Estado |");
 p("|---|---|---|---|---|---|---|---|");
-for (const c of KNOWLEDGE_CARDS) p(`| \`${c.id}\` · ${c.title} | ${c.kind === "decision" ? "decisión" : "mito"} | ${c.topic} | ${c.verdict ?? "—"} | ${c.evidenceLevel} | ${c.sensitive ? "**sí**" : "no"} | ${c.d10Hidden ? "sí" : "no"} | ${c.review.status === "approved" ? "aprobada" : "pendiente"} |`);
+for (const c of KNOWLEDGE_CARDS) p(`| \`${c.id}\` · ${c.title} | ${c.kind === "decision" ? "decisión" : c.kind === "explainer" ? "para entender" : "mito"} | ${c.topic} | ${c.verdict ?? "—"} | ${c.evidenceLevel} | ${c.sensitive ? "**sí**" : "no"} | ${c.d10Hidden ? "sí" : "no"} | ${c.review.status === "approved" ? "aprobada" : "pendiente"} |`);
 p("");
 p("## Hallazgos de la auditoría de R-01 (v7.3)");
 p("");
@@ -40,6 +40,7 @@ const F: [string, string, string][] = [
   ["Nivel de evidencia subestimado en cuatro fichas", "corregido", "Sudar, abdominales, comer cada 3 h y fruta pasan a evidencia «alta»."],
   ["Momentos del lunes con tono de reproche", "corregido", "`lunes_2` y `lunes_4` reescritos («hoy toca…, a tu ritmo»); el coach reconoce la vuelta sin pedir cuentas; prompt `coach-prompt-11`."],
   ["Lenguaje de «castigo» y «sin castigo»", "corregido", "Prohibido en el linter de lenguaje (`lint:lang`); el manual y los ejemplos se actualizan."],
+  ["Cinco cápsulas educativas nuevas (§4 de R-01)", "corregido", "Fichas «para entender» `cap_cenar_tarde`, `cap_arroz_menestra`, `cap_jugo_fruta`, `cap_pesas_dolor`, `cap_mano_o_contar`: una línea, un minuto, cinco minutos y fuentes; cierran con la decisión de la persona. Salen junto a su mito o decisión («Comparar opciones»), y en «Armar mi almuerzo» con arroz y menestra o con jugo."],
   ["Voz de las cinco fichas nuevas y de las corregidas", "decisión de producto", "Pendiente de la voz del fundador (ver `docs/MUESTRA_VOZ.md`); el contenido factual ya está aprobado."],
 ];
 for (const [a, b, c] of F) p(`| ${a} | ${b} | ${c} |`);

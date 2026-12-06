@@ -125,7 +125,7 @@ export default function Armar({ cat, onBack }: { cat: NutCatalog; onBack: () => 
       <Grupo n={2} color="#FF8FAE" title="Segundo" id="segundo" opts={segOpts} other={otrosOpts} current={segundo} set={setSegundo} g="segundo" extra={extraSegundo ? { key: extraSegundo, label: dishName(cat, extraSegundo) } : null} />
       <Grupo n={3} color="var(--menta)" title="Bebida" id="bebida" opts={BEBIDAS} other={BEBIDAS_OTRA} current={bebida} set={setBebida} g="bebida" extra={bebidaExtra} />
 
-      {hasArroz && <MitoLinea id="myth_arroz" />}
+      {hasArroz && <MitoLinea id={segundo === "menestra" ? "cap_arroz_menestra" : bebida === "jugo" || bebida === "jugo_stevia" ? "cap_jugo_fruta" : "myth_arroz"} />}
       <p className="armar-nota">¿No está? Escríbelo en «Otro» y lo armamos por partes.</p>
       {calc.isError && <ErrorBox error={calc.error} onRetry={() => calc.refetch()} />}
       {save.isError && <ErrorBox error={save.error} onRetry={() => save.mutate()} />}
