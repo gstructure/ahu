@@ -54,11 +54,6 @@ const audit = async (name) => {
 await page.goto(BASE + "/");
 await page.getByRole("heading", { name: "Tu base. Todos los días." }).waitFor({ timeout: 90_000 });
 ok("ninguna píldora flotante de «Vista previa» en la pantalla de la persona", (await page.getByTestId("preview-banner").count()) === 0);
-await page.evaluate(() => { location.hash = "#/yo/acerca"; });
-await page.getByTestId("preview-about").waitFor();
-ok("la vista previa arranca sola, sin inicio de sesión, y «Acerca de esta prueba» avisa que corre en el navegador", /navegador/.test(await page.getByTestId("preview-about").innerText()));
-ok("«Acerca de esta prueba» dice que la app instalada empieza de cero, aparte del navegador", /empieza de cero/.test(await page.getByTestId("about-install").innerText()));
-await page.evaluate(() => { location.hash = "#/"; });
 await shot("00-bienvenida");
 await page.getByRole("button", { name: "Empecemos" }).click();
 await page.getByLabel("¿Cómo te llamas?").waitFor(); await audit("Onboarding · quién eres");
@@ -87,6 +82,12 @@ await page.getByRole("heading", { name: "¡Tu semana está lista!" }).waitFor();
 await page.getByRole("link", { name: /Mejor después/ }).click();
 await page.getByTestId("hoy-sesion").waitFor();
 ok("plan aceptado", true); await shot("02-hoy"); await audit("Hoy");
+await page.evaluate(() => { location.hash = "#/yo/acerca"; });
+await page.getByTestId("preview-about").waitFor();
+ok("la vista previa arranca sola, sin inicio de sesión, y «Acerca de esta prueba» avisa que corre en el navegador", /navegador/.test(await page.getByTestId("preview-about").innerText()));
+ok("«Acerca de esta prueba» dice que la app instalada empieza de cero, aparte del navegador", /empieza de cero/.test(await page.getByTestId("about-install").innerText()));
+await page.evaluate(() => { location.hash = "#/"; });
+await page.getByTestId("hoy-sesion").waitFor();
 
 // Comida: cálculo real del Constructor
 await page.getByRole("link", { name: "Comer", exact: true }).click();
