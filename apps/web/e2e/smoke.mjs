@@ -247,7 +247,7 @@ ok("cierre: una descripción de lo que pasó, armada por el motor y sin elogios"
 await shot("08-cierre");
 await page.getByRole("link", { name: "Volver a Hoy" }).click();
 await page.getByRole("link", { name: "Yo", exact: true }).click();
-await page.getByRole("link", { name: "Mi semana y medidas" }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
+await page.getByRole("link", { name: "Mi semana", exact: true }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
 await page.getByText("Sesión A").first().waitFor();
 ok("historial muestra la sesión", true);
 // «Entreno en casa»: interruptor en Mi semana; la sesión siguiente sale en casa y se apaga sin perder nada.
@@ -334,7 +334,7 @@ ok("guía: Comer abre el paso 1 (elegir) con «Cocinan en casa / Compro fuera» 
 await guideDish("Arroz con pollo").click();
 await page.getByTestId("guide-aprende").waitFor(); await page.getByTestId("tab-mano").waitFor();
 { const m = await page.getByTestId("tab-mano").innerText(); ok("guía: «Arroz con pollo» en Mano nombra el pollo (palma) además del arroz y el maduro, sin cifras", /Palma[\s\S]{0,40}Pollo/.test(m) && /Puño[\s\S]{0,60}arroz/i.test(m) && !/kcal|\d+\s*g\b/.test(m), m.replace(/\n/g, "|")); }
-await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { level: 1, name: "Yo" }).waitFor();
+await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { level: 1, name: "Tu moai" }).waitFor();
 await page.getByRole("link", { name: "Comer", exact: true }).click();
 await page.getByTestId("guide-aprende").waitFor({ timeout: 10000 });
 ok("guía: al volver de Yo sigue en el paso 2 con «Arroz con pollo» (no regresa al paso 1)", (await page.getByRole("heading", { level: 1 }).innerText()) === "Arroz con pollo");
@@ -493,13 +493,13 @@ await page.getByRole("heading", { name: "Gracias." }).waitFor();
 await page.getByRole("link", { name: "Volver a Hoy" }).click();
 await page.getByTestId("saludo").waitFor();
 await page.getByRole("link", { name: "Yo", exact: true }).click();
-await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
+await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 ok("oferta: rechazarla no la vuelve a mostrar (tampoco al recargar)", (await page.getByTestId("offer-card").count()) === 0);
-await page.reload(); await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
+await page.reload(); await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 ok("oferta: sigue sin mostrarse tras recargar", (await page.getByTestId("offer-card").count()) === 0);
 
 await page.getByRole("link", { name: "Yo", exact: true }).click();
-await page.getByRole("link", { name: "Mi semana y medidas" }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
+await page.getByRole("link", { name: "Mi semana", exact: true }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
 await page.getByLabel("Guardar mi punto de partida").first().waitFor().catch(() => undefined);
 await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c").fill("90");
 await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
@@ -588,7 +588,7 @@ if (reviewMode) {
   await page.getByText("Gracias: esto nos ayuda a decidir un precio justo").waitFor();
   await page.getByRole("link", { name: "Volver a Hoy" }).click();
   await page.getByRole("link", { name: "Yo", exact: true }).click();
-  await page.getByRole("link", { name: "Mi semana y medidas" }).click();
+  await page.getByRole("link", { name: "Mi semana", exact: true }).click();
   await page.waitForFunction(() => /Hoy: 92 kg/.test(document.querySelector('[data-testid="progress-card"]')?.textContent ?? ""));
   const pc = await page.getByTestId("progress-card").innerText();
   ok("Progreso: «Inicio → Hoy» con delta de peso y de cintura desde el inicio", /Inicio: 92,8 kg → Hoy: 92 kg \(-0,8 kg\)/.test(pc) && /Cintura: -1 cm/.test(pc), pc.replace(/\n/g, " | "));
@@ -602,13 +602,17 @@ if (reviewMode) {
 }
 
 await page.getByRole("link", { name: "Yo", exact: true }).click();
-await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
+await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 ok("Progreso: «Tu base» con piedras por decisión y mito resuelto, sin puntos ni rachas", await page.getByTestId("tu-base").isVisible() && /\d+ de 8/.test(await page.getByTestId("stones").innerText()) && !/días seguidos|racha de|\d+ puntos/i.test(await page.getByTestId("tu-base").innerText()));
-ok("Yo: ocho piedras reales que explican cómo se ganaron, dos datos y dos entradas (Mis platos vive en Comer)", (await page.getByTestId("tu-base").locator(".stone-list > li").count()) === 8 && await page.getByTestId("dos-datos").isVisible() && await page.getByRole("link", { name: "Mi semana y medidas" }).isVisible() && (await page.getByRole("link", { name: "Mis platos guardados" }).count()) === 0 && await page.getByRole("link", { name: "Privacidad y datos" }).isVisible());
+ok("Yo: ocho piedras reales que explican cómo se ganaron, dos datos y dos entradas (Mis platos vive en Comer)", (await page.getByTestId("tu-base").locator(".stone-list button").count()) === 8 && await page.getByRole("link", { name: "Mi semana", exact: true }).isVisible() && await page.getByRole("link", { name: "Medidas y meta" }).isVisible() && await page.getByRole("link", { name: "Ajustes y datos" }).isVisible() && (await page.getByRole("link", { name: "Mis platos guardados" }).count()) === 0 && (await page.getByRole("link", { name: "Privacidad y datos" }).count()) === 0);
+await shot("22-yo");
 await page.getByTestId("tu-base").getByRole("button", { name: /Tu primera semana/ }).click();
 ok("Yo: tocar una piedra dice cómo se ganó", /primera semana/i.test(await page.getByTestId("stone-detail").innerText()));
-ok("Yo: «Salir» a la vista", await page.getByRole("button", { name: "Salir" }).isVisible());
-await page.getByRole("link", { name: "Mi semana y medidas" }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
+await page.getByRole("link", { name: "Ajustes y datos" }).click(); await page.getByRole("heading", { name: "Ajustes y datos" }).waitFor();
+ok("Ajustes y datos: Privacidad, Acerca de, Instalar, Reportar y «Salir» a la vista", await page.getByRole("link", { name: "Privacidad y datos" }).isVisible() && await page.getByRole("link", { name: "Acerca de Ahú" }).isVisible() && await page.getByRole("button", { name: "Reportar un problema" }).isVisible() && await page.getByRole("button", { name: "Salir" }).isVisible());
+await shot("23-ajustes");
+await page.getByRole("link", { name: "‹ Yo" }).click(); await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
+await page.getByRole("link", { name: "Mi semana", exact: true }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
 ok("Mi semana y medidas: estimación opcional", await page.getByRole("button", { name: "Ver estimación" }).isVisible());
 ok("Perfil: un solo rosa o ninguno (las acciones son secundarias)", (await pinkCount()) <= 1);
 ok("navegación: los enlaces caben en 390 px (con Yo)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
@@ -644,7 +648,7 @@ if (reviewMode) {
   await page.getByTestId("goal-card").waitFor();
   ok("revisión: el hito activo se ve en la revisión cerrada", true);
   await page.getByRole("link", { name: "Yo", exact: true }).click();
-  await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 }
 // ---- App instalable (bloque 9): manifiesto, íconos, service worker solo del armazón, sin conexión, entrada en Yo ----
 {
@@ -660,12 +664,12 @@ if (reviewMode) {
   ok("PWA: index.html se revalida siempre", /no-cache/.test(idx.headers()["cache-control"] ?? ""));
   const head = await (await get("/")).text();
   ok("PWA: iPhone — metas de app y pantallas de arranque", /apple-mobile-web-app-capable/.test(head) && (head.match(/apple-touch-startup-image/g) ?? []).length >= 4 && /apple-touch-icon/.test(head) && /viewport-fit=cover/.test(head));
-  await page.goto(BASE + "/yo"); await page.getByRole("heading", { level: 1 }).first().waitFor();
+  await page.goto(BASE + "/yo/ajustes"); await page.getByRole("heading", { level: 1 }).first().waitFor();
   await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); // la segunda carga ya está controlada por el service worker
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15000 });
   const caches = await page.evaluate(async () => { const out = []; for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) out.push(new URL(r.url).pathname); return out; });
   ok("PWA: la memoria del service worker guarda solo el armazón (nada de /api ni datos de la persona)", caches.length > 3 && caches.every((u) => !u.startsWith("/api")) && caches.some((u) => /\.js$/.test(u)), `${caches.length} archivos`);
-  ok("PWA: Yo tiene «Instalar Ahú en tu teléfono» (fijo) y abre los pasos", await page.getByTestId("install-entry").waitFor({ timeout: 15000 }).then(() => true, () => false));
+  ok("PWA: Ajustes tiene «Instalar Ahú en tu teléfono» (fijo) y abre los pasos", await page.getByTestId("install-entry").waitFor({ timeout: 15000 }).then(() => true, () => false));
   await page.getByTestId("install-entry").click();
   ok("PWA: la hoja explica cómo instalar y se cierra con Esc", await page.getByRole("dialog", { name: /pantalla de inicio/ }).isVisible() && (await page.getByTestId("install-steps-other").isVisible() || await page.getByTestId("install-steps-ios").isVisible()));
   await page.keyboard.press("Escape");
@@ -675,7 +679,7 @@ if (reviewMode) {
   await page.getByTestId("offline").waitFor({ timeout: 15000 });
   ok("PWA: sin conexión, recargar muestra «No hay conexión. Lo que hiciste está guardado; cuando vuelva la señal, seguimos.»", /No hay conexión\. Lo que hiciste está guardado; cuando vuelva la señal, seguimos\./.test(await page.getByTestId("offline").innerText()));
   await ctx.setOffline(false); expectOffline = false;
-  await page.goto(BASE + "/yo"); await page.getByTestId("install-entry").waitFor({ timeout: 15000 });
+  await page.goto(BASE + "/yo/ajustes"); await page.getByTestId("install-entry").waitFor({ timeout: 15000 });
   ok("PWA: con señal otra vez, la app vuelve sola", true);
   // Instalada (standalone): sin invitación ni entrada de instalar.
   await page.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => /display-mode:\s*standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false } : mm(q); });
@@ -684,7 +688,7 @@ if (reviewMode) {
 }
 
 {
-  await page.getByRole("link", { name: "Privacidad y datos" }).click();
+  await page.goto(BASE + "/yo/ajustes"); await page.getByRole("link", { name: "Privacidad y datos" }).click();
   await page.getByRole("heading", { name: "Privacidad y datos" }).waitFor();
   await audit("Privacidad y datos");
   ok("privacidad: dice qué recibe el coach", /nombre/i.test(await page.getByTestId("coach-recibe").innerText()) && !/cuatro preguntas/i.test(await page.locator("main").innerText()));
@@ -693,7 +697,7 @@ if (reviewMode) {
   ok("privacidad: se descarga mis-datos-ahu.json", dl.suggestedFilename() === "mis-datos-ahu.json");
   await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
   ok("privacidad: borrar exige escribir BORRAR", await page.getByRole("button", { name: "Borrar para siempre" }).isDisabled());
-  await page.getByRole("link", { name: "‹ Yo" }).click();
+  await page.goto(BASE + "/yo/ajustes");
 }
 await page.getByRole("button", { name: "Reportar un problema" }).click();
 ok("reporte: solo opciones cerradas (no hay campo de texto libre)", (await page.locator('section[aria-label="Reportar un problema"] textarea, section[aria-label="Reportar un problema"] input[type=text]').count()) === 0);
@@ -760,16 +764,16 @@ await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByTestId("saludo").waitFor();
 await shot("11-hoy-apoyo");
 await page.getByRole("link", { name: "Yo", exact: true }).click();
-await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
+await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 {
   expect403 = true;
   const st = await page.evaluate(async () => { const t = localStorage.getItem("ahu.token"); const r = await fetch("/api/nutrition/food-mode", { method: "PUT", headers: { authorization: `Bearer ${t}`, "content-type": "application/json" }, body: JSON.stringify({ mode: "macros" }) }); return r.status; });
   expect403 = false;
   await page.goto(BASE + "/comer?modo=macros&vista=calorias&plato=encebollado"); await page.getByRole("heading", { name: "Encebollado" }).waitFor();
   ok("D10: Macros y Calorías no existen ni por URL ni por el servidor (403, solo Mano)", st === 403 && (await page.getByRole("tab", { name: /Macros|Calorías/ }).count()) === 0 && await noNumbers());
-  await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { name: "Yo", exact: true }).waitFor();
+  await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 }
-ok("D10: Perfil no muestra meta, medidas ni oferta (sin rastro)", (await page.getByText("Tu meta").count()) === 0 && (await page.getByText("Desde tu inicio").count()) === 0 && (await page.getByRole("link", { name: "Conocer el plan" }).count()) === 0 && (await page.getByRole("button", { name: "Salir" }).isVisible()));
+ok("D10: Perfil no muestra meta, medidas ni oferta (sin rastro)", (await page.getByText("Tu meta").count()) === 0 && (await page.getByText("Desde tu inicio").count()) === 0 && (await page.getByRole("link", { name: "Conocer el plan" }).count()) === 0 && (await page.getByRole("link", { name: "Medidas y meta" }).count()) === 0 && await page.getByRole("link", { name: "Ajustes y datos" }).isVisible());
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByTestId("saludo").waitFor();
 ok("D10: Hoy no muestra «Desde tu inicio» ni oferta", (await page.getByTestId("progress-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
@@ -815,7 +819,7 @@ if (process.env.AHU_TIME_URL) {
   await shot("22c-regreso");
   await page.getByTestId("ya-volvi").click();
   await page.getByTestId("hoy-regreso").waitFor({ state: "detached" });
-  await page.goto(BASE + "/yo"); await page.getByTestId("dato-regresos").waitFor();
+  await page.goto(BASE + "/yo/semana"); await page.getByTestId("dato-regresos").waitFor();
   await page.getByTestId("dato-regresos").filter({ hasText: /^[1-9]/ }).waitFor({ timeout: 8000 }).catch(() => undefined);
   ok("regreso: «Hoy no, pero ya volví» cuenta como regreso (dato en Yo)", Number(await page.getByTestId("dato-regresos").innerText()) >= 1);
   await fetch(`${process.env.AHU_TIME_URL}/?days=-6`);

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { and, asc, eq, inArray, isNotNull, like } from "drizzle-orm";
-import { countReturns, daysBetween, localDay } from "@ahu/engine";
+import { addDays, countReturns, daysBetween, localDay } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { track } from "./telemetry.ts";
 import { recordDays } from "./records.ts";
@@ -24,8 +24,12 @@ export async function baseStones(db: Db, uid: string) {
   const ret = countReturns(rec);
   const [dec] = await db.select({ at: beliefMap.decidedAt }).from(beliefMap).where(and(eq(beliefMap.userId, uid), isNotNull(beliefMap.decisionOption))).orderBy(asc(beliefMap.decidedAt)).limit(1);
   const [myth] = await db.select({ at: beliefMap.resolvedAt }).from(beliefMap).where(and(eq(beliefMap.userId, uid), like(beliefMap.cardId, "myth_%"), isNotNull(beliefMap.resolvedAt))).orderBy(asc(beliefMap.resolvedAt)).limit(1);
-  // «Un día difícil cuidado» solo con una conducta real: la versión corta o la de casa (el evento lo registra el servidor al usarla).
-  const [hard] = await db.select({ at: behaviorEvents.createdAt }).from(behaviorEvents).where(and(eq(behaviorEvents.userId, uid), eq(behaviorEvents.kind, "short_or_home"))).orderBy(asc(behaviorEvents.createdAt)).limit(1);
+  // «Un día difícil cuidado»: solo tras «Hoy no puedo así» y una conducta real — la versión corta o la de casa ese mismo día, o volver al día siguiente.
+  // El día sale de la clave del evento (`life_event:<tipo>:<día>`), que se escribe con el reloj de la app.
+  const lifeDays = new Set((await db.select({ k: events.dedupeKey }).from(events).where(and(eq(events.userId, uid), eq(events.name, "life_event")))).map((e) => e.k?.split(":").pop() ?? "").filter(Boolean));
+  const conducts = await db.select({ at: behaviorEvents.createdAt, kind: behaviorEvents.kind, day: behaviorEvents.day }).from(behaviorEvents)
+    .where(and(eq(behaviorEvents.userId, uid), inArray(behaviorEvents.kind, ["short_or_home", "return"]))).orderBy(asc(behaviorEvents.createdAt));
+  const hard = conducts.find((b) => (b.kind === "short_or_home" && lifeDays.has(b.day)) || (b.kind === "return" && lifeDays.has(addDays(b.day, -1))));
   const [rev] = await db.select({ at: weeklyReviews.completedAt }).from(weeklyReviews).where(eq(weeklyReviews.userId, uid)).orderBy(asc(weeklyReviews.completedAt)).limit(1);
   const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
   return [
@@ -35,7 +39,7 @@ export async function baseStones(db: Db, uid: string) {
     { id: "regreso", label: "Un regreso", how: "Se gana cuando vuelves después de tres días o más: entrenando o diciendo «hoy no, pero ya volví». Volver también cuenta.", because: "Volviste después de unos días.", at: ret > 0 ? firstReturnAt(rec) : null },
     { id: "decision", label: "Una decisión", how: "Se gana al elegir una opción en una decisión de «Aprender» (por ejemplo, cómo entrenar).", because: "Tomaste una decisión en «Aprender».", at: iso(dec?.at) },
     { id: "mito", label: "Un mito resuelto", how: "Se gana al terminar de leer un mito en «Aprender».", because: "Resolviste un mito en «Aprender».", at: iso(myth?.at) },
-    { id: "dia_dificil", label: "Un día difícil cuidado", how: "Aparece cuando en un día complicado haces la versión corta o la de casa: ajustar también es avanzar.", because: "En un día complicado hiciste la versión corta o la de casa.", at: iso(hard?.at) },
+    { id: "dia_dificil", label: "Un día difícil cuidado", how: "Llega cuando, en un día complicado, haces la versión corta o la de casa en vez de nada.", because: "En un día complicado hiciste la versión corta o la de casa.", at: iso(hard?.at) },
     { id: "revision", label: "Tu primera revisión", how: "Se gana al cerrar tu primera revisión de la semana.", because: "Cerraste tu primera revisión de la semana.", at: iso(rev?.at) },
   ];
 }

@@ -312,3 +312,27 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 .armar-pie { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---- v7 · Yo ---- */
+.moai-sec { display: flex; flex-direction: column; gap: 14px; }
+.moai-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.moai-top h1 { margin: 0; font: 800 2rem/1 var(--font-display); letter-spacing: -0.04em; }
+.moai-chip { font-size: 0.875rem; font-weight: 700; background: var(--superficie); padding: 8px 12px; border-radius: 999px; color: var(--menta); }
+.moai-card { background: var(--selva-hondo); border-radius: 28px; padding: 16px 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.moai-card svg { max-width: 100%; height: auto; }
+.moai-stones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; margin-top: -14px; }
+.stone { min-height: 46px; border-radius: 12px; color: #0D1311; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font: inherit; }
+.stone.on { background: var(--menta); border: 3px solid var(--menta); }
+.stone.next { background: #2A5A47; border: 2px dashed #4F8A70; }
+.stone.off { background: #123326; border: 2px dashed #4F8A70; }
+.stone[aria-pressed="true"] { border: 3px solid var(--texto); border-style: solid; }
+.stone:focus-visible { outline: 3px solid var(--menta); outline-offset: 2px; }
+.moai-hint { margin: 4px 0 0; font-size: 0.875rem; color: #CFE3D8; text-align: center; }
+.moai-detail { background: var(--superficie); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.moai-tag { align-self: flex-start; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; }
+.moai-title { margin: 0; font: 800 1.375rem/1.2 var(--font-display); letter-spacing: -0.02em; }
+.moai-body { margin: 0; font-size: 0.9375rem; line-height: 1.4; color: #CFD6D2; }
+.moai-detail .btn.primary { margin-top: 4px; min-height: 3.125rem; font-size: 1.0625rem; border-radius: 16px; }
+.yo { display: flex; flex-direction: column; gap: 14px; }
+.yo-accesos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.yo-accesos .acceso { padding: 12px; min-height: 5.75rem; font-size: 0.875rem; gap: 8px; }
