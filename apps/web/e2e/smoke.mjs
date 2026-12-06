@@ -375,7 +375,7 @@ await page.goto(BASE + "/coach?vista=aprender");
 await page.getByRole("heading", { name: "Aprende y elige." }).waitFor();
 await audit("Coach · Aprender");
 ok("aprender: cada ficha es una tarjeta con su veredicto (Mito / Depende / Cierto) o «Decisión»", (await page.getByTestId("ficha-item").count()) > 5 && (await page.getByTestId("ficha-item").first().locator(".verdict").count()) === 1);
-ok("aprender: hay decisiones y mitos, y las fichas sensibles pendientes no se muestran", (await page.getByText("¿El arroz engorda?").count()) > 0 && (await page.getByText("¿Cómo quieres entrenar?").count()) > 0 && (await page.getByText(/suplementos/i).count()) === 0 && (await page.getByText(/detox/i).count()) === 0);
+ok("aprender: hay decisiones y mitos; con la revisión R-01 aprobada también se muestran las fichas sensibles (suplementos, detox), que D10 sigue ocultando", (await page.getByText("¿El arroz engorda?").count()) > 0 && (await page.getByText("¿Cómo quieres entrenar?").count()) > 0 && (await page.getByText(/suplementos/i).count()) > 0 && (await page.getByText(/detox/i).count()) > 0);
 await page.getByLabel("Buscar").fill("arroz");
 await page.getByRole("button", { name: /¿El arroz engorda\?/ }).first().click();
 // La creencia ya venía del onboarding: la ficha abre directo en el veredicto (la respuesta inicial se conserva).
@@ -446,8 +446,8 @@ await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.ge
 await page.getByRole("link", { name: /Ajustes y datos/ }).click(); await page.getByTestId("modo-platos").waitFor();
 await shot("16d-ajustes-modo");
 await page.getByTestId("modo-platos").getByRole("button", { name: "Calorías", exact: true }).click();
-await page.getByText(/Guardado\. El conteo diario/).waitFor();
-ok("Ajustes: «Cómo veo mis platos» guarda Calorías como referencia por plato mientras la revisión profesional sigue pendiente", true);
+await page.getByText("Listo: verás tus platos en Calorías.").waitFor();
+ok("Ajustes: «Cómo veo mis platos» guarda Calorías y, con la revisión de nutrición aprobada (R-01), ya no dice que el conteo está pendiente", true);
 await page.getByRole("link", { name: "Comer", exact: true }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
 await shot("16-comida-lista");

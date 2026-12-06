@@ -505,3 +505,10 @@
 - **«Tu próximo entreno es hoy»:** el cálculo usaba `firstTrainingDay(mañana)`, cuyas etiquetas son relativas a mañana. Ahora usa `nextTrainingDayAfterToday` del motor, igual que «Hoy no puedo así».
 - **Quien aún no ha entrenado** no tiene días «que se pasó» (borde punteado): sus días planeados anteriores en la semana aparecen como por entrenar.
 - **e2e:** la prueba de día libre usa el marcador «Necesito descansar» del dispositivo (no depende del día de la semana) y va antes de las pruebas de protección, que añaden una tarjeta larga arriba.
+
+## R-01 · Nutrición revisada y aprobada (2026-12-06)
+- **Qué:** un nutriólogo (revisor externo R-01) revisó y aprobó, **tal cual y sin correcciones**: (1) los platos y componentes nuevos (`review.ts`: platos v2–v6, ejecutivos y `comp:v3`); (2) la mano del plato y las cifras de «Tu plato, con tu mano» (`CORE_HANDS_REVIEW`, `PLATE_HANDS_REVIEW`, `PART_META_REVIEW`); (3) el conteo de calorías y macros (`ENERGY.review`); (4) las fichas de conocimiento (también las sensibles) y las frases de «Tu meta».
+- **Sin nombre:** el revisor no desea que su nombre aparezca. Se registra como «Revisor externo R-01» (igual que el 2026-11-30); su identidad, si hace falta, consta solo en el registro privado de MOAI. Ni el código, ni los documentos, ni los commits ni el PR llevan su nombre.
+- **Efecto:** desaparece la etiqueta «en revisión» de platos y fichas; Macros y Calorías pasan de «referencia por plato» a **conteo diario real** para quien es elegible (no D10, mayor de 18, sin embarazo/posparto, IMC ≥ 20, con estatura y sexo). Las reglas de elegibilidad, los pisos y D10 no cambian: bajo D10 siguen sin cifras ni fichas sensibles.
+- **Fuera de esta aprobación:** la voz de los atajos del coach y los momentos (`coach-moments.ts`), los textos de seguridad y las fichas y dibujos de entrenamiento siguen su propio camino.
+- **Pruebas:** `energy-review.test.ts` y `review-r01.test.ts` fijan el estado aprobado; las pruebas del flujo pendiente usan `setEnergyReview` explícito.

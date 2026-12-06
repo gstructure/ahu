@@ -1,6 +1,7 @@
 import type { KnowledgeCard } from "@ahu/shared";
 
-const PENDING = { status: "pending", reviewer: null, reviewedAt: null } as const;
+// Revisadas y aprobadas por R-01 el 2026-12-06, sin cambios (incluidas las sensibles; D10 las sigue ocultando).
+const PENDING = { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-12-06" } as const;
 const WHO_DIET = { label: "OMS · Alimentación sana", url: "https://www.who.int/news-room/fact-sheets/detail/healthy-diet" };
 const WHO_PA = { label: "OMS · Actividad física", url: "https://www.who.int/news-room/fact-sheets/detail/physical-activity" };
 const FAO_EC = { label: "FAO · Guías alimentarias de Ecuador (GABAS)", url: "https://www.fao.org/nutrition/education/food-based-dietary-guidelines/regions/countries/ecuador/en/" };

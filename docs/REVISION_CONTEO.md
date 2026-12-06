@@ -1,6 +1,9 @@
 # Revisión del conteo de calorías y macros (bloque 5 de la v3)
 
-**Estado: pendiente de R-01.** Mientras `ENERGY.review` (en `packages/engine/src/energy.ts`) no esté aprobado, el conteo **no se ofrece en ninguna pantalla**: en la decisión «¿Cómo quieres manejar la comida?» aparece como «Próximamente, en revisión profesional» y no se puede elegir (el servidor responde 409). Para aprobarlo, R-01 cambia `status` a `"approved"` con su nombre y la fecha, igual que los demás registros.
+> **R-01 · revisión efectuada el 2026-12-06.** Un nutriólogo (revisor externo R-01, que prefiere no figurar con su nombre) revisó y aprobó este contenido **tal cual, sin correcciones**. Su identidad consta solo en el registro privado de MOAI.
+
+
+**Estado: aprobado por R-01 el 2026-12-06, sin cambios.** `ENERGY.review` (en `packages/engine/src/energy.ts`) está aprobado: el conteo de calorías y macros se ofrece solo a quien es elegible (si volviera a pendiente, **no se ofrecería en ninguna pantalla**: en la decisión «¿Cómo quieres manejar la comida?» aparece como «Próximamente, en revisión profesional» y no se puede elegir (el servidor responde 409)). Quedó aprobado con el registro «Revisor externo R-01», sin nombre.
 
 Principio: **el motor determinista calcula; el modelo nunca**. El coach solo puede repetir y explicar la referencia que devuelve el motor.
 
@@ -26,7 +29,7 @@ No disponible con: **D10 activo o resuelto en los últimos 90 días**; menores d
 - La revisión semanal no calcula promedios con días sin registro.
 - Si la persona entra en D10: la meta desaparece de todas las pantallas **sin rastro** (ni motivo), el modo pasa a «sin números» y los datos (peso, estatura, decisiones) se conservan.
 
-## Qué debe confirmar R-01
+## Lo que confirmó R-01 (2026-12-06, sin cambios)
 1. Que Mifflin-St Jeor y los factores de actividad son razonables para la población objetivo.
 2. Que el ritmo de 0,5–0,7 %/semana, el tope del 20 % y los pisos son adecuados.
 3. Los rangos de proteína y el piso de grasa.

@@ -7,12 +7,13 @@ import type { NutritionReview } from "./types";
  * Sin aprobación, el catálogo solo se sirve en modo demostración (igual que las fichas de entrenamiento).
  */
 const PENDING: NutritionReview = { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-11-30" }; // aprobación registrada a nombre del revisor externo R-01 (identidad en el registro privado de MOAI)
-const AWAITING: NutritionReview = { status: "pending", reviewer: null, reviewedAt: null };
+// 2026-12-06: la revisión nutricional de las fichas nuevas y de los componentes v3 quedó efectuada, sin cambios (mismo revisor externo R-01).
+const AWAITING: NutritionReview = { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-12-06" };
 export const NUTRITION_REVIEW: Record<string, NutritionReview> = {
   // Fichas de plato (12). La clave es el id del plato.
   bolon: PENDING, tigrillo: PENDING, encebollado: PENDING, seco_pollo: PENDING, seco_chivo: PENDING, guatita: PENDING,
   menestra: PENDING, ceviche: PENDING, encocado: PENDING, cazuela: PENDING, hornado: PENDING, churrasco: PENDING,
-  // v2: fichas nuevas (importadas de la base y compuestas). Pendientes de R-01: se muestran con la etiqueta «en revisión».
+  // v2: fichas nuevas (importadas de la base y compuestas). Aprobadas por R-01 el 2026-12-06 (sin cambios).
   chaulafan: AWAITING, fritada: AWAITING, llapingachos: AWAITING,
   ej_pollo_apanado: AWAITING, ej_pollo_seco: AWAITING, ej_pollo_asado: AWAITING, ej_pollo_plancha: AWAITING, ej_carne_frita: AWAITING, ej_carne_seca: AWAITING,
   ej_carne_asada: AWAITING, ej_chuleta_frita: AWAITING, ej_chuleta_plancha: AWAITING, arroz_con_pollo: AWAITING, bolon_chicharron: AWAITING, bolon_mixto: AWAITING, caldo_salchicha: AWAITING, pastel_carne: AWAITING, empanada_verde: AWAITING, empanada_viento: AWAITING, tortilla_verde: AWAITING, pollo_asado: AWAITING, parrillada: AWAITING,

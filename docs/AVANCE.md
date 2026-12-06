@@ -392,3 +392,10 @@ Verificación: `pnpm test`, `typecheck`, `lint:lang`, `e2e:bundle` 240/240, `e2e
 
 ## v7.2 · Cierre
 Los cuatro bloques están hechos: coach que nunca se queda callado (#59), Registrar un plato (#60), Aprende a armar tu plato (#61) y Hoy en día libre. Pendiente del fundador: redesplegar el relevo del coach (topes nuevos), revisión R-01 de las cifras de la mano y de «Tu plato, con tu mano», voz, prueba de comprensión y credenciales de Bedrock.
+
+## R-01 · Revisión de nutrición efectuada
+Un nutriólogo revisó y aprobó, sin correcciones, los platos y componentes nuevos, la mano del plato, «Tu plato, con tu mano», el conteo de calorías y macros y las fichas de conocimiento con las frases de «Tu meta». Consta como «Revisor externo R-01» (2026-12-06); no figura su nombre.
+
+Cómo verlo en la vista previa: en **Yo › Ajustes y datos › Cómo veo mis platos** toca **Calorías** → dice «Listo: verás tus platos en Calorías.» (ya no «el conteo llega cuando termine la revisión»); en **Comer** un plato muestra «TU PLATO EN NÚMEROS» y, si tu perfil es elegible (con estatura y sexo), **Hoy** muestra la referencia del día. En **Coach › Aprender** ya se ven las fichas sensibles (suplementos, detox, dietas), que con la protección activada (D10) siguen ocultas y sin cifras.
+
+Pendiente del fundador tras esto: redesplegar el relevo del coach, la voz de los atajos, la prueba de comprensión y las credenciales de Bedrock.

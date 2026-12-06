@@ -1,11 +1,11 @@
 /**
  * Qué lleva «el resto del plato» (la ficha de referencia) de cada plato, en familias de la mano. Es lo que el servidor no separa en componentes:
  * sin esto la guía de Mano mostraba solo el arroz y el maduro y omitía el pollo, la carne o el pescado.
- * Es enseñanza de nutrición (referencia visual, sin cifras): queda `pending` en docs/REVISION_CONOCIMIENTO.md (R-01).
+ * Es enseñanza de nutrición (referencia visual, sin cifras): fue revisada y aprobada por R-01 el 2026-12-06 (docs/REVISION_CONOCIMIENTO.md).
  */
 export type HandFamily = "palma" | "puño" | "pulgar";
 export interface CoreHand { hand: HandFamily; label: string }
-export const CORE_HANDS_REVIEW = { id: "R-01-manos-plato", status: "pending" as const };
+export const CORE_HANDS_REVIEW = { id: "R-01-manos-plato", status: "approved" as const, reviewer: "Revisor externo R-01", reviewedAt: "2026-12-06" };
 
 const P = (label: string): CoreHand => ({ hand: "palma", label });
 const U = (label: string): CoreHand => ({ hand: "puño", label });
@@ -40,11 +40,11 @@ export const CORE_HANDS: Record<string, readonly CoreHand[]> = {
 
 /**
  * «Tu plato, medido con tu mano» (pantalla Registrar un plato): cuántas palmas, puños y pulgares trae un plato según su tamaño.
- * Es enseñanza de nutrición (referencia visual, sin cifras) y queda `pending` en docs/REVISION_NUTRICION.md (R-01).
+ * Es enseñanza de nutrición (referencia visual, sin cifras) y fue revisada y aprobada por R-01 el 2026-12-06 (docs/REVISION_NUTRICION.md).
  *  - `CORE_HAND_N`: lo que trae «el resto del plato» (ficha de referencia) por familia, en tamaños P · M · G · XG.
  *  - `HAND_UNITS`: cuántas manos hay en UNA unidad de cada parte que se separa o se añade como yapa (por defecto 1).
  */
-export const PLATE_HANDS_REVIEW = { id: "R-01-manos-del-plato", status: "pending" as const };
+export const PLATE_HANDS_REVIEW = { id: "R-01-manos-del-plato", status: "approved" as const, reviewer: "Revisor externo R-01", reviewedAt: "2026-12-06" };
 export const CORE_HAND_N: Record<HandFamily, readonly [number, number, number, number]> = { palma: [1, 1, 1.5, 2], puño: [1, 1.5, 2, 2.5], pulgar: [1, 1, 1, 1] };
 export const HAND_UNITS: Record<string, number> = { arroz: 1, maduro: 0.5, patacon: 0.5, menestra: 1, chifle: 0.5, pan: 1, aguacate: 1, albacora: 0.5, huevo: 0.5, huevoduro: 0.5, queso: 0.5, pollo: 1, carne: 1 };
 /** Cómo se nombra cada parte en la línea gris de la tarjeta («La albacora, los chifles»). */
