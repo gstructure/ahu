@@ -415,3 +415,12 @@
 - **Barra inferior** de cuatro puertas con los íconos del diseño; la activa va en menta y negrita, sin píldora.
 - **Píldora «Vista previa» fuera.** «Acerca de esta prueba» (alcance, datos, modo de prueba, empezar de cero) pasa a «Yo › Acerca de Ahú», solo en la versión de demostración (`preview-about.tsx`). Hasta que el bloque 4 cree «Ajustes y datos», se llega por `/yo/acerca`.
 - **Capturas del resultado:** `V7_SHOTS=<carpeta> pnpm e2e:preview` guarda cada captura a 390×844 y 360×640.
+
+## v7 · Bloque 2 — Hoy
+- **Estructura** (de arriba abajo): logo + inicial (lleva a Yo) · saludo «Sábado 5 · Hola, X» + titular del mismo `nextAction` («Hoy toca torso.», «Hoy vuelves con 10 minutos.», «Hoy descansas.») · tarjeta héroe · «Hoy no puedo así» · «Tu semana» · dos accesos (Comer y Tu moai). Todos los estados (entreno, retomar, regreso, hecho, descanso, revisión, plan pendiente) usan la misma tarjeta héroe.
+- **Fuera de Hoy:** «Un minuto con tu coach», la pregunta del día y los mitos (pasan a Comer en el bloque 3), la línea del coach y «Desde esta semana». El endpoint `/coach-moment` y su lógica siguen en el servidor.
+- **Un rosa como máximo.** En «hecho» y «descanso» el héroe no lleva botón rosa (según el diseño: «Entrenar hoy de todas formas» es un enlace). Las comprobaciones del e2e pasan de «un solo rosa» a «nunca más de uno».
+- **«Tu semana»:** hecho (menta ✓), hoy (rosa «HOY»), se pasó sin hacer (borde punteado), descanso (oscuro). Un día de entreno futuro lleva un punto menta para distinguirlo de un descanso; es el único añadido al diseño.
+- **Se conservan bajo los accesos**, porque no son «tarjetas de relleno» sino acciones de seguridad o de progresión: el acompañamiento bajo protección, «¿Cómo sigue tu molestia?» y las propuestas de carga.
+- **Hoja «Hoy no puedo así»:** «¿Qué pasa hoy?» con tres opciones (poco tiempo, entreno en casa, necesito descansar) y botón de cierre; las acciones y la frase del motor no cambian.
+- **Capturas** de cada estado en `docs/diseno/v7/resultado/b2/` (390×844 y 360×640).

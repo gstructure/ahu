@@ -306,3 +306,6 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 
 ## v7 · Bloque 1 — Sistema visual y barra inferior
 Toda la app pasa a oscuro, con los colores, radios y botón principal (60 px) del diseño. Cómo verlo en la vista previa: abre la app, completa el onboarding y mira Hoy. Abajo hay cuatro puertas (Hoy, Comer, Coach, Yo); la activa va en menta y negrita. Ya no hay píldora «Vista previa» flotante: para ver «Acerca de esta prueba» toca **Yo**, abre el enlace «Acerca de Ahú» y baja a la tarjeta de la prueba (ahí están el modo de prueba y «Empezar de cero»). Capturas del resultado en `docs/diseno/v7/resultado/b1/` (390×844 y 360×640).
+
+## v7 · Bloque 2 — Hoy
+Cómo verlo en la vista previa: completa el onboarding y acepta tu plan; en **Hoy** arriba ves el logo y tu inicial, «Sábado 5 · Hola, …», el titular («Hoy toca …») y la tarjeta verde con «Empezar». Toca **Hoy no puedo así** para abrir la hoja de tres opciones. Debajo está «Tu semana» (siete cuadros, «N de M hechos») y dos accesos: **Anota lo que comiste** (lleva a Comer) y **Tu moai · N piedras** (lleva a Yo). Para ver el descanso: en la hoja elige «Necesito descansar» y toca el botón; para el regreso, deja pasar 3 días sin entrenar. Capturas de cada estado en `docs/diseno/v7/resultado/b2/`.
