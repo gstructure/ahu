@@ -97,7 +97,7 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
     return {
       ...base,
       dishes: NUTRITION_DISHES.map((d) => ({
-        id: d.id, name: d.name, variant: d.variant ?? null, tag: d.tag, soupCompatible: d.soupCompatible, includes: d.base, coreHands: CORE_HANDS[d.id] ?? [], reviewPending: d.review.status !== "approved", ejecutivo: d.ejecutivo ?? null,
+        id: d.id, name: d.name, variant: d.variant ?? null, soupCompatible: d.soupCompatible, includes: d.base, coreHands: CORE_HANDS[d.id] ?? [], reviewPending: d.review.status !== "approved", ejecutivo: d.ejecutivo ?? null,
         sizes: SIZES.map((s) => ({ size: s, label: SIZE_LABEL[s], visual: d.sizes[s].visual })),
       })),
       beverages: BEVERAGES.map((b) => ({ id: b.id, label: b.label, unit: b.unit, visual: b.visual, hasSweetener: !!b.sweetener })),

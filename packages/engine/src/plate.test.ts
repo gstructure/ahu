@@ -119,8 +119,9 @@ describe("desconocido ≠ cero (NUT09) y la sopa (T10)", () => {
     expect(near(a.total.est.kcal - b.total.est.kcal, SOUPS[1]!.n.kcal)).toBe(true);
     expect(b.rows.some((r) => r.kind === "soup")).toBe(false); expect(b.rows.some((r) => r.id === "arroz")).toBe(true); // lo demás sigue
   });
-  it("el control de sopa no aplica a platos incompatibles; sin confirmar el formato, es un dato pendiente", () => {
-    expect(computePlate(sel("bolon", "M", { meal: "soup_and_second", soup: { status: "selected", id: "consome" } })).dropped[0]!.reason).toBe("soup_not_applicable");
+  it("v7: cualquier segundo admite sopa; sin confirmar el formato, solo los secos lo preguntan", () => {
+    const r = computePlate(sel("bolon", "M", { meal: "soup_and_second", soup: { status: "selected", id: "caldo_bolas" } }));
+    expect(r.dropped).toEqual([]); expect(r.rows.some((x) => x.kind === "soup" && x.id === "caldo_bolas")).toBe(true);
     expect(computePlate(sel("seco_pollo", "M", { meal: null })).coverage.reasons).toContain("meal_unconfirmed");
     expect(computePlate(sel("bolon", "M", { meal: null })).coverage.reasons).not.toContain("meal_unconfirmed");
   });

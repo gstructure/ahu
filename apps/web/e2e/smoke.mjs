@@ -325,12 +325,13 @@ await page.getByRole("tab", { name: "Hablar" }).click();
 
 // ---------- Comida: Constructor de plato ----------
 const block = page.locator('[data-testid="nutrient-block"]');
-const dishBtn = (name) => page.locator(".dish-btn", { hasText: name });
+const guideDish = (name) => page.locator(".dish-btn", { hasText: name });
+const openDish = async (name) => { await page.getByTestId("comer-buscar").fill(name); await page.getByTestId("comer-resultados").getByRole("button", { name, exact: true }).click(); };
 await page.getByRole("link", { name: "Comer", exact: true }).click();
 await page.getByTestId("guide-elegir").waitFor();
 ok("guía: Comer abre el paso 1 (elegir) con «Cocinan en casa / Compro fuera» y sin lista larga", await page.getByRole("radio", { name: "Compro fuera" }).isVisible() && (await page.locator(".dish-list li").count()) <= 4);
 // Revisión: el plato elegido sobrevive a salir de Comer, Mano enseña también la proteína y el tamaño se compara con datos del cálculo.
-await dishBtn("Arroz con pollo").click();
+await guideDish("Arroz con pollo").click();
 await page.getByTestId("guide-aprende").waitFor(); await page.getByTestId("tab-mano").waitFor();
 { const m = await page.getByTestId("tab-mano").innerText(); ok("guía: «Arroz con pollo» en Mano nombra el pollo (palma) además del arroz y el maduro, sin cifras", /Palma[\s\S]{0,40}Pollo/.test(m) && /Puño[\s\S]{0,60}arroz/i.test(m) && !/kcal|\d+\s*g\b/.test(m), m.replace(/\n/g, "|")); }
 await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { level: 1, name: "Yo" }).waitFor();
@@ -378,10 +379,11 @@ await page.getByTestId("guide-done").waitFor();
 ok("guía: practicar no guarda nada", (await page.getByText("No guardamos nada").count()) === 1);
 await page.getByRole("button", { name: "Registrar otro plato" }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
-ok("comida: 25 platos en la lista (más 9 de almuerzo ejecutivo), la parrillada tiene ficha y el almuerzo ejecutivo va primero", (await page.locator(".dish-list li").count()) === 25 && await page.locator(".dish-btn", { hasText: "Parrillada" }).isVisible() && await page.getByTestId("ejecutivo").isVisible());
+ok("comida v7: inicio con «Armar mi almuerzo», seis platos de aquí y «Ver todos los platos» muestra los 34 del catálogo", await page.getByTestId("armar-entrada").isVisible() && (await page.locator('[data-testid="platos-aqui"] button').count()) === 6 && await page.getByRole("button", { name: "Ver todos los platos" }).click().then(() => page.locator('[data-testid="platos-aqui"] button').count()).then((n) => n === 34) && await page.locator('[data-testid="platos-aqui"] button', { hasText: "Parrillada" }).isVisible());
+ok("comida v7: sin etiquetas de momento ni de lugar y sin modo «Almuerzo ejecutivo»", (await page.getByText(/Fin de semana|Desayuno · |Almuerzo ejecutivo/).count()) === 0);
 ok("comida: sin avisos de demostración en la pantalla", (await page.getByText("Estimaciones de demostración").count()) === 0);
 await shot("16-comida-lista");
-await dishBtn("Encebollado").click();
+await openDish("Encebollado");
 await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor();
 await block.getByText("≈ 460 kcal").waitFor();
 ok("comida: plato Regular = ficha de referencia (chifle una sola vez)", true);
@@ -410,17 +412,34 @@ ok("comida: «lo voy a comer» queda guardado y se confirma después", await pag
 await page.getByRole("button", { name: "Lo comí" }).first().click();
 await page.getByText(/Encebollado · Regular · comido/).waitFor();
 ok("comida: marcarlo como comido después también funciona", true);
-// Almuerzo ejecutivo en tres toques desde Hoy
+// v7 · Armar mi almuerzo: sopa + segundo + bebida, cualquier combinación
 await page.goto(BASE + "/comer?plato=ejecutivo");
-await page.getByTestId("ejecutivo").getByRole("button", { name: "Pollo" }).click();
-await page.getByTestId("ejecutivo-prep").getByRole("button", { name: "Frito o apanado" }).click();
-await page.getByRole("button", { name: "Ya lo comí" }).click();
-await page.getByText("Quedó registrado como comido.").waitFor();
-ok("comida: almuerzo ejecutivo en cuatro toques (Pollo → ¿Cómo venía? → Ya lo comí)", true);
+await page.getByTestId("armar").waitFor();
+ok("armar: el guardado espera a las tres elecciones", await page.getByRole("button", { name: "Guardar almuerzo" }).isDisabled());
+await page.getByTestId("armar-sopa").getByRole("button", { name: "Caldo de bolas" }).click();
+await page.getByTestId("armar-segundo").getByRole("button", { name: "Seco de pollo" }).click();
+await page.getByTestId("armar-bebida").getByRole("button", { name: "Jugo sin azúcar" }).click();
+await page.getByTestId("armar-total").waitFor();
+ok("armar: el resumen nombra las tres partes y suma solo con datos", /Caldo de bolas \+ Seco de pollo \+ Jugo sin azúcar/.test(await page.getByTestId("armar-resumen").innerText()) && /≈ \d+ kcal/.test(await page.getByTestId("armar-total").innerText()));
+await shot("16b-armar");
+// combinación que antes no existía: sopa con un segundo que no era «de almuerzo», y sopa/bebida que no tengo = parcial, nunca cero inventado
+await page.getByTestId("armar-segundo").getByRole("button", { name: "Otro" }).click();
+await page.getByTestId("armar-segundo-otras").getByRole("button", { name: "Bolón de queso", exact: true }).click();
+await page.getByTestId("armar-bebida").getByRole("button", { name: "Otra" }).click();
+await page.getByTestId("armar-bebida-otras").getByRole("button", { name: "Otra bebida" }).click();
+await page.getByTestId("armar-total").getByText(/sin sumar/i).waitFor();
+ok("armar: bolón + caldo de bolas + bebida desconocida suma lo que sabe y dice qué falta", /Bolón de queso/.test(await page.getByTestId("armar-resumen").innerText()));
+await page.getByTestId("armar-segundo").getByRole("button", { name: "Seco de pollo" }).click();
+await page.getByTestId("armar-bebida").getByRole("button", { name: "Jugo sin azúcar" }).click();
+await page.getByRole("button", { name: "Guardar almuerzo" }).click();
+await page.getByTestId("armar-guardado").waitFor();
+ok("armar: «Guardar almuerzo» lo registra como comido en un toque", true);
+await page.getByRole("button", { name: "Listo" }).click();
+await page.getByTestId("comer-home").waitFor();
+ok("comida v7: «Lo de siempre» muestra lo guardado con «Hoy»", await page.getByTestId("lo-de-siempre").getByText("Hoy").first().isVisible());
+await openDish("Seco de pollo");
 
 // Modo visual: sin cifras en ninguna parte, y persiste al recargar
-await page.getByRole("button", { name: "Armar otro plato" }).click();
-await dishBtn("Seco de pollo").click();
 await page.getByRole("button", { name: "Cambiar cómo manejo la comida" }).click();
 await page.getByTestId("knowledge-card").getByRole("button", { name: "Ver la respuesta" }).click();
 ok("conteo: «Contar calorías» y «Contar macros» no se pueden elegir (próximamente, en revisión profesional)", (await page.getByTestId("decision-options").getByText("Próximamente, en revisión profesional.").count()) === 2 && await page.getByRole("radio", { name: /Contar calorías/ }).isDisabled());
@@ -434,8 +453,8 @@ await page.waitForFunction(() => !/\d+\s*kcal|≈\s*\d/.test(document.body.inner
 const noNumbers = async () => !/\d+\s*kcal|≈\s*\d/.test(await page.locator("body").innerText());
 { const bt = await page.locator("body").innerText(); const m = bt.match(/.{40}(\d+\s*kcal|≈\s*\d).{20}/s); ok("modo visual: ninguna cifra en pantalla (resumen, desglose ni historial)", await noNumbers(), m ? m[0].replace(/\n/g, " | ") : ""); }
 await page.reload();
-await dishBtn("Encebollado").waitFor();
-await dishBtn("Seco de pollo").click();
+await page.getByTestId("comer-home").waitFor();
+await openDish("Seco de pollo");
 await page.locator('[data-testid="visual-guide"]').waitFor();
 ok("modo visual: persiste al recargar", await noNumbers());
 await shot("18-comida-visual");
@@ -708,7 +727,7 @@ await page.getByText("hablarlo con un profesional").waitFor();
 ok("Hoy en contención: recursos con enlaces tel:", (await page.locator('a[href="tel:171"]').count()) === 1 && (await page.locator('a[href="tel:+593997196911"]').count()) === 1 && (await page.locator('a[href="tel:1800335486"]').count()) === 1);
 // Constructor bajo D10: solo guía visual, sin cifras ni acciones de recorte, y se puede guardar
 await page.getByRole("link", { name: "Comer", exact: true }).click();
-await dishBtn("Encebollado").click();
+await openDish("Encebollado");
 await page.locator('[data-testid="visual-guide"]').waitFor();
 ok("D10: el Constructor muestra solo la guía visual (aunque las cifras estuvieran activadas)", await noNumbers() && await page.getByText("solo la guía visual, sin cifras y sin sugerencias de cambio").isVisible());
 ok("D10: no hay acciones de recorte ni alternar cifras", (await page.getByRole("button", { name: /^Sin / }).count()) === 0 && (await page.getByRole("button", { name: /Mostrar cifras|Cambiar cómo manejo/ }).count()) === 0);
