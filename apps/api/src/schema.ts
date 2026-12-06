@@ -228,6 +228,7 @@ export const bodyProfile = pgTable("body_profile", {
   userId: uuid("user_id").primaryKey(),
   sex: text("sex"),
   heightCm: numeric("height_cm", { precision: 5, scale: 1 }),
+  goalChoice: text("goal_choice"), // «baja» | «mantener» | «fuerza»: la elige la persona
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 export const bodyMeasures = pgTable("body_measures", {

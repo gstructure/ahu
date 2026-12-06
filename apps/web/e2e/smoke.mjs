@@ -247,7 +247,7 @@ ok("cierre: una descripción de lo que pasó, armada por el motor y sin elogios"
 await shot("08-cierre");
 await page.getByRole("link", { name: "Volver a Hoy" }).click();
 await page.getByRole("link", { name: "Yo", exact: true }).click();
-await page.getByRole("link", { name: "Mi semana", exact: true }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
+await page.getByRole("link", { name: "Mi semana", exact: true }).click(); await page.getByRole("heading", { name: "Mi semana", exact: true }).waitFor();
 await page.getByText("Sesión A").first().waitFor();
 ok("historial muestra la sesión", true);
 // «Entreno en casa»: interruptor en Mi semana; la sesión siguiente sale en casa y se apaga sin perder nada.
@@ -499,16 +499,17 @@ await page.reload(); await page.getByRole("heading", { name: "Tu moai", exact: t
 ok("oferta: sigue sin mostrarse tras recargar", (await page.getByTestId("offer-card").count()) === 0);
 
 await page.getByRole("link", { name: "Yo", exact: true }).click();
-await page.getByRole("link", { name: "Mi semana", exact: true }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
-await page.getByLabel("Guardar mi punto de partida").first().waitFor().catch(() => undefined);
-await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c").fill("90");
-await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
-await page.getByTestId("progress-card").waitFor();
-ok("punto de partida: se guarda con peso y cintura opcional", await page.getByTestId("progress-card").getByText("Inicio: 92,8 kg").isVisible());
+await page.getByRole("link", { name: "Medidas y meta" }).click(); await page.getByRole("heading", { name: "Medidas y meta" }).waitFor();
+await page.locator("#m-peso").fill("92,8"); await page.locator("#m-cintura").fill("90");
+await page.getByRole("button", { name: "Guardar medidas" }).click();
+await page.getByTestId("medidas-guardado").waitFor();
+{ const g = await page.getByTestId("medidas-guardado").innerText(); const h = await page.getByTestId("medidas-historial").innerText();
+ok("punto de partida: se guarda con peso y cintura (la primera medida es el punto de partida)", /guardad|punto de partida/i.test(g) && /92,8 kg/.test(h), `${g} | ${h}`); }
+await page.getByRole("button", { name: "Volver" }).click(); await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 await shot("22-progreso-desde-tu-inicio");
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByTestId("saludo").waitFor();
-ok("Hoy: sin formulario de peso ni cintura (se actualiza en Progreso)", (await page.locator("#baseline-w").count()) === 0 && (await page.getByTestId("progress-card").count()) === 0);
+ok("Hoy: sin formulario de peso ni cintura (se actualiza en Yo › Medidas y meta)", (await page.locator("#baseline-w").count()) === 0 && (await page.locator("#m-peso").count()) === 0);
 await shot("22b-hoy");
 
 // ---------- Bloque 8: Hoy a 360 y 390 px (botón principal primero y quieto) y uso con teclado ----------
@@ -588,10 +589,11 @@ if (reviewMode) {
   await page.getByText("Gracias: esto nos ayuda a decidir un precio justo").waitFor();
   await page.getByRole("link", { name: "Volver a Hoy" }).click();
   await page.getByRole("link", { name: "Yo", exact: true }).click();
-  await page.getByRole("link", { name: "Mi semana", exact: true }).click();
-  await page.waitForFunction(() => /Hoy: 92 kg/.test(document.querySelector('[data-testid="progress-card"]')?.textContent ?? ""));
-  const pc = await page.getByTestId("progress-card").innerText();
-  ok("Progreso: «Inicio → Hoy» con delta de peso y de cintura desde el inicio", /Inicio: 92,8 kg → Hoy: 92 kg \(-0,8 kg\)/.test(pc) && /Cintura: -1 cm/.test(pc), pc.replace(/\n/g, " | "));
+  await page.getByRole("link", { name: "Medidas y meta" }).click(); await page.getByRole("heading", { name: "Medidas y meta" }).waitFor();
+  await page.waitForFunction(() => /Tu historial: 92 kg/.test(document.querySelector('[data-testid="medidas-historial"]')?.textContent ?? ""));
+  const hl = await page.getByTestId("medidas-historial").innerText();
+  ok("Medidas y meta: punto de partida y check-in del mismo día son una sola medida (92 kg, no dos)", /Tu historial: 92 kg/.test(hl), hl);
+  await page.getByRole("button", { name: "Volver" }).click(); await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
   await page.getByRole("link", { name: "Hoy", exact: true }).click();
   ok("Hoy: la revisión cerrada ya no se ofrece de nuevo", await page.getByTestId("review-card").waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false));
 } else {
@@ -612,24 +614,39 @@ await page.getByRole("link", { name: "Ajustes y datos" }).click(); await page.ge
 ok("Ajustes y datos: Privacidad, Acerca de, Instalar, Reportar y «Salir» a la vista", await page.getByRole("link", { name: "Privacidad y datos" }).isVisible() && await page.getByRole("link", { name: "Acerca de Ahú" }).isVisible() && await page.getByRole("button", { name: "Reportar un problema" }).isVisible() && await page.getByRole("button", { name: "Salir" }).isVisible());
 await shot("23-ajustes");
 await page.getByRole("link", { name: "‹ Yo" }).click(); await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
-await page.getByRole("link", { name: "Mi semana", exact: true }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
-ok("Mi semana y medidas: estimación opcional", await page.getByRole("button", { name: "Ver estimación" }).isVisible());
+await page.getByRole("link", { name: "Mi semana", exact: true }).click(); await page.getByRole("heading", { name: "Mi semana", exact: true }).waitFor();
+ok("Mi semana: días, entreno en casa y sus dos datos; las medidas viven en «Medidas y meta»", await page.getByTestId("dos-datos").isVisible() && (await page.locator("#baseline-w").count()) === 0 && (await page.getByRole("button", { name: "Ver estimación" }).count()) === 0);
 ok("Perfil: un solo rosa o ninguno (las acciones son secundarias)", (await pinkCount()) <= 1);
 ok("navegación: los enlaces caben en 390 px (con Yo)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 if (reviewMode) {
-  // La estatura y el sexo ya vienen del onboarding: la meta se puede definir sin pedirlos otra vez.
-  await page.locator("#goal-kg").waitFor();
-  await page.waitForFunction(() => document.querySelector("#pf-h")?.value === "172", null, { timeout: 8000 }).catch(() => undefined);
-  ok("meta: la estatura del onboarding ya está en el perfil (no se vuelve a pedir)", (await page.locator("#pf-h").inputValue()) === "172" && (await page.getByText("Agrega tu estatura en Perfil").count()) === 0);
-  await page.locator("#goal-kg").fill("85");
-  await page.getByRole("button", { name: "Ver mis hitos" }).click();
-  await page.getByTestId("goal-preview").waitFor();
-  const items = await page.getByTestId("goal-preview").locator("li").count();
-  ok("meta: la vista previa muestra de 2 a 4 hitos y el último es la meta final", items >= 1 && items <= 4 && /Meta final/.test(await page.getByTestId("goal-preview").locator("li").last().innerText()), String(items));
-  await page.getByRole("button", { name: "Guardar mi meta" }).click();
+  // La estatura y el sexo ya vienen del onboarding: «Medidas y meta» no los vuelve a pedir.
+  await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("link", { name: "Medidas y meta" }).click();
+  await page.getByTestId("medidas-meta").waitFor();
+  await page.waitForFunction(() => /172 cm/.test(document.querySelector('[data-testid="medidas-perfil"]')?.textContent ?? ""), null, { timeout: 8000 }).catch(() => undefined);
+  ok("Medidas y meta: la estatura del onboarding ya está en el perfil (no se vuelve a pedir)", /172 cm/.test(await page.getByTestId("medidas-perfil").innerText()) && (await page.locator("#pf-h").count()) === 0);
+  ok("Medidas y meta: a una mujer se le pide también la cadera, y si falta lo dice y lleva ahí", await page.locator("#m-cadera").isVisible());
+  await page.locator("#m-cuello").fill("34"); await page.locator("#m-cintura").fill("80");
+  ok("Medidas y meta: sin la cadera dice qué falta", /Falta tu cadera/.test(await page.getByTestId("navy-falta").innerText()));
+  await page.locator("#m-cadera").fill("100");
+  await page.getByTestId("navy-estimate").waitFor();
+  ok("Medidas y meta: la grasa estimada aparece en vivo (≈ N %) y avisa que puede variar", /≈ \d+ %/.test(await page.getByTestId("navy-estimate").innerText()) && /puede variar/.test(await page.getByTestId("medidas-bf").innerText()));
+  await page.locator("#m-cuello").fill(""); 
+  ok("Medidas y meta: si falta un dato dice cuál", /Falta tu cuello/.test(await page.getByTestId("navy-falta").innerText()));
+  await page.locator("#m-cuello").fill("34");
+  await page.getByTestId("meta-eleccion").getByRole("button", { name: "Bajar grasa" }).click();
+  await page.waitForFunction(() => /Primer hito/.test(document.querySelector('[data-testid="meta-frase"]')?.textContent ?? ""));
+  ok("meta: se elige desde el primer día; «Bajar grasa» la arma el motor (ritmo sano y primer hito)", /Un ritmo sano para ti/.test(await page.getByTestId("meta-frase").innerText()));
+  await page.getByTestId("meta-eleccion").getByRole("button", { name: "Mantener" }).click();
+  await page.waitForFunction(() => /Mantienes tu peso/.test(document.querySelector('[data-testid="meta-frase"]')?.textContent ?? ""));
+  await page.getByTestId("meta-eleccion").getByRole("button", { name: "Ganar fuerza" }).click();
+  await page.waitForFunction(() => /sube cargas/.test(document.querySelector('[data-testid="meta-frase"]')?.textContent ?? ""));
+  ok("meta: «Mantener» y «Ganar fuerza» muestran su frase fija", true);
+  await page.getByTestId("meta-eleccion").getByRole("button", { name: "Bajar grasa" }).click();
+  await page.waitForFunction(() => /Primer hito/.test(document.querySelector('[data-testid="meta-frase"]')?.textContent ?? ""));
+  await page.getByRole("button", { name: "Guardar medidas" }).click(); await page.getByTestId("medidas-guardado").waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0)); await shot("26-meta");
+  await page.goto(BASE + "/revision");
   await page.getByTestId("goal-card").waitFor();
-  const gc = await page.getByTestId("goal-card").innerText();
-  ok("meta: «Tu siguiente hito» con estado neutral y fecha estimada", /Tu siguiente hito/.test(gc) && /(Empezando|En camino)/.test(gc) && /Fecha estimada: entre/.test(gc), gc.replace(/\n/g, " | ").slice(0, 120));
   const colors = await page.evaluate(() => {
     const root = getComputedStyle(document.documentElement); const selva = root.getPropertyValue("--selva").trim().toLowerCase();
     const hex = (c) => "#" + c.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
@@ -639,8 +656,6 @@ if (reviewMode) {
     return { bar: bar ? hex(getComputedStyle(bar).backgroundColor) : null, selva, inCard };
   });
   ok("meta: la barra es verde selva y la tarjeta no usa rosa", colors.bar === colors.selva && colors.inCard === 0, JSON.stringify(colors));
-  ok("meta: una sola meta activa (ya no se ofrece definir otra)", (await page.locator("#goal-kg").count()) === 0);
-  await shot("26-meta");
   await page.getByRole("link", { name: "Hoy", exact: true }).click();
   await page.getByTestId("saludo").waitFor();
   ok("Hoy: sin indicador de hito mientras no esté cerca ni se haya logrado", (await page.getByTestId("goal-nudge").count()) === 0);
@@ -776,6 +791,9 @@ await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 ok("D10: Perfil no muestra meta, medidas ni oferta (sin rastro)", (await page.getByText("Tu meta").count()) === 0 && (await page.getByText("Desde tu inicio").count()) === 0 && (await page.getByRole("link", { name: "Conocer el plan" }).count()) === 0 && (await page.getByRole("link", { name: "Medidas y meta" }).count()) === 0 && await page.getByRole("link", { name: "Ajustes y datos" }).isVisible());
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByTestId("saludo").waitFor();
+await page.goto(BASE + "/yo/medidas"); await page.getByRole("heading", { name: "Medidas y meta" }).waitFor();
+ok("D10: «Medidas y meta» por URL directa no muestra medidas, grasa ni meta", (await page.locator("#m-peso").count()) === 0 && (await page.getByTestId("medidas-bf").count()) === 0 && (await page.getByTestId("meta-eleccion").count()) === 0);
+await page.goto(BASE + "/");
 ok("D10: Hoy no muestra «Desde tu inicio» ni oferta", (await page.getByTestId("progress-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
 
 // Panel del responsable (/admin): clave en pantalla, invitar, métricas con denominador, reportes

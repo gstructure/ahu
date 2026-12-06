@@ -2,14 +2,13 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { GOAL_COPY } from "@ahu/content";
-import { api, newKey, type GoalPreview, type GoalRes, type GoalViewT } from "./api";
+import { api, newKey, type GoalViewT } from "./api";
 import { useGoal, useRefreshWeekly } from "./hooks";
 import { ErrorBox } from "./ui";
-import { fmtKg, parseNum } from "./weekly-ui";
+import { fmtKg } from "./weekly-ui";
 
 const monthDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("es-EC", { day: "numeric", month: "long", timeZone: "UTC" });
 const monthYear = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("es-EC", { month: "long", year: "numeric", timeZone: "UTC" });
-type Avail = Extract<GoalRes, { available: true }>;
 
 /** Barra discreta: verde selva sobre selva suave. Nunca rojo, nunca rosa, y no retrocede visualmente. */
 export function Bar({ value, label }: { value: number; label: string }) {
@@ -85,50 +84,4 @@ export function GoalNudge() {
       </div>
     </section>
   );
-}
-
-/** Definir la meta: la elige la persona; el servidor aplica los pisos y muestra por qué recorta. */
-export function GoalSetup({ info }: { info: Avail }) {
-  const refresh = useRefreshWeekly(); const key = useRef(newKey());
-  const [kg, setKg] = useState(""); const [bf, setBf] = useState(""); const [bf0, setBf0] = useState("");
-  const [preview, setPreview] = useState<GoalPreview | null>(null);
-  const body = () => {
-    const t = parseNum(kg), b = parseNum(bf), b0 = parseNum(bf0);
-    return { ...(t !== undefined ? { targetKg: t } : b !== undefined ? { targetBodyFatPct: b } : {}), ...(b0 !== undefined ? { bodyFatPct0: b0 } : {}) };
-  };
-  const prev = useMutation({ mutationFn: () => api<GoalPreview>("/goal/preview", { method: "POST", body: body() }), onSuccess: setPreview });
-  const save = useMutation({ mutationFn: () => api("/goal", { method: "POST", body: body(), idempotencyKey: key.current }), onSuccess: () => { setPreview(null); refresh(); } });
-  if (info.needs.length > 0) {
-    return <section className="card" aria-label="Tu meta"><h3>{GOAL_COPY.title}</h3>{info.needs.map((n) => <p key={n} className="hint">{GOAL_COPY.needs[n]}</p>)}</section>;
-  }
-  const ready = parseNum(kg) !== undefined || parseNum(bf) !== undefined;
-  return (
-    <section className="card" aria-label="Definir mi meta">
-      <h3>{GOAL_COPY.title}</h3>
-      <p>{GOAL_COPY.intro}</p>
-      <div className="grid2">
-        <div className="field"><label htmlFor="goal-kg">{GOAL_COPY.inputWeight}</label><input id="goal-kg" inputMode="decimal" value={kg} onChange={(e) => { setKg(e.target.value); setPreview(null); }} autoComplete="off" /></div>
-        <div className="field"><label htmlFor="goal-bf">{GOAL_COPY.inputBf}</label><input id="goal-bf" inputMode="decimal" value={bf} onChange={(e) => { setBf(e.target.value); setPreview(null); }} autoComplete="off" /></div>
-      </div>
-      <div className="field"><label htmlFor="goal-bf0">{GOAL_COPY.inputBf0}</label><input id="goal-bf0" inputMode="decimal" value={bf0} onChange={(e) => { setBf0(e.target.value); setPreview(null); }} autoComplete="off" /><span className="hint">{GOAL_COPY.bfHint}</span></div>
-      <button className="btn ghost" disabled={!ready || prev.isPending} onClick={() => prev.mutate()}>{GOAL_COPY.preview}</button>
-      {preview && !preview.ok && <p className="status" role="alert">{(GOAL_COPY.blocks as Record<string, string>)[preview.reason] ?? GOAL_COPY.blocks.bad_target}</p>}
-      {preview && preview.ok && (
-        <div data-testid="goal-preview">
-          {preview.clamped && <p className="status">{GOAL_COPY.clamp[preview.clamped.reason]}{preview.clamped.alsoHorizon && preview.clamped.reason !== "horizon" ? ` ${GOAL_COPY.horizonToo}` : ""}</p>}
-          <ol style={{ paddingLeft: 18 }}>
-            {preview.milestones.map((m) => <li key={m.index}><strong>{GOAL_COPY.milestone(m.index, m.isFinal)}</strong>{m.targetKg !== null ? ` · ${fmtKg(m.targetKg)}` : ""} — {GOAL_COPY.planned(monthDay(m.plannedDate))}{m.bodyFatPct !== null ? <span className="hint"> · {GOAL_COPY.bfLabel(m.bodyFatPct)}</span> : null}</li>)}
-          </ol>
-          <button className="btn select" disabled={save.isPending} onClick={() => save.mutate()}>{GOAL_COPY.save}</button>
-        </div>
-      )}
-      {(prev.isError || save.isError) && <ErrorBox error={prev.error ?? save.error} />}
-    </section>
-  );
-}
-
-export function RetireGoal() {
-  const refresh = useRefreshWeekly();
-  const m = useMutation({ mutationFn: () => api("/goal", { method: "DELETE" }), onSuccess: refresh });
-  return <p><button className="btn ghost" disabled={m.isPending} onClick={() => m.mutate()}>{GOAL_COPY.retire}</button></p>;
 }

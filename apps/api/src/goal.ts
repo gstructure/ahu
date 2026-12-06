@@ -1,12 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { GOAL, evaluateGoal, localDay, navyBodyFat, planGoal, type BasePlan, type GoalBlock, type GoalDecision, type GoalProfile, type GoalView, type Revision } from "@ahu/engine";
+import { GOAL, GOAL_CHOICES, defaultLossTarget, evaluateGoal, localDay, lossLine, navyBodyFat, planGoal, type BasePlan, type GoalBlock, type GoalChoice, type GoalDecision, type GoalProfile, type GoalView, type Revision } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { bodyGate } from "./gate.ts";
 import { track } from "./telemetry.ts";
+import { GOAL_CHOICE_COPY } from "@ahu/content";
 
-const { assessments, bodyMeasures, bodyProfile, goals, goalRevisions, weeklyReviews } = schema;
+const { assessments, bodyMeasures, bodyProfile, goals, goalRevisions } = schema;
 const num = (v: string | null): number | null => (v === null ? null : Number(v));
 const s1 = (n: number) => n.toFixed(1);
 class HttpError extends Error { constructor(public status: number, public code: string) { super(code); } }
@@ -16,7 +17,6 @@ async function loadContext(db: Db, uid: string) {
   const [a] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
   const [prof] = await db.select().from(bodyProfile).where(eq(bodyProfile.userId, uid)).limit(1);
   const rows = await db.select().from(bodyMeasures).where(eq(bodyMeasures.userId, uid)).orderBy(asc(bodyMeasures.takenOn));
-  const reviews = await db.select({ id: weeklyReviews.id }).from(weeklyReviews).where(eq(weeklyReviews.userId, uid)).limit(1);
   const weights = rows.filter((r) => r.weightKg !== null);
   const baseline = rows.find((r) => r.kind === "baseline" && r.weightKg !== null) ?? null;
   const latest = weights.at(-1) ?? null;
@@ -26,15 +26,15 @@ async function loadContext(db: Db, uid: string) {
   return {
     ageYears: ((a?.data as { ageYears?: number } | undefined)?.ageYears) ?? null, sex, heightCm, navy,
     baseline: baseline ? { weightKg: Number(baseline.weightKg), takenOn: baseline.takenOn } : null,
-    latestKg: latest ? Number(latest.weightKg) : null, hasReview: reviews.length > 0,
+    latestKg: latest ? Number(latest.weightKg) : null,
     checkins: rows.filter((r) => r.kind === "checkin" && r.weightKg !== null).map((r) => ({ takenOn: r.takenOn, weightKg: Number(r.weightKg) })),
   };
 }
 
-export type Needs = ("baseline" | "first_review" | "height" | "age")[];
+export type Needs = ("baseline" | "height" | "age")[];
 const needsOf = (c: Awaited<ReturnType<typeof loadContext>>): Needs => {
   const n: Needs = [];
-  if (!c.baseline) n.push("baseline"); if (!c.hasReview) n.push("first_review"); if (c.heightCm === null) n.push("height");
+  if (!c.baseline) n.push("baseline"); if (c.heightCm === null) n.push("height");
   if (c.ageYears === null || c.ageYears < GOAL.minAge) n.push("age");
   return n;
 };
@@ -93,13 +93,40 @@ const Req = z.object({
 }).strict().refine((b) => (b.targetKg === undefined) !== (b.targetBodyFatPct === undefined), { message: "una meta: peso o % de grasa" });
 const Adjust = z.object({ kind: z.enum(["maintenance", "replan"]) }).strict();
 
+/** La meta elegida de la persona (o null si todavía no eligió). */
+export async function goalChoiceOf(db: Db, uid: string): Promise<GoalChoice | null> {
+  const [p] = await db.select({ c: bodyProfile.goalChoice }).from(bodyProfile).where(eq(bodyProfile.userId, uid)).limit(1);
+  return GOAL_CHOICES.includes(p?.c as GoalChoice) ? (p!.c as GoalChoice) : null;
+}
+
+/**
+ * «Bajar grasa» elegida y sin plan todavía: en cuanto hay peso, estatura y edad se arma el plan con el motor (meta de partida y pisos de seguridad).
+ * Devuelve la razón si no se pudo. Se llama al elegir y al guardar medidas; nunca crea una segunda meta.
+ */
+export async function ensureLossGoal(db: Db, uid: string, now: Date): Promise<{ ok: true } | { ok: false; reason: GoalBlock | "no_permission" }> {
+  const gate = await bodyGate(db, uid); if (!gate.allowed) return { ok: false, reason: "no_permission" };
+  if (await activeGoal(db, uid)) return { ok: true };
+  const c = await loadContext(db, uid); const needs = needsOf(c);
+  if (needs.includes("baseline") || c.latestKg === null) return { ok: false, reason: "need_weight" };
+  const profile: GoalProfile = { sex: c.sex, heightCm: c.heightCm, ageYears: c.ageYears, bodyFatPct0: c.navy };
+  const d = planGoal({ startKg: c.latestKg, targetKg: defaultLossTarget(c.latestKg) }, profile, localDay(now));
+  if (!d.ok) return { ok: false, reason: d.reason };
+  const p = d.plan;
+  const [row] = await db.insert(goals).values({
+    userId: uid, metric: "weight", startDate: p.startDate, startKg: s1(p.startKg), targetKg: s1(p.targetKg),
+    bodyFatPct0: p.bodyFatPct0 === null ? null : s1(p.bodyFatPct0), sex: p.sex, heightCm: p.heightCm === null ? null : s1(p.heightCm),
+    plan: p, rulesVersion: "goal-1", idempotencyKey: `choice:${uid}:${globalThis.crypto.randomUUID()}`, createdAt: now,
+  }).onConflictDoNothing().returning();
+  if (row) await track(db, uid, "goal_created", { metric: "weight" }, `goal_created:${row.id}`);
+  return { ok: true };
+}
+
 export function registerGoalRoutes(app: FastifyInstance, deps: { db: Db; now: () => Date }) {
   const { db, now } = deps; const today = () => localDay(now());
   const decide = async (uid: string, b: z.infer<typeof Req>): Promise<{ d: GoalDecision; bfSource: "user" | "navy" | null; startKg: number | null }> => {
     const c = await loadContext(db, uid);
     const needs = needsOf(c);
     if (needs.includes("baseline") || c.latestKg === null) return { d: { ok: false, reason: "need_weight" as GoalBlock }, bfSource: null, startKg: null };
-    if (needs.includes("first_review")) throw new HttpError(409, "FIRST_REVIEW_REQUIRED");
     const bf0 = b.bodyFatPct0 ?? c.navy; const profile: GoalProfile = { sex: c.sex, heightCm: c.heightCm, ageYears: c.ageYears, bodyFatPct0: bf0 };
     return { d: planGoal({ startKg: c.latestKg, ...(b.targetKg !== undefined ? { targetKg: b.targetKg } : { targetBodyFatPct: b.targetBodyFatPct! }) }, profile, today()), bfSource: bf0 === null ? null : b.bodyFatPct0 !== undefined ? "user" : "navy", startKg: c.latestKg };
   };
@@ -116,6 +143,33 @@ export function registerGoalRoutes(app: FastifyInstance, deps: { db: Db; now: ()
     if (!g) return { available: true, goal: null, needs: needsOf(c), numbersVisible: gate.numbersVisible, bodyFatKnown: c.navy !== null };
     return { available: true, numbersVisible: gate.numbersVisible, needs: [], goal: present(await viewOf(db, g, today(), c), gate.numbersVisible) };
   });
+
+  /** La frase de la meta elegida: «Bajar grasa» la arma el motor con el plan vigente; las otras dos son fijas. */
+  const choiceView = async (uid: string) => {
+    const gate = await bodyGate(db, uid);
+    if (!gate.allowed) return { available: false as const };
+    const c = await loadContext(db, uid);
+    if (c.ageYears !== null && c.ageYears < GOAL.minAge) return { available: false as const };
+    const kind = await goalChoiceOf(db, uid);
+    let text: string | null = kind === "mantener" ? GOAL_CHOICE_COPY.mantener : kind === "fuerza" ? GOAL_CHOICE_COPY.fuerza : null;
+    if (kind === "baja") {
+      const g = await activeGoal(db, uid);
+      if (g) text = lossLine(g.plan as BasePlan, gate.numbersVisible);
+      else { const r = await ensureLossGoal(db, uid, now()); const g2 = r.ok ? await activeGoal(db, uid) : null; text = g2 ? lossLine(g2.plan as BasePlan, gate.numbersVisible) : r.ok ? GOAL_CHOICE_COPY.bajaNeeds : r.reason === "need_weight" || r.reason === "need_height" ? GOAL_CHOICE_COPY.bajaNeeds : GOAL_CHOICE_COPY.bajaBlocked; }
+    }
+    return { available: true as const, kind, text, numbersVisible: gate.numbersVisible };
+  };
+  app.get("/goal/choice", async (req) => choiceView(req.userId!));
+  app.put("/goal/choice", async (req, reply) => wrap(reply, async () => {
+    const uid = req.userId!; await allow(uid);
+    const { kind } = z.object({ kind: z.enum(GOAL_CHOICES as unknown as [string, ...string[]]) }).strict().parse(req.body);
+    const v = { goalChoice: kind, updatedAt: now() };
+    await db.insert(bodyProfile).values({ userId: uid, ...v }).onConflictDoUpdate({ target: bodyProfile.userId, set: v });
+    // Mantener o ganar fuerza: no hay plan de peso. Si había uno, se retira (se puede volver a «Bajar grasa»).
+    if (kind !== "baja") { const g = await activeGoal(db, uid); if (g) await db.update(goals).set({ status: "retired", retiredAt: now() }).where(eq(goals.id, g.id)); }
+    await track(db, uid, "goal_choice", { kind: kind as GoalChoice }, `goal_choice:${uid}:${localDay(now())}:${kind}`);
+    return choiceView(uid);
+  }));
 
   app.post("/goal/preview", async (req, reply) => wrap(reply, async () => {
     const uid = req.userId!; const gate = await allow(uid); const b = Req.parse(req.body);

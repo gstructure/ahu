@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOAL, evaluateGoal, milestoneWaist, planGoal, smooth, trajectory, type BasePlan, type GoalProfile } from "./goal";
+import { GOAL, approxWhen, defaultLossTarget, evaluateGoal, lossLine, milestoneWaist, planGoal, smooth, trajectory, type BasePlan, type GoalProfile } from "./goal";
 import { addDays } from "./weekly";
 
 const man: GoalProfile = { sex: "male", heightCm: 175, ageYears: 35, bodyFatPct0: 23 };
@@ -171,5 +171,25 @@ describe("suavizado y cintura de apoyo", () => {
   });
   it("sin avance de peso suficiente no se inventa una proporción", () => {
     expect(milestoneWaist({ weightKg: 90, waistCm: 95 }, [{ weightKg: 89.8, waistCm: 94 }, { weightKg: 89.7, waistCm: 94 }, { weightKg: 89.6, waistCm: 94 }], 80)).toBeNull();
+  });
+});
+
+describe("v7 · meta elegida desde el primer día", () => {
+  it("«Bajar grasa» parte de un 10 % menos y el plan respeta los pisos", () => {
+    expect(defaultLossTarget(91)).toBe(81.9);
+    const d = planGoal({ startKg: 91, targetKg: defaultLossTarget(91) }, man, "2026-12-05");
+    expect(d.ok).toBe(true);
+  });
+  it("la frase dice el ritmo en kg por semana (0,5–0,7 %) y el primer hito, y sin cifras solo la fecha", () => {
+    const d = planGoal({ startKg: 91, targetKg: 81.9 }, man, "2026-12-05"); if (!d.ok) throw new Error("plan");
+    const line = lossLine(d.plan, true);
+    expect(line).toMatch(/^Un ritmo sano para ti: entre 0,5 y 0,6 kg por semana\. Primer hito: \d+,\d kg, hacia (principios|mediados|fines) de \w+\.$/);
+    expect(lossLine(d.plan, false)).toMatch(/^Un ritmo sano para ti\. Tu primer hito llega hacia (principios|mediados|fines) de \w+\.$/);
+    expect(lossLine(d.plan, false)).not.toMatch(/kg/);
+  });
+  it("«hacia principios / mediados / fines de mes»", () => {
+    expect(approxWhen("2027-01-05")).toBe("hacia principios de enero");
+    expect(approxWhen("2027-01-15")).toBe("hacia mediados de enero");
+    expect(approxWhen("2027-01-28")).toBe("hacia fines de enero");
   });
 });

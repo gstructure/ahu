@@ -225,3 +225,28 @@ export function milestoneWaist(baseline: { weightKg: number; waistCm: number }, 
   const perKg = Math.min(2, Math.max(0.5, dCm / dKg));
   return r1(baseline.waistCm - perKg * (baseline.weightKg - targetKg));
 }
+
+// ---- meta elegida desde el primer día (v7) ----------------------------------------------------------------------------
+export type GoalChoice = "baja" | "mantener" | "fuerza";
+export const GOAL_CHOICES: readonly GoalChoice[] = ["baja", "mantener", "fuerza"];
+/** Meta de partida para «Bajar grasa» cuando la persona no escribió un peso: un 10 % menos que su peso de inicio (el plan recorta si pasa los pisos de seguridad). */
+export const defaultLossTarget = (startKg: number): number => r1(startKg * 0.9);
+
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+/** «hacia principios / mediados / fines de enero» a partir de una fecha `AAAA-MM-DD`. */
+export function approxWhen(day: string): string {
+  const d = Number(day.slice(8, 10)); const m = MESES[Number(day.slice(5, 7)) - 1]!;
+  return `hacia ${d <= 10 ? "principios" : d <= 20 ? "mediados" : "fines"} de ${m}`;
+}
+const es1 = (n: number) => r1(n).toFixed(1).replace(".", ",");
+/**
+ * La frase de «Bajar grasa»: el ritmo sano en kg por semana (0,5–0,7 % del peso) y el primer hito. Sin cifras visibles solo dice cuándo.
+ * Lo calcula el motor; el coach y la pantalla la repiten, nunca la inventan.
+ */
+export function lossLine(plan: Pick<BasePlan, "startKg" | "milestones">, numbersVisible: boolean): string {
+  const first = plan.milestones[0]!; const when = approxWhen(first.plannedDate);
+  if (!numbersVisible) return `Un ritmo sano para ti. Tu primer hito llega ${when}.`;
+  const a = r1(plan.startKg * GOAL.rateLean); const b = r1(plan.startKg * GOAL.rateMax);
+  const pace = a === b ? `unos ${es1(a)} kg por semana` : `entre ${es1(a)} y ${es1(b)} kg por semana`;
+  return `Un ritmo sano para ti: ${pace}. Primer hito: ${es1(first.targetKg)} kg, ${when}.`;
+}

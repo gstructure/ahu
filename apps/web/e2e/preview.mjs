@@ -140,10 +140,11 @@ ok("coach: la tarjeta del plato trae la cifra del motor (Encebollado grande ≈ 
 // Revisión, medidas y meta (revisión disponible cualquier día en la vista previa)
 await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor(); await page.getByTestId("tu-base").waitFor(); await audit("Yo");
-await page.getByRole("link", { name: "Mi semana", exact: true }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
-await page.locator("#baseline-w").fill("92,8"); await page.locator("#baseline-c").fill("90");
-await page.getByRole("button", { name: "Guardar mi punto de partida" }).click();
-await page.getByTestId("progress-card").getByText("Inicio: 92,8 kg").waitFor();
+await page.getByRole("link", { name: "Medidas y meta" }).click(); await page.getByRole("heading", { name: "Medidas y meta" }).waitFor();
+await page.locator("#m-peso").fill("92,8"); await page.locator("#m-cintura").fill("90");
+await page.getByRole("button", { name: "Guardar medidas" }).click();
+await page.getByTestId("medidas-historial").getByText(/92,8 kg/).waitFor();
+await page.getByRole("button", { name: "Volver" }).click(); await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 // La revisión NO está disponible cualquier día en la vista previa normal; se activa con el modo de prueba rotulado.
 const isSunday = new Date(Date.now() - 5 * 3600_000).getUTCDay() === 0;
@@ -175,18 +176,22 @@ await page.getByText(/Tus medidas están en/).waitFor();
 ok("revisión: en tres pasos y las medidas llegan después del cierre", true); await shot("05-revision");
 await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
-await page.getByRole("link", { name: "Mi semana", exact: true }).click(); await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
-await page.locator("#pf-sex").selectOption("male"); await page.locator("#pf-h").fill("175"); await page.locator("#pf-h").blur();
-await page.locator("#goal-kg").fill("85"); await page.getByRole("button", { name: "Ver mis hitos" }).click();
-await page.getByTestId("goal-preview").waitFor(); await page.getByRole("button", { name: "Guardar mi meta" }).click();
-await page.getByTestId("goal-card").waitFor();
-ok("meta: tarjeta «Tu siguiente hito» con barra y fecha estimada", /Fecha estimada: entre/.test(await page.getByTestId("goal-card").innerText())); await shot("06-meta");
+await page.getByRole("link", { name: "Medidas y meta" }).click(); await page.getByRole("heading", { name: "Medidas y meta" }).waitFor();
+await page.getByRole("button", { name: "cambiar" }).click();
+await page.locator("#pf-sex").selectOption("male"); await page.locator("#pf-h").fill("175"); await page.getByRole("button", { name: "Guardar", exact: true }).click();
+await page.locator("#m-cuello").fill("38");
+await page.getByTestId("meta-eleccion").getByRole("button", { name: "Bajar grasa" }).click();
+await page.waitForFunction(() => /Primer hito/.test(document.querySelector('[data-testid="meta-frase"]')?.textContent ?? ""));
+await page.getByRole("button", { name: "Guardar medidas" }).click(); await page.getByTestId("medidas-guardado").waitFor();
+ok("meta: se elige desde el primer día y la frase la arma el motor", /Un ritmo sano para ti/.test(await page.getByTestId("meta-frase").innerText()));
+ok("medidas: grasa estimada en vivo", /≈ \d+ %/.test(await page.getByTestId("navy-estimate").innerText())); await shot("06-meta");
 
 // Persistencia: recargar conserva a la persona (IndexedDB)
 await page.reload();
-await page.getByRole("heading", { name: "Mi semana y medidas" }).waitFor();
-await page.getByTestId("goal-card").waitFor();
-ok("recargar conserva los datos de este navegador", await page.getByTestId("goal-card").isVisible());
+await page.getByRole("heading", { name: "Medidas y meta" }).waitFor();
+await page.getByTestId("meta-frase").getByText(/Primer hito/).waitFor();
+ok("recargar conserva los datos de este navegador", await page.getByTestId("meta-frase").isVisible());
+await page.getByRole("button", { name: "Volver" }).click(); await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 
 // D10 v2: frases reales (no solo las de los documentos) activan la protección también en la vista previa
 for (const frase of ["me siento una mierda, comí como cerdo todo el finde", "mañana no desayuno, me comí medio hornado anoche"]) {

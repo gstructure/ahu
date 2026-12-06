@@ -105,13 +105,22 @@ export function progressFeedback(s: FeedbackScenario, f: FeedbackFacts): string 
   }
 }
 
+/** «Tu meta · tú la eliges» (v7): tres caminos desde el primer día. «Bajar grasa» sale del motor (ritmo y primer hito); las otras dos son frases fijas en revisión (R-01). */
+export const GOAL_CHOICE_COPY = {
+  title: "Tu meta", tag: "TÚ LA ELIGES",
+  labels: { baja: "Bajar grasa", mantener: "Mantener", fuerza: "Ganar fuerza" },
+  mantener: "Mantienes tu peso y el plan se enfoca en que entrenes constante.",
+  fuerza: "Comes para entrenar y el plan sube cargas poco a poco.",
+  bajaNeeds: "Guarda tu peso y tu estatura y te digo tu ritmo.",
+  bajaBlocked: "Con lo que me cuentas hoy no recomiendo bajar de peso; elige mantener o ganar fuerza.",
+} as const;
+
 /** Gol SMART con hitos (B4.1). Estados neutrales; las fechas son estimaciones que se ajustan con los datos, no promesas. */
 export const GOAL_COPY = {
   title: "Tu meta",
   intro: "Tú eliges la meta. Los hitos son puntos de control cada 6 a 8 semanas; las fechas son estimaciones que se ajustan con tus datos, no una promesa.",
   needs: {
     baseline: "Primero guarda tu punto de partida.",
-    first_review: "Cuando cierres tu primera revisión semanal podrás definir una meta.",
     height: "Agrega tu estatura en Perfil: la usamos para mantener tu meta en un rango saludable.",
     age: "Esta función es para personas mayores de 18 años.",
   },

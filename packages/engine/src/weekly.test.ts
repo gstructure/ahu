@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, localDay, navyBodyFat, offerEligibility, reviewWindow, summarizeWeek, weekStartOf, weekdayIndex, type NavyInput, type PlanSegment } from "./weekly";
+import { addDays, localDay, navyBodyFat, navyMissing, offerEligibility, reviewWindow, summarizeWeek, weekStartOf, weekdayIndex, type NavyInput, type PlanSegment } from "./weekly";
 
 describe("día local America/Guayaquil", () => {
   it("UTC−5: 04:59Z sigue en el día anterior; 05:00Z ya es el nuevo día", () => {
@@ -164,5 +164,23 @@ describe("v4: regreso de hoy y selección de un solo momento", () => {
     expect(selectCoachMoment({ ...base, d10: true, returned: true })!.id).toBe("regreso");
     expect(selectCoachMoment({ ...base, d10: true, mondayQuiet: true })!.id).toBe("lunes");
     expect(selectCoachMoment({ ...base, d10: true, lifeEventToday: true })!.id).toBe("complicacion");
+  });
+});
+
+describe("v7 · qué dato falta para la estimación de grasa", () => {
+  const full = { sex: "male" as const, heightCm: 170, waistCm: 91, neckCm: 40, hipCm: null };
+  it("con todo lo necesario no falta nada (el hombre no necesita cadera)", () => { expect(navyMissing(full)).toEqual([]); });
+  it("dice qué falta, en el orden en que se piden", () => {
+    expect(navyMissing({ ...full, sex: null, heightCm: null, neckCm: null })).toEqual(["sex", "height", "neck"]);
+    expect(navyMissing({ ...full, waistCm: null })).toEqual(["waist"]);
+    expect(navyMissing({ ...full, sex: "undisclosed" })).toEqual(["sex"]);
+  });
+  it("a las mujeres también les pide la cadera", () => {
+    expect(navyMissing({ ...full, sex: "female" })).toEqual(["hip"]);
+    expect(navyMissing({ ...full, sex: "female", hipCm: 100 })).toEqual([]);
+  });
+  it("los valores fuera de rango cuentan como faltantes", () => { expect(navyMissing({ ...full, waistCm: 10 })).toEqual(["waist"]); });
+  it("coincide con navyBodyFat: si no falta nada y hay permiso, hay un número", () => {
+    expect(navyBodyFat({ ...full, pregnancyUnknownOrYes: false, protectedMode: false })).not.toBeNull();
   });
 });

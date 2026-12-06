@@ -10,7 +10,7 @@ import { schema, type Db } from "./db.ts";
 import { applyAvailability } from "./coach.ts";
 import { getProtection } from "./protection.ts";
 import { bodyGate } from "./gate.ts";
-import { syncGoal } from "./goal.ts";
+import { syncGoal, goalChoiceOf, ensureLossGoal } from "./goal.ts";
 import { refreshOffer } from "./offer.ts";
 import { track } from "./telemetry.ts";
 
@@ -64,7 +64,7 @@ export async function progressFor(db: Db, uid: string, summary: WeekSummary, num
     available: true as const, numbersVisible, hasBaseline: !!base, checkinCount: checkins.length,
     baseline: strip(view.baseline), latest: strip(view.latest), sinceStart: strip(view.sinceStart), sinceLast: strip(view.sinceLast),
     weekNumber: view.weekNumber, scenario, feedback,
-    history: numbersVisible ? rows.map((r) => ({ id: r.id, kind: r.kind, takenOn: r.takenOn, weightKg: num(r.weightKg), waistCm: num(r.waistCm) })).reverse().slice(0, 30) : [],
+    history: numbersVisible ? rows.filter((r, _i, all) => !(r.kind === "checkin" && all.some((b) => b.kind === "baseline" && b.takenOn === r.takenOn))).map((r) => ({ id: r.id, kind: r.kind, takenOn: r.takenOn, weightKg: num(r.weightKg), waistCm: num(r.waistCm) })).reverse().slice(0, 30) : [],
     consistency,
   };
 }
@@ -88,10 +88,13 @@ async function saveMeasure(db: Db, uid: string, kind: "baseline" | "checkin", m:
     const [ex] = await db.select().from(bodyMeasures).where(and(eq(bodyMeasures.userId, uid), eq(bodyMeasures.kind, "baseline"))).limit(1);
     if (ex) await db.update(bodyMeasures).set({ ...vals, takenOn: today }).where(eq(bodyMeasures.id, ex.id));
     else await db.insert(bodyMeasures).values({ userId: uid, kind: "baseline", takenOn: today, ...vals });
+    // Punto de partida y check-in del mismo día son UNA sola medida: gana el punto de partida.
+    await db.delete(bodyMeasures).where(and(eq(bodyMeasures.userId, uid), eq(bodyMeasures.kind, "checkin"), eq(bodyMeasures.takenOn, today)));
     return;
   }
   const [base] = await db.select().from(bodyMeasures).where(and(eq(bodyMeasures.userId, uid), eq(bodyMeasures.kind, "baseline"))).limit(1);
   if (!base) throw new HttpError(409, "NO_BASELINE");
+  if (base.takenOn === today) { await db.update(bodyMeasures).set(vals).where(eq(bodyMeasures.id, base.id)); return; } // mismo día que el punto de partida: una sola medida
   const [ex] = await db.select().from(bodyMeasures).where(and(eq(bodyMeasures.userId, uid), eq(bodyMeasures.kind, "checkin"), eq(bodyMeasures.weekStart, week))).limit(1);
   if (ex) await db.update(bodyMeasures).set({ ...vals, takenOn: today }).where(eq(bodyMeasures.id, ex.id));
   else await db.insert(bodyMeasures).values({ userId: uid, kind: "checkin", takenOn: today, weekStart: week, ...vals });
@@ -152,7 +155,7 @@ export function registerWeeklyRoutes(app: FastifyInstance, deps: Deps) {
         if ((win.state !== "open" && win.state !== "pending_overdue") || win.weekStart !== body.weekStart) throw new HttpError(409, "NOT_AVAILABLE");
         if (body.next === "change_plan" && !(body.availability?.daysPerWeek || body.availability?.minutes)) throw new HttpError(400, "AVAILABILITY_REQUIRED");
         // Medidas (opcionales; sin permiso del modo estándar se ignoran sin dejar rastro).
-        if (body.measure && gate.allowed) { await saveMeasure(tx, uid, body.measure.kind, body.measure.values, today()); await syncGoal(tx, uid, now()); }
+        if (body.measure && gate.allowed) { await saveMeasure(tx, uid, body.measure.kind, body.measure.values, today()); if (body.measure.kind === "baseline" && (await goalChoiceOf(tx, uid)) === "baja") await ensureLossGoal(tx, uid, now()); await syncGoal(tx, uid, now()); }
         // El resumen se calcula ANTES de cambiar el plan: la semana que se cierra conserva el plan que estuvo vigente.
         const summary = await collectSummary(tx, uid, win.periodStart!, win.periodEnd!);
         const progress = gate.allowed ? await progressFor(tx, uid, summary, true) : null;
@@ -198,6 +201,7 @@ export function registerWeeklyRoutes(app: FastifyInstance, deps: Deps) {
   app.put("/body/baseline", async (req, reply) => wrap(reply, async () => {
     const uid = req.userId!; await guard(uid);
     await saveMeasure(db, uid, "baseline", MeasureBody.parse(req.body), today());
+    if ((await goalChoiceOf(db, uid)) === "baja") await ensureLossGoal(db, uid, now());
     const gate = await bodyGate(db, uid); const t = today();
     return progressFor(db, uid, await collectSummary(db, uid, weekStartOf(t), t), gate.numbersVisible);
   }));
@@ -215,8 +219,15 @@ export function registerWeeklyRoutes(app: FastifyInstance, deps: Deps) {
   const Profile = z.object({ sex: z.enum(["male", "female", "undisclosed"]).nullable().optional(), heightCm: z.number().min(MEASURE_RANGES.heightCm[0]).max(MEASURE_RANGES.heightCm[1]).nullable().optional() }).strict();
   app.get("/body/profile", async (req, reply) => wrap(reply, async () => {
     await guard(req.userId!);
-    const [p] = await db.select().from(bodyProfile).where(eq(bodyProfile.userId, req.userId!)).limit(1);
-    return { sex: p?.sex ?? null, heightCm: num(p?.heightCm ?? null) };
+    const uid = req.userId!; const gate = await bodyGate(db, uid);
+    const [p] = await db.select().from(bodyProfile).where(eq(bodyProfile.userId, uid)).limit(1);
+    // Lo último que se midió de cada cosa (para que «Medidas y meta» parta de lo que ya sabemos).
+    const rows = await db.select().from(bodyMeasures).where(eq(bodyMeasures.userId, uid)).orderBy(desc(bodyMeasures.takenOn), desc(bodyMeasures.createdAt));
+    const last = (f: (r: typeof rows[number]) => string | null) => { for (const r of rows) { const v = f(r); if (v !== null) return Number(v); } return null; };
+    return {
+      sex: p?.sex ?? null, heightCm: num(p?.heightCm ?? null), navyOk: gate.pregnancyOk, numbersVisible: gate.numbersVisible,
+      latest: { weightKg: last((r) => r.weightKg), waistCm: last((r) => r.waistCm), neckCm: last((r) => r.neckCm), hipCm: last((r) => r.hipCm), takenOn: rows[0]?.takenOn ?? null },
+    };
   }));
   app.put("/body/profile", async (req, reply) => wrap(reply, async () => {
     const uid = req.userId!; await guard(uid); const b = Profile.parse(req.body);

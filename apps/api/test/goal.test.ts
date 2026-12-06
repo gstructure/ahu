@@ -44,13 +44,31 @@ beforeEach(async () => { db = await createTestDb(); sent = {}; app = mk(); });
 describe("elegibilidad: la meta la elige la persona, después de la línea base y la primera revisión", () => {
   it("sin línea base: no hay meta y se indica qué falta", async () => {
     at("2026-11-30"); const t = await login(app, "a@a.co"); await call(t, "PUT", "/assessment", COMPLETE);
-    expect((await call(t, "GET", "/goal")).json()).toMatchObject({ available: true, goal: null, needs: expect.arrayContaining(["baseline", "first_review", "height"]) });
+    expect((await call(t, "GET", "/goal")).json()).toMatchObject({ available: true, goal: null, needs: expect.arrayContaining(["baseline", "height"]) });
     expect((await call(t, "POST", "/goal/preview", { targetKg: 80 })).json()).toMatchObject({ ok: false, reason: "need_weight" });
   });
-  it("con línea base pero sin primera revisión: 409", async () => {
+  it("con línea base y sin primera revisión: ya se puede elegir y ver la meta (primera medida = punto de partida)", async () => {
     const t = await ready({ review: false });
-    expect((await call(t, "POST", "/goal/preview", { targetKg: 80 })).statusCode).toBe(409);
-    expect((await call(t, "GET", "/goal")).json().needs).toEqual(["first_review"]);
+    expect((await call(t, "POST", "/goal/preview", { targetKg: 80 })).statusCode).toBe(200);
+    expect((await call(t, "GET", "/goal")).json().needs).toEqual([]);
+  });
+  it("«Tu meta · tú la eliges»: bajar arma el plan del motor; mantener y fuerza lo retiran; la elección se recuerda", async () => {
+    const t = await ready({ review: false });
+    const baja = (await call(t, "PUT", "/goal/choice", { kind: "baja" })).json();
+    expect(baja).toMatchObject({ available: true, kind: "baja" }); expect(typeof baja.text).toBe("string");
+    expect((await call(t, "GET", "/goal")).json().goal).not.toBeNull();
+    const man = (await call(t, "PUT", "/goal/choice", { kind: "mantener" })).json();
+    expect(man).toMatchObject({ kind: "mantener" }); expect((await call(t, "GET", "/goal")).json().goal).toBeNull();
+    expect((await call(t, "GET", "/goal/choice")).json()).toMatchObject({ kind: "mantener" });
+    const otra = (await call(t, "PUT", "/goal/choice", { kind: "baja" })).json(); // volver a «Bajar grasa» el mismo día arma el plan otra vez
+    expect(otra.text).toMatch(/Primer hito|ritmo/); expect((await call(t, "GET", "/goal")).json().goal).not.toBeNull();
+    expect((await call(t, "PUT", "/goal/choice", { kind: "otra" })).statusCode).toBeGreaterThanOrEqual(400);
+  });
+  it("punto de partida y check-in del mismo día son una sola medida", async () => {
+    const t = await ready({ review: false });
+    await call(t, "POST", "/body/checkin", { weightKg: 89, waistCm: 91 }); // mismo día que la línea base
+    const rows = await db.select().from(schema.bodyMeasures);
+    expect(rows).toHaveLength(1); expect(Number(rows[0]!.weightKg)).toBe(89);
   });
   it("sin estatura no se puede aplicar el piso de IMC", async () => {
     const t = await ready({ profile: false });
