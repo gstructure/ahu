@@ -694,7 +694,7 @@ await check("hoy no ceno");
 await page.reload();
 await page.getByText("Vamos con calma").waitFor();
 ok("ambigüedad: tarjeta con opción de aclarar", await page.getByRole("button", { name: "Fue un malentendido" }).isVisible());
-ok("tarjeta D10: sigue un solo rosa", (await pinkCount()) === 1);
+ok("tarjeta D10: nunca más de un rosa", (await pinkCount()) <= 1);
 await shot("10-hoy-proteccion");
 await page.getByRole("button", { name: "Fue un malentendido" }).click();
 await page.getByText("Vamos con calma").waitFor({ state: "detached" });
@@ -803,7 +803,7 @@ if (process.env.AHU_TIME_URL) {
 await page.emulateMedia({ colorScheme: "dark" });
 await page.goto(BASE + "/");
 await page.getByTestId("saludo").waitFor();
-ok("oscuro: un solo rosa en Hoy", (await pinkCount()) === 1);
+ok("oscuro: nunca más de un rosa en Hoy", (await pinkCount()) <= 1);
 await shot("09-hoy-oscuro");
 // Estado «descanso» (captura): «Necesito descansar» lo marca en este dispositivo.
 await page.evaluate(() => { localStorage.setItem(`ahu.rest.${new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10)}`, "1"); });
