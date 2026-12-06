@@ -364,3 +364,29 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 .medidas-meta .opc button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); border-color: var(--texto); }
 .medidas-meta p { margin: 0; font-size: 0.875rem; line-height: 1.4; color: #CFD6D2; }
 .medidas-pie { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+
+/* v7 · Coach */
+.coach { display: flex; flex-direction: column; gap: 12px; }
+.coach-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.coach-cab .fecha { margin: 0; font-size: 0.875rem; color: var(--texto-2); }
+.coach-cab h1 { margin: 0; font: 800 1.875rem/1.1 var(--font-display); letter-spacing: -0.04em; }
+.anteriores { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--superficie); color: var(--texto); display: flex; align-items: center; gap: 8px; font: 700 0.875rem/1 var(--font-text); cursor: pointer; }
+.coach-hola { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0 4px; }
+.coach-avatar { width: 76px; height: 76px; border-radius: 38px; background: var(--selva-hondo); display: flex; align-items: center; justify-content: center; }
+.coach-saludo { margin: 0; font: 800 1.5rem/1.15 var(--font-display); letter-spacing: -0.02em; text-align: center; max-width: 20rem; }
+.coach-sub { margin: 6px 0 8px; font-size: 0.875rem; font-weight: 700; color: var(--texto-2); }
+.atajos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.atajos button { min-height: 96px; border: 0; border-radius: 20px; background: var(--superficie); color: var(--texto); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; text-align: left; font: 700 0.9375rem/1.2 var(--font-text); cursor: pointer; overflow-wrap: anywhere; }
+.atajos .punto { width: 32px; height: 32px; border-radius: 10px; display: block; }
+.coach-aprender { margin: 0; font-size: 0.875rem; }
+.coach .bubble.user { background: var(--superficie-2); border: 0; border-radius: 20px 20px 6px 20px; max-width: 78%; }
+.coach .bubble.coach { background: var(--superficie); border: 0; border-radius: 20px 20px 20px 6px; max-width: 86%; display: flex; flex-direction: column; gap: 10px; }
+.coach-accion { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; background: var(--elefante); color: var(--elefante-texto); font-weight: 700; text-decoration: none; }
+.coach-campo { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); }
+.campo-pildora { display: flex; align-items: center; gap: 10px; background: var(--superficie); border-radius: 999px; padding: 0 6px 0 18px; min-height: 56px; }
+.coach .campo-pildora input { flex: 1 1 auto; min-width: 0; min-height: 0; border: 0; background: none; color: var(--texto); font: inherit; font-size: 1rem; outline: none; padding: 0; }
+.campo-pildora button { width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--menta); color: var(--fondo); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+.campo-pildora button:disabled { opacity: .5; }
+.anteriores-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.anteriores-lista button { width: 100%; text-align: left; min-height: 56px; border: 0; border-radius: 16px; background: var(--superficie); color: var(--texto); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; }
+.anteriores-lista span { font-size: 0.8125rem; color: var(--texto-2); overflow-wrap: anywhere; }

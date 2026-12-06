@@ -152,10 +152,42 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
   const needConsent = async (uid: string, kind: ConsentKind) => hasConsent(db, uid, kind);
   const consentRequired = { error: "CONSENT_REQUIRED" };
 
+  /** «O empieza por aquí»: hasta cuatro atajos que salen del estado del día (el servidor, no el modelo). Se envían como mensaje. */
+  const starters = async (uid: string) => {
+    const st = await todayState(db, uid, now(), anyDayNow());
+    const mem = await greetingMemory(db, uid, now(), st);
+    const out: { id: string; label: string; color: string }[] = [];
+    if (["train", "resume", "comeback"].includes(st.primary.kind)) out.push({ id: "time", label: "Hoy no tengo tiempo", color: "#FFB547" });
+    if (mem.painExercise) out.push({ id: "sore", label: `Me sigue molestando ${mem.painExercise.toLowerCase()}`, color: "#FF8FAE" });
+    else if (mem.lastSession) out.push({ id: "sore", label: "Tengo agujetas", color: "#FF8FAE" });
+    if (st.input.planStatus === "accepted") out.push({ id: "week", label: "Quiero mover mis días", color: "#8FA7FF" });
+    out.push({ id: "food", label: "Comí fuera de lo normal", color: "#7CC6A0" });
+    return out.slice(0, 4);
+  };
+
+  /** Días anteriores con conversación (solo lectura): fecha, cuántos mensajes y cómo empezó. Se guardan 30 días. */
+  app.get("/coach/days", async (req) => {
+    const uid = req.userId!; const todayDay = localDay(now());
+    if (!(await hasConsent(db, uid, "coach_ai"))) return { days: [] };
+    const rows = await db.select().from(coachMessages).where(eq(coachMessages.userId, uid)).orderBy(asc(coachMessages.createdAt));
+    const by = new Map<string, { day: string; count: number; first: string }>();
+    for (const m of rows) { const d = localDay(m.createdAt); if (d === todayDay) continue; const e = by.get(d); if (e) { e.count++; if (!e.first && m.role === "user") e.first = m.text.slice(0, 80); } else by.set(d, { day: d, count: 1, first: m.role === "user" ? m.text.slice(0, 80) : "" }); }
+    return { days: [...by.values()].map((e) => ({ ...e, first: e.first || "Conversación" })).sort((a, b) => b.day.localeCompare(a.day)) };
+  });
+  app.get<{ Params: { day: string } }>("/coach/day/:day", async (req, reply) => {
+    const uid = req.userId!; const { day } = z.object({ day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(req.params);
+    if (!(await hasConsent(db, uid, "coach_ai"))) return reply.code(403).send({ error: "CONSENT_REQUIRED" });
+    const rows = await db.select().from(coachMessages).where(eq(coachMessages.userId, uid)).orderBy(asc(coachMessages.createdAt));
+    return { day, messages: rows.filter((m) => localDay(m.createdAt) === day).map((m) => ({ id: m.id, role: m.role, text: m.text })) };
+  });
+
   app.get("/coach/state", async (req) => {
     const uid = req.userId!;
     const [ai, mem, protection] = [await hasConsent(db, uid, "coach_ai"), await hasConsent(db, uid, "coach_memory"), await getProtection(db, uid)];
-    const msgs = ai ? await db.select().from(coachMessages).where(eq(coachMessages.userId, uid)).orderBy(desc(coachMessages.createdAt)).limit(30) : [];
+    // Una conversación nueva por día de Guayaquil: la memoria sigue intacta, solo cambia el lienzo. Los días anteriores se leen en «Anteriores».
+    const todayDay = localDay(now());
+    const recent = ai ? await db.select().from(coachMessages).where(eq(coachMessages.userId, uid)).orderBy(desc(coachMessages.createdAt)).limit(60) : [];
+    const msgs = recent.filter((m) => localDay(m.createdAt) === todayDay).slice(0, 30);
     const items = await db.select().from(memoryItems).where(eq(memoryItems.userId, uid)).orderBy(desc(memoryItems.createdAt)).limit(MAX_MEMORY);
     const open = await db.select().from(coachProposals).where(and(eq(coachProposals.userId, uid), eq(coachProposals.status, "proposed"))).orderBy(desc(coachProposals.createdAt)).limit(3);
     return {
@@ -163,6 +195,7 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
       consents: { coach_ai: ai, coach_memory: mem }, consentTexts: COACH_CONSENT,
       mode: protection.mode,
       resources: protection.mode === "support_only" ? resourcesFor("support") : [],
+      date: todayDay, starters: protection.mode === "standard" ? await starters(uid) : [],
       messages: msgs.reverse().map((m) => ({ id: m.id, role: m.role, text: m.text, createdAt: m.createdAt })),
       memory: items.map((m) => ({ id: m.id, kind: m.kind, text: m.text, status: m.status })),
       proposals: open.map((p) => ({ id: p.id, kind: p.kind, summary: summarize(p.payload as CoachAction), payload: p.payload })),

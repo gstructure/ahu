@@ -263,15 +263,22 @@ await page.waitForFunction(() => document.querySelector('[data-testid="entreno-c
 await page.getByRole("link", { name: "Coach", exact: true }).click();
 await page.getByTestId("coach-saludo").waitFor();
 ok("coach: primer mensaje con saludo y el mismo «qué sigue» que Hoy (sin «sesión A»)", await (async () => { const t = await page.getByTestId("coach-saludo").innerText(); return t.length > 20 && !/sesión [AB]\b/.test(t); })());
-ok("coach: una tarjeta de activación (proveedor, qué se envía, enlace a Privacidad), sin casilla marcada y sin enviar todavía", await page.getByText("Soy el coach de Ahú, una herramienta con IA").isVisible() && await page.getByTestId("coach-activacion").isVisible() && await page.getByTestId("coach-activacion").getByRole("link", { name: "Ver Privacidad y datos" }).isVisible() && await page.getByRole("button", { name: "Enviar" }).isDisabled() && (await page.getByRole("checkbox").count()) === 0 && (await pinkCount()) === 1);
-ok("coach: tres preguntas listas", (await page.getByTestId("preguntas-listas").getByRole("button").count()) === 3);
-await page.getByTestId("preguntas-listas").getByRole("button").first().click();
-ok("coach: tocar una pregunta lista llena el campo y no la envía", (await page.getByLabel("Escribe tu mensaje").inputValue()).length > 10 && await page.getByRole("button", { name: "Enviar" }).isDisabled());
+ok("coach: una tarjeta de activación (proveedor, qué se envía, enlace a Privacidad), sin casilla marcada y sin enviar todavía", await page.getByTestId("coach-activacion").getByText("Hablas con una IA").isVisible() && (await page.getByText("Soy el coach de Ahú, una herramienta con IA").count()) === 0 && await page.getByTestId("coach-activacion").getByRole("link", { name: "Ver Privacidad y datos" }).isVisible() && await page.getByRole("button", { name: "Enviar" }).isDisabled() && (await page.getByRole("checkbox").count()) === 0 && (await pinkCount()) === 1);
+ok("coach: antes de activar no hay atajos que envíen mensajes", (await page.getByTestId("atajos").count()) === 0 && await page.getByRole("button", { name: "Enviar" }).isDisabled());
+ok("coach: la fecha y «Anteriores» están en la cabecera", /\d{1,2} de /.test(await page.locator(".coach-cab .fecha").innerText()) && await page.getByRole("button", { name: "Conversaciones anteriores" }).isVisible());
 await page.getByRole("button", { name: "Activar coach con IA" }).click();
 await page.getByTestId("coach-activacion").waitFor({ state: "detached" });
-await shot("12-coach-consentimiento");
+await page.getByTestId("atajos").waitFor();
+ok("coach: «O empieza por aquí» trae atajos del estado del día (2 a 4)", (await page.getByTestId("atajos").getByRole("button").count()) >= 2 && (await page.getByTestId("atajos").getByRole("button").count()) <= 4);
+await page.evaluate(() => window.scrollTo(0, 0)); await shot("12-coach-consentimiento");
 ok("coach: la versión de cohorte no muestra etiquetas internas («Coach de muestra»)", (await page.getByText("Coach de muestra").count()) === 0);
-ok("coach: un solo rosa (Enviar)", (await pinkCount()) === 1);
+ok("coach: sin botón rosa antes de hablar (el enviar es menta)", (await pinkCount()) === 0);
+await page.getByRole("button", { name: "Conversaciones anteriores" }).click(); await page.getByTestId("anteriores").waitFor();
+ok("coach: «Anteriores» lista los días anteriores (hoy no cuenta) y se vuelve con «Hoy»", /Aquí aparecerán las conversaciones de otros días/.test(await page.getByTestId("anteriores").innerText()));
+await page.getByRole("button", { name: "Conversaciones anteriores" }).click(); await page.getByTestId("atajos").waitFor();
+await page.getByTestId("atajos").getByRole("button", { name: "Comí fuera de lo normal" }).click();
+await page.locator(".bubble.coach").first().waitFor();
+ok("coach: un atajo se envía como mensaje y los atajos desaparecen al empezar", (await page.getByTestId("atajos").count()) === 0 && await page.locator(".bubble.user", { hasText: "Comí fuera de lo normal" }).isVisible());
 
 await page.getByLabel("Escribe tu mensaje").fill("La próxima semana solo puedo martes y jueves");
 await page.getByRole("button", { name: "Enviar" }).click();
@@ -300,7 +307,7 @@ await page.getByLabel("Escribe tu mensaje").fill("dicen que la papa es mala");
 await page.getByRole("button", { name: "Enviar" }).click();
 await page.getByTestId("chat-ficha").waitFor();
 ok("coach: ante una creencia responde con la ficha (I-R-O) y la abre en el chat", /papa/i.test(await page.getByTestId("chat-ficha").innerText()));
-await page.getByRole("tab", { name: "Aprender" }).click();
+await page.goto(BASE + "/coach?vista=aprender");
 await page.getByRole("heading", { name: "Aprende y elige." }).waitFor();
 await audit("Coach · Aprender");
 ok("aprender: cada ficha es una tarjeta con su veredicto (Mito / Depende / Cierto) o «Decisión»", (await page.getByTestId("ficha-item").count()) > 5 && (await page.getByTestId("ficha-item").first().locator(".verdict").count()) === 1);
@@ -321,7 +328,7 @@ await page.getByTestId("decision-options").getByRole("button", { name: "Elijo es
 await page.getByText(/^Listo: /).waitFor();
 ok("aprender: «Elijo esta» aplica la decisión y lo dice", true);
 await shot("14b-aprender");
-await page.getByRole("tab", { name: "Hablar" }).click();
+await page.getByRole("link", { name: "‹ Coach" }).click(); await page.getByTestId("coach").waitFor();
 
 // ---------- Comida: Constructor de plato ----------
 const block = page.locator('[data-testid="nutrient-block"]');

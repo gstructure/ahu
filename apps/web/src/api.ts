@@ -82,6 +82,7 @@ export interface CoachState {
   consentTexts: Record<"coach_ai" | "coach_memory", { version: string; text: string; label: string }>;
   mode: "standard" | "clarify_safety" | "support_only"; resources: HelpResource[];
   messages: { id: string; role: "user" | "coach"; text: string }[]; memory: MemoryItem[]; proposals: CoachProposal[];
+  date: string; starters: { id: string; label: string; color: string }[];
 }
 export type CoachReply =
   | { kind: "reply"; text: string; route: string; scenario: string | null; proposal: CoachProposal | null; memoryCandidates: MemoryCandidate[]; demo: boolean; plateCard: PlateCardT | null; plateHint: PlateHint | null; action?: { label: string; to: string } | null; knowledgeCard?: { id: string; title: string; verdict: string | null; short: string; kind: string } | null }

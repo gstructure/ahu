@@ -647,3 +647,25 @@ describe("v3: el coach enseña solo desde fichas", () => {
     expect(calls[0]!.system).toContain("¿El arroz engorda?");
   });
 });
+describe("v7 · una conversación por día de Guayaquil", () => {
+  it("el día siguiente empieza un lienzo nuevo; lo de ayer se lee en «Anteriores» (solo lectura) y la memoria no cambia", async () => {
+    const app = mk(fake([reply()]).p); const t = await ready(app, "dia@a.co", { memory: true });
+    clock = new Date("2026-12-01T15:00:00Z"); await say(app, t, "hola");
+    expect((await call(app, t, "GET", "/coach/state")).json().messages.length).toBe(2);
+    clock = new Date("2026-12-02T15:00:00Z"); // otro día
+    const st = (await call(app, t, "GET", "/coach/state")).json();
+    expect(st.messages).toEqual([]); expect(st.date).toBe("2026-12-02");
+    const days = (await call(app, t, "GET", "/coach/days")).json().days;
+    expect(days).toEqual([{ day: "2026-12-01", count: 2, first: "hola" }]);
+    const day = (await call(app, t, "GET", "/coach/day/2026-12-01")).json();
+    expect(day.messages.map((m: { role: string }) => m.role)).toEqual(["user", "coach"]);
+    expect((await call(app, t, "GET", "/coach/day/ayer")).statusCode).toBeGreaterThanOrEqual(400);
+  });
+  it("los atajos salen del estado: «Hoy no tengo tiempo» solo si hay entreno por hacer; sin protección; nunca más de cuatro", async () => {
+    const app = mk(fake([]).p); const t = await ready(app, "ata@a.co");
+    clock = new Date("2026-12-07T17:00:00Z"); // lunes: toca entrenar
+    const a = (await call(app, t, "GET", "/coach/state")).json().starters as { id: string }[];
+    expect(a.map((x) => x.id)).toContain("time"); expect(a.length).toBeLessThanOrEqual(4); expect(a.map((x) => x.id)).toContain("food");
+  });
+});
+
