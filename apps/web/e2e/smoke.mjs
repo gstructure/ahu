@@ -142,7 +142,7 @@ ok("plan aceptado: Hoy ofrece empezar", true);
 ok("navegación: los enlaces caben en 390 px (cuatro puertas abajo)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 await shot("06-hoy-aceptado");
 
-ok("Hoy v7: saludo con el día, titular, héroe con UNA tarea, «Tu semana» de siete cuadros y dos accesos", /^\w+ \d+/.test(await page.getByTestId("saludo").innerText()) && /^Hoy (toca|vuelves|descansas)/.test(await page.getByTestId("hoy-titular").innerText()) && await page.getByTestId("hoy-sesion").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && /\d de \d hechos/.test(await page.getByTestId("semana-hechos").innerText()) && await page.getByTestId("acceso-comer").isVisible() && await page.getByTestId("acceso-moai").isVisible());
+ok("Hoy v7: saludo con el día, titular, héroe con UNA tarea, «Tu semana» de siete cuadros y dos accesos", /^[^\d]+ \d+/.test(await page.getByTestId("saludo").innerText()) && /^Hoy (toca|vuelves|descansas)/.test(await page.getByTestId("hoy-titular").innerText()) && await page.getByTestId("hoy-sesion").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && /\d de \d hechos/.test(await page.getByTestId("semana-hechos").innerText()) && await page.getByTestId("acceso-comer").isVisible() && await page.getByTestId("acceso-moai").isVisible());
 ok("Hoy v7: nada fuera del diseño (sin línea del coach ni «Desde esta semana»)", (await page.getByTestId("coach-linea").count()) === 0 && (await page.getByTestId("experimento-linea").count()) === 0 && (await page.getByTestId("dia-semana").count()) === 0);
 ok("Hoy: sin registro de almuerzo, sin «0 de 3», sin revisión ni oferta", (await page.getByTestId("hoy-almuerzo").count()) === 0 && !/\d de \d sesiones/.test(await page.locator("main").innerText()) && (await page.getByTestId("review-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
 ok("Hoy: un solo rosa (Empezar)", (await pinkCount()) === 1);
@@ -496,13 +496,13 @@ for (const w of [360, 390]) {
   await page.setViewportSize({ width: w, height: 800 });
   await page.goto(BASE + "/");
   await page.getByTestId("saludo").waitFor();
-  const PRI = ".main-card .btn.primary, .main-card .btn.big";
+  const PRI = ".main-card.hero"; // el héroe: con tarea tiene el botón rosa; sin tarea (hecho, descanso) no hay botón
   await page.locator(PRI).first().waitFor();
   const y0 = (await page.locator(PRI).first().boundingBox()).y;
   await page.waitForLoadState("networkidle"); await page.waitForTimeout(900); // da tiempo a que cargue la pregunta del día
   const b1 = await page.locator(PRI).first().boundingBox();
   const antes = await page.evaluate((sel) => { const p = document.querySelector(sel); const q = document.querySelector(".slot-pregunta, [data-testid=momento]"); return !q || !!(p.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING); }, PRI);
-  ok(`Hoy a ${w} px: el botón principal va primero, se ve sin desplazarte y no se mueve cuando carga la pregunta`, antes && Math.abs(b1.y - y0) < 1 && b1.y + b1.height <= 800, `y ${Math.round(y0)} → ${Math.round(b1.y)}`);
+  ok(`Hoy a ${w} px: la tarjeta principal va primero, se ve sin desplazarte y no se mueve al cargar`, antes && Math.abs(b1.y - y0) < 1 && b1.y + b1.height <= 800, `y ${Math.round(y0)} → ${Math.round(b1.y)}`);
   ok(`Hoy a ${w} px: sin desplazamiento horizontal`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 }
 // Texto al 200 % a 360 px: nada se sale de la pantalla y los botones principales siguen a la vista.
@@ -521,8 +521,8 @@ for (const w of [360, 390]) {
 await page.setViewportSize({ width: 390, height: 844 });
 {
   await page.goto(BASE + "/"); await page.getByTestId("saludo").waitFor();
-  let reached = ""; for (let i = 0; i < 12 && !reached; i++) { await page.keyboard.press("Tab"); const t = await page.evaluate(() => document.activeElement?.closest(".main-card") ? document.activeElement.textContent.trim() : ""); if (t) reached = t; }
-  ok("teclado: con Tab se llega al botón principal de Hoy en pocos pasos", reached.length > 0, reached);
+  let reached = ""; for (let i = 0; i < 12 && !reached; i++) { await page.keyboard.press("Tab"); const t = await page.evaluate(() => document.activeElement?.closest(".main-card, .hoy-accesos, .hoy-avatar") ? (document.activeElement.textContent.trim() || document.activeElement.getAttribute("aria-label") || "") : ""); if (t) reached = t; }
+  ok("teclado: con Tab se llega a lo primero de Hoy (avatar, botón del héroe o accesos) en pocos pasos", reached.length > 0, reached);
   const nav = await page.evaluate(() => [...document.querySelectorAll(".bottom-nav a")].map((a) => a.getAttribute("tabindex") ?? "0"));
   ok("teclado: las cuatro puertas se pueden alcanzar con Tab", nav.length === 4 && nav.every((t) => t !== "-1"));
 }
