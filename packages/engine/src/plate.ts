@@ -91,8 +91,8 @@ export function normalizeSelection(sel: PlateSelection): { selection: PlateSelec
       if (beverage.status === "selected" && beverage.stevia && !b.sweetener) { dropped.push({ id: b.id, reason: "stevia_not_applicable" }); beverage = { status: "selected", id: b.id, ...(beverage.qty ? { qty: beverage.qty } : {}) }; }
     }
   }
-  let meal = sel.meal ?? null; let soup: SoupSel = sel.soup ?? { status: "unset" };
-  if (meal === "soup_and_second" && !dish.soupCompatible) { dropped.push({ id: dish.id, reason: "soup_not_applicable" }); meal = null; soup = { status: "unset" }; }
+  const meal = sel.meal ?? null; let soup: SoupSel = sel.soup ?? { status: "unset" };
+  // v7: cualquier segundo admite sopa (la persona arma su almuerzo como lo comió); `soupCompatible` solo decide si se pregunta por la sopa.
   if (meal !== "soup_and_second") soup = { status: "unset" }; // «solo segundo» quita únicamente la sopa
   const sid = soup.status === "selected" ? soup.id : null;
   if (soup.status === "selected" && !SOUPS.some((s) => s.id === sid)) { dropped.push({ id: String((soup as { id: string }).id), reason: "unknown_soup" }); soup = { status: "unset" }; }

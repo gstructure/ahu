@@ -93,7 +93,7 @@ export interface Nut { kcal: number; protein_g: number; carbs_g: number; fat_g: 
 export interface NutCatalog {
   servable: boolean; demo: boolean; catalogVersion: string; referenceLabel: string; allergenNote: string; numbersVisible: boolean;
   mode: "standard" | "protected"; effects: { suppressReductive: boolean };
-  dishes: { id: string; name: string; variant: string | null; tag: string; soupCompatible: boolean; includes: string; coreHands?: { hand: "palma" | "puño" | "pulgar"; label: string }[]; reviewPending?: boolean; ejecutivo?: { segundo: "pollo" | "carne" | "chuleta"; prep: "fried" | "stew" | "grilled" | "plancha" } | null; sizes: { size: "P" | "M" | "G" | "XG"; label: string; visual: string }[] }[];
+  dishes: { id: string; name: string; variant: string | null; soupCompatible: boolean; includes: string; coreHands?: { hand: "palma" | "puño" | "pulgar"; label: string }[]; reviewPending?: boolean; ejecutivo?: { segundo: "pollo" | "carne" | "chuleta"; prep: "fried" | "stew" | "grilled" | "plancha" } | null; sizes: { size: "P" | "M" | "G" | "XG"; label: string; visual: string }[] }[];
   beverages: { id: string; label: string; unit: string; visual: string; hasSweetener: boolean }[];
   soups: { id: string; label: string; unit: string; visual: string }[];
   edu: { id: string; title: string; text: string; action: string; detail: string }[];

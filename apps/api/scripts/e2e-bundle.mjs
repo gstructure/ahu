@@ -19,7 +19,7 @@ const srv = new PGLiteSocketServer({ db: pgl, port: pgPort, host: "127.0.0.1" })
 await srv.start();
 const env = {
   PATH: process.env.PATH, HOME: process.env.HOME, DATABASE_URL: `postgres://p:p@127.0.0.1:${pgPort}/postgres`, PORT: String(port),
-  NODE_ENV: "development", AHU_ALLOW_DEMO: "1", AHU_REVIEW_ANY_DAY: "1", AHU_ADMIN_KEY: "clave-de-prueba-1234567890", AHU_APP_URL: `http://127.0.0.1:${port}`, AHU_MAIL_FROM: "a@b.co",
+  NODE_ENV: "development", AHU_E2E_RATE_LIMIT_USER: "5000", AHU_ALLOW_DEMO: "1", AHU_REVIEW_ANY_DAY: "1", AHU_ADMIN_KEY: "clave-de-prueba-1234567890", AHU_APP_URL: `http://127.0.0.1:${port}`, AHU_MAIL_FROM: "a@b.co",
   AWS_REGION: "us-east-1", AWS_EC2_METADATA_DISABLED: "true", AHU_DB_POOL_MAX: "1", // pglite-socket atiende una conexión a la vez
 };
 let proc;

@@ -1,3 +1,4 @@
+import { dishLabel } from "./plato-ui";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -68,12 +69,12 @@ function SizeCompare({ dishId, sel, size, core }: { dishId: string; sel?: Sel; s
 
 function nutOf(v: { display?: { est: Nut; min: Nut; max: Nut }; total?: { est: Nut; min: Nut; max: Nut } } | undefined) { return v?.display ?? v?.total; }
 
-export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: { cat: NutCatalog; guide: GuideState; onDirect: () => void; onFreeConstructor: (sel: Sel) => void }) {
+export default function FoodGuide({ cat, guide, startParts = false, onDirect, onFreeConstructor }: { cat: NutCatalog; guide: GuideState; startParts?: boolean; onDirect: () => void; onFreeConstructor: (sel: Sel) => void }) {
   const qc = useQueryClient();
   const profile = useFoodProfile(); const know = useKnowledge();
-  const [step, setStep] = useState<GuideState["step"]>(guide.status === "in_progress" ? guide.step : "elegir");
-  const [plate, setPlate] = useState<Plate | null>(guide.status === "in_progress" ? guide.plate ?? null : null); // el servidor guarda también el plato: volver aquí retoma el mismo
-  const [mode, setMode] = useState<"pick" | "ejecutivo" | "parts">("pick");
+  const [step, setStep] = useState<GuideState["step"]>(!startParts && guide.status === "in_progress" ? guide.step : "elegir");
+  const [plate, setPlate] = useState<Plate | null>(!startParts && guide.status === "in_progress" ? guide.plate ?? null : null); // el servidor guarda también el plato: volver aquí retoma el mismo
+  const [mode, setMode] = useState<"pick" | "parts">(startParts ? "parts" : "pick");
   const [tab, setTab] = useState<"mano" | "macros" | "calorias">("mano");
   const [deep, setDeep] = useState(false);
   const [hand, setHand] = useState<"palma" | "puño" | "pulgar" | null>(null);
@@ -170,13 +171,11 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
           <ul className="dish-list" aria-label="Platos para empezar">
             {dishes.map((d) => (
               <li key={d.id}><button className="btn ghost dish-btn" onClick={() => pick({ kind: "dish", dishId: d.id, size: "M" }, "aprende")}>
-                <span><strong>{d.name}</strong><span className="hint" style={{ display: "block" }}>{d.tag}</span></span></button></li>
+                <span><strong>{dishLabel(d.name)}</strong></span></button></li>
             ))}
-            {cat.dishes.some((d) => d.ejecutivo) && <li><button className="btn ghost dish-btn" onClick={() => setMode("ejecutivo")}><span><strong>Almuerzo ejecutivo</strong><span className="hint" style={{ display: "block" }}>Sopa, segundo y jugo</span></span></button></li>}
           </ul>
           <button className="btn ghost" onClick={() => setMode("parts")}>No está mi plato · Armar por partes</button>
         </>}
-        {mode === "ejecutivo" && <Ejecutivo cat={cat} onBack={() => setMode("pick")} onPick={(sel, name) => { void name; pick({ kind: "dish", dishId: sel.dishId, size: "M", sel }, "aprende"); }} />}
         {mode === "parts" && <PartsBuilder onBack={() => setMode("pick")} onDone={(p) => pick(p, "aprende")} />}
         <p><button className="btn ghost" onClick={() => { setGuide.mutate({ status: guide.status === "completed" ? "completed" : "in_progress", step: "elegir", deferred: true }); onDirect(); }}>Registrar directamente</button></p>
       </main>
@@ -289,22 +288,6 @@ export default function FoodGuide({ cat, guide, onDirect, onFreeConstructor }: {
       </fieldset>
       <p><button className="btn ghost" onClick={() => go("aprende")}>‹ Volver</button></p>
     </main>
-  );
-}
-
-function Ejecutivo({ cat, onPick, onBack }: { cat: NutCatalog; onPick: (sel: Sel, name: string) => void; onBack: () => void }) {
-  const [seg, setSeg] = useState<"pollo" | "carne" | "chuleta" | null>(null);
-  const PREP = { fried: "Frito o apanado", stew: "En seco", grilled: "Asado", plancha: "A la plancha" } as const;
-  const exec = cat.dishes.filter((d) => d.ejecutivo);
-  return (
-    <section className="card" aria-label="Almuerzo ejecutivo" data-testid="guia-ejecutivo">
-      <p style={{ marginTop: 0 }}>{seg ? "¿Cómo venía?" : "¿Cuál fue el segundo?"}</p>
-      <div className="row">
-        {!seg ? (["pollo", "carne", "chuleta"] as const).map((s) => <button key={s} className="btn select" onClick={() => setSeg(s)}>{s === "pollo" ? "Pollo" : s === "carne" ? "Carne" : "Chuleta"}</button>)
-          : exec.filter((d) => d.ejecutivo!.segundo === seg).map((d) => <button key={d.id} className="btn select" onClick={() => onPick({ dishId: d.id, size: "M", beverage: { status: "selected", id: "jugo" as never }, meal: "soup_and_second", soup: { status: "selected", id: "sopa_almuerzo" as never } }, d.name)}>{PREP[d.ejecutivo!.prep]}</button>)}
-        <button className="btn ghost" onClick={() => (seg ? setSeg(null) : onBack())}>{seg ? "Cambiar el segundo" : "‹ Volver"}</button>
-      </div>
-    </section>
   );
 }
 

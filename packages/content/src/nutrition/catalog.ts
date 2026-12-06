@@ -29,7 +29,7 @@ export interface CatalogSize {
   flags: { atwaterDiff: number };
 }
 export interface CatalogDish {
-  id: string; mdId: number; name: string; variant?: string; tag: string; aliases: string[];
+  id: string; mdId: number; name: string; variant?: string; /** Categoría interna (no se muestra: v7 quitó las etiquetas de momento y lugar). */ tag: string; aliases: string[];
   unsupportedVariants: { alias: string; label: string }[];
   soupCompatible: boolean; base: string;
   tier: DishCuration["tier"];

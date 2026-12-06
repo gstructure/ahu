@@ -29,6 +29,8 @@ const llm = cfg.coachModelId
 const app = buildApp({
   db, mailer, llm, prefix: "/api", allowDemo: cfg.allowDemo, reviewAnyDay: cfg.reviewAnyDay, trustProxy: cfg.trustProxy,
   ...(cfg.adminKey ? { adminKey: cfg.adminKey } : {}),
+  // Solo fuera de producción: el recorrido de e2e hace cientos de peticiones por minuto y no debe chocar con el límite por persona.
+  ...(process.env.NODE_ENV !== "production" && Number(process.env.AHU_E2E_RATE_LIMIT_USER) > 0 ? { rateLimits: { user: { limit: Number(process.env.AHU_E2E_RATE_LIMIT_USER), windowMs: 60_000 } } } : {}),
 });
 
 const here = dirname(fileURLToPath(import.meta.url));
