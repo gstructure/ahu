@@ -1,7 +1,7 @@
 import { FLAGS } from "@ahu/shared";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { createDemoProvider } from "../../../api/src/llm.ts";
+import { createDemoProvider, createFallbackProvider } from "../../../api/src/llm.ts";
 import { registerAppRoutes } from "../../../api/src/routes.ts";
 import { schema, type Db } from "../../../api/src/db.ts";
 import { MiniApp } from "./mini-app";
@@ -48,7 +48,7 @@ async function boot(): Promise<Preview> {
   app.get("/meta", async () => ({ demoContent: true, preview: true, flags: { ...FLAGS }, coachRelay: !!RELAY_URL }));
   app.get("/me", async () => ({ id: u!.id, email: EMAIL }));
   // Mismo conjunto de rutas del servidor real, con el coach guionado (demostración) y la revisión disponible cualquier día.
-  registerAppRoutes(app as never, { db, now: () => new Date(), allowDemo: true, reviewAnyDay: () => testModeOn(), llm: RELAY_URL ? createRemoteProvider(RELAY_URL) : createDemoProvider(), log: (event, data) => console.error("vista previa:", event, data ?? "") });
+  registerAppRoutes(app as never, { db, now: () => new Date(), allowDemo: true, reviewAnyDay: () => testModeOn(), llm: RELAY_URL ? createFallbackProvider(createRemoteProvider(RELAY_URL), createDemoProvider()) : createDemoProvider(), log: (event, data) => console.error("vista previa:", event, data ?? "") });
   // Para depurar desde la consola del navegador: await __ahuPreview.inject("GET", "/progress")
   (globalThis as { __ahuPreview?: unknown }).__ahuPreview = { inject: (m: string, url: string, body?: unknown) => app.inject(m, url, { body, userId: u!.id }) };
   return { app, userId: u!.id };

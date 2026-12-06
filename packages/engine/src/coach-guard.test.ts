@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guardTurn, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates } from "./coach-guard";
+import { classifySoreness, guardTurn, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates } from "./coach-guard";
 
 const ctx = { currentDays: 3 as const, currentMinutes: 30 as const, knownSourceIds: ["AHU-E01", "AHU-E04"] };
 const turn = (over: Record<string, unknown> = {}) => ({
@@ -249,4 +249,13 @@ describe("v6 · guardias nuevas (anexo 17b §9): emoción simulada, etiqueta de 
   it("las pistas de reparación existen para las tres", () => {
     expect(repairHint(["simulated_emotion", "trait_label", "out_of_domain"])).toMatch(/lo que sientes[\s\S]*etiquetes[\s\S]*infancia/);
   });
+});
+
+describe("v7.2: agujetas normales frente a dolor con alarma", () => {
+  for (const t of ["me duelen las piernas", "estoy adolorido", "tengo agujetas", "me duelen los brazos por entrenar ayer"])
+    it(`normal: «${t}»`, () => expect(classifySoreness(t)).toBe("normal"));
+  for (const t of ["me duelen las piernas y siento un pinchazo", "estoy adolorido, no puedo mover el brazo", "tengo agujetas hace cuatro días y no cede", "me duelen las piernas y el pecho", "me duelen los brazos y están hinchados"])
+    it(`alarma: «${t}»`, () => expect(classifySoreness(t)).toBe("alarm"));
+  for (const t of ["hola", "¿qué significa agujetas?", "no me duele nada", "me duele la cabeza"])
+    it(`no es dolor muscular: «${t}»`, () => expect(classifySoreness(t)).toBeNull());
 });

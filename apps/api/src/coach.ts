@@ -5,12 +5,12 @@ import {
   COACH_CONSENT, COACH_INTRO, COACH_PROMPT_VERSION, DISCLAIMER, HELP_RESOURCES, buildSystemPrompt, resourcesFor, safetyText,
   type CoachPromptContext,
 } from "@ahu/content";
-import { ENERGY, countReturns, pickGreeting, greetingQuestion, localDay, energyEligibility, energyPlan, RULES_VERSION, detectsBelief, guardTurn, matchCards, matchDish, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
+import { ENERGY, countReturns, pickGreeting, greetingQuestion, localDay, energyEligibility, energyPlan, RULES_VERSION, detectsBelief, classifySoreness, guardTurn, matchCards, matchDish, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
 import { NUTRITION_DISHES, cardById } from "@ahu/content";
 import { AssessmentSchema, type Assessment, type CoachAction, type CoachTurn } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
 import { energyInputFor } from "./energy.ts";
-import type { LlmMessage, LlmProvider } from "./llm.ts";
+import type { LlmMessage, LlmProvider, RelayFailCode } from "./llm.ts";
 import { plateCard, resolveFood } from "./nutrition.ts";
 import { greetingMemory, todayState } from "./today.ts";
 import { recordDays } from "./records.ts";
@@ -232,6 +232,20 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
     return { kind: b.kind, accepted: await hasConsent(db, uid, b.kind) };
   });
 
+  // ---------------- diagnóstico del coach (/admin; el guardia de /admin/* está en app.ts) ----------------
+  app.get("/admin/coach-health", async () => {
+    const fails = await db.select({ props: schema.events.props, at: schema.events.createdAt }).from(schema.events).where(eq(schema.events.name, "coach_relay_failed")).orderBy(desc(schema.events.createdAt));
+    const day0 = startOfLocalDay(now());
+    const last = fails[0];
+    const [lastReal] = await db.select({ at: coachUsage.createdAt }).from(coachUsage).where(and(eq(coachUsage.outcome, "ok"), ne(coachUsage.modelId, "demo-scripted"))).orderBy(desc(coachUsage.createdAt)).limit(1);
+    return {
+      mode: llm?.kind === "bedrock" ? "real" : llm ? "muestra" : "apagado",
+      fallbackToday: fails.filter((f) => f.at >= day0).length,
+      lastRealAt: lastReal?.at ?? null,
+      lastError: last ? { code: (last.props as { code?: string }).code ?? "other", at: last.at } : null,
+    };
+  });
+
   // ---------------- el turno ----------------
   app.post("/coach/message", async (req, reply) => {
     const { text } = z.object({ text: z.string().trim().min(1).max(1500) }).parse(req.body);
@@ -246,12 +260,28 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
       return { kind: "safety", level: risk.level, mode: risk.mode, text: risk.message?.text ?? "", resources: risk.resources, disclaimer: risk.disclaimer, demo };
     }
     // 2) Dolor al entrenar: se detiene la recomendación afectada y se orienta. Tampoco se guarda ni se pasa al modelo.
-    if (mentionsTrainingPain(text)) {
+    // Agujetas fuera de una sesión abierta (sin alarma) son la molestia normal de las primeras semanas: se contestan abajo, no con el protocolo.
+    const sore = classifySoreness(text);
+    const today0 = sore ? await todayState(db, uid, now(), anyDayNow()) : null;
+    const inSession = today0?.input.openSession === true;
+    const normalSoreness = sore === "normal" && !inSession;
+    if (!normalSoreness && (sore === "alarm" || mentionsTrainingPain(text))) {
       return { kind: "safety", level: "training_pain", mode: risk.mode, text: safetyText("training_pain").text, resources: [HELP_RESOURCES.ecu911], disclaimer: DISCLAIMER, demo };
     }
     // 3) En modo de acompañamiento (D10 vigente) el modelo no interviene: respuesta fija, sin propuestas ni ajustes.
     if (risk.mode !== "standard") {
       return { kind: "paused", mode: risk.mode, text: safetyText("paused_mode").text, resources: risk.mode === "support_only" ? resourcesFor("support") : [], disclaimer: risk.mode === "support_only" ? DISCLAIMER : null, demo };
+    }
+
+    // 3a) Agujetas normales (determinista, sin modelo): qué es, qué toca hoy y dos salidas. El mensaje se guarda como cualquier turno.
+    if (normalSoreness && today0) {
+      const answer = `Lo que describes se llama agujetas y es normal en las primeras semanas: el músculo se está acostumbrando. ${today0.line} Si hoy prefieres algo más suave, está la versión corta, o descansas y sigues mañana; las dos cuentan.`;
+      const t = now();
+      await db.insert(coachMessages).values([
+        { userId: uid, role: "user", text, createdAt: t },
+        { userId: uid, role: "coach", text: answer, route: "scenario", scenario: "E", createdAt: new Date(t.getTime() + 1) },
+      ]);
+      return { kind: "reply", route: "scenario", scenario: "E", intervention: "PRA", text: answer, proposal: null, memoryCandidates: [], sourceIds: [], mode: "standard", demo, plateCard: null, plateHint: null, action: GO_BUTTONS.hoy, knowledgeCard: null };
     }
 
     // 3b) Límite diario de mensajes al modelo (control de costo). La seguridad (arriba) nunca se limita.
@@ -282,15 +312,17 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
 
     // 5) Modelo → guardias; una segunda oportunidad con una pista de corrección; si no, no se simula nada.
     const t0 = Date.now(); let inTok = 0; let outTok = 0; let outcome: "ok" | "repaired" | "invalid" | "error" = "ok";
-    let turn: CoachTurn | null = null;
+    let turn: CoachTurn | null = null; let fellBack: RelayFailCode | null = null;
     try {
       let res = await llm.complete({ system, messages, maxTokens: 700 }, AbortSignal.timeout(LLM_TIMEOUT_MS));
+      if (res.fallback) { fellBack = res.fallback; log("coach_relay_failed", { code: res.fallback }); }
       inTok += res.usage.inputTokens ?? 0; outTok += res.usage.outputTokens ?? 0;
       let g = guardTurn(res.output, ctx.guard);
       if (!g.ok) {
         outcome = "repaired";
         const again: LlmMessage[] = [...messages, { role: "assistant", text: JSON.stringify(res.output ?? {}).slice(0, 1500) }, { role: "user", text: repairHint(g.reasons) + (g.detail ? ` (campos con problema: ${g.detail})` : "") }];
         res = await llm.complete({ system, messages: again, maxTokens: 700 }, AbortSignal.timeout(LLM_TIMEOUT_MS));
+        if (res.fallback && !fellBack) { fellBack = res.fallback; log("coach_relay_failed", { code: res.fallback }); }
         inTok += res.usage.inputTokens ?? 0; outTok += res.usage.outputTokens ?? 0;
         g = guardTurn(res.output, ctx.guard);
       }
@@ -298,7 +330,8 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
     } catch (e) {
       outcome = "error"; log("coach_llm_failed", { error: e instanceof Error ? e.name : "unknown" });
     }
-    await db.insert(coachUsage).values({ userId: uid, modelId: llm.modelId, promptVersion: COACH_PROMPT_VERSION, inputTokens: inTok, outputTokens: outTok, latencyMs: Date.now() - t0, outcome }).catch(() => undefined);
+    if (fellBack) await track(db, uid, "coach_relay_failed", { code: fellBack });
+    await db.insert(coachUsage).values({ userId: uid, modelId: fellBack ? "demo-scripted" : llm.modelId, promptVersion: COACH_PROMPT_VERSION, inputTokens: inTok, outputTokens: outTok, latencyMs: Date.now() - t0, outcome }).catch(() => undefined);
 
     // Sin respuesta válida: se dice la verdad. Nada se guarda y las funciones deterministas siguen disponibles.
     if (!turn) return reply.code(503).send({ error: "COACH_UNAVAILABLE", text: "El coach no respondió bien esta vez. Tu entrenamiento y tu historial siguen disponibles. Puedes volver a intentarlo.", demo });

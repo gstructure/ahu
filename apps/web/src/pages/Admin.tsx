@@ -23,6 +23,7 @@ export default function Admin() {
   const [key, setKey] = useState(""); const [authed, setAuthed] = useState(false); const [err, setErr] = useState("");
   const [alfa, setAlfa] = useState<Alfa | null>(null); const [rows, setRows] = useState<Overview[]>([]); const [reports, setReports] = useState<Report[]>([]); const [prot, setProt] = useState<Prot[]>([]);
   const [missing, setMissing] = useState<{ name: string; people: number; lastAt: string }[]>([]);
+  const [coach, setCoach] = useState<{ mode: "real" | "muestra" | "apagado"; fallbackToday: number; lastRealAt: string | null; lastError: { code: string; at: string } | null } | null>(null);
   const [sheets, setSheets] = useState<(ExerciseSheet & { approved: boolean })[]>([]);
   const [emails, setEmails] = useState(""); const [cohort, setCohort] = useState(""); const [msg, setMsg] = useState("");
 
@@ -30,6 +31,7 @@ export default function Admin() {
     try {
       const [a, o, r, p] = await Promise.all([adminApi<Alfa>(k, "/admin/alfa"), adminApi<Overview[]>(k, "/admin/overview"), adminApi<Report[]>(k, "/admin/reports?status=open"), adminApi<Prot[]>(k, "/admin/protection")]);
       adminApi<typeof missing>(k, "/admin/missing-items").then(setMissing).catch(() => setMissing([]));
+      adminApi<NonNullable<typeof coach>>(k, "/admin/coach-health").then(setCoach).catch(() => setCoach(null));
       adminApi<typeof sheets>(k, "/admin/exercise-sheets").then(setSheets).catch(() => setSheets([]));
       setAlfa(a); setRows(o); setReports(r); setProt(p); setAuthed(true); setErr("");
     } catch { setAuthed(false); setErr("No pudimos entrar. Revisa la clave."); }
@@ -77,6 +79,14 @@ export default function Admin() {
         {alfa && (() => { const c = (alfa as unknown as { coachCost?: { assumption: string; totalUsd: number; dailyCap: number; perUser: { user: string; calls: number; usd: number }[] } }).coachCost; if (!c) return null;
           return <div data-testid="coach-cost"><p className="label">Costo del coach</p><div className="stat"><span>Total estimado</span><span>USD {c.totalUsd.toFixed(3).replace(".", ",")}</span></div><div className="stat"><span>Límite diario por persona</span><span>{c.dailyCap} mensajes</span></div>
             {c.perUser.map((u) => <div key={u.user} className="stat"><span>{u.user}</span><span>{u.calls} llamadas · USD {u.usd.toFixed(3).replace(".", ",")}</span></div>)}<p className="hint">{c.assumption}</p></div>; })()}
+        {coach && (
+          <div data-testid="coach-health"><p className="label">Coach</p>
+            <div className="stat"><span>Qué coach usa</span><span>{coach.mode === "real" ? "El real (modelo de IA)" : coach.mode === "muestra" ? "El de muestra" : "Apagado"}</span></div>
+            <div className="stat"><span>Turnos de hoy con el coach de muestra por un fallo</span><span>{coach.fallbackToday}</span></div>
+            <div className="stat"><span>Última respuesta del coach real</span><span>{coach.lastRealAt ? new Date(coach.lastRealAt).toLocaleString("es-EC") : "ninguna todavía"}</span></div>
+            <div className="stat"><span>Último error del relevo</span><span>{coach.lastError ? `${coach.lastError.code} · ${new Date(coach.lastError.at).toLocaleString("es-EC")}` : "ninguno"}</span></div>
+          </div>
+        )}
         <div data-testid="missing-items"><p className="label">Partes que la gente no encontró</p>
           {missing.length === 0 ? <p className="hint">Todavía nadie ha pedido una parte que no tengamos.</p> : missing.map((m) => <div key={m.name} className="stat"><span>{m.name}</span><span>{m.people} {m.people === 1 ? "persona" : "personas"}</span></div>)}</div>
         {alfa && (() => { const ins = (alfa as unknown as { install?: { promptShown: number; accepted: number; standaloneOpens: number; standalonePeople: number } }).install; if (!ins) return null;

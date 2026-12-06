@@ -8,7 +8,7 @@ import { setFlags, parseFlags } from "@ahu/shared";
 import { buildApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { closePgDb, createPgDb } from "./db.ts";
-import { createBedrockProvider, createDemoProvider } from "./llm.ts";
+import { createBedrockProvider, createDemoProvider, createFallbackProvider } from "./llm.ts";
 import { createSesMailer } from "./mailer.ts";
 
 setFlags(parseFlags(process.env.AHU_FLAGS)); // banderas de funciones: se cambian con la variable AHU_FLAGS, sin tocar el código
@@ -21,9 +21,9 @@ const mailer = createSesMailer({ client: new SESv2Client({ region: cfg.awsRegion
 
 // Coach: Claude en Amazon Bedrock (credenciales del rol de la tarea). Sin AHU_COACH_MODEL_ID queda deshabilitado.
 // En modo demo (prohibido en producción) y sin modelo configurado, se usa el proveedor guionado, que la interfaz declara.
-const llm = cfg.coachModelId
-  ? createBedrockProvider({ client: new BedrockRuntimeClient({ region: cfg.bedrockRegion }), modelId: cfg.coachModelId })
-  : cfg.allowDemo ? createDemoProvider() : null;
+const real = cfg.coachModelId ? createBedrockProvider({ client: new BedrockRuntimeClient({ region: cfg.bedrockRegion }), modelId: cfg.coachModelId }) : null;
+// Con el modo demostración permitido (nunca en producción), si el modelo real falla el turno lo contesta el coach de muestra.
+const llm = real ? (cfg.allowDemo ? createFallbackProvider(real, createDemoProvider()) : real) : cfg.allowDemo ? createDemoProvider() : null;
 
 // La API vive bajo /api y la web se sirve desde el mismo origen (sin CORS).
 const app = buildApp({

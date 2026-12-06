@@ -45,6 +45,8 @@ export const EVENT_SCHEMAS = {
   offer_viewed: z.object({ price: z.enum(["4.99", "9.99", "14.99"]).optional() }).strict(),
   offer_interest_clicked: z.object({ price: z.enum(["4.99", "9.99", "14.99"]).optional() }).strict(),
   offer_dismissed: z.object({ reason: z.enum(["price", "not_now", "unclear", "other"]).optional() }).strict(),
+  // El relevo del coach falló y ese turno lo contestó el coach de muestra. Solo el código del fallo; nada del mensaje.
+  coach_relay_failed: z.object({ code: z.enum(["timeout", "network", "http_4xx", "http_5xx", "empty", "other"]) }).strict(),
   coach_proposal_failed: z.object({ reason: z.enum(["stale", "not_applicable"]) }).strict(),
 } as const;
 export type EventName = keyof typeof EVENT_SCHEMAS;
