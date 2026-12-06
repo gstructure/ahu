@@ -20,7 +20,7 @@ page.on("pageerror", (e) => errors.push(String(e)));
 let expect404 = false; // el panel responde 404 a una clave equivocada a propósito (no revela que existe)
 let expectOffline = false; // «sin conexión» a propósito: el navegador avisa que no pudo cargar
 let expect403 = false; // el servidor rechaza a propósito elegir Macros/Calorías bajo D10
-page.on("console", (m) => { if (m.type() === "error" && !(expect404 && /404/.test(m.text())) && !(expect403 && /403/.test(m.text())) && !(expectOffline && /ERR_INTERNET_DISCONNECTED/.test(m.text()))) errors.push(m.text()); });
+page.on("console", (m) => { if (m.type() === "error" && !(expect404 && /404/.test(m.text())) && !(expect403 && /403/.test(m.text())) && !(expectOffline && /ERR_INTERNET_DISCONNECTED|ERR_FAILED/.test(m.text()))) errors.push(m.text()); });
 const throttled = [];
 page.on("response", (r) => { if (r.status() === 429) throttled.push(r.url().replace(/^.*\/api/, "")); });
 const choose = (t) => page.locator("label.choice", { hasText: t }).first().click();
@@ -318,14 +318,15 @@ await page.locator(".bubble.coach").first().waitFor();
 ok("coach: un atajo se envía como mensaje y los atajos desaparecen al empezar", (await page.getByTestId("atajos").count()) === 0 && await page.locator(".bubble.user", { hasText: "Comí fuera de lo normal" }).isVisible());
 
 // v7.2: si el envío falla (sin conexión), el mensaje de la persona NO desaparece: se queda con «No se envió · Reintentar» y el reintento lo reenvía.
-await page.route("**/coach/message", (r) => r.abort());
+expectOffline = true; await page.route("**/coach/message", (r) => r.abort());
 await page.getByLabel("Escribe tu mensaje").fill("Hola, ¿qué toca mañana?");
 await page.getByRole("button", { name: "Enviar" }).click();
 await page.getByTestId("no-enviado").waitFor();
 ok("v7.2 coach: con el envío caído el mensaje se queda en la conversación con «No se envió · Reintentar»", await page.locator(".bubble.user", { hasText: "Hola, ¿qué toca mañana?" }).isVisible() && /No se envió/.test(await page.getByTestId("no-enviado").innerText()));
-await page.unroute("**/coach/message");
+await page.unroute("**/coach/message"); expectOffline = false;
 await page.getByTestId("reintentar").click();
 await page.getByTestId("no-enviado").waitFor({ state: "detached" });
+await page.waitForFunction(() => document.querySelectorAll(".bubble.coach").length >= 2);
 ok("v7.2 coach: «Reintentar» reenvía el mismo mensaje (una sola burbuja) y llega la respuesta", (await page.locator(".bubble.user", { hasText: "Hola, ¿qué toca mañana?" }).count()) === 1 && (await page.locator(".bubble.coach").count()) >= 2);
 
 await page.getByLabel("Escribe tu mensaje").fill("La próxima semana solo puedo martes y jueves");
