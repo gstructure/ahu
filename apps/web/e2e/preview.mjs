@@ -153,7 +153,9 @@ if (!isSunday) {
 }
 await page.evaluate(() => { location.hash = "#/yo/acerca"; });
 await page.getByTestId("modo-prueba").locator("input").check();
+await page.waitForLoadState("networkidle");
 await page.evaluate(() => { location.hash = "#/revision"; });
+await page.reload(); // el modo de prueba se lee al arrancar: así la revisión nunca usa una respuesta guardada de antes
 await page.getByText("Veamos la semana completa, incluido el fin de semana.").waitFor();
 await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "¿Qué te funcionó?" }).waitFor();
