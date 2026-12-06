@@ -391,6 +391,7 @@ ok("v7.1: un usuario nuevo entra a Comer y ve la pantalla nueva, sin «PASO 1 DE
 await page.evaluate(() => window.scrollTo(0, 0)); await shot("16a-comer-primera-vez");
 await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
 await page.getByTestId("aprende-plato").waitFor();
+await page.getByRole("group", { name: "Cómo mirar tu plato" }).waitFor();
 ok("Aprende a armar tu plato: «¿Cómo armar un plato?» abre «Tu plato, con tu mano», nunca «Paso 1 de 3»", await page.getByRole("heading", { level: 1, name: "Tu plato, con tu mano" }).isVisible() && !/Paso \d de 3|PASO \d DE 3/i.test(await page.locator("main").innerText()));
 ok("Aprende a armar tu plato: píldora Mano · Macros · Calorías y cuatro partes (Palma, Puño, Mano abierta, Pulgar)", (await page.getByRole("group", { name: "Cómo mirar tu plato" }).getByRole("button").count()) === 3 && (await page.getByRole("group", { name: "Partes del plato" }).getByRole("button").count()) === 4);
 await shot("16c-aprende");
@@ -843,7 +844,7 @@ ok("D10: se puede guardar el plato, sin cifras", await noNumbers());
 // D10: al repasar la guía solo hay Mano; no existen las pestañas Macros ni Calorías
 await page.getByRole("button", { name: "Listo" }).click();
 await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
-await page.getByTestId("aprende-plato").waitFor();
+await page.getByTestId("aprende-plato").waitFor(); await page.waitForLoadState("networkidle"); await page.waitForTimeout(500);
 ok("D10: «Tu plato, con tu mano» solo muestra Mano (sin Macros ni Calorías) y ninguna cifra", (await page.getByRole("button", { name: /^(Macros|Calorías)$/ }).count()) === 0 && await noNumbers());
 await page.getByRole("button", { name: "Volver" }).click(); await page.getByTestId("comer-home").waitFor();
 await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { level: 1, name: "Tu moai" }).waitFor();

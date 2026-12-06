@@ -19,7 +19,7 @@ export default function AprendePlato({ onBack }: { onBack: () => void }) {
   const profile = useFoodProfile();
   const [tab, setTab] = useState<Tab>("mano");
   const [part, setPart] = useState<Part>("pro");
-  const onlyHand = profile.data?.protected ?? false;
+  const onlyHand = profile.data?.protected ?? true; // hasta saber si hay protección, solo la mano (nunca se muestra Macros/Calorías por un instante)
   const t: Tab = onlyHand ? "mano" : tab;
   const lab = (k: Part) => t === "mano" ? P[k].mano : t === "macros" ? P[k].macros : P[k].kcal;
   const op = (k: Part) => (part === k ? 1 : 0.35);
