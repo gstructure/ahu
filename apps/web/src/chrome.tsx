@@ -15,7 +15,7 @@ export function Icon({ name }: { name: "hoy" | "comer" | "coach" | "yo" }) {
 }
 
 /** Pantallas guiadas y de una sola tarea: sin barra inferior. */
-const NO_NAV = ["/onboarding", "/sesion", "/propuesta", "/primera-semana", "/entrar", "/admin", "/comer/armar", "/yo/medidas"];
+const NO_NAV = ["/onboarding", "/sesion", "/propuesta", "/primera-semana", "/entrar", "/admin", "/comer/armar", "/comer/plato", "/yo/medidas"];
 export const showNav = (path: string) => !NO_NAV.some((p) => path === p || path.startsWith(`${p}/`));
 
 export function BottomNav() {

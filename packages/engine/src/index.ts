@@ -13,5 +13,6 @@ export * from "./knowledge";
 export * from "./energy";
 export * from "./life-events";
 export * from "./parts";
+export * from "./plate-hands";
 export * from "./session-close";
 export * from "./next-action";

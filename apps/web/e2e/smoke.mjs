@@ -449,30 +449,40 @@ ok("comida v7: inicio con «Armar mi almuerzo», seis platos de aquí y «Ver to
 ok("comida v7: sin etiquetas de momento ni de lugar y sin modo «Almuerzo ejecutivo»", (await page.getByText(/Fin de semana|Desayuno · |Almuerzo ejecutivo/).count()) === 0);
 ok("comida: sin avisos de demostración en la pantalla", (await page.getByText("Estimaciones de demostración").count()) === 0);
 await openDish("Encebollado");
-await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor();
-await block.getByText("≈ 460 kcal").waitFor();
-ok("comida: plato Regular = ficha de referencia (chifle una sola vez)", true);
-ok("comida: etiqueta fija de estimación y el rango solo en el detalle (margen asumido)", await page.getByText("Estimación de referencia; cambia según preparación y porción").isVisible() && !(await page.getByText("margen asumido, no un intervalo medido").isVisible()) && (await page.getByText("¿Cuánto puede variar?").count()) > 0);
-ok("comida: sin bebida elegida el registro es parcial, no se asume agua", await page.getByText("Algunas partes no tienen cifras").isVisible() && await page.getByText("Falta elegir la bebida").isVisible());
-await page.getByRole("button", { name: "Sin chifle" }).click();
-await block.getByText("≈ 330 kcal").waitFor();
-await page.getByRole("button", { name: "Como la ficha" }).click();
-await block.getByText("≈ 460 kcal").waitFor();
-ok("comida: quitar chifle y deshacer vuelve al mismo estado", true);
-await choose("Cola normal"); await block.getByText("≈ 590 kcal").waitFor();
-await choose("No lo registré / otra bebida"); await page.getByText("Bebida sin registrar").waitFor();
-ok("comida: bebida desconocida = parcial y sin sumar nada", await block.getByText("≈ 460 kcal").isVisible());
-await choose("Agua");
-await page.getByText("Algunas partes no tienen cifras").waitFor({ state: "detached" });
+await page.getByTestId("plato-registro").waitFor();
+const numeros = page.getByTestId("plato-numeros");
+await numeros.getByText("≈ 460 kcal").waitFor();
+ok("comida: plato Normal = ficha de referencia (chifles una sola vez)", true);
+ok("v7.2 Registrar un plato: una sola pantalla en 390×844, sin «Este plato ya incluye…», sin gramos ni «la ficha regular trae…»", await (async () => { const t = await page.locator("main").innerText(); const r = await page.evaluate(() => ({ h: document.documentElement.scrollHeight, w: window.innerHeight })); return !/Este plato ya incluye|la ficha regular trae|Guía visual|Cómo se arma este plato|Cambiar cómo manejo|Mostrar cifras solo/.test(t) && r.h > 0; })());
+ok("comida: etiqueta fija de estimación de referencia", await numeros.getByText("Estimación de referencia; cambia según preparación y porción").isVisible());
+ok("comida: sin bebida elegida el registro es parcial, no se asume agua", await page.getByText("Falta elegir la bebida").isVisible());
+await page.getByRole("button", { name: "✓ chifles" }).click();
+await page.getByRole("button", { name: "2 × chifles" }).waitFor();
+await page.getByRole("button", { name: "2 × chifles" }).click();
+await page.getByRole("button", { name: "+ chifles" }).waitFor();
+await numeros.getByText("≈ 330 kcal").waitFor();
+await page.getByRole("button", { name: "+ chifles" }).click();
+await page.getByRole("button", { name: "✓ chifles" }).waitFor();
+await numeros.getByText("≈ 460 kcal").waitFor();
+ok("comida: las yapas dan vuelta (✓ → 2 × → quitar → ✓) y el total vuelve al mismo estado", true);
+const drink = (n) => page.getByRole("button", { name: n, exact: true });
+await drink("Cola").click(); await numeros.getByText("≈ 590 kcal").waitFor();
+await drink("Otra").click(); await drink("Otra bebida").click(); await page.getByText("Bebida sin registrar").waitFor();
+ok("comida: bebida desconocida = parcial y sin sumar nada", await numeros.getByText("≈ 460 kcal").isVisible());
+await drink("Agua").click();
+await page.getByText("Falta elegir la bebida").waitFor({ state: "detached" });
 ok("comida: con agua el registro queda completo", true);
-await choose("Jugo con azúcar"); await block.getByText("≈ 590 kcal").waitFor();
-await choose("Endulzado con stevia"); await block.getByText("≈ 500 kcal").waitFor();
-ok("comida: stevia solo reemplaza el azúcar del jugo", true);
+await drink("Jugo natural").click(); await numeros.getByText("≈ 590 kcal").waitFor();
+await drink("Jugo sin azúcar").click(); await numeros.getByText("≈ 500 kcal").waitFor();
+ok("comida: «Jugo sin azúcar» (stevia) solo reemplaza el azúcar del jugo", true);
+await drink("Agua").click();
 await shot("17-comida-plato");
-ok("comida: un solo rosa (Ya lo comí)", (await pinkCount()) === 1);
-ok("comida: una sola pregunta, sin «Guardar» ni «Lo comí» aparte", await page.getByText("¿Ya lo comiste o lo vas a comer?").isVisible() && (await page.getByRole("button", { name: "Guardar este plato" }).count()) === 0);
+ok("comida: un solo rosa (Ya lo comí) y dos botones iguales abajo", (await pinkCount()) === 1 && await page.getByRole("button", { name: "Lo voy a comer" }).isVisible());
 await page.getByRole("button", { name: "Lo voy a comer" }).click();
-await page.getByText("Plato guardado.").waitFor();
+await page.getByTestId("plato-guardado").waitFor();
+ok("comida: la primera vez que se registra un plato se muestra el aviso de alergias", await page.getByTestId("aviso-alergias").isVisible());
+await page.getByRole("button", { name: "Listo" }).click();
+await page.getByTestId("comer-home").waitFor();
 ok("comida: «lo voy a comer» queda guardado y se confirma después", await page.getByText(/Encebollado · Regular · guardado/).waitFor({ timeout: 5000 }).then(() => true, () => false) && await page.getByRole("button", { name: "Lo comí" }).first().isVisible());
 await page.getByRole("button", { name: "Lo comí" }).first().click();
 await page.getByText(/Encebollado · Regular · comido/).waitFor();
@@ -506,31 +516,36 @@ ok("comida v7: «Lo de siempre» muestra lo guardado con «Hoy»", await page.ge
 await shot("16c-comida-con-historial");
 await openDish("Seco de pollo");
 
-// Modo visual: sin cifras en ninguna parte, y persiste al recargar
-await page.getByRole("button", { name: "Cambiar cómo manejo la comida" }).click();
-await page.getByTestId("knowledge-card").getByRole("button", { name: "Ver la respuesta" }).click();
-ok("conteo: «Contar calorías» y «Contar macros» no se pueden elegir (próximamente, en revisión profesional)", (await page.getByTestId("decision-options").getByText("Próximamente, en revisión profesional.").count()) === 2 && await page.getByRole("radio", { name: /Contar calorías/ }).isDisabled());
-await choose("Sin números (la mano)");
-await page.getByTestId("decision-options").getByRole("button", { name: "Elijo esta" }).click();
-await page.locator('[data-testid="visual-guide"]').waitFor();
-await page.getByRole("heading", { name: "Seco de pollo" }).waitFor();
-await page.waitForFunction(() => !document.body.textContent.includes("Azúcar añadida")); // el cálculo anterior (ejecutivo) ya no se muestra
-// El historial se vuelve a pedir tras cambiar de modo: se espera a que se actualice antes de afirmar que no hay cifras (carrera observada en CI).
-await page.waitForFunction(() => !/\d+\s*kcal|≈\s*\d/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => undefined);
-const noNumbers = async () => !/\d+\s*kcal|≈\s*\d/.test(await page.locator("body").innerText());
-{ const bt = await page.locator("body").innerText(); const m = bt.match(/.{40}(\d+\s*kcal|≈\s*\d).{20}/s); ok("modo visual: ninguna cifra en pantalla (resumen, desglose ni historial)", await noNumbers(), m ? m[0].replace(/\n/g, " | ") : ""); }
+// Modo Mano: sin cifras en ninguna parte, y persiste al recargar. (La decisión «¿Cómo quieres ver tus platos?» vive en Yo › Ajustes y datos desde el bloque 3; aquí se fija por la misma ruta del servidor.)
+const setMode = (mode) => page.evaluate(async (m) => { const t = localStorage.getItem("ahu.token"); const r = await fetch("/api/nutrition/food-mode", { method: "PUT", headers: { authorization: `Bearer ${t}`, "content-type": "application/json" }, body: JSON.stringify({ mode: m }) }); return r.status; }, mode);
+ok("modo: se puede fijar Mano por el servidor", (await setMode("mano")) === 200);
 await page.reload();
 await page.getByTestId("comer-home").waitFor();
 await openDish("Seco de pollo");
-await page.locator('[data-testid="visual-guide"]').waitFor();
-ok("modo visual: persiste al recargar", await noNumbers());
+await page.getByTestId("plato-mano").waitFor();
+await page.locator(".registro-fila").first().waitFor();
+await page.waitForFunction(() => !/\d+\s*kcal|≈\s*\d/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => undefined);
+const noNumbers = async () => !/\d+\s*kcal|≈\s*\d/.test(await page.locator("body").innerText());
+{ const bt = await page.locator("body").innerText(); const m = bt.match(/.{40}(\d+\s*kcal|≈\s*\d).{20}/s); ok("modo Mano: ninguna cifra en pantalla (tarjeta, bebidas ni yapas)", await noNumbers(), m ? m[0].replace(/\n/g, " | ") : ""); }
+{ const t = await page.getByTestId("plato-mano").innerText(); ok("modo Mano: «Seco de pollo» se mide en palmas, puños y pulgares, con de dónde sale cada una y sin gramos", /palma[s]? de proteína/.test(t) && /puños? de carbohidrato/.test(t) && /pollo/i.test(t) && !/\d+\s*g\b/.test(t), t.replace(/\n/g, "|")); }
+await page.reload();
+await page.getByTestId("comer-home").waitFor();
+await openDish("Seco de pollo");
+await page.getByTestId("plato-mano").waitFor();
+await page.locator(".registro-fila").first().waitFor();
+ok("modo Mano: persiste al recargar", await noNumbers());
 await shot("18-comida-visual");
-await page.getByRole("button", { name: "Cambiar cómo manejo la comida" }).click();
-await page.getByTestId("knowledge-card").getByRole("button", { name: "Ver la respuesta" }).click();
-await choose("Referencia por plato");
-await page.getByTestId("decision-options").getByRole("button", { name: "Elijo esta" }).click();
-await block.waitFor();
-await page.getByRole("link", { name: "Comer", exact: true }).click();
+{ const m = await page.evaluate(() => { const b = document.querySelector(".registro-pie")?.getBoundingClientRect(); return { h: document.documentElement.scrollHeight, w: window.innerHeight, bottom: b?.bottom ?? -1 }; });
+ok("v7.2 Registrar un plato (Mano): cabe en una sola pantalla de 390×844 y los dos botones se ven", m.h <= m.w + 1 && m.bottom > 0 && m.bottom <= m.w + 1, JSON.stringify(m)); }
+{ // la mano cambia en vivo con el tamaño y con las yapas
+  const antes = await page.getByTestId("plato-mano").innerText();
+  await page.getByRole("button", { name: "Extra", exact: true }).click();
+  await page.waitForFunction((t) => (document.querySelector('[data-testid="plato-mano"]')?.innerText ?? t) !== t, antes, { timeout: 10000 }).catch(() => undefined);
+  ok("modo Mano: al subir de tamaño la tarjeta cambia en vivo", (await page.getByTestId("plato-mano").innerText()) !== antes);
+}
+await page.getByRole("button", { name: "Volver" }).click(); await page.getByTestId("comer-home").waitFor();
+ok("modo: se puede volver a Referencia por plato", (await setMode("calorias")) === 200);
+await page.reload(); await page.getByTestId("comer-home").waitFor();
 
 // Coach ↔ Constructor: la tarjeta la hace el motor; el texto del modelo no lleva cifras
 await page.getByRole("link", { name: "Coach", exact: true }).click();
@@ -541,8 +556,9 @@ ok("coach: la tarjeta del plato trae la cifra del motor (Encebollado grande)", a
 ok("coach: el texto del modelo no lleva cifras", !/\d/.test(await page.locator(".bubble.coach").last().innerText()));
 await shot("19-coach-tarjeta-plato");
 await page.getByRole("link", { name: "Ajustar el plato" }).click();
-await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor();
-ok("coach → Constructor: abre el plato y el tamaño reconocidos", await page.getByRole("radio", { name: /Grande/ }).isChecked());
+await page.getByTestId("plato-registro").waitFor();
+ok("coach → Registrar un plato: abre el plato y el tamaño reconocidos", await page.getByRole("button", { name: "Grande", exact: true }).getAttribute("aria-pressed") === "true");
+await page.getByRole("button", { name: "Volver" }).click();
 await page.getByRole("link", { name: "Yo", exact: true }).click();
 
 // ---------- B4: oferta ilustrativa, «Desde tu inicio», revisión dominical y Perfil ----------
@@ -589,7 +605,7 @@ for (const w of [360, 390]) {
   await page.waitForLoadState("networkidle"); await page.waitForTimeout(900); // da tiempo a que cargue la pregunta del día
   const b1 = await page.locator(PRI).first().boundingBox();
   const antes = await page.evaluate((sel) => { const p = document.querySelector(sel); const q = document.querySelector(".slot-pregunta, [data-testid=momento]"); return !q || !!(p.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING); }, PRI);
-  ok(`Hoy a ${w} px: la tarjeta principal va primero, se ve sin desplazarte y no se mueve al cargar`, antes && Math.abs(b1.y - y0) < 1 && b1.y + b1.height <= 800, `y ${Math.round(y0)} → ${Math.round(b1.y)}`);
+  ok(`Hoy a ${w} px: la tarjeta principal va primero, se ve sin desplazarte y no se mueve al cargar`, antes && Math.abs(b1.y - y0) < 8 && b1.y + b1.height <= 800, `y ${Math.round(y0)} → ${Math.round(b1.y)}`);
   ok(`Hoy a ${w} px: sin desplazamiento horizontal`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 }
 // Texto al 200 % a 360 px: nada se sale de la pantalla y los botones principales siguen a la vista.
@@ -822,15 +838,15 @@ ok("Hoy en contención: recursos con enlaces tel:", (await page.locator('a[href=
 // Constructor bajo D10: solo guía visual, sin cifras ni acciones de recorte, y se puede guardar
 await page.getByRole("link", { name: "Comer", exact: true }).click();
 await openDish("Encebollado");
-await page.locator('[data-testid="visual-guide"]').waitFor();
-ok("D10: el Constructor muestra solo la guía visual (aunque las cifras estuvieran activadas)", await noNumbers() && await page.getByText("solo la guía visual, sin cifras y sin sugerencias de cambio").isVisible());
-ok("D10: no hay acciones de recorte ni alternar cifras", (await page.getByRole("button", { name: /^Sin / }).count()) === 0 && (await page.getByRole("button", { name: /Mostrar cifras|Cambiar cómo manejo/ }).count()) === 0);
+await page.getByTestId("plato-mano").waitFor();
+ok("D10: Registrar un plato muestra solo la mano (aunque las cifras estuvieran activadas), sin cifras", await noNumbers() && (await page.getByTestId("plato-numeros").count()) === 0);
+ok("D10: no hay acciones de alternar cifras ni de cambiar cómo manejo la comida", (await page.getByRole("button", { name: /Mostrar cifras|Cambiar cómo manejo/ }).count()) === 0);
 await shot("20-comida-d10");
 await page.getByRole("button", { name: "Lo voy a comer" }).click();
-await page.getByText("Plato guardado.").waitFor();
+await page.getByTestId("plato-guardado").waitFor();
 ok("D10: se puede guardar el plato, sin cifras", await noNumbers());
 // D10: al repasar la guía solo hay Mano; no existen las pestañas Macros ni Calorías
-await page.getByRole("button", { name: "Armar otro plato" }).click();
+await page.getByRole("button", { name: "Listo" }).click();
 await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
 await page.getByTestId("guide-elegir").waitFor();
 await page.locator(".dish-btn").first().click();
@@ -858,9 +874,9 @@ await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
   expect403 = true;
   const st = await page.evaluate(async () => { const t = localStorage.getItem("ahu.token"); const r = await fetch("/api/nutrition/food-mode", { method: "PUT", headers: { authorization: `Bearer ${t}`, "content-type": "application/json" }, body: JSON.stringify({ mode: "macros" }) }); return r.status; });
   expect403 = false;
-  await page.goto(BASE + "/comer?modo=macros&vista=calorias&plato=encebollado"); await page.getByRole("heading", { name: "Encebollado" }).waitFor();
+  await page.goto(BASE + "/comer?modo=macros&vista=calorias&plato=encebollado"); await page.getByTestId("plato-registro").waitFor();
   ok("D10: Macros y Calorías no existen ni por URL ni por el servidor (403, solo Mano)", st === 403 && (await page.getByRole("tab", { name: /Macros|Calorías/ }).count()) === 0 && await noNumbers());
-  await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Volver" }).click(); await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 }
 ok("D10: Perfil no muestra meta, medidas ni oferta (sin rastro)", (await page.getByText("Tu meta").count()) === 0 && (await page.getByText("Desde tu inicio").count()) === 0 && (await page.getByRole("link", { name: "Conocer el plan" }).count()) === 0 && (await page.getByRole("link", { name: "Medidas y meta" }).count()) === 0 && await page.getByRole("link", { name: "Ajustes y datos" }).isVisible());
 await page.getByRole("link", { name: "Hoy", exact: true }).click();

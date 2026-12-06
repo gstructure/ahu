@@ -68,6 +68,15 @@ export default function Armar({ cat, onBack }: { cat: NutCatalog; onBack: () => 
           <PlatoTres soup={!!sopa && sopa !== "none"} main drink={!!bebida && bebida !== "none"} />
           <div className="t"><span>Tu almuerzo de hoy</span><b>{parts.join(" + ")}</b></div>
         </div>
+        {(calc.data?.hands ?? []).length > 0 && (
+          <section className="registro-mano" data-testid="plato-mano" aria-label="Tu almuerzo, medido con tu mano">
+            <p className="registro-rot">TU ALMUERZO, MEDIDO CON TU MANO</p>
+            {calc.data!.hands.map((h) => (
+              <div key={h.hand} className="registro-fila"><span className="n" style={{ background: h.hand === "palma" ? "var(--elefante-suave)" : h.hand === "puño" ? "var(--sol)" : "var(--lila)" }}>{h.n}</span>
+                <span className="t"><b>{h.title}</b><small>{h.from}</small></span></div>
+            ))}
+          </section>
+        )}
         <p role="status" className="armar-nota">{saved.text}</p>
         <div className="armar-pie"><button className="btn primary" onClick={onBack}>Listo</button></div>
       </main>

@@ -124,11 +124,11 @@ await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
 ok("comida v7: inicio con «Armar mi almuerzo» y seis platos de aquí", await page.getByTestId("armar-entrada").isVisible() && (await page.locator('[data-testid="platos-aqui"] button').count()) === 6);
 await page.getByTestId("comer-buscar").fill("Encebollado");
 await page.getByTestId("comer-resultados").getByRole("button", { name: "Encebollado", exact: true }).click();
-await page.getByRole("heading", { name: "Este plato ya incluye…" }).waitFor(); await audit("Comer · Constructor");
-await page.locator('[data-testid="nutrient-block"]').getByText("≈ 460 kcal").waitFor();
-ok("comida: Encebollado Regular = 460 kcal (el mismo cálculo del servidor real)", true);
-await choose("Agua"); await page.getByRole("button", { name: "Lo voy a comer" }).click();
-await page.getByText("Plato guardado.").waitFor(); await shot("03-comida");
+await page.getByTestId("plato-registro").waitFor(); await audit("Comer · Registrar un plato");
+await page.getByTestId("plato-numeros").getByText("≈ 460 kcal").waitFor();
+ok("comida: Encebollado Normal = 460 kcal (el mismo cálculo del servidor real)", true);
+await page.getByRole("button", { name: "Agua", exact: true }).click(); await page.getByRole("button", { name: "Lo voy a comer" }).click();
+await page.getByTestId("plato-guardado").waitFor(); await shot("03-comida"); await page.getByRole("button", { name: "Listo" }).click();
 
 // Coach guionado de demostración
 await page.getByRole("link", { name: "Coach", exact: true }).click();

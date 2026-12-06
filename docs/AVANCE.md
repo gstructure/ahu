@@ -362,3 +362,12 @@ Cómo verlo en la vista previa (cuenta con plan aceptado y coach activado): toca
 4. «Última respuesta del coach real» debe tener una hora de hoy después de desplegar y probar un mensaje.
 
 Pruebas: motor (3 frases normales + 5 con alarma + 4 que no son dolor muscular), API (3 normales en día libre, 3 con alarma, 2 con sesión abierta, relevo que falla → respuesta normal + evento + `/admin`, timeout, relevo sano no usa respaldo, el prompt cabe en el relevo), web (fetch caído y 502), e2e (envío caído → «No se envió · Reintentar» → reintento).
+
+## v7.2 · Bloque 2 — Registrar un plato (una sola pantalla)
+Cómo verlo en la vista previa (cuenta con plan aceptado): toca **Comer** → toca **Encebollado** (o cualquier plato de «Platos de aquí», «Lo de siempre» o el buscador). Ves una sola pantalla, sin barra inferior y sin desplazar a 390×844: arriba el dibujo, el nombre y qué lleva (sin gramos); **¿Qué tan grande?** (toca Grande: el dibujo crece y la tarjeta cambia); **¿Le pusiste algo más?** (toca «chifles»: «✓ chifles» → «2 × chifles» → se quita); **¿Con qué lo bajaste?** (Agua, Jugo natural, Cola, Cola Zero, Nada, Otra); **TU PLATO, MEDIDO CON TU MANO** (rosa = palmas, amarillo = puños, lila = pulgar, con de dónde sale cada uno) y el enlace «¿Qué es una palma, un puño? Aprende en 1 minuto»; abajo **Ya lo comí** (rosa) y **Lo voy a comer** (gris). La primera vez que registras un plato sale una línea pequeña sobre alergias; también está en **Yo › Ajustes y datos › Acerca de Ahú**. Con Macros o Calorías elegido (**Yo › Ajustes**; mientras llega el bloque 3, también desde el enlace «Aprende en 1 minuto») la tarjeta pasa a **TU PLATO EN NÚMEROS** con el mismo estilo; en D10 o sin cifras siempre es la mano. «Armar mi almuerzo» muestra la misma tarjeta de la mano al guardar.
+
+Capturas: `docs/diseno/v7/resultado/v7-2-b2/` (390×844 y 360×640) y `lado-a-lado/registrar-un-plato_diseno-vs-resultado.png` (diseño a la izquierda, resultado a la derecha; los datos son los reales).
+
+Se quitó de esta pantalla: «Este plato ya incluye…», el texto de tamaño repetido, «Guía visual — sin cifras», «Cambiar cómo manejo la comida», «Mostrar cifras solo esta vez» y «Cómo se arma este plato».
+
+Verificación: `pnpm test` (API 341), `typecheck`, `lint:lang`, `e2e:bundle` 230/230, `e2e:preview` 35/35.

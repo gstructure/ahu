@@ -275,3 +275,6 @@ Todo esto está en la pantalla pero **pendiente de aprobación (R-01)**; nada de
 
 ## v6 · Manos de los platos nuevos y qué mide cada parte (pendiente de R-01)
 `CORE_HANDS` de los 7 platos de Ecuador (bolón de chicharrón y mixto, caldo de salchicha, pastel de carne, empanadas de verde y de viento, tortilla de verde) y las tres líneas de `HAND_DOES` («La palma mide la proteína…», «El puño mide el carbohidrato…», «El pulgar mide la grasa…»).
+
+## R-01 · v7.2 · Cantidades de la mano al registrar un plato (`pending`)
+`CORE_HAND_N` (palmas/puños/pulgares de la ficha base por tamaño P/M/G/XG) y `HAND_UNITS` (cuánto suma cada yapa o componente) en `packages/content/src/nutrition/hands.ts`. Son referencias para mirar el plato, no metas. Requieren revisión de nutrición antes de salir de la vista previa.

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { DISCLAIMER, HELP_RESOURCES } from "@ahu/content";
+import { ALLERGEN_NOTE, DISCLAIMER, HELP_RESOURCES } from "@ahu/content";
 import { HelpResources } from "../components";
 import { PreviewAbout } from "../preview-about";
 
@@ -18,6 +18,7 @@ export default function Acerca() {
       </section>
       <section className="card" aria-label="Qué no es">
         <p>{DISCLAIMER}</p>
+        <p data-testid="aviso-alergias-acerca">{ALLERGEN_NOTE}</p>
         <HelpResources resources={[HELP_RESOURCES.ecu911]} disclaimer={null} />
       </section>
       <PreviewAbout />
