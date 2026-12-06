@@ -177,3 +177,15 @@ Las cinco primeras frases de refuerzo del manual (anexo 17b §3, números 1 a 5)
 
 > Tu plan tiene la variante en casa sin equipo; sirve igual en un cuarto de hotel. ¿Dejamos dos sesiones de 20 minutos esa semana? Para una fiesta o una comida fuera, se disfruta, y al día siguiente sigue tu plan normal, sin compensar.
 
+
+## Pendiente de la voz del fundador — fichas «para entender» (v7.3 · bloque 4)
+
+Cinco fichas nuevas salen de las cápsulas de la auditoría de R-01. El contenido está aprobado; **la redacción final espera la voz del fundador**. Cada una tiene una línea, un minuto, cinco minutos y fuentes, y cierra con la decisión de la persona.
+
+1. `cap_cenar_tarde` — ¿Cenar tarde engorda?
+2. `cap_arroz_menestra` — ¿Arroz con menestra es «doble carbohidrato»?
+3. `cap_jugo_fruta` — ¿El jugo del almuerzo equivale a comer fruta?
+4. `cap_pesas_dolor` — ¿Las pesas ponen «tosca» a la mujer? ¿Si no duele no sirve?
+5. `cap_mano_o_contar` — ¿Guía con la mano o contar calorías y macros? (dice «la escala de la mano de Ahú, inspirada en Precision Nutrition»)
+
+Texto en `packages/content/src/knowledge/capsulas.ts`.

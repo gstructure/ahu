@@ -535,3 +535,10 @@
 - **Lunes sin reproche:** `lunes_2` y `lunes_4` dicen qué toca hoy, a tu ritmo, sin hablar de la ausencia. El coach reconoce la vuelta y no pide cuentas (`coach-prompt-11`). El manual renombra el momento a «Lunes, sigue el plan».
 - **«Castigo» fuera del producto:** `lint:lang` prohíbe «castigo», «sin castigo» y «no se cobra el/la…». Las instrucciones del prompt que lo nombran para prohibirlo lo hacen con una constante marcada `lint-lang-ignore`.
 - **Documentos de revisión:** `docs/REVISION_CONOCIMIENTO.md` se genera desde `review-knowledge.ts`, que ahora incluye el aviso de R-01 y la tabla de hallazgos con su estado. Pendiente de producto: la voz del fundador sobre los textos corregidos.
+
+## v7.3 · Bloque 4 — Cinco fichas «para entender» (cápsulas de R-01)
+- **Tipo nuevo de uso: `explainer`.** Las cápsulas de la sección 4 de la auditoría no duplican los mitos que ya existen (noche, arroz con menestra, jugo, pesas y dolor): los **comparan**. Son cinco fichas aparte (`cap_*`) con una línea, un minuto, cinco minutos y fuentes. Cierran con la decisión de la persona; no llevan «qué recomendamos en Ahú» ni recomendación determinista.
+- **No dan piedras ni entran al «un minuto» diario:** esa selección solo toma mitos y decisiones. Las opciones prácticas se leen; no se eligen y no cambian el plan.
+- **Dónde salen:** en «Aprender» (filtro «Para entender»); como botón «Comparar opciones» dentro del mito o la decisión relacionada; y en «Armar mi almuerzo», una vez y saltable, la línea de arroz con menestra (si el segundo es menestra) o la del jugo (si la bebida es jugo), en lugar de la línea del arroz.
+- **Escala de la mano:** la quinta ficha dice «la escala de la mano de Ahú, inspirada en Precision Nutrition», en línea con la decisión del CTO.
+- **Voz:** el contenido factual está aprobado por R-01; la redacción final queda pendiente del fundador (`docs/MUESTRA_VOZ.md`).

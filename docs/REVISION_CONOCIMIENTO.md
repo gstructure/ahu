@@ -31,6 +31,11 @@ Generado por `apps/api/scripts/review-knowledge.ts` desde `packages/content/src/
 | `myth_suplementos` · ¿Sin suplementos no hay resultados? | mito | suplementos | mito | alta | **sí** | no | aprobada |
 | `myth_detox` · ¿El detox «limpia» el cuerpo? | mito | comida | mito | alta | **sí** | no | aprobada |
 | `myth_dolor` · «Si no duele, no sirve» | mito | entrenamiento | mito | alta | no | no | aprobada |
+| `cap_cenar_tarde` · ¿Cenar tarde engorda? | para entender | comida | depende | media | no | no | aprobada |
+| `cap_arroz_menestra` · ¿Arroz con menestra es «doble carbohidrato»? | para entender | comida | depende | media | no | no | aprobada |
+| `cap_jugo_fruta` · ¿El jugo del almuerzo equivale a comer fruta? | para entender | comida | depende | media | no | no | aprobada |
+| `cap_pesas_dolor` · ¿Las pesas ponen «tosca» a la mujer? ¿Si no duele no sirve? | para entender | entrenamiento | depende | media | no | no | aprobada |
+| `cap_mano_o_contar` · ¿Guía con la mano o contar calorías y macros? | para entender | comida | depende | media | no | no | aprobada |
 
 ## Hallazgos de la auditoría de R-01 (v7.3)
 
@@ -49,6 +54,7 @@ Generado por `apps/api/scripts/review-knowledge.ts` desde `packages/content/src/
 | Nivel de evidencia subestimado en cuatro fichas | corregido | Sudar, abdominales, comer cada 3 h y fruta pasan a evidencia «alta». |
 | Momentos del lunes con tono de reproche | corregido | `lunes_2` y `lunes_4` reescritos («hoy toca…, a tu ritmo»); el coach reconoce la vuelta sin pedir cuentas; prompt `coach-prompt-11`. |
 | Lenguaje de «castigo» y «sin castigo» | corregido | Prohibido en el linter de lenguaje (`lint:lang`); el manual y los ejemplos se actualizan. |
+| Cinco cápsulas educativas nuevas (§4 de R-01) | corregido | Fichas «para entender» `cap_cenar_tarde`, `cap_arroz_menestra`, `cap_jugo_fruta`, `cap_pesas_dolor`, `cap_mano_o_contar`: una línea, un minuto, cinco minutos y fuentes; cierran con la decisión de la persona. Salen junto a su mito o decisión («Comparar opciones»), y en «Armar mi almuerzo» con arroz y menestra o con jugo. |
 | Voz de las cinco fichas nuevas y de las corregidas | decisión de producto | Pendiente de la voz del fundador (ver `docs/MUESTRA_VOZ.md`); el contenido factual ya está aprobado. |
 
 ## Qué revisar en cada ficha
@@ -243,6 +249,64 @@ Generado por `apps/api/scripts/review-knowledge.ts` desde `packages/content/src/
 - **Cinco minutos:** La guía de ejercicio distingue entre fatiga muscular (que cede en uno o dos días) y dolor articular o punzante (que es una señal de alarma). Entrenar con margen, buena técnica y progresión gradual reduce el riesgo de lesión sin perder resultados. En Ahú, si reportas dolor, paramos la progresión de ese ejercicio hasta que me digas que ya pasó.
 - **Ejemplo de Ecuador:** Agujetas en las piernas al día siguiente de la primera sentadilla son normales; un dolor fuerte en la rodilla, no.
 - **Fuentes:** [Damas et al., 2016 · J Physiol · DOI 10.1113/JP272472 · PMID 27219125](https://pubmed.ncbi.nlm.nih.gov/27219125/) · [ACSM · Guías de actividad física](https://www.acsm.org/education-resources/trending-topics-resources/physical-activity-guidelines)
+
+### ¿Cenar tarde engorda? (`cap_cenar_tarde`)
+- **Pregunta:** ¿Has oído que el arroz o el pan después de las 6 de la tarde «se convierten en grasa» porque el metabolismo se apaga de noche?
+- **Respuesta corta (depende):** Tu cuerpo no apaga el gasto al anochecer; el horario cuenta por el hambre y el sueño, no porque el arroz engorde de noche.
+- **Un minuto:** Con las mismas calorías totales, quienes comen más en la tarde-noche bajan lo mismo que quienes comen más temprano. Cenar muy tarde sí puede subir el hambre del día siguiente, bajar un poco el gasto en vigilia y dificultar el manejo de la glucosa. Por eso el horario importa, pero ningún alimento queda fuera por la hora.
+- **Cinco minutos:** En ensayos controlados con las mismas calorías totales, el peso perdido fue similar con comidas más temprano o más tarde. Cenar muy tarde, en cambio, se asoció con más hambre al día siguiente, menor gasto en reposo y menor tolerancia a la glucosa. Opciones prácticas: cenar temprano y ligero suele favorecer el sueño, la digestión y el apetito, pero cuesta si sales tarde o entrenas de noche; cenar a las 8 o 9 con un carbohidrato moderado es práctico en rutinas laborales de aquí y repone la energía tras entrenar, siempre que no llegues con hambre extrema. Tú eliges el horario que encaje con tu jornada, tu descanso y tu entrenamiento, cuidando el total del día.
+- **Ejemplo de Ecuador:** Un seco de pollo a las 9 de la noche, después de salir del trabajo o del gimnasio, es una comida normal; lo que ayuda es no llegar con hambre extrema.
+- **Fuentes:** [Ruddick-Collins et al., 2022 · Cell Metab · DOI 10.1016/j.cmet.2022.08.001 · PMID 36087576](https://pubmed.ncbi.nlm.nih.gov/36087576/) · [Vujović et al., 2022 · Cell Metab · DOI 10.1016/j.cmet.2022.09.007 · PMID 36198293](https://pubmed.ncbi.nlm.nih.gov/36198293/)
+- **Opciones:**
+  - **Cenar temprano y ligero** — esfuerzo 2/3, precisión 2/3. Para: Quien termina pronto su jornada y quiere dormir liviano. Riesgos: Puede ser difícil si sales tarde del trabajo o entrenas de noche. Efecto en la app: Es información para decidir; no cambia tu plan.
+  - **Cenar a las 8–9 con carbohidrato moderado** — esfuerzo 1/3, precisión 2/3. Para: Quien trabaja hasta tarde o entrena de noche. Riesgos: Conviene no llegar con hambre extrema y cuidar el sueño. Efecto en la app: Es información para decidir; no cambia tu plan.
+
+### ¿Arroz con menestra es «doble carbohidrato»? (`cap_arroz_menestra`)
+- **Pregunta:** ¿Conviene quitar la menestra o el arroz del almuerzo porque juntos suman «doble carbohidrato»?
+- **Respuesta corta (depende):** La menestra aporta fibra y proteína vegetal que completa al arroz; en vez de quitar un plato, se ajustan las proporciones.
+- **Un minuto:** Las leguminosas (lenteja, fréjol, garbanzo) dan carbohidrato de digestión lenta, fibra y proteína vegetal que complementa al arroz; las guías alimentarias del Ecuador recomiendan comerlas con regularidad. Lo que se asocia con más riesgo de diabetes tipo 2 es el exceso diario de arroz blanco en porciones grandes, no el plato tradicional.
+- **Cinco minutos:** Más menestra y media porción de arroz da más saciedad y fibra y menor carga glucémica conservando el plato de siempre. Solo arroz con proteína y vegetales es una opción más liviana si las leguminosas te caen pesadas. Porción completa de ambos es útil en jornadas físicamente exigentes o en días de entrenamiento fuerte. En el Constructor puedes editar cada parte por separado y ver cómo cambia tu plato. Antes que eliminar un plato de la cultura, ajustas proporciones; la decisión es tuya.
+- **Ejemplo de Ecuador:** Un almuerzo ejecutivo con menestra de lenteja, medio plato de arroz, pollo y ensalada sigue siendo el plato de siempre, con más fibra.
+- **Fuentes:** [MSP Ecuador · Guías alimentarias GABAS (2018)](https://www.salud.gob.ec/guias-alimentarias-gabas/) · [Hu et al., 2012 · BMJ · DOI 10.1136/bmj.e1454 · PMID 22422870](https://pubmed.ncbi.nlm.nih.gov/22422870/)
+- **Opciones:**
+  - **Más menestra y media porción de arroz** — esfuerzo 1/3, precisión 2/3. Para: Quien busca más saciedad y fibra con el plato tradicional. Riesgos: Ninguno relevante; si te cae pesada, baja la porción. Efecto en la app: Es información para decidir; no cambia tu plan.
+  - **Solo arroz con proteína y vegetales** — esfuerzo 1/3, precisión 2/3. Para: Quien siente pesadez con las leguminosas. Riesgos: Menos fibra y proteína vegetal. Efecto en la app: Es información para decidir; no cambia tu plan.
+  - **Porción completa de ambos** — esfuerzo 1/3, precisión 2/3. Para: Jornadas físicamente exigentes o días de entrenamiento fuerte. Riesgos: Más energía de la que necesitas en un día tranquilo. Efecto en la app: Es información para decidir; no cambia tu plan.
+
+### ¿El jugo del almuerzo equivale a comer fruta? (`cap_jugo_fruta`)
+- **Pregunta:** Si tomo el jugo natural del almuerzo, ¿ya reemplacé mi porción de fruta?
+- **Respuesta corta (depende):** Al licuar y cernir se pierde gran parte de la fibra: el jugo cuenta como una bebida con energía, no como sustituto de la fruta.
+- **Un minuto:** La OMS clasifica el azúcar de los jugos de fruta como azúcar libre y sugiere limitarlo a menos del 10 % de la energía del día. Comer la fruta entera se asocia con menor riesgo de diabetes tipo 2; tomar jugo con frecuencia, con mayor riesgo. En los comedores, además, el jugo suele llevar 20–25 g de azúcar añadida.
+- **Cinco minutos:** Agua en el almuerzo y fruta entera aparte (guineo, papaya, mandarina) da más saciedad, toda la fibra y ninguna caloría líquida invisible. Jugo natural sin azúcar o con stevia conserva el sabor con menos energía, aunque sacia menos que masticar la fruta. Jugo tradicional con azúcar se disfruta de vez en cuando, contándolo como parte de la energía de la comida. Alternar con agua o pedirlo sin azúcar es un cambio pequeño y sostenible; tú decides cuándo aplicarlo.
+- **Ejemplo de Ecuador:** Pedir el jugo de naranjilla sin azúcar y comer un guineo a media tarde te da más fibra y menos azúcar libre que dos vasos con azúcar.
+- **Fuentes:** [OMS (2015) · Guideline: Sugars intake for adults and children](https://www.who.int/publications/i/item/9789241549028) · [Muraki et al., 2013 · BMJ · DOI 10.1136/bmj.f5001 · PMID 23990623](https://pubmed.ncbi.nlm.nih.gov/23990623/)
+- **Opciones:**
+  - **Agua en el almuerzo y fruta entera aparte** — esfuerzo 2/3, precisión 2/3. Para: Quien quiere saciedad y fibra completa. Riesgos: Pide planear la fruta aparte. Efecto en la app: Es información para decidir; no cambia tu plan.
+  - **Jugo natural sin azúcar o con stevia** — esfuerzo 1/3, precisión 2/3. Para: Quien no quiere renunciar al sabor. Riesgos: Sacia menos que masticar la fruta. Efecto en la app: Es información para decidir; no cambia tu plan.
+  - **Jugo tradicional con azúcar** — esfuerzo 1/3, precisión 2/3. Para: Ocasiones en que lo disfrutas. Riesgos: Suma azúcar libre; cuéntalo como parte energética de la comida. Efecto en la app: Es información para decidir; no cambia tu plan.
+
+### ¿Las pesas ponen «tosca» a la mujer? ¿Si no duele no sirve? (`cap_pesas_dolor`)
+- **Pregunta:** ¿Entrenar con pesas hace ganar demasiado volumen a las mujeres? Y si no hay agujetas al día siguiente, ¿no funcionó la sesión?
+- **Respuesta corta (depende):** Mujeres y hombres ganan músculo en proporciones parecidas, pero un volumen extremo exige años y superávit deliberado; y el progreso se mide por técnica y constancia, no por el dolor.
+- **Un minuto:** Con el mismo protocolo de fuerza, la hipertrofia relativa de mujeres y hombres es casi idéntica; como se parte de menos masa muscular y menos testosterona, llegar a un volumen extremo toma años de entrenamiento específico y comer en superávit a propósito. Y el músculo crece con tensión mecánica progresiva, no con el dolor: las agujetas no indican que la sesión haya sido mejor.
+- **Cinco minutos:** Entrenar fuerza 2–3 veces por semana con progresión gradual mejora la salud ósea, la postura, la fuerza funcional y la composición corporal con bajo riesgo de lesión. Buscar agujetas en cada sesión sube la fatiga, dificulta la constancia semanal y aumenta el riesgo de molestias articulares sin mejores resultados. Evalúa tu progreso por técnica, cargas y constancia; tú marcas tu ritmo y, si aparece una molestia en una articulación, Ahú detiene la progresión de ese ejercicio.
+- **Ejemplo de Ecuador:** Dos o tres sesiones de fuerza por semana, subiendo un poco la carga cuando la técnica sale limpia, cambian tu cuerpo sin que ninguna sesión tenga que dejarte adolorida.
+- **Fuentes:** [Roberts, Nuckols y Krieger, 2020 · J Strength Cond Res · DOI 10.1519/JSC.0000000000003521 · PMID 32218059](https://pubmed.ncbi.nlm.nih.gov/32218059/) · [Damas et al., 2016 · J Physiol · DOI 10.1113/JP272472 · PMID 27219125](https://pubmed.ncbi.nlm.nih.gov/27219125/)
+- **Opciones:**
+  - **Fuerza 2–3 veces por semana con progresión gradual** — esfuerzo 2/3, precisión 3/3. Para: Casi todas las personas. Riesgos: Bajo si cuidas la técnica. Efecto en la app: Es información para decidir; no cambia tu plan.
+  - **Buscar agujetas en cada sesión** — esfuerzo 3/3, precisión 1/3. Para: Nadie en particular. Riesgos: Más fatiga, menos constancia y más riesgo de molestias articulares. Efecto en la app: Es información para decidir; no cambia tu plan.
+
+### ¿Guía con la mano o contar calorías y macros? (`cap_mano_o_contar`)
+- **Pregunta:** ¿Hace falta pesar cada comida y contar calorías para ver resultados reales?
+- **Respuesta corta (depende):** El mejor método es el más liviano que puedas sostener: lo que más predice el éxito es la constancia, no el decimal.
+- **Un minuto:** Hasta las tablas y las etiquetas tienen márgenes de error, y en los ensayos clínicos el mejor predictor de éxito a largo plazo es la adherencia sostenida, no la precisión. La escala de la mano de Ahú, inspirada en Precision Nutrition, crece con tu contextura y quita carga mental, a cambio de menos precisión fina.
+- **Cinco minutos:** Guía visual con la mano: el menor esfuerzo, ideal para comer fuera de casa o si contar te estresa; es menos precisa para metas deportivas milimétricas. Referencia aproximada por plato: te ayuda a entender el efecto de las porciones y las preparaciones sin sumar todo el día. Contar calorías o macros: la máxima precisión para ajustar proteína y energía, pero cuesta tiempo y no conviene si te lleva a la obsesión. En Ahú puedes alternar entre la guía con la mano, la referencia por plato o el conteo cuando tu perfil lo permita; empieza por lo más liviano que puedas sostener un mes sin agotarte, y cámbialo cuando quieras.
+- **Ejemplo de Ecuador:** Comer un almuerzo de comedor y medirlo con la mano toma segundos; pesar el arroz y la menestra de cada día se vuelve cuesta arriba en una semana ocupada.
+- **Fuentes:** [Johnston et al., 2014 · JAMA · DOI 10.1001/jama.2014.10397 · PMID 25182101](https://pubmed.ncbi.nlm.nih.gov/25182101/)
+- **Opciones:**
+  - **Guía visual con la mano** — esfuerzo 1/3, precisión 1/3. Para: Quien come fuera con frecuencia o se estresa contando. Riesgos: Menos precisa para metas deportivas milimétricas. Efecto en la app: Es información para decidir; no cambia tu plan.
+  - **Referencia aproximada por plato** — esfuerzo 2/3, precisión 2/3. Para: Quien quiere entender el efecto de porciones y preparaciones. Riesgos: No suma el día completo. Efecto en la app: Es información para decidir; no cambia tu plan.
+  - **Contar calorías o macros** — esfuerzo 3/3, precisión 3/3. Para: Quien necesita ajustar proteína y energía con precisión y no tiene antecedentes de obsesión con la comida. Riesgos: Más tiempo; no conviene si detona obsesión. Efecto en la app: Es información para decidir; no cambia tu plan.
 
 ## Cuando el coach habla primero (banco de momentos)
 

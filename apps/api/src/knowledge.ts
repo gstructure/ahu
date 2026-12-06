@@ -55,10 +55,12 @@ export async function applyDecision(db: Db, uid: string, cardId: string, option:
 
 const present = (c: KnowledgeCard, profile: KnowledgeProfile, row: typeof beliefMap.$inferSelect | undefined) => {
   const opts = c.kind === "decision" ? optionsFor(c, profile).map((v) => ({ id: v.option.id, label: v.option.label, effort: v.option.effort, precision: v.option.precision, risks: v.option.risks, forWhom: v.option.forWhom, appEffect: v.option.appEffect, builderSupport: v.option.builderSupport ?? null, eligible: v.eligible, unavailable: v.unavailable })) : undefined;
+  // Las fichas «para entender» comparan opciones prácticas solo para leer: no se eligen ni cambian el plan.
+  const plain = c.kind === "explainer" && c.options ? c.options.map((o) => ({ id: o.id, label: o.label, effort: o.effort, precision: o.precision, risks: o.risks, forWhom: o.forWhom, appEffect: o.appEffect, builderSupport: null, eligible: true, unavailable: "" })) : undefined;
   return {
     id: c.id, kind: c.kind, topic: c.topic, title: c.title, question: c.question, identifyOptions: c.identifyOptions, verdict: c.verdict, short: c.short,
     layers: c.layers, ecuadorExample: c.ecuadorExample, evidenceLevel: c.evidenceLevel, reviewPending: c.review.status !== "approved",
-    ...(opts ? { options: opts, recommended: recommend(c, profile) } : {}),
+    ...(opts ? { options: opts, recommended: recommend(c, profile) } : plain ? { options: plain } : {}),
     state: row ? { seenAt: row.seenAt, initialAnswer: row.initialAnswer, resolvedAt: row.resolvedAt, decision: row.decisionOption, decidedAt: row.decidedAt, trialOption: row.trialOption, trialUntil: row.trialUntil } : { seenAt: null, initialAnswer: null, resolvedAt: null, decision: null, decidedAt: null, trialOption: null, trialUntil: null },
   };
 };

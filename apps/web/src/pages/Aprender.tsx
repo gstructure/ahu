@@ -8,6 +8,8 @@ import { ErrorBox } from "../ui";
 
 export const VERDICT_LABEL: Record<NonNullable<KnowledgeCardView["verdict"]>, string> = { mito: "Mito", depende: "Depende", cierto: "Cierto", evidencia_debil: "Evidencia débil" };
 const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+/** Ficha de comparación que acompaña a cada mito o decisión (las cinco cápsulas de R-01). */
+export const COMPARACION: Record<string, string> = { myth_noche: "cap_cenar_tarde", myth_arroz_menestra: "cap_arroz_menestra", myth_jugo: "cap_jugo_fruta", myth_pesas_mujer: "cap_pesas_dolor", myth_dolor: "cap_pesas_dolor", dec_comida: "cap_mano_o_contar" };
 const dots = (n: number) => "●".repeat(n) + "○".repeat(3 - n);
 
 /** Una ficha con el método I-R-O: Identificar (un toque) → Reencuadrar (respuesta, veredicto, profundizar) → Optimizar (recomendación y «Elijo esta»). */
@@ -27,9 +29,10 @@ export function KnowledgeCard({ card, onAskCoach, compact = false }: { card: Kno
     onSuccess: (r) => { setDone(r.effect); refresh(); },
   });
   const isDecision = card.kind === "decision";
+  const nav = useNavigate(); const compara = COMPARACION[card.id];
   return (
     <section className="card" aria-label={card.title} data-testid="knowledge-card">
-      <p className="label">{isDecision ? "Decisión" : "Mito"}</p>
+      <p className="label">{isDecision ? "Decisión" : card.kind === "explainer" ? "Para entender" : "Mito"}</p>
       <h3 style={{ marginTop: 0 }}>{card.title}</h3>
       {!answer ? (
         <>
@@ -44,6 +47,7 @@ export function KnowledgeCard({ card, onAskCoach, compact = false }: { card: Kno
           {!compact && <p className="hint">{card.ecuadorExample}</p>}
           <div className="row">
             <button className="btn ghost" aria-expanded={deep !== ""} onClick={() => setDeep(deep ? "" : "one")}>Profundizar</button>
+            {compara && <button className="btn ghost" data-testid="ver-comparacion" onClick={() => nav(`/coach?vista=aprender&ficha=${compara}`)}>Comparar opciones</button>}
             {onAskCoach && <button className="btn ghost" onClick={() => onAskCoach(card)}>Preguntarle a mi coach</button>}
             {!isDecision && !card.state.resolvedAt && <button className="btn select" disabled={resolve.isPending} onClick={() => resolve.mutate()}>Entendido</button>}
             {!isDecision && card.state.resolvedAt && <span className="hint" role="status">Resuelto ✓</span>}
@@ -53,6 +57,13 @@ export function KnowledgeCard({ card, onAskCoach, compact = false }: { card: Kno
               <p>{card.layers.oneMinute}</p>
               {deep === "one" ? <button className="btn ghost" onClick={() => setDeep("five")}>Seguir leyendo (5 minutos)</button> : <p>{card.layers.fiveMinutes}</p>}
               <p className="hint">Evidencia: {card.evidenceLevel}. Fuentes: {card.layers.sources.map((s, i) => <span key={s.url}>{i ? " · " : ""}<a href={s.url} target="_blank" rel="noreferrer">{s.label}</a></span>)}</p>
+            </div>
+          )}
+          {card.kind === "explainer" && card.options && (
+            <div data-testid="comparacion" role="group" aria-label="Opciones prácticas">
+              <p className="hint">Opciones prácticas</p>
+              <ul>{card.options.map((o: KnowledgeOptionView) => <li key={o.id}><strong>{o.label}.</strong> <span className="hint">Para: {o.forWhom} Ojo: {o.risks}</span></li>)}</ul>
+              <p className="hint">La decisión es tuya.</p>
             </div>
           )}
           {isDecision && card.options && (
@@ -93,7 +104,7 @@ export function KnowledgeCard({ card, onAskCoach, compact = false }: { card: Kno
 /** Biblioteca de decisiones y mitos con buscador. */
 export default function Aprender() {
   const q = useKnowledge(); const nav = useNavigate(); const [params, setParams] = useSearchParams();
-  const [text, setText] = useState(""); const [kind, setKind] = useState<"todo" | "decision" | "myth">("todo");
+  const [text, setText] = useState(""); const [kind, setKind] = useState<"todo" | "decision" | "myth" | "explainer">("todo");
   const open = params.get("ficha");
   const cards = useMemo(() => (q.data?.cards ?? []).filter((c) => (kind === "todo" || c.kind === kind) && (!text || norm(`${c.title} ${c.short}`).includes(norm(text)))), [q.data, text, kind]);
   if (q.isLoading) return <main className="shell"><Loader size="card" label="Cargando fichas" /></main>;
@@ -114,12 +125,12 @@ export default function Aprender() {
         <>
           <div className="field"><label htmlFor="ap-q">Buscar</label><input id="ap-q" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="arroz, cardio, calorías…" autoComplete="off" /></div>
           <div className="chips" role="group" aria-label="Filtrar">
-            {([["todo", "Todo"], ["decision", "Decisiones"], ["myth", "Mitos"]] as const).map(([k, l]) => <button key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}
+            {([["todo", "Todo"], ["decision", "Decisiones"], ["myth", "Mitos"], ["explainer", "Para entender"]] as const).map(([k, l]) => <button key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}
           </div>
           <ul style={{ listStyle: "none", padding: 0 }} aria-label="Fichas">
             {cards.map((c) => (
               <li key={c.id}><button className="btn ghost dish-btn card clay" data-testid="ficha-item" onClick={() => { params.set("ficha", c.id); setParams(params); }}>
-                <span>{c.kind === "decision" ? <span className="verdict" data-verdict="decision">{c.state.decision ? "Elegida" : "Decisión"}</span> : <span className="verdict" data-verdict={c.verdict ?? "mito"}>{c.verdict ? VERDICT_LABEL[c.verdict] : "Mito"}</span>} <strong>{c.title}</strong>
+                <span>{c.kind === "decision" ? <span className="verdict" data-verdict="decision">{c.state.decision ? "Elegida" : "Decisión"}</span> : c.kind === "explainer" ? <span className="verdict" data-verdict="depende">Para entender</span> : <span className="verdict" data-verdict={c.verdict ?? "mito"}>{c.verdict ? VERDICT_LABEL[c.verdict] : "Mito"}</span>} <strong>{c.title}</strong>
                   <span className="hint" style={{ display: "block" }}>{c.short}{c.state.resolvedAt ? " · resuelto" : ""}</span></span></button></li>
             ))}
             {cards.length === 0 && <li className="hint">No encontré fichas con eso. Prueba con otra palabra.</li>}
