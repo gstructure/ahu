@@ -24,7 +24,15 @@ page.on("console", (m) => { if (m.type() === "error" && !(expect404 && /404/.tes
 const throttled = [];
 page.on("response", (r) => { if (r.status() === 429) throttled.push(r.url().replace(/^.*\/api/, "")); });
 const choose = (t) => page.locator("label.choice", { hasText: t }).first().click();
-const shot = (n) => page.screenshot({ path: `${SHOTS}/${n}.png` });
+// Con V7_SHOTS=<carpeta> cada captura sale también a 390×844 y 360×640 (capturas del resultado de v7, junto a las del diseño).
+const shot = async (n) => {
+  await page.screenshot({ path: `${SHOTS}/${n}.png` });
+  const dir = process.env.V7_SHOTS; if (!dir) return;
+  const { mkdirSync } = await import("node:fs"); mkdirSync(dir, { recursive: true });
+  const prev = page.viewportSize();
+  for (const [w, h] of [[390, 844], [360, 640]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250); await page.screenshot({ path: `${dir}/${n}_${w}x${h}.png` }); }
+  if (prev) await page.setViewportSize(prev);
+};
 /** Un solo elemento rosa por pantalla: cuenta botones con el color de acción. */
 const pinkCount = () => page.evaluate(() => {
   const pink = getComputedStyle(document.documentElement).getPropertyValue("--elefante").trim();
@@ -129,16 +137,17 @@ await page.getByRole("heading", { name: "¡Tu semana está lista!" }).waitFor();
 ok("tras aceptar nunca aparece «Nada cambia hasta que la aceptes»", (await page.getByText("Nada cambia hasta que la aceptes").count()) === 0);
 await page.getByRole("link", { name: /Mejor después/ }).click();
 await page.getByTestId("hoy-sesion").waitFor();
-await page.getByTestId("momento").waitFor();
-ok("Hoy: «Un minuto con tu coach» muestra UN momento (la creencia del onboarding)", (await page.getByTestId("momento").count()) === 1 && /arroz/i.test(await page.getByTestId("momento").innerText()));
+ok("Hoy: sin «Un minuto con tu coach», sin pregunta del día ni mitos (viven en Comer)", (await page.getByTestId("momento").count()) === 0 && (await page.getByTestId("momento-voz").count()) === 0);
 ok("plan aceptado: Hoy ofrece empezar", true);
 ok("navegación: los enlaces caben en 390 px (cuatro puertas abajo)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 await shot("06-hoy-aceptado");
 
-ok("Hoy: DÍA · SEMANA, línea del coach, siete piedras y UNA tarea (la sesión del día)", (await page.getByTestId("dia-semana").innerText()).includes("TU PRIMERA SEMANA") && await page.getByTestId("coach-linea").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && await page.getByTestId("hoy-sesion").isVisible());
+ok("Hoy v7: saludo con el día, titular, héroe con UNA tarea, «Tu semana» de siete cuadros y dos accesos", /^\w+ \d+/.test(await page.getByTestId("saludo").innerText()) && /^Hoy (toca|vuelves|descansas)/.test(await page.getByTestId("hoy-titular").innerText()) && await page.getByTestId("hoy-sesion").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && /\d de \d hechos/.test(await page.getByTestId("semana-hechos").innerText()) && await page.getByTestId("acceso-comer").isVisible() && await page.getByTestId("acceso-moai").isVisible());
+ok("Hoy v7: nada fuera del diseño (sin línea del coach ni «Desde esta semana»)", (await page.getByTestId("coach-linea").count()) === 0 && (await page.getByTestId("experimento-linea").count()) === 0 && (await page.getByTestId("dia-semana").count()) === 0);
 ok("Hoy: sin registro de almuerzo, sin «0 de 3», sin revisión ni oferta", (await page.getByTestId("hoy-almuerzo").count()) === 0 && !/\d de \d sesiones/.test(await page.locator("main").innerText()) && (await page.getByTestId("review-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
 ok("Hoy: un solo rosa (Empezar)", (await pinkCount()) === 1);
 await page.getByTestId("no-puedo").click();
+await page.getByRole("dialog").waitFor(); await shot("06b-hoy-no-puedo");
 await page.getByRole("button", { name: /Tengo poco tiempo/ }).click();
 await page.getByTestId("se-complico-accion").waitFor();
 ok("«Se me complicó el día»: una salida de un toque (versión de 15 minutos) con una línea sin culpa", /15 minutos/.test(await page.getByTestId("se-complico-accion").innerText()) && (await page.getByTestId("se-complico-accion").getByRole("button", { name: /15 minutos/ }).count()) === 1);
@@ -480,7 +489,6 @@ await shot("22-progreso-desde-tu-inicio");
 await page.getByRole("link", { name: "Hoy", exact: true }).click();
 await page.getByTestId("saludo").waitFor();
 ok("Hoy: sin formulario de peso ni cintura (se actualiza en Progreso)", (await page.locator("#baseline-w").count()) === 0 && (await page.getByTestId("progress-card").count()) === 0);
-ok("Hoy: tras resolver o decidir algo hoy no hay otro momento (uno al día)", (await page.getByTestId("momento").count()) === 0);
 await shot("22b-hoy");
 
 // ---------- Bloque 8: Hoy a 360 y 390 px (botón principal primero y quieto) y uso con teclado ----------
@@ -797,6 +805,11 @@ await page.goto(BASE + "/");
 await page.getByTestId("saludo").waitFor();
 ok("oscuro: un solo rosa en Hoy", (await pinkCount()) === 1);
 await shot("09-hoy-oscuro");
+// Estado «descanso» (captura): «Necesito descansar» lo marca en este dispositivo.
+await page.evaluate(() => { localStorage.setItem(`ahu.rest.${new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10)}`, "1"); });
+await page.goto(BASE + "/"); await page.getByTestId("hoy-descanso").waitFor().catch(() => undefined);
+ok("Hoy v7: el estado de descanso usa el mismo héroe y no tiene botón rosa", await page.getByTestId("hoy-descanso").isVisible().catch(() => false) && (await pinkCount()) === 0);
+await shot("09b-hoy-descanso");
 
 ok("ninguna petición fue limitada (429)", throttled.length === 0, throttled.slice(0, 3).join(" "));
 ok("sin errores de consola", errors.length === 0, errors.slice(0, 2).join(" | "));

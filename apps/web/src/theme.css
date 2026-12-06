@@ -176,14 +176,8 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 /* ---- v5 · bloque 3: Hoy con una sola tarea ---- */
 .main-card { padding: 20px; }
 .main-card h2 { margin: 4px 0 8px; font-size: 1.625rem; }
-.main-card.done { background: var(--selva-suave); }
 .btn.big { min-height: 3.5rem; width: 100%; font-size: 1.125rem; }
-.week-row { list-style: none; display: flex; justify-content: space-between; gap: 4px; margin: 8px 0 14px; padding: 0; }
-.stone { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.75rem; font-weight: 600; color: var(--tinta-2); min-height: 2.75rem; }
-.stone.done { color: var(--selva); } .stone.today { color: var(--tinta); } .stone.free { color: var(--tinta-2); opacity: .7; }
 .link-btn.block { display: block; margin: 12px auto 0; text-align: center; }
-.slot-pregunta { margin-top: 16px; }
-.slot-pregunta.reserve { min-height: 11.25rem; }
 .sheet-options { display: flex; flex-direction: column; gap: 10px; }
 .sheet-option { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; min-height: 4rem; padding: 12px 16px; border: 2px solid var(--linea); border-radius: 14px; background: var(--superficie); color: var(--tinta); font: inherit; cursor: pointer; }
 .sheet-option strong { font-size: 1.125rem; } .sheet-option span { font-size: 0.875rem; color: var(--tinta-2); }
@@ -230,3 +224,42 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 .hand-btn[aria-pressed="true"] { border-color: var(--selva); background: var(--selva-suave, #e3ede7); }
 .part-rows { list-style: none; padding: 0; margin: 0 0 8px; }
 .coach-card { border-left: 4px solid var(--selva); }
+
+/* ---- v7 · Hoy ---- */
+.shell.hoy { display: flex; flex-direction: column; gap: 16px; padding-top: calc(22px + env(safe-area-inset-top)); }
+.hoy-top { display: flex; justify-content: space-between; align-items: center; }
+.hoy-logo { font: 800 1.5rem/1 var(--font-display); letter-spacing: -0.04em; color: var(--menta); }
+.hoy-avatar { width: 40px; height: 40px; border-radius: 20px; background: var(--superficie-2); color: var(--texto); display: flex; align-items: center; justify-content: center; font-weight: 700; text-decoration: none; }
+.hoy-saludo { margin: 0; font-size: 0.9375rem; color: var(--texto-2); }
+.hoy-titular { margin: 2px 0 0; font: 800 clamp(2rem, 9.2vw, 2.25rem)/1 var(--font-display); letter-spacing: -0.04em; }
+.main-card.hero { position: relative; border-radius: 28px; background: var(--selva-hondo); border: 0; overflow: hidden; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 292px; margin: 0; }
+.hero-art { position: absolute; right: -14px; top: 4px; pointer-events: none; }
+.hero-body { position: relative; display: flex; flex-direction: column; gap: 6px; max-width: 180px; }
+.hero-pill { align-self: flex-start; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; background: var(--fondo); color: var(--menta); padding: 5px 10px; border-radius: 999px; }
+.main-card.hero .hero-title { margin: 6px 0 0; font: 800 1.875rem/1 var(--font-display); letter-spacing: -0.03em; }
+.hero-sub { margin: 0; font-size: 0.9375rem; color: #CFE3D8; }
+.hero-chips { position: relative; display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.hero-chip { font-size: 0.875rem; font-weight: 600; background: rgba(13, 19, 17, 0.55); padding: 7px 12px; border-radius: 999px; }
+.main-card.hero .btn.primary { position: relative; margin-top: auto; gap: 10px; font-size: 1.1875rem; }
+.main-card.hero .link-btn.block { position: relative; color: var(--texto); margin-top: 0; }
+.hoy-no-puedo { color: var(--texto-2); font-size: 0.9375rem; font-weight: 600; margin: -8px auto 0; min-height: 2.75rem; }
+.hoy-semana { display: flex; flex-direction: column; gap: 10px; }
+.hoy-semana-top { display: flex; justify-content: space-between; align-items: baseline; }
+.hoy-semana-t { margin: 0; font-weight: 700; font-size: 1.0625rem; } .hoy-semana-n { margin: 0; font-size: 0.875rem; color: var(--texto-2); }
+.week-cells { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.wcell { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wbox { width: 40px; max-width: 100%; height: 40px; border-radius: 14px; background: var(--superficie); box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: var(--fondo); font-weight: 800; font-size: 0.8125rem; }
+.wcell.done .wbox { background: var(--menta); } .wcell.today .wbox { background: var(--elefante); }
+.wcell.missed .wbox { border: 2px dashed #4A5A52; } .wcell.pending .wbox { color: var(--menta); }
+.wlet { font-size: 0.75rem; font-weight: 600; color: var(--texto-2); } .wcell.today .wlet { color: var(--elefante-suave); }
+.hoy-accesos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.acceso { text-decoration: none; color: var(--texto); background: var(--superficie); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 112px; box-sizing: border-box; font-weight: 700; font-size: 1rem; line-height: 1.15; }
+.acceso:focus-visible { outline: 3px solid var(--menta); outline-offset: 2px; }
+/* hoja «Hoy no puedo así» */
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.sheet-close { width: 44px; height: 44px; flex: none; border-radius: 22px; border: 0; background: var(--superficie-2); color: var(--texto); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.sheet-title { font-size: 1.625rem; letter-spacing: -0.02em; }
+.sheet-option.big { flex-direction: row; align-items: center; gap: 14px; min-height: 4.25rem; border: 0; border-radius: 18px; background: var(--superficie-2); padding: 0 16px; }
+.sheet-option.big strong { font-size: 1.0625rem; }
+.sheet-option .tile { width: 44px; height: 44px; flex: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #1A1206; }
+.sheet-option .tile.sol { background: var(--sol); } .sheet-option .tile.menta { background: var(--menta); color: var(--fondo); } .sheet-option .tile.lila { background: var(--lila); color: #0B1030; }

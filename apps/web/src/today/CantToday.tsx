@@ -7,11 +7,14 @@ import { ErrorBox } from "../ui";
 import { useStartSession } from "../hooks";
 
 type LifeAction = { type: string; kind: "minimal_session" | "home_session" | "dish_shortcut" | "rest"; line: string; cta: string; countsAsDay: boolean };
-const OPTIONS: { type: "tarde" | "sin_gym" | "descanso"; title: string; sub: string }[] = [
-  { type: "tarde", title: "Tengo poco tiempo", sub: "Una versión de 15 minutos" },
-  { type: "sin_gym", title: "No estoy en el gimnasio", sub: "La misma sesión, en casa" },
-  { type: "descanso", title: "Necesito descansar", sub: "Hoy descansas; tu entreno pasa al siguiente día libre" },
+const OPTIONS: { type: "tarde" | "sin_gym" | "descanso"; title: string; tile: string; icon: "15" | "casa" | "zz" }[] = [
+  { type: "tarde", title: "Tengo poco tiempo", tile: "sol", icon: "15" },
+  { type: "sin_gym", title: "Entreno en casa", tile: "menta", icon: "casa" },
+  { type: "descanso", title: "Necesito descansar", tile: "lila", icon: "zz" },
 ];
+const Tile = ({ icon }: { icon: "15" | "casa" | "zz" }) => icon === "casa"
+  ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M3 11l9-7 9 7v9H3z" /></svg>
+  : <span aria-hidden="true">{icon === "15" ? "15" : "Zz"}</span>;
 
 /** «Hoy no puedo así»: hoja desde abajo con tres salidas grandes; cada una muestra el resultado y un solo botón. */
 export function CantToday({ onClose, onRest, nextLine }: { onClose: () => void; onRest: () => void; /** Frase del motor según lo que se elija: qué cuenta hoy y qué sigue. */ nextLine?: (kind: LifeAction["kind"]) => string }) {
@@ -25,12 +28,12 @@ export function CantToday({ onClose, onRest, nextLine }: { onClose: () => void; 
     else { onRest(); onClose(); }
   };
   return (
-    <BottomSheet title="¿Qué pasó?" onClose={onClose}>
+    <BottomSheet title="¿Qué pasa hoy?" onClose={onClose}>
       {!action ? (
         <div className="sheet-options" role="group" aria-label="Opciones para hoy">
           {OPTIONS.map((o) => (
-            <button key={o.type} type="button" className="sheet-option" disabled={pick.isPending} onClick={() => pick.mutate(o.type)}>
-              <strong>{o.title}</strong><span>{o.sub}</span>
+            <button key={o.type} type="button" className="sheet-option big" disabled={pick.isPending} onClick={() => pick.mutate(o.type)}>
+              <span className={`tile ${o.tile}`}><Tile icon={o.icon} /></span><strong>{o.title}</strong>
             </button>
           ))}
         </div>
@@ -43,7 +46,6 @@ export function CantToday({ onClose, onRest, nextLine }: { onClose: () => void; 
         </div>
       )}
       {pick.isError && <ErrorBox error={pick.error} />}
-      <button type="button" className="link-btn block" onClick={onClose}>Cerrar</button>
     </BottomSheet>
   );
 }
