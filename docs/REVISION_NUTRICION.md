@@ -72,3 +72,10 @@ ensalada de lechuga y tomate (20 kcal), aliño de aceite y limón (40 kcal por c
 **Sopas nuevas** (`SOUPS`, `packages/content/src/nutrition/beverages.ts`): caldo de bolas (448 kcal), caldo de patas (378), locro de papa (396) y sopa de fideo (142). Las tres primeras toman el tamaño Regular del plato completo de la base (platos 15, 19 y 13: caldo o locro con su guarnición); la sopa de fideo repite la sopa del almuerzo. R-01 debe confirmar si se mantienen así o se separa la sopa de la guarnición.
 **Jugo sin azúcar** = jugo con stevia (supuesto ya registrado en la v3). **Cola** = cola normal.
 **Cualquier segundo admite sopa:** se quitó la regla `soup_not_applicable`.
+
+## v7 · Frases de «Tu meta» (pendiente de R-01)
+Textos nuevos en `GOAL_CHOICE_COPY` (`packages/content/src/weekly.ts`), `review: pending`:
+- Mantener: «Mantienes tu peso y el plan se enfoca en que entrenes constante.»
+- Ganar fuerza: «Comes para entrenar y el plan sube cargas poco a poco.»
+- Bajar grasa (arma el motor): «Un ritmo sano para ti: entre X y Y kg por semana. Primer hito: Z kg, hacia …» (0,5–0,7 % del peso por semana, según `GOAL`).
+Revisar que «Ganar fuerza» no insinúe comer de más y que el ritmo de «Bajar grasa» coincide con lo aprobado en R-01.

@@ -152,6 +152,20 @@ export interface NavyInput {
   protectedMode: boolean;
 }
 const inRange = (v: number | null, [lo, hi]: readonly [number, number]): v is number => v !== null && Number.isFinite(v) && v >= lo && v <= hi;
+export type NavyField = "sex" | "height" | "waist" | "neck" | "hip";
+/**
+ * Qué dato falta (o no vale) para la estimación U.S. Navy, en el orden en que se piden. La cadera solo se pide a mujeres.
+ * Lista vacía = la fórmula se puede calcular (si no hay otro motivo, como D10 o el embarazo, que se deciden aparte).
+ */
+export function navyMissing(i: Omit<NavyInput, "pregnancyUnknownOrYes" | "protectedMode">): NavyField[] {
+  const out: NavyField[] = [];
+  if (i.sex === null || i.sex === "undisclosed") out.push("sex");
+  if (!inRange(i.heightCm, MEASURE_RANGES.heightCm)) out.push("height");
+  if (!inRange(i.waistCm, MEASURE_RANGES.waistCm)) out.push("waist");
+  if (!inRange(i.neckCm, MEASURE_RANGES.neckCm)) out.push("neck");
+  if (i.sex === "female" && !inRange(i.hipCm, MEASURE_RANGES.hipCm)) out.push("hip");
+  return out;
+}
 /**
  * Estimación U.S. Navy (métrica). Estimación con error típico de varios puntos porcentuales; NO es una medición ni una meta.
  * Devuelve null —nunca 0— cuando falta un dato o la fórmula no aplica.

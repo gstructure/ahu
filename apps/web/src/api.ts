@@ -143,7 +143,7 @@ export interface GoalViewT {
   projection: { earliest: string; latest: string; weeks: number; ratePct: number } | null;
   offerAdjust: boolean; fast: boolean; reached: boolean; nearNext: boolean;
 }
-export type GoalRes = { available: false } | { available: true; numbersVisible: boolean; needs: ("baseline" | "first_review" | "height" | "age")[]; goal: GoalViewT | null; bodyFatKnown?: boolean };
+export type GoalRes = { available: false } | { available: true; numbersVisible: boolean; needs: ("baseline" | "height" | "age")[]; goal: GoalViewT | null; bodyFatKnown?: boolean };
 export type GoalPreview = { ok: false; reason: string } | {
   ok: true; clamped: { reason: "bf_floor" | "bmi_floor" | "horizon"; alsoHorizon: boolean; requestedKg: number | null } | null;
   targetKg: number | null; weeks: number; endDate: string; ratePct: number;
