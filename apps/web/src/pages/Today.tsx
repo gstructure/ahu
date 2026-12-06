@@ -117,7 +117,7 @@ export default function Today() {
       </header>
       <div className="hoy-head">
         <p className="hoy-saludo" data-testid="saludo">{greeting}</p>
-        <h1 className="hoy-titular" data-testid="hoy-titular">{titular}</h1>
+        <h1 className={`hoy-titular${titular.length > 16 ? " largo" : ""}`} data-testid="hoy-titular">{titular}</h1>
       </div>
 
       {quiet && <ProtectionCard />}

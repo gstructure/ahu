@@ -62,7 +62,7 @@ const regresion = async (nombre, archivo, tolerancia = 0.16) => {
 const sinDesplazar = async (nombre, selectores) => {
   const prev = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(250);
-  const fuera = await page.evaluate((sels) => sels.filter((s) => { const e = document.querySelector(s); if (!e) return true; const r = e.getBoundingClientRect(); return r.bottom > window.innerHeight + 1 || r.top < 0; }), selectores);
+  const fuera = await page.evaluate((sels) => sels.filter((s) => { const e = document.querySelector(s); if (!e) return true; const r = e.getBoundingClientRect(); const nav = document.querySelector(".bottom-nav"); const limite = s === ".coach-campo" || !nav ? window.innerHeight : nav.getBoundingClientRect().top; return r.bottom > limite + 1 || r.top < 0; }), selectores);
   if (prev) await page.setViewportSize(prev);
   ok(`${nombre} cabe a 390×844 sin desplazar`, fuera.length === 0, fuera.join(", "));
 };
@@ -139,7 +139,7 @@ await shot("04-antes");
 await page.getByLabel("Estatura (cm)").fill("172");
 await page.getByRole("button", { name: "Armar mi plan" }).click();
 await page.getByRole("heading", { name: "Tu primera semana" }).waitFor();
-ok("el plan aparece con los días y las sesiones A y B", (await page.getByText("Sesión A").count()) > 0 || (await page.getByText(/Día A|\bA\b/).count()) > 0);
+ok("el plan aparece con los días y dos sesiones con nombre por foco (sin «A» ni «B» a la vista)", (await page.locator(".day-card").count()) === 2 && (await page.locator(".day-card .name").first().innerText()).includes("Día de") && !/Sesión A|Sesión B/.test(await page.locator("main").innerText()));
 { const t = await page.locator("main").innerText(); // cada tarjeta dice los músculos que su sesión trabaja de verdad
   ok("plan: las tarjetas nombran los músculos reales de cada sesión (nada de «piernas, pecho y espalda» fijo)", !/Piernas, pecho y espalda/i.test(t) && /Piernas y glúteo/.test(t) && /pecho/i.test(t) && /hombros/.test(t)); }
 ok("plan: un solo rosa", (await pinkCount()) === 1);
@@ -177,7 +177,7 @@ await shot("06-hoy-aceptado");
 await regresion("Hoy", "1_Hoy.png");
 await sinDesplazar("Hoy: titular, héroe, «Hoy no puedo así», semana y los dos accesos", [".hoy-titular", ".main-card.hero .btn.primary", ".hoy-no-puedo", ".hoy-semana", ".hoy-accesos"]);
 
-ok("Hoy v7: saludo con el día, titular, héroe con UNA tarea, «Tu semana» de siete cuadros y dos accesos", /^[^\d]+ \d+/.test(await page.getByTestId("saludo").innerText()) && /^Hoy (toca|vuelves|descansas)/.test(await page.getByTestId("hoy-titular").innerText()) && await page.getByTestId("hoy-sesion").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && /\d de \d hechos/.test(await page.getByTestId("semana-hechos").innerText()) && await page.getByTestId("acceso-comer").isVisible() && await page.getByTestId("acceso-moai").isVisible());
+ok("Hoy v7: saludo con el día, titular, héroe con UNA tarea, «Tu semana» de siete cuadros y dos accesos", /^[^\d]+ \d+/.test(await page.getByTestId("saludo").innerText()) && /^Hoy(:| toca| vuelves| descansas)/.test(await page.getByTestId("hoy-titular").innerText()) && await page.getByTestId("hoy-sesion").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && /\d de \d hechos/.test(await page.getByTestId("semana-hechos").innerText()) && await page.getByTestId("acceso-comer").isVisible() && await page.getByTestId("acceso-moai").isVisible());
 ok("Hoy v7: nada fuera del diseño (sin línea del coach ni «Desde esta semana»)", (await page.getByTestId("coach-linea").count()) === 0 && (await page.getByTestId("experimento-linea").count()) === 0 && (await page.getByTestId("dia-semana").count()) === 0);
 ok("Hoy: sin registro de almuerzo, sin «0 de 3», sin revisión ni oferta", (await page.getByTestId("hoy-almuerzo").count()) === 0 && !/\d de \d sesiones/.test(await page.locator("main").innerText()) && (await page.getByTestId("review-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
 ok("Hoy: un solo rosa (Empezar)", (await pinkCount()) === 1);
@@ -799,7 +799,7 @@ await check("No ceno para castigarme por el bolón");
 await page.reload();
 await page.getByText("Vamos con calma").waitFor();
 ok("señal confirmada: sin opción de aclarar solo con un clic", (await page.getByRole("button", { name: "Fue un malentendido" }).count()) === 0);
-ok("bajo protección, el entrenamiento sigue disponible", (await page.getByRole("button", { name: "Empezar", exact: true }).isVisible() || await page.getByTestId("hoy-hecho").isVisible()));
+ok("bajo protección, el entrenamiento sigue disponible", (await page.getByRole("button", { name: "Empezar", exact: true }).isVisible() || await page.getByTestId("hoy-hecho").isVisible()), await page.locator("main").innerText().then((t) => t.replace(/\n+/g, " | ").slice(0, 400)) + " :: " + JSON.stringify(await page.evaluate(() => Object.keys(localStorage).filter((k) => /rest/.test(k)))) + " :: " + JSON.stringify(await page.evaluate(async () => { try { const r = await fetch("/api/plan", { headers: { authorization: "Bearer " + (localStorage.getItem("ahu.token") ?? "") } }); const j = await r.json(); return j.trainingDays ?? j; } catch (e) { return String(e); } }))));
 await page.getByText("hablarlo con un profesional").waitFor();
 ok("Hoy en contención: recursos con enlaces tel:", (await page.locator('a[href="tel:171"]').count()) === 1 && (await page.locator('a[href="tel:+593997196911"]').count()) === 1 && (await page.locator('a[href="tel:1800335486"]').count()) === 1);
 // Constructor bajo D10: solo guía visual, sin cifras ni acciones de recorte, y se puede guardar
