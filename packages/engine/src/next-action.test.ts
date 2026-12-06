@@ -53,8 +53,8 @@ describe("nombre y duración del día salen de los ejercicios", () => {
 
 describe("la línea del día es una sola y no depende de quién la dice", () => {
   const facts = { today: A, next: { label: "el jueves", items: B } };
-  it("entrena hoy", () => { expect(nextLine({ kind: "train" }, facts)).toBe(`Hoy toca el día de cuerpo completo, unos ${dayName(A).minutes} min.`); });
-  it("ya entrenó: dice cuándo sigue", () => { expect(nextLine({ kind: "trained" }, facts)).toMatch(/^Hoy ya entrenaste\. El jueves toca el día de torso, unos \d+ min\.$/); });
+  it("entrena hoy", () => { expect(nextLine({ kind: "train" }, facts)).toBe(`Hoy toca cuerpo completo, unos ${dayName(A).minutes} min.`); });
+  it("ya entrenó: dice cuándo sigue", () => { expect(nextLine({ kind: "trained" }, facts)).toMatch(/^Hoy ya entrenaste\. El jueves toca torso, unos \d+ min\.$/); });
   it("no usa el nombre ni «sesión A»", () => { for (const k of ["train", "trained", "rest", "meal_guide", "review", "resume"] as const) expect(nextLine({ kind: k }, facts)).not.toMatch(/sesión [AB]\b/); });
   it("en protección no dice nada de entrenar", () => { expect(nextLine({ kind: "protected" }, facts)).toBe(""); });
 });

@@ -63,7 +63,7 @@ await choose("Es mi primera vez"); await audit("Onboarding · historia"); await 
 await choose("Nunca he entrenado fuerza"); await choose("Casa con pesas"); await audit("Onboarding · cómo entrenas");
 await page.getByRole("button", { name: "Seguir" }).click();
 await choose("3"); await choose("30"); await audit("Onboarding · tiempo"); await page.getByRole("button", { name: "Seguir" }).click();
-await page.getByRole("heading", { name: "Cuatro preguntas para cuidarte." }).waitFor(); await audit("Onboarding · cuatro preguntas");
+await page.getByRole("heading", { name: "Unas preguntas para cuidarte." }).waitFor(); await audit("Onboarding · cuatro preguntas");
 for (const q of await page.locator("fieldset.card").all()) await q.locator("label.choice", { hasText: /^No$/ }).click();
 await page.getByRole("button", { name: "Armar mi plan" }).click();
 await page.getByRole("heading", { name: "Tu primera semana" }).waitFor();
@@ -78,7 +78,7 @@ await shot("01-plan");
 }
 await page.getByRole("button", { name: "Me queda bien" }).click();
 await page.getByRole("button", { name: "Acepto y empiezo" }).click();
-await page.getByRole("heading", { name: "¡Tu semana está lista!" }).waitFor();
+await page.getByRole("heading", { name: "Tu semana está lista." }).waitFor();
 await page.getByRole("link", { name: /Mejor después/ }).click();
 await page.getByTestId("hoy-sesion").waitFor();
 ok("plan aceptado", true); await shot("02-hoy"); await audit("Hoy");
@@ -91,6 +91,9 @@ await page.getByTestId("hoy-sesion").waitFor();
 
 // Comida: cálculo real del Constructor
 await page.getByRole("link", { name: "Comer", exact: true }).click();
+await page.getByTestId("comer-home").waitFor();
+ok("v7.1: Comer abre la pantalla nueva y nunca «PASO 1 DE 3»", !/PASO 1 DE 3/i.test(await page.locator("main").innerText()));
+await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
 await page.getByTestId("guide-elegir").waitFor();
 await audit("Comer · paso 1");
 ok("guía: Comer abre el paso 1 (elegir) con «Cocinan en casa / Compro fuera» y sin lista larga", await page.getByRole("radio", { name: "Compro fuera" }).isVisible() && (await page.locator(".dish-list li").count()) <= 4);

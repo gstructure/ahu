@@ -46,7 +46,8 @@ function Hablar() {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { if (st && items === null) { setItems(st.messages.map((m) => ({ id: m.id, role: m.role, text: m.text }))); setProposals(st.proposals); } }, [st, items]);
-  useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [items]);
+  // Un día sin mensajes abre arriba (fecha, saludo y atajos); solo se baja cuando ya hay conversación.
+  useEffect(() => { if ((items ?? []).length > 0) endRef.current?.scrollIntoView?.({ block: "end" }); }, [items]);
 
   const consent = useMutation({
     mutationFn: (v: { kind: "coach_ai" | "coach_memory"; accepted: boolean }) => api("/coach/consent", { method: "POST", body: v }),
@@ -90,8 +91,6 @@ function Hablar() {
     mutationFn: (c: MemoryCandidate) => api("/coach/memory", { method: "POST", body: c }),
     onSuccess: (_r, c) => { setCandidates((l) => l.filter((x) => x.text !== c.text)); qc.invalidateQueries({ queryKey: ["coach"] }); },
   });
-  const delMem = useMutation({ mutationFn: (id: string) => api(`/coach/memory/${id}`, { method: "DELETE" }), onSuccess: () => qc.invalidateQueries({ queryKey: ["coach"] }) });
-  const wipe = useMutation({ mutationFn: () => api("/coach/conversation", { method: "DELETE" }), onSuccess: () => { setItems([]); setProposals([]); setCandidates([]); qc.invalidateQueries({ queryKey: ["coach"] }); } });
 
   if (isLoading) return <main className="shell"><Loading /></main>;
   if (error || !st) return <main className="shell"><ErrorBox error={error} onRetry={() => refetch()} /></main>;
@@ -126,7 +125,6 @@ function Hablar() {
           </div>
         </section>
       )}
-      {empty && <p className="coach-aprender"><Link to="/coach?vista=aprender">Aprender: mitos y decisiones</Link></p>}
 
       <div className="chat" role="log" aria-live="polite" aria-label="Conversación">
         {(items ?? []).map((m) => m.role === "safety" ? (
@@ -200,20 +198,6 @@ function Hablar() {
         {sendError && <div className="status" role="alert" style={{ marginTop: 8 }}>{sendError}</div>}
       </form>
 
-      <details className="panel">
-        <summary>Privacidad y lo que recuerda el coach</summary>
-        <p className="hint">Guardamos la conversación 30 días. Puedes borrarla y retirar tus permisos cuando quieras.</p>
-        <h3>Lo que recuerda</h3>
-        {st.memory.length === 0 ? <p className="hint">Nada por ahora.</p> : (
-          <ul style={{ paddingLeft: 18 }}>{st.memory.map((m) => <li key={m.id}>{m.text} <span className="hint">({m.kind === "agreement" ? "acuerdo" : m.kind === "preference" ? "preferencia" : "contexto"})</span>{" "}
-            <button className="btn ghost" onClick={() => delMem.mutate(m.id)} aria-label={`Borrar: ${m.text}`}>Borrar</button></li>)}</ul>
-        )}
-        <div className="row">
-          <button className="btn ghost" onClick={() => wipe.mutate()} disabled={wipe.isPending}>Borrar la conversación</button>
-          {st.consents.coach_memory && <button className="btn ghost" onClick={() => consent.mutate({ kind: "coach_memory", accepted: false })}>Retirar permiso de memoria</button>}
-          <button className="btn ghost" onClick={() => consent.mutate({ kind: "coach_ai", accepted: false })}>Retirar permiso del coach</button>
-        </div>
-      </details>
       </>)}
     </main>
   );

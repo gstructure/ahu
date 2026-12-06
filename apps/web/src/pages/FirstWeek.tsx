@@ -6,7 +6,7 @@ import { useAssessment, useFirstWeek, usePlan, useStartSession } from "../hooks"
 import { Loader } from "../loader";
 import { DEFAULT_DAYS, dayName, firstTrainingDay, letterFor } from "../training/days";
 
-/** «¡Tu semana está lista!»: el puente entre aceptar el plan y la primera guía de comida. Se muestra una sola vez por persona. */
+/** «Tu semana está lista.»: el puente entre aceptar el plan y la primera guía de comida. Se muestra una sola vez por persona. */
 export default function FirstWeek() {
   const plan = usePlan(); const seen = useFirstWeek(); const a = useAssessment(); const nav = useNavigate(); const qc = useQueryClient(); const start = useStartSession();
   const title = useRef<HTMLHeadingElement>(null);
@@ -38,7 +38,7 @@ export default function FirstWeek() {
           {[[80, 96], [126, 96], [57, 74], [103, 74]].map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="40" height="22" rx="6" fill="#DCE8E0" opacity="0.35" />)}
           <path d="M86 60V30a14 14 0 0 1 28 0v30z" fill="#DCE8E0" opacity="0.2" />
         </svg>
-        <h1 id="t-listo" ref={title} tabIndex={-1}>¡Tu semana está lista!</h1>
+        <h1 id="t-listo" ref={title} tabIndex={-1}>Tu semana está lista.</h1>
         <p>Pusiste la primera piedra.{first ? <> Tu primer entreno es <b>{first.label}</b>{type ? <>: {type}</> : null}.</> : null}</p>
       </div>
       {first?.label === "hoy" ? (

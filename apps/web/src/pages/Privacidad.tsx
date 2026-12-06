@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useCoach } from "../hooks";
 import { COACH_SENDS, PRIVACY_NOTICE } from "@ahu/content";
 import { PREVIEW, resetPreview } from "@ahu-preview";
 import { api, tokenStore } from "../api";
@@ -19,6 +20,7 @@ export default function Privacidad() {
         <ul>{COACH_SENDS.map((g) => <li key={g.keys[0]}>{g.label}</li>)}</ul>
         <p className="hint">No se envían tus medidas, tu estatura, tus respuestas de salud ni tu correo.</p>
       </section>
+      <CoachPrivacidad />
       <PrivacyBlock />
     </main>
   );
@@ -54,6 +56,32 @@ function PrivacyBlock() {
           {del.isError && <ErrorBox error={del.error} onRetry={() => del.mutate()} />}
         </div>
       )}
+    </section>
+  );
+}
+
+/** Lo que recuerda el coach y los permisos del coach (antes vivía en la pestaña Coach). */
+function CoachPrivacidad() {
+  const { data: st } = useCoach(); const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: ["coach"] });
+  const delMem = useMutation({ mutationFn: (id: string) => api(`/coach/memory/${id}`, { method: "DELETE" }), onSuccess: refresh });
+  const wipe = useMutation({ mutationFn: () => api("/coach/conversation", { method: "DELETE" }), onSuccess: () => { refresh(); qc.invalidateQueries({ queryKey: ["coach-days"] }); } });
+  const consent = useMutation({ mutationFn: (v: { kind: "coach_ai" | "coach_memory"; accepted: boolean }) => api("/coach/consent", { method: "POST", body: v }), onSuccess: refresh });
+  if (!st || !st.available) return null;
+  return (
+    <section className="card" aria-label="Privacidad del coach" data-testid="coach-privacidad">
+      <h3>Lo que recuerda el coach</h3>
+      <p className="hint">Guardamos la conversación 30 días. Puedes borrarla y retirar tus permisos cuando quieras.</p>
+      {st.memory.length === 0 ? <p className="hint">Nada por ahora.</p> : (
+        <ul style={{ paddingLeft: 18 }}>{st.memory.map((m) => <li key={m.id}>{m.text} <span className="hint">({m.kind === "agreement" ? "acuerdo" : m.kind === "preference" ? "preferencia" : "contexto"})</span>{" "}
+          <button className="btn ghost" onClick={() => delMem.mutate(m.id)} aria-label={`Borrar: ${m.text}`}>Borrar</button></li>)}</ul>
+      )}
+      <div className="row">
+        <button className="btn ghost" onClick={() => wipe.mutate()} disabled={wipe.isPending}>Borrar la conversación</button>
+        {st.consents.coach_memory && <button className="btn ghost" onClick={() => consent.mutate({ kind: "coach_memory", accepted: false })}>Retirar permiso de memoria</button>}
+        {st.consents.coach_ai && <button className="btn ghost" onClick={() => consent.mutate({ kind: "coach_ai", accepted: false })}>Retirar permiso del coach</button>}
+      </div>
+      {(delMem.isError || wipe.isError || consent.isError) && <ErrorBox error={delMem.error ?? wipe.error ?? consent.error} />}
     </section>
   );
 }

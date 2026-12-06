@@ -36,7 +36,8 @@ export interface ReviewWindow {
 export function reviewWindow(p: { today: string; signupDay: string; completedWeekStarts: readonly string[]; anyDay?: boolean }): ReviewWindow {
   const none: ReviewWindow = { state: "not_yet", weekStart: null, periodStart: null, periodEnd: null, short: false, observedDays: 0 };
   const sunday = p.anyDay === true ? p.today : addDays(weekStartOf(p.today), 6) === p.today ? p.today : addDays(weekStartOf(p.today), -1);
-  if (daysBetween(p.signupDay, sunday) < 0) return none; // todavía no hay un domingo desde el alta
+  // La primera revisión es el domingo SIGUIENTE al alta (o el mismo día de alta si cae antes del domingo de esa semana): nunca se pide revisar una semana que no ocurrió.
+  if (daysBetween(p.signupDay, sunday) <= 0 && !(p.anyDay === true)) return none;
   const ws = weekStartOf(sunday);
   const periodStart = p.signupDay > ws ? p.signupDay : ws;
   const base = { weekStart: ws, periodStart, periodEnd: sunday, short: periodStart > ws || sunday < addDays(ws, 6), observedDays: daysBetween(periodStart, sunday) + 1 };

@@ -31,8 +31,10 @@ describe("ventana de la revisión", () => {
     const w = reviewWindow({ today: "2026-12-06", signupDay: "2026-12-03", completedWeekStarts: [] });
     expect(w).toMatchObject({ state: "open", periodStart: "2026-12-03", short: true, observedDays: 4 });
   });
-  it("llegar el propio domingo: un solo día observado, no se extrapola", () => {
-    expect(reviewWindow({ today: "2026-12-06", signupDay: "2026-12-06", completedWeekStarts: [] })).toMatchObject({ state: "open", short: true, observedDays: 1 });
+  it("llegar el propio domingo: ese domingo y el lunes siguiente no piden revisar una semana que no ocurrió; la primera revisión es el domingo siguiente", () => {
+    expect(reviewWindow({ today: "2026-12-06", signupDay: "2026-12-06", completedWeekStarts: [] }).state).toBe("not_yet");
+    expect(reviewWindow({ today: "2026-12-07", signupDay: "2026-12-06", completedWeekStarts: [] }).state).toBe("not_yet");
+    expect(reviewWindow({ today: "2026-12-13", signupDay: "2026-12-06", completedWeekStarts: [] })).toMatchObject({ state: "open", weekStart: "2026-12-07", short: false, observedDays: 7 });
   });
   it("llegar el lunes siguiente no revisa la semana anterior", () => {
     expect(reviewWindow({ today: "2026-12-07", signupDay: "2026-12-07", completedWeekStarts: [] }).state).toBe("not_yet");

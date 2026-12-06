@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { NutCatalog, SavedPlate, Sel } from "../api";
+import { FALLBACK_PALETTE, assignDishColors } from "@ahu/content";
 import { PlatoDot, PlatoTres, dishLabel } from "./plato-ui";
 import { localDay } from "../voice";
 
@@ -21,6 +22,8 @@ export default function ComerHome({ cat, plates, onPick, onArmar, onParts, top: 
 }) {
   const [q, setQ] = useState(""); const [all, setAll] = useState(false);
   const dishes = cat.dishes;
+  // Colores propios de cada plato (contenido) o, si faltan, la paleta de respaldo sin repetir el del vecino.
+  const colors = useMemo(() => { const base = assignDishColors(dishes.map((d) => d.id)); const out: Record<string, readonly [string, string, string]> = {}; for (const d of dishes) out[d.id] = (d.colors as [string, string, string] | null | undefined) ?? base[d.id]!; return out; }, [dishes]);
   const open = (id: string) => onPick({ dishId: id, size: "M", beverage: { status: "unset" }, meal: null });
 
   // Lo de siempre: los últimos platos distintos de la persona, con su día.
@@ -53,7 +56,7 @@ export default function ComerHome({ cat, plates, onPick, onArmar, onParts, top: 
       {query ? (
         <section aria-label="Resultados" className="comer" data-testid="comer-resultados">
           {found.length > 0 ? (
-            <div className="platos-aqui">{found.map((d) => <button key={d.id} type="button" onClick={() => open(d.id)}><PlatoDot id={d.id} />{dishLabel(d.name)}</button>)}</div>
+            <div className="platos-aqui">{found.map((d) => <button key={d.id} type="button" onClick={() => open(d.id)}><PlatoDot colors={colors[d.id]!} />{dishLabel(d.name)}</button>)}</div>
           ) : (
             <div className="comer-vacio" role="status" data-testid="comer-sin-plato">
               <p><strong>Tu coach:</strong> «{q.trim()}» no está en mi lista. Lo armamos por partes y yo lo anoto para agregarlo.</p>
@@ -75,7 +78,7 @@ export default function ComerHome({ cat, plates, onPick, onArmar, onParts, top: 
               <div className="siempre" data-testid="lo-de-siempre">
                 {recent.map((p) => (
                   <button key={p.id} type="button" onClick={() => onPick(p.view.selection)}>
-                    <PlatoDot id={p.dishId} /><strong>{dishLabel(dishes.find((d) => d.id === p.dishId)!.name)}</strong><small>{whenLabel(p.createdAt)}</small>
+                    <PlatoDot colors={colors[p.dishId] ?? FALLBACK_PALETTE[0]!} /><strong>{dishLabel(dishes.find((d) => d.id === p.dishId)!.name)}</strong><small>{whenLabel(p.createdAt)}</small>
                   </button>
                 ))}
               </div>
@@ -84,7 +87,7 @@ export default function ComerHome({ cat, plates, onPick, onArmar, onParts, top: 
 
           <h2 className="comer-sec">Platos de aquí</h2>
           <div className="platos-aqui" data-testid="platos-aqui">
-            {shown.map((d) => <button key={d.id} type="button" onClick={() => open(d.id)}><PlatoDot id={d.id} />{dishLabel(d.name)}</button>)}
+            {shown.map((d) => <button key={d.id} type="button" onClick={() => open(d.id)}><PlatoDot colors={colors[d.id]!} />{dishLabel(d.name)}</button>)}
           </div>
           {dishes.length > 6 && <button type="button" className="ver-todos" aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? "Ver menos" : "Ver todos los platos"}</button>}
           {children}

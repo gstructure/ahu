@@ -237,6 +237,10 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 .hero-body { position: relative; display: flex; flex-direction: column; gap: 6px; max-width: 180px; }
 .hero-pill { align-self: flex-start; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; background: var(--fondo); color: var(--menta); padding: 5px 10px; border-radius: 999px; }
 .main-card.hero .hero-title { margin: 6px 0 0; font: 800 1.875rem/1 var(--font-display); letter-spacing: -0.03em; }
+.main-card.hero .hero-title.largo { font-size: 1.625rem; }
+.hero-body:has(.hero-title.largo) { max-width: 216px; }
+.hoy-titular.largo { font-size: clamp(1.5rem, 7.8vw, 1.875rem); }
+.hoy-accesos .acceso { min-height: 96px; }
 .hero-sub { margin: 0; font-size: 0.9375rem; color: #CFE3D8; }
 .hero-chips { position: relative; display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
 .hero-chip { font-size: 0.875rem; font-weight: 600; background: rgba(13, 19, 17, 0.55); padding: 7px 12px; border-radius: 999px; }
@@ -262,6 +266,7 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 .sheet-option.big { flex-direction: row; align-items: center; gap: 14px; min-height: 4.25rem; border: 0; border-radius: 18px; background: var(--superficie-2); padding: 0 16px; }
 .sheet-option.big strong { font-size: 1.0625rem; }
 .sheet-option .tile { width: 44px; height: 44px; flex: none; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #1A1206; }
+.sheet-option .tile span { color: inherit; font-size: 1.0625rem; font-weight: 800; }
 .sheet-option .tile.sol { background: var(--sol); } .sheet-option .tile.menta { background: var(--menta); color: var(--fondo); } .sheet-option .tile.lila { background: var(--lila); color: #0B1030; }
 
 /* ---- v7 · Comer ---- */
@@ -335,6 +340,8 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 .moai-detail .btn.primary { margin-top: 4px; min-height: 3.125rem; font-size: 1.0625rem; border-radius: 16px; }
 .yo { display: flex; flex-direction: column; gap: 14px; }
 .yo-accesos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.yo-accesos .acceso { position: relative; }
+.acceso-punto { position: absolute; top: 10px; right: 10px; width: 12px; height: 12px; border-radius: 6px; background: var(--elefante); }
 .yo-accesos .acceso { padding: 12px; min-height: 5.75rem; font-size: 0.875rem; gap: 8px; }
 
 /* v7 · Medidas y meta */
@@ -382,7 +389,8 @@ details.panel summary { min-height: 2.75rem; display: flex; align-items: center;
 .coach .bubble.user { background: var(--superficie-2); border: 0; border-radius: 20px 20px 6px 20px; max-width: 78%; }
 .coach .bubble.coach { background: var(--superficie); border: 0; border-radius: 20px 20px 20px 6px; max-width: 86%; display: flex; flex-direction: column; gap: 10px; }
 .coach-accion { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; background: var(--elefante); color: var(--elefante-texto); font-weight: 700; text-decoration: none; }
-.coach-campo { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); }
+.shell.coach { padding-bottom: calc(168px + env(safe-area-inset-bottom)); }
+.coach-campo { position: fixed; left: 0; right: 0; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 15; max-width: 560px; margin: 0 auto; padding: 8px var(--gutter); background: linear-gradient(to top, var(--fondo) 78%, transparent); }
 .campo-pildora { display: flex; align-items: center; gap: 10px; background: var(--superficie); border-radius: 999px; padding: 0 6px 0 18px; min-height: 56px; }
 .coach .campo-pildora input { flex: 1 1 auto; min-width: 0; min-height: 0; border: 0; background: none; color: var(--texto); font: inherit; font-size: 1rem; outline: none; padding: 0; }
 .campo-pildora button { width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--menta); color: var(--fondo); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }

@@ -82,11 +82,11 @@ export default function Today() {
   const minsShort = (p?.selection?.minimalSessions?.[nextLetter] ?? []).length ? dayName(p!.selection!.minimalSessions![nextLetter]).minutes : 10;
   const titular = ((): string => {
     switch (main.kind) {
-      case "train": return todaySession.length ? `Hoy toca ${dayName(todaySession).focus}.` : "Hoy toca entrenar.";
+      case "train": { if (!todaySession.length) return "Hoy toca entrenar."; const f = dayName(todaySession).focus; return f.length > 6 ? `Hoy: ${f}.` : `Hoy toca ${f}.`; }
       case "resume": return "Tu sesión sigue abierta.";
       case "comeback": return `Hoy vuelves con ${minsShort} minutos.`;
       case "trained": return "Hoy ya entrenaste.";
-      case "review": return "Tu semana está lista.";
+      case "review": return "Hoy cierras tu semana.";
       case "plan_pending": return main.to === "/propuesta" ? "Tu primera semana." : "Armemos tu plan.";
       case "protected": return "Hoy, paso a paso.";
       default: return "Hoy descansas.";
@@ -117,7 +117,7 @@ export default function Today() {
       </header>
       <div className="hoy-head">
         <p className="hoy-saludo" data-testid="saludo">{greeting}</p>
-        <h1 className="hoy-titular" data-testid="hoy-titular">{titular}</h1>
+        <h1 className={`hoy-titular${titular.length > 16 ? " largo" : ""}`} data-testid="hoy-titular">{titular}</h1>
       </div>
 
       {quiet && <ProtectionCard />}

@@ -58,6 +58,9 @@ export default function TrainingPlanReview({ onRedo }: { onRedo?: () => void } =
   const left = need - chosen.length;
   const countText = left === 0 ? `${need} días elegidos` : left > 0 ? `Elige ${left} día${left === 1 ? "" : "s"} más` : "";
   const A = sel?.sessions?.A ?? []; const B = sel?.sessions?.B ?? [];
+  // Sin «A/B» a la vista: cada día lleva la inicial de su foco (T, P, C); si los dos son iguales, se numeran (C1, C2).
+  const ini = (items: typeof A) => dayName(items).focus.charAt(0).toUpperCase();
+  const mark: Record<"A" | "B", string> = ini(A) === ini(B) ? { A: `${ini(A)}1`, B: `${ini(B)}2` } : { A: ini(A), B: ini(B) };
   // Si el plan dura menos de lo que la persona dijo que tenía y vuelve tras una pausa, se explica en vez de prometer «hasta N minutos».
   const shortBase = assessment.data?.data.experienceLevel === "returning" && Math.max(dayName(A).minutes, dayName(B).minutes) < (assessment.data?.data.minutes ?? 0);
   const stale = accept.error instanceof ApiError && (accept.error.code === "STALE_PROPOSAL" || accept.error.code === "CONSENT_VERSION_MISMATCH");
@@ -89,7 +92,7 @@ export default function TrainingPlanReview({ onRedo }: { onRedo?: () => void } =
           const on = chosen.includes(d);
           return (
             <button type="button" key={s} className="day-btn" aria-pressed={on} aria-label={`${WEEK_FULL[d]}, ${on ? "entrenas" : "libre"}`} onClick={() => toggle(d)}>
-              <span>{s}</span><span className="tag" aria-hidden="true">{on ? letters[d] : "·"}</span>
+              <span>{s}</span><span className="tag" aria-hidden="true">{on ? mark[letters[d]!] : "·"}</span>
             </button>
           );
         })}
@@ -99,7 +102,7 @@ export default function TrainingPlanReview({ onRedo }: { onRedo?: () => void } =
         const n = dayName(items as typeof A);
         return (
           <div className="day-card" key={l as string}>
-            <div className={`letter ${l === "B" ? "b" : ""}`} aria-hidden="true">{l as string}</div>
+            <div className={`letter ${l === "B" ? "b" : ""}`} aria-hidden="true">{mark[l as "A" | "B"]}</div>
             <div><p className="name">{n.title} · unos {n.minutes} min</p><p className="sub">{n.sub}</p></div>
           </div>
         );
@@ -108,7 +111,7 @@ export default function TrainingPlanReview({ onRedo }: { onRedo?: () => void } =
       {list && (
         <div className="full-notice" style={{ color: "var(--tinta)", fontSize: "0.875rem", lineHeight: 1.6 }}>
           {[["A", A], ["B", B]].map(([l, items]) => (
-            <p key={l as string} style={{ margin: "0 0 6px" }}><b>{l as string}</b> · {(items as typeof A).map((e) => `${e.name} (${doseText(e.dose)})`).join(" · ")}</p>
+            <p key={l as string} style={{ margin: "0 0 6px" }}><b>{dayName(items as typeof A).title.replace(/^D/, "d")}</b> · {(items as typeof A).map((e) => `${e.name} (${doseText(e.dose)})`).join(" · ")}</p>
           ))}
         </div>
       )}
