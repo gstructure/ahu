@@ -140,7 +140,7 @@ function Numeros({ view, label }: { view: NonNullable<ComputeRes["view"]>; label
   const e = view.display!.est;
   return (
     <>
-      <div className="registro-fila"><span className="n" style={{ background: "var(--menta)" }}>≈</span><span className="t"><b>{Math.round(e.kcal)} kcal</b><small>{label}</small></span></div>
+      <p className="registro-kcal">≈ {Math.round(e.kcal)} kcal<small>{label}</small></p>
       <div className="registro-fila"><span className="n" style={{ background: HAND_COLOR.palma }}>{Math.round(e.protein_g)}</span><span className="t"><b>g de proteína</b></span></div>
       <div className="registro-fila"><span className="n" style={{ background: HAND_COLOR.puño }}>{Math.round(e.carbs_g)}</span><span className="t"><b>g de carbohidrato</b></span></div>
       <div className="registro-fila"><span className="n" style={{ background: HAND_COLOR.pulgar }}>{Math.round(e.fat_g)}</span><span className="t"><b>g de grasa</b></span></div>

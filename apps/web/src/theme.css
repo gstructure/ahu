@@ -434,3 +434,5 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .registro-pie { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 4px; }
 .registro-pie .btn { width: 100%; min-height: 60px; font-size: 1.125rem; border-radius: 18px; }
 .registro-pie .btn.grey { background: var(--superficie-2); color: var(--texto); border-color: transparent; }
+.registro-kcal { margin: 0; font: 800 1.5rem/1.1 var(--font-display); letter-spacing: -0.03em; display: flex; flex-direction: column; gap: 2px; }
+.registro-kcal small { font: 400 0.8125rem/1.3 var(--font-text); letter-spacing: 0; color: var(--texto-2); }
