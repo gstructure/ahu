@@ -499,3 +499,9 @@
 - **Cifras de Macros/Calorías** de «Tu plato, con tu mano» (≈ 30/40/10 g; ≈ 200/180/50/90 kcal) son de referencia para un plato normal, tal como las trae el diseño: `pending` R-01 en `REVISION_NUTRICION.md`.
 - **«Elegir cómo veo mis platos»** vive en Yo › Ajustes y datos (`PUT /nutrition/food-mode`, mismas reglas: con D10 no se ofrece y el servidor sigue respondiendo 403).
 - **e2e:** el modo Calorías ya no se elige desde la guía sino desde Ajustes; guardar un plato por partes añade un «Lo comí» más, así que la prueba del historial acota el botón a la fila del Encebollado.
+
+## v7.2 · Bloque 4 — Hoy en día libre
+- **«Entrenar hoy de todas formas»** se muestra en todo día libre (antes solo con una sesión atrasada) y va debajo de la tarjeta. El servidor ya inicia la próxima sesión pendiente sin mirar el día, así que no hizo falta cambiarlo.
+- **«Tu próximo entreno es hoy»:** el cálculo usaba `firstTrainingDay(mañana)`, cuyas etiquetas son relativas a mañana. Ahora usa `nextTrainingDayAfterToday` del motor, igual que «Hoy no puedo así».
+- **Quien aún no ha entrenado** no tiene días «que se pasó» (borde punteado): sus días planeados anteriores en la semana aparecen como por entrenar.
+- **e2e:** la prueba de día libre usa el marcador «Necesito descansar» del dispositivo (no depende del día de la semana) y va antes de las pruebas de protección, que añaden una tarjeta larga arriba.

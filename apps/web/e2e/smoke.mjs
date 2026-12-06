@@ -175,6 +175,19 @@ ok("plan aceptado: Hoy ofrece empezar", true);
 ok("navegación: los enlaces caben en 390 px (cuatro puertas abajo)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 await shot("06-hoy-aceptado");
 await regresion("Hoy", "1_Hoy.png");
+// Día libre (v7.2): «Necesito descansar» lo marca en este dispositivo, así la prueba no depende del día de la semana.
+await page.evaluate(() => { localStorage.setItem(`ahu.rest.${new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10)}`, "1"); });
+await page.goto(BASE + "/"); await page.getByTestId("hoy-descanso").waitFor(); await page.waitForLoadState("networkidle");
+await shot("09c-hoy-dia-libre");
+await regresion("Hoy en día libre", "7_Hoy_dia_libre.png", 0.2);
+{ const r = await page.evaluate(() => { const b = (sel) => document.querySelector(sel)?.getBoundingClientRect(); const l = b('[data-testid="entrenar-igual"]'), c = b('[data-testid="hoy-descanso"]'), a = b(".hero-art"); return { l: l && { top: l.top, bottom: l.bottom, h: l.height }, c: c && { bottom: c.bottom }, a: a && { bottom: a.bottom }, inView: l ? l.bottom <= window.innerHeight : false }; });
+  ok("Hoy en día libre: «Entrenar hoy de todas formas» está debajo de la tarjeta, no sobre el dibujo, mide ≥ 44 px y se ve entero", !!r.l && r.l.top >= r.c.bottom - 1 && r.l.top >= r.a.bottom - 1 && r.l.h >= 44 && r.inView, JSON.stringify(r)); }
+{ const t = await page.getByTestId("proximo-entreno").innerText(); const full = await page.locator("main").innerText();
+  ok("Hoy en día libre: ficha «Tu próximo entreno» con día y fecha, foco y minutos del motor, y nunca «hoy»", /Tu próximo entreno/.test(t) && /(LUN|MAR|MIÉ|JUE|VIE|SÁB|DOM)\s*\d+/.test(t.replace(/\n/g, " ")) && /(Cuerpo completo|Torso|Pierna) · ≈ \d+ min/.test(t) && !/próximo entreno es hoy/i.test(full), t.replace(/\n/g, "|")); }
+ok("Hoy en día libre: el titular dice «Hoy descansas.» y la tarjeta no lo repite", (await page.getByTestId("hoy-titular").innerText()) === "Hoy descansas." && !/Hoy descansas/.test(await page.getByTestId("hoy-descanso").innerText()));
+ok("Hoy en día libre: «Tu semana» marca el día de hoy como libre (HOY en lila) y cuenta o dice «Empieza …»", (await page.locator(".wcell.todayFree").count()) === 1 && /hechos|Empieza/.test(await page.getByTestId("semana-hechos").innerText()));
+await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("ahu.rest.")) localStorage.removeItem(k); });
+await page.goto(BASE + "/"); await page.getByTestId("saludo").waitFor();
 await sinDesplazar("Hoy: titular, héroe, «Hoy no puedo así», semana y los dos accesos", [".hoy-titular", ".main-card.hero .btn.primary", ".hoy-no-puedo", ".hoy-semana", ".hoy-accesos"]);
 
 ok("Hoy v7: saludo con el día, titular, héroe con UNA tarea, «Tu semana» de siete cuadros y dos accesos", /^[^\d]+ \d+/.test(await page.getByTestId("saludo").innerText()) && /^Hoy(:| toca| vuelves| descansas)/.test(await page.getByTestId("hoy-titular").innerText()) && await page.getByTestId("hoy-sesion").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && /\d de \d hechos/.test(await page.getByTestId("semana-hechos").innerText()) && await page.getByTestId("acceso-comer").isVisible() && await page.getByTestId("acceso-moai").isVisible());
@@ -938,6 +951,9 @@ await page.evaluate(() => { localStorage.setItem(`ahu.rest.${new Date(Date.now()
 await page.goto(BASE + "/"); await page.getByTestId("hoy-descanso").waitFor().catch(() => undefined);
 ok("Hoy v7: el estado de descanso usa el mismo héroe y no tiene botón rosa", await page.getByTestId("hoy-descanso").isVisible().catch(() => false) && (await pinkCount()) === 0);
 await shot("09b-hoy-descanso");
+await page.getByTestId("entrenar-igual").scrollIntoViewIfNeeded(); await page.getByTestId("entrenar-igual").click();
+await page.waitForURL(/\/sesion/, { timeout: 10000 });
+ok("Hoy en día libre: «Entrenar hoy de todas formas» abre la sesión (también con la tarjeta de acompañamiento arriba)", true);
 
 ok("ninguna petición fue limitada (429)", throttled.length === 0, throttled.slice(0, 3).join(" "));
 ok("sin errores de consola", errors.length === 0, errors.slice(0, 2).join(" | "));

@@ -8,7 +8,7 @@ import { ErrorBox, Loading } from "../ui";
 import { byId } from "@ahu/content";
 import { localDay, weekdayName } from "../voice";
 import { useRef, useState } from "react";
-import { DEFAULT_DAYS, dayName, nextSessionLine, weekdayIndex } from "../training/days";
+import { DEFAULT_DAYS, dayName, nextSessionLine, nextTrainingDayAfterToday, weekdayIndex } from "../training/days";
 import { nextAction, type TodayInput } from "../today/nextAction";
 import { TodayPrimaryAction } from "../today/TodayPrimaryAction";
 import { WeekRow, type StoneState } from "../today/WeekRow";
@@ -101,11 +101,14 @@ export default function Today() {
   const stones: StoneState[] = Array.from({ length: 7 }, (_, i) => {
     const isDone = doneDays.has(i) || (i === t && doneToday); const planned_ = trainingDays.includes(i);
     if (isDone) return "done";
-    if (i === t) return planned_ && !rested ? "today" : "free";
+    if (i === t) return planned_ && !rested ? "today" : "todayFree";
     if (!planned_) return "free";
-    return i < t ? "missed" : "pending";
+    return i < t && history.length > 0 ? "missed" : "pending"; // sin historial, los días anteriores de la semana siguen por entrenar
   });
   const doneN = stones.filter((x) => x === "done").length; const totalN = Math.max(trainingDays.length, doneN);
+  // Antes del primer entreno de la persona la semana todavía no cuenta: «Empieza mañana» / «Empieza el lunes».
+  const nextFirst = nextTrainingDayAfterToday(now, trainingDays, trainingDays.length);
+  const startsLater = doneN === 0 && history.length === 0 && (main.kind === "rest" || main.kind === "meal_guide") && nextFirst ? `Empieza ${nextFirst.label}` : null;
   const piedras = base.data?.earned ?? 0;
   const initial = (name ?? "").trim().charAt(0).toUpperCase() || "·";
 
@@ -121,13 +124,13 @@ export default function Today() {
       </div>
 
       {quiet && <ProtectionCard />}
-      <TodayPrimaryAction primary={main ?? primary} now={now} exercises={todaySession} trainingDays={trainingDays} notice={notice} quiet={quiet} short={p?.selection?.minimalSessions?.[nextLetter] ?? []} overdue={facts?.overdue === true && !doneToday} stones={piedras} />
+      <TodayPrimaryAction primary={main ?? primary} now={now} exercises={todaySession} trainingDays={trainingDays} notice={notice} quiet={quiet} short={p?.selection?.minimalSessions?.[nextLetter] ?? []} stones={piedras} />
       {accepted && !notice && (main.kind === "train" || main.kind === "resume") && (
         <button type="button" className="link-btn block hoy-no-puedo" data-testid="no-puedo" onClick={() => setSheet(true)}>Hoy no puedo así</button>
       )}
       {sheet && <CantToday nextLine={(kind) => nextSessionLine({ now, trainingDays, planned, letter: nextLetter, sameLetter: kind === "rest", counts: kind === "rest" ? "Hoy cuenta como descanso." : "Cuenta como tu entreno de hoy." })} onClose={() => setSheet(false)} onRest={() => { try { localStorage.setItem(restKey(today), "1"); } catch { /* sin almacenamiento */ } setRested(true); }} />}
 
-      {accepted && !notice && <WeekRow days={stones} done={doneN} total={totalN} />}
+      {accepted && !notice && <WeekRow days={stones} done={doneN} total={totalN} {...(startsLater ? { note: startsLater } : {})} />}
       {accepted && !notice && (
         <div className="hoy-accesos">
           <Link to="/comer" className="acceso" data-testid="acceso-comer">
