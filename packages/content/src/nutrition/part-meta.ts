@@ -42,6 +42,10 @@ export const PART_QUESTIONS: readonly PartQuestion[] = [
     options: [{ id: "plancha", label: "A la plancha" }, { id: "apanado", label: "Frito o apanado", swap: "pollo_apanado" }, { id: "seco", label: "En seco", swap: "pollo_seco" }] },
   { id: "carne_prep", component: "carne", ask: "¿Cómo venía la carne?", impact: 46, answeredBy: ["frita", "frito", "apanada", "seca", "seco", "guisada", "asada", "plancha"],
     options: [{ id: "asada", label: "Asada o a la plancha" }, { id: "frita", label: "Frita", swap: "carne_frita" }, { id: "seca", label: "En seco", swap: "carne_seca" }] },
+  // R-01: el trago no se guarda solo. Sin elección se suma cola de 200 ml y se dice (computeParts).
+  { id: "trago_mezcla", component: "trago", ask: "¿Con qué lo bajaste?", impact: 84, answeredBy: ["cola", "jugo", "tonica", "agua", "solo", "sin mezcla", "hielo"],
+    options: [{ id: "cola", label: "Cola", add: { id: "cola_mezcla", qty: 1 } }, { id: "jugo", label: "Jugo", add: { id: "mezcla_jugo", qty: 1 } }, { id: "tonica", label: "Agua tónica", add: { id: "agua_tonica", qty: 1 } },
+      { id: "agua", label: "Agua", add: { id: "sin_mezcla", qty: 1 } }, { id: "nada", label: "Nada", add: { id: "sin_mezcla", qty: 1 } }] },
 ];
 
 /** Platos que todavía no están en el catálogo pero se pueden armar con partes que sí tenemos: el coach los ofrece como sugerencia. */

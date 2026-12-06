@@ -102,3 +102,18 @@ describe("v6: preguntas, totales y Mano", () => {
     expect(handText("albacora", 1)).not.toMatch(/\d+ g\b/);
   });
 });
+
+describe("R-01 · el trago no se guarda solo", () => {
+  it("sin mezclador se suma cola de 200 ml y se dice; con mezclador elegido se respeta; «agua o nada» no suma", () => {
+    const solo = computeParts([{ id: "trago", qty: 1 }]);
+    expect(solo.assumedNote).toMatch(/cola de 200 ml/); expect(solo.rows.map((r) => r.id)).toEqual(["trago", "cola_mezcla"]); expect(solo.total.est.kcal).toBeCloseTo(184, 0);
+    const jugo = computeParts([{ id: "trago", qty: 1 }, { id: "mezcla_jugo", qty: 1 }]);
+    expect(jugo.assumedNote).toBeNull(); expect(jugo.rows.map((r) => r.id)).toEqual(["trago", "mezcla_jugo"]);
+    const nada = computeParts([{ id: "trago", qty: 1 }, { id: "sin_mezcla", qty: 1 }]);
+    expect(nada.assumedNote).toBeNull(); expect(nada.total.est.kcal).toBe(100);
+  });
+  it("«ron» abre la pregunta «¿Con qué lo bajaste?» salvo que el texto ya lo diga", () => {
+    expect(questionsFor(["trago"], "un ron").map((q) => q.id)).toContain("trago_mezcla");
+    expect(questionsFor(["trago"], "un ron con cola").map((q) => q.id)).not.toContain("trago_mezcla");
+  });
+});

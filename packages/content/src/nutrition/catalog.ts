@@ -1,6 +1,6 @@
 import { AUDIT_SOURCE, DISH_CITATIONS, ADJUSTED_ITEMS, type Citation } from "./audit.generated";
 import { MD_DISHES, MD_SOURCE } from "./data.generated";
-import { COMPOSED_CITATION, COMPOSED_MD, isComposed } from "./composed";
+import { COMPOSED_CITATION, COMPOSED_DEFS, COMPOSED_MD, isComposed } from "./composed";
 import { CARVE_ORDER, COMPONENTS } from "./components";
 import { DISH_CURATION, type DishCuration } from "./curation";
 import { NUTRITION_REVIEW } from "./review";
@@ -27,6 +27,11 @@ export interface CatalogSize {
   /** Cantidad que la descripción sugiere para componentes NO separados (informativo para el revisor). */
   describedButNotCarved: Record<string, number>;
   flags: { atwaterDiff: number };
+  /** Peso o volumen total de la porción (g o ml). R-01: todo plato lo declara; los compuestos suman el de sus componentes. */
+  weightG: number | null;
+  weightState: "listo_para_consumir";
+  /** Compuesto o derivado: sin fila auditada propia. */
+  provisional: boolean;
 }
 export interface CatalogDish {
   id: string; mdId: number; name: string; variant?: string; /** Categoría interna (no se muestra: v7 quitó las etiquetas de momento y lugar). */ tag: string; aliases: string[];
@@ -82,11 +87,15 @@ function build(): { dishes: CatalogDish[]; inconsistencies: Inconsistency[] } {
         const q = cur.qty[id]?.[s] ?? 0;
         if (carved.includes(id)) { core = sub(core, COMPONENTS[id]!.perUnit, q); cq[id] = q; } else if (q > 0) dnc[id] = q;
       }
+      const weightG = composed
+        ? (() => { const def = COMPOSED_DEFS.find((d) => d.mdId === cur.mdId); return def ? Math.round(Object.entries(def.parts).reduce((a, [cid, q]) => a + ((COMPONENTS[cid]?.weightG ?? COMPONENTS[cid]?.volumeMl ?? 0) * q[SIZES.indexOf(s)]!), 0)) : null; })()
+        : (() => { const m = /^(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b/i.exec(x.visual); return m ? Number(m[1]!.replace(",", ".")) : null; })();
       const cs: CatalogSize = {
         size: s, label: SIZE_LABEL[s], visual: x.visual, reference: ref(s), fiber_g: x.fiber_g,
         core: { ...core }, // precisión completa: la identidad resto + componentes = ficha debe cumplirse exactamente
         carved: cq, describedButNotCarved: dnc,
         flags: { atwaterDiff: Math.round((4 * x.protein_g + 4 * x.carbs_g + 9 * x.fat_g - x.kcal) * 10) / 10 },
+        weightG, weightState: "listo_para_consumir", provisional: composed,
       };
       return [s, cs];
     })) as Record<SizeCode, CatalogSize>;
@@ -107,4 +116,4 @@ export const NUTRITION_DISHES: readonly CatalogDish[] = BUILT.dishes;
 export const NUTRITION_INCONSISTENCIES: readonly Inconsistency[] = BUILT.inconsistencies;
 export const dishById = (id: string): CatalogDish | undefined => NUTRITION_DISHES.find((d) => d.id === id);
 /** Versión del catálogo: cambia con cualquier cambio de datos o de curación. Se guarda en cada plato registrado. */
-export const NUTRITION_CATALOG_VERSION = `nut-2+${MD_SOURCE.sha256.slice(0, 8)}+${AUDIT_SOURCE.sha256.slice(0, 8)}`;
+export const NUTRITION_CATALOG_VERSION = `nut-3+${MD_SOURCE.sha256.slice(0, 8)}+${AUDIT_SOURCE.sha256.slice(0, 8)}`;

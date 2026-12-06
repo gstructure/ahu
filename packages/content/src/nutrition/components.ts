@@ -1,5 +1,5 @@
 import { MODIFIER_CITATIONS } from "./audit.generated";
-import type { Component } from "./types";
+import { WEIGHT_STATES, type Component, type ComponentMeta, type FullComponent } from "./types";
 
 /**
  * Componentes de referencia. Valores del archivo «ahu_nutricion_delta_v1.json»; las citas por valor vienen del JSON auditado v2
@@ -15,7 +15,43 @@ const MODIFIER_OF: Record<string, string> = {
   pollo: "mod_pechuga_pollo_60g", carne: "mod_carne_asada_60g",
   huevoduro: "mod_huevo_duro_55g", queso: "mod_queso_fresco_30g", menestra: "mod_menestra_80g", pan: "mod_pan_agua_55g", albacora: "mod_albacora_60g",
 };
-export const COMPONENTS: Record<string, Component> = Object.fromEntries([
+const ZERO_REASON = { cola_zero: "bebida sin energía por composición (endulzada sin azúcar)" } as const;
+/** Peso/volumen, estado, alcohol y marca de provisional de cada componente (R-01, gobernanza de datos). Falta uno → `pnpm review:nutrition` falla. */
+const M = (weight: number, weightState: ComponentMeta["weightState"], provisional: boolean, extra: Partial<ComponentMeta> = {}, volume = false): ComponentMeta => ({ ...(volume ? { volumeMl: weight } : { weightG: weight }), weightState, provisional, ...extra });
+export const COMPONENT_META: Record<string, ComponentMeta> = {
+  // Auditados (delta v1): el peso viene del nombre del modificador del archivo.
+  arroz: M(100, "cocido", false), maduro: M(60, "frito", false), patacon: M(25, "frito", false), aguacate: M(40, "listo_para_consumir", false), huevo: M(60, "frito", false),
+  huevoduro: M(55, "cocido", false), queso: M(30, "listo_para_consumir", false), menestra: M(80, "cocido", false), pan: M(55, "listo_para_consumir", false),
+  albacora: M(60, "cocido", false), pollo: M(60, "cocido", false), carne: M(60, "cocido", false), chifle: M(25, "frito", false),
+  // Derivados (provisionales): pesos finales de la tabla 6.1 de R-01 y gramajes implícitos de la 6.2.
+  pollo_apanado: M(77, "frito", true), pollo_seco: M(67, "cocido", true), pollo_asado: M(60, "cocido", true), carne_frita: M(65, "frito", true), carne_seca: M(67, "cocido", true),
+  chuleta_frita: M(71, "frito", true), chuleta_plancha: M(60, "cocido", true), chancho: M(60, "cocido", true),
+  ensalada: M(80, "listo_para_consumir", true), alino: M(5, "listo_para_consumir", true, {}, true), albacora_aceite: M(60, "escurrido", true), verde_majado: M(155, "cocido", true),
+  chicharron: M(30, "frito", true), curtido: M(15, "listo_para_consumir", true), caldo_salchicha: M(300, "listo_para_consumir", true, {}, true),
+  pastel_carne: M(90, "frito", true), empanada_verde: M(90, "frito", true), empanada_viento: M(70, "frito", true), tortilla_verde: M(80, "frito", true), encebollado: M(520, "listo_para_consumir", true),
+  cerveza: M(330, "listo_para_consumir", true, { alcoholG: 12.9 }, true), trago: M(45, "listo_para_consumir", true, { alcoholG: 14.2 }, true),
+  cola_mezcla: M(200, "listo_para_consumir", true, {}, true), mezcla_jugo: M(200, "listo_para_consumir", true, {}, true), agua_tonica: M(200, "listo_para_consumir", true, {}, true),
+  sin_mezcla: M(200, "listo_para_consumir", false, { zeroKcalReason: "agua o nada: no añade energía" }, true),
+  cola: M(300, "listo_para_consumir", false, {}, true), cola_zero: M(300, "listo_para_consumir", false, { zeroKcalReason: ZERO_REASON.cola_zero }, true),
+};
+
+export const ALCOHOL_KCAL_PER_G = 7;
+/** Atwater con alcohol: P×4 + C×4 + G×9 + alcohol×7. */
+export const atwaterKcal = (n: { protein_g: number; carbs_g: number; fat_g: number }, alcoholG = 0): number => 4 * n.protein_g + 4 * n.carbs_g + 9 * n.fat_g + ALCOHOL_KCAL_PER_G * alcoholG;
+/** Problemas de gobernanza de un componente (vacío = en regla). Lo usan `pnpm review:nutrition` y las pruebas. */
+export function componentIssues(c: FullComponent): string[] {
+  const out: string[] = [];
+  if (!(c.weightG && c.weightG > 0) === !(c.volumeMl && c.volumeMl > 0)) out.push("falta peso_g o volumen_ml (uno solo)");
+  if (!WEIGHT_STATES.includes(c.weightState)) out.push("falta estado_peso");
+  if (typeof c.provisional !== "boolean") out.push("falta marca provisional");
+  if (!c.sourceRef) out.push("falta fuente");
+  if (c.perUnit.kcal <= 0 && !c.zeroKcalReason) out.push("0 kcal en algo que se come");
+  const diff = Math.abs(atwaterKcal(c.perUnit, c.alcoholG) - c.perUnit.kcal);
+  if (diff > 2.5) out.push(`no cuadra con Atwater (P×4 + C×4 + G×9 + alcohol×7): diferencia de ${diff.toFixed(1)} kcal`);
+  return out;
+}
+
+export const COMPONENTS: Record<string, FullComponent> = Object.fromEntries([
   c("arroz", "arroz", "½ taza (100 g)", 127, 2.7, 28, 0.5, 10, 2, `${DELTA}: mod_arroz_100g`),
   c("maduro", "maduro frito", "½ unidad, 3 tajadas (60 g)", 150, 0.8, 22, 6.5, 12, 2, `${DELTA}: mod_maduro_frito_60g`),
   // El archivo da 3 unidades (75 g): se divide entre 3 para la unidad.
@@ -57,8 +93,13 @@ export const COMPONENTS: Record<string, Component> = Object.fromEntries([
   c("cola", "cola normal", "1 vaso (300 ml)", 126, 0, 31.5, 0, 8, 2, "ahu_nutricion_delta_v1.json: dish_id 64", "derived-v3"),
   c("cola_zero", "cola zero", "1 vaso (300 ml)", 0, 0, 0, 0, 0, 2, "ahu_nutricion_delta_v1.json: dish_id 62", "derived-v3"),
   // Derivado de la base: fila 52 «Chifles de plátano verde», 39 g = 202 kcal, 0,8 P, 22,1 C, 12,3 G → por 25 g.
+  // R-01 (bloque 1): el trago no se guarda solo; estos son los mezcladores de «¿Con qué lo bajaste?». Provisionales (cantidades de trabajo de 200 ml).
+  c("cola_mezcla", "cola con el trago", "1 vaso (200 ml)", 84, 0, 21, 0, 8, 1, "derivado: cola normal (42 kcal por 100 ml) × 200 ml", "derived-v3"),
+  c("mezcla_jugo", "jugo con el trago", "1 vaso (200 ml)", 101, 0.5, 24.4, 0.2, 12, 1, "derivado: jugo con azúcar de la base (126 kcal por 250 ml) × 200 ml", "derived-v3"),
+  c("agua_tonica", "agua tónica con el trago", "1 vaso (200 ml)", 68, 0, 17, 0, 10, 1, "derivado: agua tónica (≈34 kcal por 100 ml) × 200 ml", "derived-v3"),
+  c("sin_mezcla", "sin mezcla (agua o nada)", "sin energía añadida", 0, 0, 0, 0, 0, 1, "decisión de producto: el trago se bajó con agua o con nada", "derived-v3"),
   c("chifle", "chifle", "1 puñado (25 g)", (202 * 25) / 39, (0.8 * 25) / 39, (22.1 * 25) / 39, (12.3 * 25) / 39, 12, 1, "base_datos_nutricional_ecuador.md: fila 52 (39 g) × 25/39", "md-derived"),
-].map((x) => { const m = MODIFIER_OF[x.id]; const citation = m ? MODIFIER_CITATIONS[m] : undefined; return [x.id, citation ? { ...x, citation } : x]; }));
+].map((x) => { const m = MODIFIER_OF[x.id]; const citation = m ? MODIFIER_CITATIONS[m] : undefined; const meta = COMPONENT_META[x.id] as ComponentMeta; return [x.id, { ...x, ...meta, ...(citation ? { citation } : {}) }]; }));
 
 /** Orden en que se intenta separar un componente de la ficha (ver catalog.ts). */
 export const CARVE_ORDER = ["chifle", "pan", "huevo", "huevoduro", "queso", "aguacate", "maduro", "patacon", "menestra", "arroz"] as const;
