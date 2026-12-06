@@ -528,3 +528,10 @@
 - **Encebollado:** la fila 3 de la base traía 25 g de chifles; el componente base queda en 335 kcal «sin chifles, pan ni arroz» y el chifle se suma como yapa. El plato Regular sigue en 464 kcal con el chifle incluido de forma explícita.
 - **Mano:** escala propia de Ahú (decisión del CTO), palma ≈ 25 g / ≈ 150 kcal. Constante única `HAND_REFERENCE`. Línea de 13 px debajo de la tarjeta: «Escala de Ahú, inspirada en el método de la mano. Cifras de referencia para un plato normal.»
 - **Meta:** frase de «Ganar fuerza» nueva; el ritmo 0,5–0,7 %/semana queda documentado como criterio conservador de Ahú.
+
+## v7.3 · Bloque 3 — Correcciones de contenido de mitos, decisiones y momentos del lunes (auditoría de R-01)
+- **Veredictos y matices:** «¿Comer de noche engorda?» pasa de «mito» a «depende» (energía total, calidad, reflujo y sueño). Arroz, pan, papa, jugo, suplementos, pesas y mujer, cardio y estilo de comida se reescriben con el matiz que pide R-01; «a menor costo» y las afirmaciones absolutas salen. Papa y suplementos ganan ejemplo ecuatoriano.
+- **Fuentes primarias:** `packages/content/src/knowledge/sources.ts` reúne las citas con DOI/PMID. Se quitan los enlaces a portales de Precision Nutrition e ISSN. Cuatro fichas (sudar, abdominales, cada 3 h, fruta) suben a evidencia «alta».
+- **Lunes sin reproche:** `lunes_2` y `lunes_4` dicen qué toca hoy, a tu ritmo, sin hablar de la ausencia. El coach reconoce la vuelta y no pide cuentas (`coach-prompt-11`). El manual renombra el momento a «Lunes, sigue el plan».
+- **«Castigo» fuera del producto:** `lint:lang` prohíbe «castigo», «sin castigo» y «no se cobra el/la…». Las instrucciones del prompt que lo nombran para prohibirlo lo hacen con una constante marcada `lint-lang-ignore`.
+- **Documentos de revisión:** `docs/REVISION_CONOCIMIENTO.md` se genera desde `review-knowledge.ts`, que ahora incluye el aviso de R-01 y la tabla de hallazgos con su estado. Pendiente de producto: la voz del fundador sobre los textos corregidos.

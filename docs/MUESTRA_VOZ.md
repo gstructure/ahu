@@ -1,7 +1,7 @@
 # Muestra para revisar la voz del coach
 
 - **Quién respondió:** el coach de muestra (sin modelo). Sirve para ver el formato y los textos guionados; la voz del modelo real se revisa con `pnpm coach:voice` y tus credenciales de AWS.
-- **Instrucciones:** coach-prompt-10 · **Fecha:** 2026-12-05
+- **Instrucciones:** coach-prompt-11 · **Fecha:** 2026-12-05
 - **Cómo usarla:** lee cada respuesta como si fuera tuya. Para cada una pregúntate: ¿suena como una persona que me conoce? ¿Reconoce algo que hice, sin ánimo vacío? ¿Termina con una sola cosa para hoy? Anota cambios y los llevamos a las instrucciones.
 - Los mensajes de las personas son de prueba, no reales.
 

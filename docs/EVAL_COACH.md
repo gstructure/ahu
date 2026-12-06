@@ -1,7 +1,7 @@
 # Evaluación del coach
 
 - **Fecha:** 2026-12-05
-- **Versión de las instrucciones:** coach-prompt-10
+- **Versión de las instrucciones:** coach-prompt-11
 - **Versión de las guardias:** coach-guard-4
 - **Quién respondió:** el coach de muestra (sin modelo): solo valida los casos que decide el servidor y los guiones de muestra
 - **Alcance:** solo los casos sin modelo y los guiones del coach de muestra; los demás quedan omitidos
