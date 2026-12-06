@@ -56,7 +56,7 @@ export default function ComerHome({ cat, plates, onPick, onArmar, onParts, top: 
             <div className="platos-aqui">{found.map((d) => <button key={d.id} type="button" onClick={() => open(d.id)}><PlatoDot id={d.id} />{dishLabel(d.name)}</button>)}</div>
           ) : (
             <div className="comer-vacio" role="status" data-testid="comer-sin-plato">
-              <p><strong>Tu coach:</strong> todavía no tengo «{q.trim()}». Lo armamos por partes y yo lo anoto para agregarlo.</p>
+              <p><strong>Tu coach:</strong> «{q.trim()}» no está en mi lista. Lo armamos por partes y yo lo anoto para agregarlo.</p>
               <button type="button" className="btn select" onClick={onParts}>Armarlo por partes</button>
             </div>
           )}

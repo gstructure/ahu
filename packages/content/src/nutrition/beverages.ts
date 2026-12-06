@@ -35,7 +35,7 @@ export const BEVERAGES: readonly Beverage[] = [
 
 const SOUP_CITATION: Citation = {
   source: "Base nutricional de platos de Ecuador (tamaño Regular); sin fila propia para la sopa sola",
-  detail: "Las cifras son las del plato de la base en tamaño Regular (el caldo o locro con su guarnición). Pendiente de revisión R-01.",
+  detail: "Las cifras son las del plato de la base en tamaño Regular (el caldo o locro con su guarnición). En revisión R-01.",
   confidence: "derivado", auditStatus: "PENDIENTE",
 };
 export type SoupId = "sopa_almuerzo" | "consome" | "caldo_bolas" | "caldo_patas" | "locro" | "sopa_fideo";

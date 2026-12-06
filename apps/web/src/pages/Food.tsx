@@ -11,6 +11,7 @@ import { KnowledgeCard } from "./Aprender";
 import FoodGuide, { CustomPlates, useGuide } from "./FoodGuide";
 import ComerHome from "./ComerHome";
 import Armar from "./Armar";
+import { MitoLinea } from "./MitoLinea";
 import { localDay } from "../voice";
 
 type Size = "P" | "M" | "G" | "XG";
@@ -233,6 +234,7 @@ export default function Food() {
 
       <Summary energy={energy.data} decOpen={decOpen} onDecision={() => setDecOpen((o) => !o)} handGuide={flags.handGuide} view={view} dishName={dish.name} controlLabels={controls.filter((x) => x.kind === "component").map((x) => { COMP_LABEL[x.id] = x.label.toLowerCase(); return x.id; })} loading={calc.isFetching} c={c} reveal={reveal} onReveal={() => setReveal(true)} onToggle={(v) => prefs.mutate(v)} togglePending={prefs.isPending} />
 
+      {view?.rows.some((r) => r.id === "arroz") && <MitoLinea id="myth_arroz" />}
       {decOpen && know.data?.cards.find((x) => x.id === "dec_comida") && <KnowledgeCard card={know.data.cards.find((x) => x.id === "dec_comida")!} />}
       <div role="status" aria-live="polite" className="hint" style={{ minHeight: 24 }}>{micro?.text}</div>
       {calc.isError && <ErrorBox error={calc.error} onRetry={() => calc.refetch()} />}
