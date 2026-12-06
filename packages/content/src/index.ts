@@ -164,6 +164,7 @@ export * from "./coach-moments";
 export * from "./nutrition/types";
 export * from "./nutrition/components";
 export * from "./nutrition/curation";
+export * from "./nutrition/colors";
 export * from "./nutrition/beverages";
 export * from "./nutrition/copy";
 export * from "./nutrition/review";

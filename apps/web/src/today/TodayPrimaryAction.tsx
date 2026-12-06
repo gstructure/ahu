@@ -49,7 +49,7 @@ function Hero({ label, title, sub, chips, testid, aria, children, extra }: { lab
       <HeroArt />
       <div className="hero-body">
         <span className="hero-pill">{label}</span>
-        <h2 className="hero-title">{title}</h2>
+        <h2 className={`hero-title${title.length > 9 ? " largo" : ""}`}>{title}</h2>
         {sub && <p className="hero-sub">{sub}</p>}
       </div>
       {chips && chips.length > 0 && <div className="hero-chips">{chips.map((c) => <span key={c} className="hero-chip">{c}</span>)}</div>}
@@ -104,7 +104,7 @@ export function TodayPrimaryAction({ primary, now, exercises, trainingDays, noti
     case "train": {
       const d = dayName(exercises); const muscles = d.sub.split(" · ")[0] ?? "";
       return (
-        <Hero testid="hoy-sesion" aria="Sesión de hoy" label="Tu entreno de hoy" title={d.title} sub={muscles} chips={[`≈ ${d.minutes} min`, `${exercises.length} ejercicio${exercises.length === 1 ? "" : "s"}`]}>
+        <Hero testid="hoy-sesion" aria="Sesión de hoy" label="Tu entreno de hoy" title={d.focus.charAt(0).toUpperCase() + d.focus.slice(1)} sub={muscles} chips={[`≈ ${d.minutes} min`, `${exercises.length} ejercicio${exercises.length === 1 ? "" : "s"}`]}>
           <button type="button" className={btn} disabled={start.isPending} onClick={() => go()}><Play />Empezar</button>
           {start.isError && <ErrorBox error={start.error} onRetry={() => go()} />}
         </Hero>
@@ -116,7 +116,7 @@ export function TodayPrimaryAction({ primary, now, exercises, trainingDays, noti
       );
     case "review":
       return (
-        <Hero testid="review-card" aria="Tu revisión" label="Tu semana" title="Tu semana está lista para revisar" sub="Un vistazo a la semana completa, con calma.">
+        <Hero testid="review-card" aria="Tu revisión" label="Tu semana" title="Hoy cierras tu semana" sub="Un vistazo a la semana completa, con calma.">
           <Link className={btn} to="/revision">Revisar mi semana</Link>
           {anyway}
         </Hero>

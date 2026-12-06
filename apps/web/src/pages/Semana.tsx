@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
-import { useAssessment, useExperiment, useHistory, usePlan, useReturns } from "../hooks";
+import { useAssessment, useExperiment, useHistory, usePlan, useReturns, useWeekly } from "../hooks";
 import { localDay } from "../voice";
 import { DEFAULT_DAYS, WEEK_FULL, WEEK_SHORT } from "../training/days";
 import { Choice, ErrorBox } from "../ui";
@@ -12,7 +12,8 @@ import { HistoryList } from "./History";
 const mondayOf = (d: Date) => { const day = localDay(d); const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7; return localDay(new Date(new Date(`${day}T12:00:00Z`).getTime() - dow * 86_400_000)); };
 
 export default function Semana() {
-  const hist = useHistory(); const ret = useReturns();
+  const hist = useHistory(); const ret = useReturns(); const weekly = useWeekly();
+  const reviewOpen = weekly.data?.window.state === "open" || weekly.data?.window.state === "pending_overdue";
   const monday = mondayOf(new Date());
   const week = (hist.data ?? []).filter((s) => ["completed", "partial", "external"].includes(s.status) && localDay(new Date(s.startedAt)) >= monday).length;
   const experiment = useExperiment();
@@ -41,6 +42,12 @@ export default function Semana() {
       <p className="label"><Link to="/yo">‹ Yo</Link></p>
       <h1>Mi semana</h1>
       {experiment.data?.current?.label && <p className="hint" data-testid="experimento-linea-semana">Desde esta semana: {experiment.data.current.label}.</p>}
+      {reviewOpen && (
+        <section className="card" aria-label="Tu revisión" data-testid="review-card">
+          <p className="label">Tu semana</p><h2 style={{ marginTop: 0 }}>Hoy cierras tu semana</h2>
+          <Link className="btn select" to="/revision">Revisar mi semana</Link>
+        </section>
+      )}
       <section className="card" aria-label="Dos datos" data-testid="dos-datos">
         <div className="stat"><span>Entrenos esta semana</span><strong data-testid="dato-entrenos">{week}</strong></div>
         <div className="stat"><span>Regresos</span><strong data-testid="dato-regresos">{ret.data?.returns ?? 0}</strong></div>

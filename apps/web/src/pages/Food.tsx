@@ -118,8 +118,8 @@ export default function Food() {
   if (!sel && !bypass) {
     if (guide.isLoading) return <main className="shell"><Loading what="Preparando Comer" /></main>;
     // Una vez abierta, la guía se queda hasta que la persona salga (si no, al completarse se desmontaría y perdería su pantalla final).
-    if (g && (guideOpen || (g.status !== "completed" && !g.deferredAt))) {
-      if (!guideOpen) setTimeout(() => setGuideOpen(true), 0);
+    // La guía nunca se abre sola (v7.1): Comer entra siempre en la pantalla nueva y la guía es un enlace discreto.
+    if (g && guideOpen) {
       return <FoodGuide cat={c} guide={g} startParts={partsStart} onDirect={() => { setGuideOpen(false); setPartsStart(false); setDirect(true); }} onFreeConstructor={(s) => { setGuideOpen(false); setPartsStart(false); setSel(s); }} />;
     }
   }
@@ -135,11 +135,9 @@ export default function Food() {
             <button className="btn select" onClick={() => { api(`/nutrition/requests/${ready.id}/ack`, { method: "POST" }).catch(() => undefined); setSel({ dishId: ready.dishId, size: "M", beverage: { status: "unset" }, meal: null }); }}>Registrarlo</button></div>
         ) : null}>
         {g && (
-          <div className="card clay" data-testid="retomar-guia"><p style={{ marginTop: 0 }}>{g.status === "completed" ? "¿Quieres repasar cómo mirar tu plato? Son tres pasos cortos." : "Te falta la guía de tu plato: son tres pasos cortos."}</p>
-            <button className="btn select" onClick={() => { api("/nutrition/guide", { method: "PUT", body: { status: "in_progress" } }).then(() => { qc.invalidateQueries({ queryKey: ["nut-guide"] }); setPartsStart(false); setGuideOpen(true); setDirect(false); }).catch(() => undefined); }}>{g.status === "completed" ? "Repasar la guía" : "Seguir con la guía"}</button></div>
+          <p className="comer-guia"><button type="button" className="link-btn" data-testid="abrir-guia" onClick={() => { api("/nutrition/guide", { method: "PUT", body: { status: "in_progress" } }).then(() => { qc.invalidateQueries({ queryKey: ["nut-guide"] }); setPartsStart(false); setGuideOpen(true); setDirect(false); }).catch(() => undefined); }}>¿Cómo armar un plato?</button></p>
         )}
         <CustomPlates />
-        <p><Link className="btn link" to="/comer/platos">Mis platos guardados</Link></p>
         <History plates={plates.data ?? []} cat={c} onEaten={(id) => eaten.mutate(id)} onDelete={(id) => del.mutate(id)} />
         <EduCards cards={c.edu} />
       </ComerHome>

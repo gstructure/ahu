@@ -33,6 +33,39 @@ const shot = async (n) => {
   for (const [w, h] of [[390, 844], [360, 640]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250); await page.screenshot({ path: `${dir}/${n}_${w}x${h}.png` }); }
   if (prev) await page.setViewportSize(prev);
 };
+// ---- v7.1 · regresión visual: la pantalla real contra la captura del diseño (tolerancia para los datos reales) ----
+const DISENO = new URL("../../../docs/diseno/v7/Ahu_18b_capturas/", import.meta.url).pathname;
+/** Compara a 390×844 la pantalla actual con una captura del diseño: luminancia media por bloques (26×56), diferencia media absoluta. */
+const regresion = async (nombre, archivo, tolerancia = 0.16) => {
+  const prev = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(250);
+  const real = (await page.screenshot()).toString("base64");
+  if (prev) await page.setViewportSize(prev);
+  const diseno = readFileSync(DISENO + archivo).toString("base64");
+  const aux = await ctx.newPage();
+  const d = await aux.evaluate(async ([a, b]) => {
+    const grid = async (b64) => {
+      const img = new Image(); await new Promise((r, j) => { img.onload = r; img.onerror = j; img.src = "data:image/png;base64," + b64; });
+      const c = document.createElement("canvas"); c.width = 26; c.height = 56; const g = c.getContext("2d");
+      g.drawImage(img, 0, 0, img.width, Math.min(img.height, Math.round(img.width * 844 / 390)), 0, 0, 26, 56);
+      const px = g.getImageData(0, 0, 26, 56).data; const out = [];
+      for (let i = 0; i < px.length; i += 4) out.push((0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255);
+      return out;
+    };
+    const [x, y] = [await grid(a), await grid(b)];
+    return x.reduce((s, v, i) => s + Math.abs(v - y[i]), 0) / x.length;
+  }, [real, diseno]);
+  await aux.close();
+  ok(`regresión visual: «${nombre}» se parece a la captura del diseño (diferencia ${d.toFixed(3)} ≤ ${tolerancia})`, d <= tolerancia);
+};
+/** A 390×844 todo lo que importa de la pantalla se ve sin desplazar: cada selector está dentro de la ventana. */
+const sinDesplazar = async (nombre, selectores) => {
+  const prev = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(250);
+  const fuera = await page.evaluate((sels) => sels.filter((s) => { const e = document.querySelector(s); if (!e) return true; const r = e.getBoundingClientRect(); return r.bottom > window.innerHeight + 1 || r.top < 0; }), selectores);
+  if (prev) await page.setViewportSize(prev);
+  ok(`${nombre} cabe a 390×844 sin desplazar`, fuera.length === 0, fuera.join(", "));
+};
 /** Un solo elemento rosa por pantalla: cuenta botones con el color de acción. */
 const pinkCount = () => page.evaluate(() => {
   const pink = getComputedStyle(document.documentElement).getPropertyValue("--elefante").trim();
@@ -100,7 +133,7 @@ await choose("3"); await choose("30");
 await choose("Salgo tarde del trabajo");
 ok("onboarding: «¿Cuándo se te suele caer el plan?» sugiere 15 minutos en esos días", await page.getByTestId("sugerencia-15").isVisible());
 await page.getByRole("button", { name: "Seguir" }).click();
-await page.getByRole("heading", { name: "Cuatro preguntas para cuidarte." }).waitFor();
+await page.getByRole("heading", { name: "Unas preguntas para cuidarte." }).waitFor();
 for (const q of await page.locator("fieldset.card").all()) await q.locator("label.choice", { hasText: /^No$/ }).click();
 await shot("04-antes");
 await page.getByLabel("Estatura (cm)").fill("172");
@@ -133,7 +166,7 @@ await page.getByRole("button", { name: "Me queda bien" }).click();
 await page.getByRole("heading", { name: "Antes de empezar, tres cosas" }).waitFor();
 await shot("05b-acuerdo");
 await page.getByRole("button", { name: "Acepto y empiezo" }).click();
-await page.getByRole("heading", { name: "¡Tu semana está lista!" }).waitFor();
+await page.getByRole("heading", { name: "Tu semana está lista." }).waitFor();
 ok("tras aceptar nunca aparece «Nada cambia hasta que la aceptes»", (await page.getByText("Nada cambia hasta que la aceptes").count()) === 0);
 await page.getByRole("link", { name: /Mejor después/ }).click();
 await page.getByTestId("hoy-sesion").waitFor();
@@ -141,6 +174,8 @@ ok("Hoy: sin «Un minuto con tu coach», sin pregunta del día ni mitos (viven e
 ok("plan aceptado: Hoy ofrece empezar", true);
 ok("navegación: los enlaces caben en 390 px (cuatro puertas abajo)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
 await shot("06-hoy-aceptado");
+await regresion("Hoy", "1_Hoy.png");
+await sinDesplazar("Hoy: titular, héroe, «Hoy no puedo así», semana y los dos accesos", [".hoy-titular", ".main-card.hero .btn.primary", ".hoy-no-puedo", ".hoy-semana", ".hoy-accesos"]);
 
 ok("Hoy v7: saludo con el día, titular, héroe con UNA tarea, «Tu semana» de siete cuadros y dos accesos", /^[^\d]+ \d+/.test(await page.getByTestId("saludo").innerText()) && /^Hoy (toca|vuelves|descansas)/.test(await page.getByTestId("hoy-titular").innerText()) && await page.getByTestId("hoy-sesion").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && /\d de \d hechos/.test(await page.getByTestId("semana-hechos").innerText()) && await page.getByTestId("acceso-comer").isVisible() && await page.getByTestId("acceso-moai").isVisible());
 ok("Hoy v7: nada fuera del diseño (sin línea del coach ni «Desde esta semana»)", (await page.getByTestId("coach-linea").count()) === 0 && (await page.getByTestId("experimento-linea").count()) === 0 && (await page.getByTestId("dia-semana").count()) === 0);
@@ -271,6 +306,8 @@ await page.getByTestId("coach-activacion").waitFor({ state: "detached" });
 await page.getByTestId("atajos").waitFor();
 ok("coach: «O empieza por aquí» trae atajos del estado del día (2 a 4)", (await page.getByTestId("atajos").getByRole("button").count()) >= 2 && (await page.getByTestId("atajos").getByRole("button").count()) <= 4);
 await page.evaluate(() => window.scrollTo(0, 0)); await shot("12-coach-consentimiento");
+await regresion("Coach", "6_Coach.png", 0.2);
+await sinDesplazar("Coach: fecha, saludo, atajos y campo de escribir", [".coach-cab", "[data-testid=coach-saludo]", "[data-testid=atajos]", ".coach-campo"]);
 ok("coach: la versión de cohorte no muestra etiquetas internas («Coach de muestra»)", (await page.getByText("Coach de muestra").count()) === 0);
 ok("coach: sin botón rosa antes de hablar (el enviar es menta)", (await pinkCount()) === 0);
 await page.getByRole("button", { name: "Conversaciones anteriores" }).click(); await page.getByTestId("anteriores").waitFor();
@@ -297,10 +334,12 @@ ok("coach: la memoria pide confirmación y no guarda sola", await page.getByText
 ok("coach: la memoria muestra exactamente lo que guardaría y ofrece «solo para esta conversación»", await page.getByTestId("memory-chip").getByRole("button", { name: "Solo para esta conversación" }).isVisible());
 await page.getByTestId("memory-chip").getByRole("button", { name: "Permitir y guardar esto" }).click();
 await page.getByTestId("memory-chip").waitFor({ state: "detached" });
-await page.getByText("Privacidad y lo que recuerda el coach").click();
+ok("v7.1: Coach ya no trae «Privacidad…» ni «Aprender: mitos y decisiones»", (await page.getByText("Privacidad y lo que recuerda el coach").count()) === 0 && (await page.getByRole("link", { name: "Aprender: mitos y decisiones" }).count()) === 0);
+await page.goto(BASE + "/yo/privacidad");
 await page.getByRole("button", { name: /Borrar: En casa cocina otra persona/ }).waitFor();
-ok("coach: lo recordado es visible y borrable", true);
+ok("coach: lo recordado es visible y borrable en Yo › Privacidad", true);
 await shot("14-coach-memoria");
+await page.goto(BASE + "/coach"); await page.getByTestId("coach").waitFor();
 
 // ---------- Aprender para elegir ----------
 await page.getByLabel("Escribe tu mensaje").fill("dicen que la papa es mala");
@@ -335,21 +374,25 @@ const block = page.locator('[data-testid="nutrient-block"]');
 const guideDish = (name) => page.locator(".dish-btn", { hasText: name });
 const openDish = async (name) => { await page.getByTestId("comer-buscar").fill(name); await page.getByTestId("comer-resultados").getByRole("button", { name, exact: true }).click(); };
 await page.getByRole("link", { name: "Comer", exact: true }).click();
+await page.getByTestId("comer-home").waitFor();
+ok("v7.1: un usuario nuevo entra a Comer y ve la pantalla nueva, sin «PASO 1 DE 3» ni tarjeta de guía pendiente", !/PASO 1 DE 3/i.test(await page.locator("main").innerText()) && (await page.getByTestId("retomar-guia").count()) === 0 && await page.getByTestId("armar-entrada").isVisible() && await page.getByRole("button", { name: "¿Cómo armar un plato?" }).isVisible());
+await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
 await page.getByTestId("guide-elegir").waitFor();
-ok("guía: Comer abre el paso 1 (elegir) con «Cocinan en casa / Compro fuera» y sin lista larga", await page.getByRole("radio", { name: "Compro fuera" }).isVisible() && (await page.locator(".dish-list li").count()) <= 4);
+ok("guía: «¿Cómo armar un plato?» abre el paso 1 (elegir) con «Cocinan en casa / Compro fuera» y sin lista larga", await page.getByRole("radio", { name: "Compro fuera" }).isVisible() && (await page.locator(".dish-list li").count()) <= 4);
 // Revisión: el plato elegido sobrevive a salir de Comer, Mano enseña también la proteína y el tamaño se compara con datos del cálculo.
 await guideDish("Arroz con pollo").click();
 await page.getByTestId("guide-aprende").waitFor(); await page.getByTestId("tab-mano").waitFor();
 { const m = await page.getByTestId("tab-mano").innerText(); ok("guía: «Arroz con pollo» en Mano nombra el pollo (palma) además del arroz y el maduro, sin cifras", /Palma[\s\S]{0,40}Pollo/.test(m) && /Puño[\s\S]{0,60}arroz/i.test(m) && !/kcal|\d+\s*g\b/.test(m), m.replace(/\n/g, "|")); }
 await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { level: 1, name: "Tu moai" }).waitFor();
 await page.getByRole("link", { name: "Comer", exact: true }).click();
+await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
 await page.getByTestId("guide-aprende").waitFor({ timeout: 10000 });
 ok("guía: al volver de Yo sigue en el paso 2 con «Arroz con pollo» (no regresa al paso 1)", (await page.getByRole("heading", { level: 1 }).innerText()) === "Arroz con pollo");
 await page.getByRole("button", { name: "Seguir", exact: true }).click(); await page.getByTestId("guide-guarda").waitFor();
 await page.getByTestId("size-compare").waitFor();
 const cmp = await page.getByTestId("size-compare").innerText();
 ok("guía: «Qué cambia con el tamaño» muestra cantidades por parte para Pequeño, Normal y Grande", /Pequeño/.test(cmp) && /Normal/.test(cmp) && /Grande/.test(cmp) && /arroz/i.test(cmp) && /Al subir de tamaño cambia/.test(cmp) && /2 porciones/.test(cmp) && !/\d+\s*g\b/.test(cmp), cmp.replace(/\n/g, "|"));
-await page.reload(); await page.getByTestId("guide-guarda").waitFor({ timeout: 10000 });
+await page.reload(); await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click(); await page.getByTestId("guide-guarda").waitFor({ timeout: 10000 });
 ok("guía: recargar en el paso 3 conserva el plato", (await page.getByRole("heading", { level: 1 }).innerText()) === "Arroz con pollo");
 await page.getByRole("button", { name: "‹ Volver" }).click(); await page.getByTestId("guide-aprende").waitFor();
 await page.getByRole("button", { name: "‹ Cambiar de plato" }).click(); await page.getByTestId("guide-elegir").waitFor();
@@ -387,6 +430,8 @@ ok("guía: practicar no guarda nada", (await page.getByText("No guardamos nada")
 await page.getByRole("button", { name: "Registrar otro plato" }).click();
 await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
 await shot("16-comida-lista");
+await regresion("Comer", "2_Comer.png", 0.2);
+ok("Comer nunca muestra «PASO 1 DE 3» al entrar y no abre la guía sola", !/PASO 1 DE 3/i.test(await page.locator("main").innerText()) && (await page.getByTestId("retomar-guia").count()) === 0);
 ok("comida v7: inicio con «Armar mi almuerzo», seis platos de aquí y «Ver todos los platos» muestra los 34 del catálogo", await page.getByTestId("armar-entrada").isVisible() && (await page.locator('[data-testid="platos-aqui"] button').count()) === 6 && await page.getByRole("button", { name: "Ver todos los platos" }).click().then(() => page.locator('[data-testid="platos-aqui"] button').count()).then((n) => n === 34) && await page.locator('[data-testid="platos-aqui"] button', { hasText: "Parrillada" }).isVisible());
 ok("comida v7: sin etiquetas de momento ni de lugar y sin modo «Almuerzo ejecutivo»", (await page.getByText(/Fin de semana|Desayuno · |Almuerzo ejecutivo/).count()) === 0);
 ok("comida: sin avisos de demostración en la pantalla", (await page.getByText("Estimaciones de demostración").count()) === 0);
@@ -429,6 +474,7 @@ await page.getByTestId("armar-bebida").getByRole("button", { name: "Jugo sin az�
 await page.getByTestId("armar-total").waitFor();
 ok("armar: el resumen nombra las tres partes y suma solo con datos", /Caldo de bolas \+ Seco de chivo \+ Jugo sin azúcar/.test(await page.getByTestId("armar-resumen").innerText()) && /≈ \d+ kcal/.test(await page.getByTestId("armar-total").innerText()));
 await shot("16b-armar");
+await regresion("Armar mi almuerzo", "3_Armar_almuerzo.png", 0.2);
 // combinación que antes no existía: sopa con un segundo que no era «de almuerzo», y sopa/bebida que no tengo = parcial, nunca cero inventado
 await page.getByTestId("armar-segundo").getByRole("button", { name: "Otro" }).click();
 await page.getByTestId("armar-segundo-otras").getByRole("button", { name: "Bolón de queso", exact: true }).click();
@@ -615,6 +661,9 @@ await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 ok("Progreso: «Tu base» con piedras por decisión y mito resuelto, sin puntos ni rachas", await page.getByTestId("tu-base").isVisible() && /\d+ de 8/.test(await page.getByTestId("stones").innerText()) && !/días seguidos|racha de|\d+ puntos/i.test(await page.getByTestId("tu-base").innerText()));
 ok("Yo: ocho piedras reales que explican cómo se ganaron, dos datos y dos entradas (Mis platos vive en Comer)", (await page.getByTestId("tu-base").locator(".stone-list button").count()) === 8 && await page.getByRole("link", { name: "Mi semana", exact: true }).isVisible() && await page.getByRole("link", { name: "Medidas y meta" }).isVisible() && await page.getByRole("link", { name: "Ajustes y datos" }).isVisible() && (await page.getByRole("link", { name: "Mis platos guardados" }).count()) === 0 && (await page.getByRole("link", { name: "Privacidad y datos" }).count()) === 0);
 await shot("22-yo");
+await regresion("Yo", "4_Yo.png", 0.2);
+await sinDesplazar("Yo: el moai, la piedra y los tres accesos", [".yo-accesos"]);
+ok("Yo no trae la tarjeta de revisión ni un segundo botón rosa", (await page.getByTestId("review-card").count()) === 0 && (await pinkCount()) <= 1);
 await page.getByTestId("tu-base").getByRole("button", { name: /Tu primera semana/ }).click();
 ok("Yo: tocar una piedra dice cómo se ganó", /primera semana/i.test(await page.getByTestId("stone-detail").innerText()));
 await page.getByRole("link", { name: "Ajustes y datos" }).click(); await page.getByRole("heading", { name: "Ajustes y datos" }).waitFor();
@@ -652,6 +701,7 @@ if (reviewMode) {
   await page.waitForFunction(() => /Primer hito/.test(document.querySelector('[data-testid="meta-frase"]')?.textContent ?? ""));
   await page.getByRole("button", { name: "Guardar medidas" }).click(); await page.getByTestId("medidas-guardado").waitFor();
   await page.evaluate(() => window.scrollTo(0, 0)); await shot("26-meta");
+  await regresion("Medidas y meta", "5_Medidas_y_meta.png", 0.2);
   await page.goto(BASE + "/revision");
   await page.getByTestId("goal-card").waitFor();
   const colors = await page.evaluate(() => {
@@ -764,7 +814,7 @@ await page.getByText("Plato guardado.").waitFor();
 ok("D10: se puede guardar el plato, sin cifras", await noNumbers());
 // D10: al repasar la guía solo hay Mano; no existen las pestañas Macros ni Calorías
 await page.getByRole("button", { name: "Armar otro plato" }).click();
-await page.getByRole("button", { name: "Repasar la guía" }).click();
+await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
 await page.getByTestId("guide-elegir").waitFor();
 await page.locator(".dish-btn").first().click();
 await page.getByTestId("guide-aprende").waitFor();

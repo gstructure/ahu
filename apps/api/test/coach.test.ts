@@ -123,13 +123,13 @@ describe("los estados de Hoy dicen lo mismo en la tarjeta, el saludo y el contex
       expect((g.match(/toca el/g) ?? []).length).toBeLessThanOrEqual(1);
     };
     clock = new Date("2026-12-01T17:00:00Z"); // martes: día libre (3 días: lunes, miércoles, viernes)
-    await check(/^Hoy no entrenas\. Mañana toca el día de/);
+    await check(/^Hoy no entrenas\. Mañana toca (cuerpo completo|torso|pierna)/);
     clock = new Date("2026-12-07T17:00:00Z"); // lunes: toca entrenar
-    await check(/^Hoy toca el día de .+, unos \d+ min\.$/);
+    await check(/^Hoy toca (cuerpo completo|torso|pierna), unos \d+ min\.$/);
     const s = (await call(app, t, "POST", "/sessions")).json();
     await check(/^Tu sesión sigue abierta/);
     await call(app, t, "POST", `/sessions/${s.id}/close`, { durationSeconds: 600, exercisesCompleted: 1 });
-    await check(/^Hoy ya entrenaste\. El miércoles toca el día de/);
+    await check(/^Hoy ya entrenaste\. El miércoles toca (cuerpo completo|torso|pierna)/);
   });
 });
 

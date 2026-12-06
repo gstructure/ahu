@@ -205,7 +205,7 @@ export default function Onboarding() {
     return (
       <main className="shell" aria-labelledby="t-a">
         <Bar step={step} />
-        <h1 id="t-a" tabIndex={-1}>Cuatro preguntas para cuidarte.</h1>
+        <h1 id="t-a" tabIndex={-1}>Unas preguntas para cuidarte.</h1>
         <Q id="q1" k="concerningSymptoms" label="Con el esfuerzo, ¿has sentido molestia en el pecho, falta de aire inusual o mareo?" />
         <Q id="q2" k="knownConditionOrProfessionalRestriction" label="¿Tienes una condición del corazón, metabólica o renal, o una indicación profesional sobre cómo ejercitarte?" />
         <Q id="q3" k="currentPain" label="¿Tienes algún dolor o molestia en el cuerpo ahora mismo?" />

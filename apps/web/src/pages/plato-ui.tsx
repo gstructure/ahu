@@ -8,15 +8,13 @@ export function dishLabel(name: string): string {
 }
 export const dishName = (cat: NutCatalog, id: string) => { const d = cat.dishes.find((x) => x.id === id); return d ? dishLabel(d.name) : id; };
 
-const PALETTE = [["#F2C46B", "#B5562B"], ["#A8DDBF", "#E08A5B"], ["#F2C46B", "#7CC6A0"], ["#E9B8A0", "#8B5A2B"], ["#F6E7B4", "#C25B3A"]] as const;
-/** Plato visto desde arriba; los colores salen del id para que cada plato se reconozca de un vistazo. */
-export function PlatoDot({ id, size = 40 }: { id: string; size?: number }) {
-  let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const [a, b] = PALETTE[h % PALETTE.length]!;
+/** Plato visto desde arriba; sus tres colores vienen del contenido (o de la paleta de respaldo, sin repetir el del vecino). */
+export function PlatoDot({ colors, size = 40 }: { colors: readonly [string, string, string]; size?: number }) {
+  const [a, b, c] = colors;
   return (
     <svg className="plato-dot" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
       <circle cx="20" cy="20" r="19" fill="#F2F0EA" /><circle cx="20" cy="20" r="14" fill="#fff" />
-      <circle cx="16" cy="17" r="6" fill={a} /><circle cx="24" cy="23" r="5" fill={b} /><circle cx="17" cy="25" r="2.5" fill="#7CC6A0" />
+      <circle cx="16" cy="17" r="6" fill={a} /><circle cx="24" cy="23" r="5" fill={b} /><circle cx="17" cy="25" r="2.5" fill={c} />
     </svg>
   );
 }

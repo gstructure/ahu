@@ -160,14 +160,14 @@ const lower = (t: string) => t.replace(/^D/, "d");
 
 export function nextLine(p: Primary, f: LineFacts): string {
   const here = f.today && f.today.length ? dayName(f.today) : null;
-  const then = f.next && f.next.items.length ? `${f.next.label[0]!.toUpperCase()}${f.next.label.slice(1)} toca el ${lower(dayName(f.next.items).title)}, unos ${dayName(f.next.items).minutes} min.` : "";
+  const then = f.next && f.next.items.length ? `${f.next.label[0]!.toUpperCase()}${f.next.label.slice(1)} toca ${dayName(f.next.items).focus}, unos ${dayName(f.next.items).minutes} min.` : "";
   switch (p.kind) {
     case "comeback": {
       const mins = f.short && f.short.length ? dayName(f.short).minutes : 10;
       return here ? `Hoy, tu primer paso es este: ${mins} minutos del ${lower(here.title)}. Nada más.` : `Hoy, tu primer paso es este: ${mins} minutos de entrenamiento. Nada más.`;
     }
     case "resume": return "Tu sesión sigue abierta. Puedes retomarla donde la dejaste.";
-    case "train": return here ? `Hoy toca el ${lower(here.title)}, unos ${here.minutes} min.` : "Hoy toca entrenar.";
+    case "train": return here ? `Hoy toca ${here.focus}, unos ${here.minutes} min.` : "Hoy toca entrenar.";
     case "trained": return then ? `Hoy ya entrenaste. ${then}` : "Hoy ya entrenaste.";
     case "meal_guide": return then ? `Hoy no entrenas. ${then}` : "Hoy no entrenas.";
     case "review": return "Hoy no entrenas. Es un buen momento para mirar tu semana.";
