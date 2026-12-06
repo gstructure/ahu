@@ -22,7 +22,14 @@ const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, lo
 const page = await ctx.newPage(); const errors = [];
 page.on("pageerror", (e) => errors.push(String(e))); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 const choose = (t) => page.locator("label.choice", { hasText: t }).first().click();
-const shot = (n) => page.screenshot({ path: `${SHOTS}/${n}.png` });
+// Con V7_SHOTS=<carpeta> cada captura sale también a 390×844 y 360×640 (capturas del resultado de v7, junto a las del diseño).
+const shot = async (n) => {
+  await page.screenshot({ path: `${SHOTS}/${n}.png` });
+  const dir = process.env.V7_SHOTS; if (!dir) return;
+  mkdirSync(dir, { recursive: true });
+  for (const [w, h] of [[390, 844], [360, 640]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250); await page.screenshot({ path: `${dir}/${n}_${w}x${h}.png` }); }
+  await page.setViewportSize({ width: 390, height: 844 });
+};
 const T = 60_000; page.setDefaultTimeout(T);
 
 /** Auditoría de accesibilidad de la pantalla actual (sin dependencias): preguntas con una sola leyenda, nombres naturales, dibujos decorativos ocultos, un solo h1 y avisos en vivo sin anidar. */
@@ -46,11 +53,12 @@ const audit = async (name) => {
 
 await page.goto(BASE + "/");
 await page.getByRole("heading", { name: "Tu base. Todos los días." }).waitFor({ timeout: 90_000 });
-await page.getByTestId("preview-banner").click();
-ok("la vista previa arranca sola, sin inicio de sesión, y «Acerca de esta prueba» avisa que corre en el navegador", /navegador/.test(await page.getByRole("dialog", { name: "Acerca de esta prueba" }).innerText()));
+ok("ninguna píldora flotante de «Vista previa» en la pantalla de la persona", (await page.getByTestId("preview-banner").count()) === 0);
+await page.evaluate(() => { location.hash = "#/yo/acerca"; });
+await page.getByTestId("preview-about").waitFor();
+ok("la vista previa arranca sola, sin inicio de sesión, y «Acerca de esta prueba» avisa que corre en el navegador", /navegador/.test(await page.getByTestId("preview-about").innerText()));
 ok("«Acerca de esta prueba» dice que la app instalada empieza de cero, aparte del navegador", /empieza de cero/.test(await page.getByTestId("about-install").innerText()));
-await page.keyboard.press("Escape");
-ok("la hoja se cierra con Escape", (await page.getByRole("dialog").count()) === 0);
+await page.evaluate(() => { location.hash = "#/"; });
 await shot("00-bienvenida");
 await page.getByRole("button", { name: "Empecemos" }).click();
 await page.getByLabel("¿Cómo te llamas?").waitFor(); await audit("Onboarding · quién eres");
@@ -142,10 +150,8 @@ if (!isSunday) {
   await page.getByRole("heading", { name: "Tu revisión se abre el domingo." }).waitFor();
   ok("vista previa normal: la revisión no se puede hacer cualquier día", true);
 }
-await page.evaluate(() => { location.hash = "#/"; });
-await page.getByTestId("preview-banner").click();
+await page.evaluate(() => { location.hash = "#/yo/acerca"; });
 await page.getByTestId("modo-prueba").locator("input").check();
-await page.getByRole("button", { name: "Entendido" }).click();
 await page.evaluate(() => { location.hash = "#/revision"; });
 await page.getByText("Veamos la semana completa, incluido el fin de semana.").waitFor();
 await page.getByRole("button", { name: "Seguir" }).click();
@@ -192,7 +198,7 @@ await shot("07-d10");
 
 // Empezar de cero
 page.once("dialog", (d) => d.accept());
-await page.getByTestId("preview-banner").click();
+await page.evaluate(() => { location.hash = "#/yo/acerca"; });
 await page.getByRole("button", { name: "Empezar de cero" }).click();
 await page.getByRole("heading", { name: "Tu base. Todos los días." }).waitFor({ timeout: 90_000 });
 ok("«Empezar de cero» borra a la persona de demostración", true);

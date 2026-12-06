@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { DISCLAIMER, HELP_RESOURCES } from "@ahu/content";
 import { HelpResources } from "../components";
+import { PreviewAbout } from "../preview-about";
 
 /** «Acerca de Ahú»: qué es, qué no es y a quién acudir. Es el único lugar donde se explica el alcance del piloto. */
 export default function Acerca() {
@@ -19,6 +20,7 @@ export default function Acerca() {
         <p>{DISCLAIMER}</p>
         <HelpResources resources={[HELP_RESOURCES.ecu911]} disclaimer={null} />
       </section>
+      <PreviewAbout />
       <p><Link className="btn ghost" to="/yo/privacidad">Privacidad y datos</Link></p>
     </main>
   );
