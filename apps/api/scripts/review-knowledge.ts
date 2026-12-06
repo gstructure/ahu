@@ -9,16 +9,40 @@ const out: string[] = [];
 const p = (s = "") => out.push(s);
 p("# Revisión del conocimiento (pilar «Aprender para elegir»)");
 p("");
-p("Generado por `apps/api/scripts/review-knowledge.ts` desde `packages/content/src/knowledge/`. **R-01** revisa cada ficha y, para aprobarla, cambia su `review` a `{ status: \"approved\", reviewer: \"Revisor externo R-01\", reviewedAt: \"AAAA-MM-DD\" }`.");
+p("> **R-01 · revisión efectuada el 2026-12-06.** Un nutriólogo (revisor externo R-01, que prefiere no figurar con su nombre) revisó y aprobó las fichas de conocimiento, las frases de «Tu meta», la mano del plato y las cifras de «Tu plato, con tu mano» **tal cual, sin correcciones**. Su identidad consta solo en el registro privado de MOAI. La auditoría científica posterior (docs/fuentes/R01_auditoria_2026-12-06.md) se integró en la v7.3; su estado hallazgo por hallazgo está en la sección «Hallazgos de la auditoría de R-01 (v7.3)» de abajo.");
 p("");
-p("- Las fichas **sensibles** (suplementos, intestino, dietas restrictivas, metas de calorías) **no se muestran** hasta que estén aprobadas.");
-p("- Las demás se muestran con la etiqueta «en revisión».");
+p("Generado por `apps/api/scripts/review-knowledge.ts` desde `packages/content/src/knowledge/`. Para aprobar una ficha nueva, R-01 cambia su `review` a `{ status: \"approved\", reviewer: \"Revisor externo R-01\", reviewedAt: \"AAAA-MM-DD\" }`.");
+p("");
+p("- Las fichas **sensibles** (suplementos, intestino, dietas restrictivas, metas de calorías) **no se muestran** mientras no estén aprobadas.");
+p("- Una ficha no sensible sin aprobar se muestra con la etiqueta «en revisión».");
 p("- El coach explica **solo** lo que dice la ficha, con su veredicto y nivel de evidencia; sin ficha, lo dice y no improvisa.");
-p("- Las URL de las fuentes son de portada o páginas de referencia: conviene que R-01 confirme la cita exacta de cada afirmación.");
+p("- Cada ficha cita fuentes primarias con DOI o PMID (`packages/content/src/knowledge/sources.ts`); ya no se enlaza a portales comerciales.");
 p("");
 p("| Ficha | Tipo | Tema | Veredicto | Evidencia | Sensible | Oculta en D10 | Estado |");
 p("|---|---|---|---|---|---|---|---|");
 for (const c of KNOWLEDGE_CARDS) p(`| \`${c.id}\` · ${c.title} | ${c.kind === "decision" ? "decisión" : "mito"} | ${c.topic} | ${c.verdict ?? "—"} | ${c.evidenceLevel} | ${c.sensitive ? "**sí**" : "no"} | ${c.d10Hidden ? "sí" : "no"} | ${c.review.status === "approved" ? "aprobada" : "pendiente"} |`);
+p("");
+p("## Hallazgos de la auditoría de R-01 (v7.3)");
+p("");
+p("| Hallazgo de R-01 | Estado | Qué se hizo |");
+p("|---|---|---|");
+const F: [string, string, string][] = [
+  ["¿Comer de noche engorda? decía «mito» sin matiz", "corregido", "Veredicto «depende»; frase corta, un minuto y cinco minutos nuevos (energía total, calidad, reflujo y sueño, comer por ansiedad)."],
+  ["Pesas y mujer: afirmación sin matiz de fuerza y masa", "corregido", "Se aclara que en cargas altas hay más masa y fuerza sin volverse «tosca»; fuente Schoenfeld 2019 / Roberts 2020."],
+  ["La papa: ejemplo ecuatoriano ausente", "corregido", "Se agrega `ecuadorExample` (llapingachos, papa cocida frente a frita)."],
+  ["El arroz: afirmación absoluta", "corregido", "Se quita el absoluto; matiz local (arroz blanco, porción, acompañantes) y fuente Hu 2012."],
+  ["El pan: matiz de porción y tipo", "corregido", "Texto reescrito con porción y tipo de pan; sin demonizar."],
+  ["Suplementos: «a menor costo» y falta de ejemplo local", "corregido", "Se quita «a menor costo»; se agrega `ecuadorExample`; sigue siendo ficha sensible."],
+  ["Jugo natural: equivalencia con la fruta", "corregido", "Texto con fibra y saciedad; fuentes Muraki 2013 / Visputé 2011."],
+  ["Cardio: falta de riesgo en las opciones", "corregido", "Se agrega `oneMinute` y el texto de riesgo en cada opción."],
+  ["Estilo de comida: matiz sobre flexibilidad", "corregido", "Texto del un minuto revisado."],
+  ["Fuentes: enlaces a portales de Precision Nutrition / ISSN", "corregido", "Reemplazados por citas con DOI/PMID (OMS, GABAS, ACSM, Johnston 2014, Schoenfeld 2015/2019, Holt 1995, Sawka 2007, Klein 2015, Damas 2016, Maughan 2018, Kerksick 2018, Helms 2014, Ruddick 2022, Vujovic 2022)."],
+  ["Nivel de evidencia subestimado en cuatro fichas", "corregido", "Sudar, abdominales, comer cada 3 h y fruta pasan a evidencia «alta»."],
+  ["Momentos del lunes con tono de reproche", "corregido", "`lunes_2` y `lunes_4` reescritos («hoy toca…, a tu ritmo»); el coach reconoce la vuelta sin pedir cuentas; prompt `coach-prompt-11`."],
+  ["Lenguaje de «castigo» y «sin castigo»", "corregido", "Prohibido en el linter de lenguaje (`lint:lang`); el manual y los ejemplos se actualizan."],
+  ["Voz de las cinco fichas nuevas y de las corregidas", "decisión de producto", "Pendiente de la voz del fundador (ver `docs/MUESTRA_VOZ.md`); el contenido factual ya está aprobado."],
+];
+for (const [a, b, c] of F) p(`| ${a} | ${b} | ${c} |`);
 p("");
 p("## Qué revisar en cada ficha");
 for (const c of KNOWLEDGE_CARDS) {

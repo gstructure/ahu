@@ -11,10 +11,10 @@ const base: CoachPromptContext = {
   relationshipStage: "weeks2_4", foodMode: "plato", engineReference: null, decisionsMade: [], returns: 0, protectionActive: false,
 };
 
-describe("instrucciones del coach (coach-prompt-10)", () => {
+describe("instrucciones del coach (coach-prompt-11)", () => {
   const p = buildSystemPrompt(base);
   it("versión 6 y sin la regla vieja que contradecía al motor", () => {
-    expect(COACH_PROMPT_VERSION).toBe("coach-prompt-10");
+    expect(COACH_PROMPT_VERSION).toBe("coach-prompt-11");
     expect(p).not.toContain("Este Alfa no calcula necesidades personales");
     expect(p).not.toMatch(/Fuera de alcance en el Alfa/);
   });

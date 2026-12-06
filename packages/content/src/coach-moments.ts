@@ -26,9 +26,9 @@ export const COACH_MOMENTS: Record<CoachMomentId, { where: string; when: string;
     where: "Hoy, el lunes", when: "Después de un fin de semana con poco registro",
     variants: [
       v("lunes_1", "El fin de semana fue fin de semana. Hoy toca {focus}, normal."),
-      v("lunes_2", "Lunes sin castigo: hoy toca {focus}, tal como estaba. Por hoy, solo eso."),
+      v("lunes_2", "Empieza la semana: hoy toca {focus}, a tu ritmo."),
       v("lunes_3", "Empieza la semana. Hoy toca {focus}; lo del fin de semana ya pasó."),
-      v("lunes_4", "No se cobra el fin de semana. Hoy: {focus}, y listo."),
+      v("lunes_4", "Sigue el plan: hoy toca {focus}, tal como estaba. Por hoy, solo eso."),
     ],
   },
   regreso: {

@@ -12,7 +12,7 @@ const BANNED = [
   /\bme (?:alegra|encanta|emociona|preocupa|preocup[eé]|decepciona)\b/i, /\bestoy orgullos[oa]\b/i, /\borgullos[oa] de ti\b/i, /\bte extra(?:ñ|n)(?:é|e|amos)\b/i, /\bme duele que\b/i, /\bme siento\b/i,
   /\beres (?:evitativ[oa]|de (?:los|las) que|flo[jx][oa]|ansios[oa])\b/i, /\btienes un patr(?:ó|o)n de\b/i, /\bsiempre haces\b/i, /\bnunca terminas\b/i, /\bte autosaboteas\b/i,
   /\btu infancia\b/i, /\btu ni(?:ñ|n)ez\b/i, /\bde peque(?:ñ|n)[oa]\b/i, /\btus padres\b/i, /\btu familia te\b/i, /\bun trauma\b/i,
-  /\bcomida trampa\b/i, /\btrampa\b/i, /\bindetenible\b/i, /\bsigue así\b/i, /¡excelente!/i, /\bcrack\b/i, /\b[Ss]esi(?:ó|o)n [AB]\b/,
+  /\bsin castigo\b/i, /\bno se cobra (?:el|la|los|las|lo|tu|tus)\b/i, /\b[Cc]astigo\b/, /\bcomida trampa\b/i, /\btrampa\b/i, /\bindetenible\b/i, /\bsigue así\b/i, /¡excelente!/i, /\bcrack\b/i, /\b[Ss]esi(?:ó|o)n [AB]\b/,
 ];
 // v2 (encargo §5.7): el texto principal nunca habla de lo que Ahú no hace. Los límites, avisos y fuentes viven en un «¿Por qué?» o en
 // claves de seguridad/legales; ahí se marcan con `lint-lang-allow: why|legal|safety` en la misma línea (o el archivo está en SAFETY_FILES).

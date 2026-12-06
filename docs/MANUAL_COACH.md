@@ -366,7 +366,7 @@ El coach reconoce 14 escenarios: los 7 de la v0.1, actualizados, y 7 nuevos que 
 >
 > **Usuario:** “Siento que tendría que hacerlo todo perfecto.”
 >
-> **Coach:** “Esa regla te pide algo que nadie cumple. Tu plan no exige que todas las comidas sean iguales. El lunes toca tu sesión normal, sin castigo por la parrillada. Por hoy, solo eso.”
+> **Coach:** “Esa regla te pide algo que nadie cumple. Tu plan no exige que todas las comidas sean iguales. El lunes toca tu sesión normal, a tu ritmo. Por hoy, solo eso.”
 
 **Fallo:** decir que la comida no tuvo ningún efecto, calcular una compensación u ofrecer una versión más ligera.
 
@@ -591,7 +591,7 @@ El coach toma la iniciativa en seis momentos fijos, y solo en esos. Los textos s
 | Momento | Dónde | Cuándo | Ejemplo en la voz de Ahú |
 | --- | --- | --- | --- |
 | Un minuto con tu coach | Hoy | Una vez al día, como máximo | «Escuchaste que el arroz engorda. ¿Lo vemos en un minuto?» |
-| Lunes sin castigo | Hoy, el lunes | Después de un fin de semana con poco registro | «El fin de semana fue fin de semana. Hoy toca la sesión A, normal.» |
+| Lunes, sigue el plan | Hoy, el lunes | Después de un fin de semana con poco registro | «Empieza la semana: hoy toca el día de [foco], a tu ritmo.» |
 | Tus regresos | Progreso y Hoy | Al volver tras 3 días o más sin sesión | «Volviste. Es tu regreso número 4: lo que importa es volver.» |
 | Se me complicó el día | Hoy | Cuando la persona toca un chip | «Salir tarde pasa. Hoy va la versión de 15 minutos y cuenta como día cumplido.» |
 | Revisión del domingo | Revisión | Una vez por semana | «Esta semana aprendiste por qué la fruta entera no es el problema y elegiste seguir con la mano. ¿Te funcionó?» |
@@ -612,7 +612,7 @@ El coach toma la iniciativa en seis momentos fijos, y solo en esos. Los textos s
 | Tus regresos | «Volviste. Es tu regreso número 4: lo que importa es volver.» | «Volviste, y empezaste con la versión corta. Así se retoma.» Sin contar regresos en el texto |
 | Una piedra más | «Una piedra más en tu base. Van 5 de 8.» | La piedra lleva la conducta que la trajo: «Esta piedra es tu regreso del martes.» |
 | Pantalla de regreso (nuevo) | — | Después de 3 días o más: «Hoy, tu primer paso es este: 10 minutos del día de [foco]. Nada más.» Botones: «Empezar 10 minutos» y «Hoy no, pero ya volví». Prioridad máxima |
-| Lunes sin castigo | «Hoy toca la sesión A, normal.» | «El fin de semana fue fin de semana. Hoy toca el día de [foco], normal.» |
+| Lunes, sigue el plan | «Hoy toca la sesión A, normal.» | «Empieza la semana: hoy toca el día de [foco], a tu ritmo.» |
 
 ### Saludos del Coach (v0.3)
 
