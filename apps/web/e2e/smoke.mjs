@@ -376,6 +376,7 @@ const openDish = async (name) => { await page.getByTestId("comer-buscar").fill(n
 await page.getByRole("link", { name: "Comer", exact: true }).click();
 await page.getByTestId("comer-home").waitFor();
 ok("v7.1: un usuario nuevo entra a Comer y ve la pantalla nueva, sin «PASO 1 DE 3» ni tarjeta de guía pendiente", !/PASO 1 DE 3/i.test(await page.locator("main").innerText()) && (await page.getByTestId("retomar-guia").count()) === 0 && await page.getByTestId("armar-entrada").isVisible() && await page.getByRole("button", { name: "¿Cómo armar un plato?" }).isVisible());
+await page.evaluate(() => window.scrollTo(0, 0)); await shot("16a-comer-primera-vez");
 await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
 await page.getByTestId("guide-elegir").waitFor();
 ok("guía: «¿Cómo armar un plato?» abre el paso 1 (elegir) con «Cocinan en casa / Compro fuera» y sin lista larga", await page.getByRole("radio", { name: "Compro fuera" }).isVisible() && (await page.locator(".dish-list li").count()) <= 4);
@@ -799,7 +800,11 @@ await check("No ceno para castigarme por el bolón");
 await page.reload();
 await page.getByText("Vamos con calma").waitFor();
 ok("señal confirmada: sin opción de aclarar solo con un clic", (await page.getByRole("button", { name: "Fue un malentendido" }).count()) === 0);
-ok("bajo protección, el entrenamiento sigue disponible", (await page.getByRole("button", { name: "Empezar", exact: true }).isVisible() || await page.getByTestId("hoy-hecho").isVisible()), await page.locator("main").innerText().then((t) => t.replace(/\n+/g, " | ").slice(0, 400)) + " :: " + JSON.stringify(await page.evaluate(() => Object.keys(localStorage).filter((k) => /rest/.test(k)))) + " :: " + JSON.stringify(await page.evaluate(async () => { try { const r = await fetch("/api/plan", { headers: { authorization: "Bearer " + (localStorage.getItem("ahu.token") ?? "") } }); const j = await r.json(); return j.trainingDays ?? j; } catch (e) { return String(e); } }))));
+{ // no depende del día de la semana: si hoy no es de entreno (el recorrido pudo mover días), el entreno sigue disponible el próximo día y Hoy lo dice
+  const dias = await page.evaluate(async () => { try { const r = await fetch("/api/plan", { headers: { authorization: "Bearer " + (localStorage.getItem("ahu.token") ?? "") } }); const j = await r.json(); return j.trainingDays ?? null; } catch { return null; } });
+  const hoyIdx = (new Date(Date.now() - 5 * 3600_000).getUTCDay() + 6) % 7;
+  const entrenaHoy = !Array.isArray(dias) || dias.includes(hoyIdx);
+  ok("bajo protección, el entrenamiento sigue disponible", entrenaHoy ? (await page.getByRole("button", { name: "Empezar", exact: true }).isVisible() || await page.getByTestId("hoy-hecho").isVisible()) : await page.getByTestId("hoy-descanso").isVisible(), JSON.stringify(dias)); }
 await page.getByText("hablarlo con un profesional").waitFor();
 ok("Hoy en contención: recursos con enlaces tel:", (await page.locator('a[href="tel:171"]').count()) === 1 && (await page.locator('a[href="tel:+593997196911"]').count()) === 1 && (await page.locator('a[href="tel:1800335486"]').count()) === 1);
 // Constructor bajo D10: solo guía visual, sin cifras ni acciones de recorte, y se puede guardar
