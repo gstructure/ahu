@@ -3,7 +3,7 @@
 > **R-01 · revisión efectuada el 2026-12-06.** Un nutriólogo (revisor externo R-01, que prefiere no figurar con su nombre) revisó y aprobó este contenido **tal cual, sin correcciones**. Su identidad consta solo en el registro privado de MOAI.
 
 
-> **R-01 · auditoría del 2026-12-06 (v7.3).** El mismo día, el revisor externo R-01 entregó un informe de auditoría científica, metodológica y aritmética (`docs/fuentes/R01_auditoria_2026-12-06.md`) con correcciones puntuales. La aprobación de arriba **se mantiene** y las correcciones se integran en los bloques de la v7.3. Cada hallazgo tiene su estado en la sección «Hallazgos de la auditoría de R-01 y su estado» (al final de este archivo): **corregido**, **pendiente de dato** o **decisión de producto**.
+> **R-01 · auditoría del 2026-12-06 (v7.3).** El mismo día, el revisor externo R-01 entregó un informe de auditoría científica, metodológica y aritmética (`docs/fuentes/R01_auditoria_2026-12-06.md`) con correcciones puntuales. La aprobación de arriba **se mantiene** y las correcciones se integran en los bloques de la v7.3. Cada hallazgo tiene su estado en la sección «Hallazgos de la auditoría de R-01 y su estado» (al final de este archivo): **corregido**, **esperando a una persona** (con su nombre) o **decisión de producto**.
 
 **Revisor:** R-01 (externo). Informe detallado y siempre actualizado: `pnpm review:nutrition` (con `--delta <archivo>` verifica los valores contra `docs/fuentes/ahu_nutricion_delta_v1.json`). Las fuentes están guardadas en `docs/fuentes/`.
 
@@ -70,7 +70,7 @@ Los 9 platos de almuerzo ejecutivo (segundo × preparación) usan estas proteín
 ensalada de lechuga y tomate (20 kcal), aliño de aceite y limón (40 kcal por cucharadita), albacora en aceite (120 kcal), verde majado (232), chicharrón (166), chancho asado (150), curtido (8), caldo de salchicha (232), pastel de carne (271), empanada de verde (291), empanada de viento (255), tortilla de verde (205), encebollado (464, de la fila 3 de la base), cerveza (140 por 330 ml), trago (100 por 45 ml; la mezcla no suma), cola (126) y cola zero (0).
 **Platos nuevos del catálogo** (`AWAITING`): bolón de chicharrón, bolón mixto, caldo de salchicha, pastel de carne, empanada de verde, empanada de viento y tortilla de verde. Las cantidades por tamaño son interpretación.
 **Preguntas de un toque** (`PART_QUESTIONS`, `packages/content/src/nutrition/part-meta.ts`): aliño de la ensalada, atún en agua o en aceite, preparación del pollo y de la carne. R-01 confirma las opciones y su impacto.
-**Líneas de qué hace cada macro** (`MACRO_LINES`) y **qué mide cada parte de la mano** (`HAND_DOES`): enseñanza de nutrición, pendiente.
+**Líneas de qué hace cada macro** (`MACRO_LINES`) y **qué mide cada parte de la mano** (`HAND_DOES`): enseñanza de nutrición, aprobada por R-01 el 2026-12-06.
 **Platos que se sugieren armar por partes** (`DISH_HINTS`): sánduche de chancho y de pernil, hamburguesa.
 
 ## v7 · Armar mi almuerzo (aprobado por R-01, 2026-12-06)
@@ -79,7 +79,7 @@ ensalada de lechuga y tomate (20 kcal), aliño de aceite y limón (40 kcal por c
 **Cualquier segundo admite sopa:** se quitó la regla `soup_not_applicable`.
 
 ## v7 · Frases de «Tu meta» (aprobado por R-01, 2026-12-06)
-Textos nuevos en `GOAL_CHOICE_COPY` (`packages/content/src/weekly.ts`), `review: pending`:
+Textos nuevos en `GOAL_CHOICE_COPY` (`packages/content/src/weekly.ts`), aprobados por R-01 el 2026-12-06:
 - Mantener: «Mantienes tu peso y el plan se enfoca en que entrenes constante.»
 - Ganar fuerza: «Comes suficiente proteína y energía para rendir y recuperarte, mientras el plan sube cargas poco a poco.» (cambiada el 2026-12-06 según R-01; antes «Comes para entrenar y el plan sube cargas poco a poco.»)
 - Bajar grasa (arma el motor): «Un ritmo sano para ti: entre X y Y kg por semana. Primer hito: Z kg, hacia …» (0,5–0,7 % del peso por semana, según `GOAL`).
@@ -90,7 +90,7 @@ Pantalla `apps/web/src/pages/AprendePlato.tsx`: proteína ≈ 25 g / 150 kcal po
 
 
 ## Hallazgos de la auditoría de R-01 y su estado (v7.3)
-Fuente: `docs/fuentes/R01_auditoria_2026-12-06.md` (secciones 2, 5 y 6). Estados: **corregido** (con el cambio que lo cierra) · **pendiente de dato** (qué falta y quién lo trae) · **decisión de producto** (con la razón).
+Fuente: `docs/fuentes/R01_auditoria_2026-12-06.md` (secciones 2, 5 y 6). Estados: **corregido** (con el cambio que lo cierra) · **esperando a una persona** (qué falta y quién lo trae) · **decisión de producto** (con la razón).
 
 | # | Hallazgo de R-01 | Estado | Detalle |
 |---|---|---|---|
@@ -102,10 +102,10 @@ Fuente: `docs/fuentes/R01_auditoria_2026-12-06.md` (secciones 2, 5 y 6). Estados
 | 6.2 | `v6`: componentes sin peso o volumen | **Corregido** (bloque 2) | Albacora en aceite «60 g escurridos»; verde majado «150 g de verde cocido + 5 g de grasa»; chicharrón «30 g, de relleno»; cerveza 330 ml; trago «45 ml de licor»; cola 300 ml; aliño «1 cucharadita de aceite (5 ml) con limón». Colas de 355 ml (149 kcal) y 500 ml (210 kcal) como componentes nuevos |
 | 6.2 | Chicharrón como porción aparte | **Corregido** (bloque 2) | `chicharron_lado`: 70 g, 365 kcal (cifra por 100 g de R-01: 50 g P y 35,7 g G). Suelto en «Armar por partes» es lado; dentro del bolón sigue siendo relleno de 30 g |
 | 2.3 | `encebollado (464 kcal)` es del plato sin chifles, pan ni arroz; nombre distinto en la ficha y el componente | **Corregido** (bloque 2) | La fila 3 de la base **sí traía** los 25 g de chifles (129 kcal): el componente base pasa a 335 kcal (495 g, «sin chifles, pan ni arroz») y el chifle se suma aparte. El plato Regular sigue sumando 464 kcal con su yapa de chifle marcada |
-| 1.3 | Parrillada individual: chorizo, morcilla y chinchulín en 0 kcal | **Corregido con valor provisional** (bloque 2) | Componentes nuevos de 40 g cada uno (USDA, de trabajo): chorizo 180, morcilla 148, chinchulín 108 kcal. **Pendiente de dato:** contrastarlos con la tabla USFQ (Herrera et al., 2021); lo trae R-01 al revisar el archivo `para_R01` |
+| 1.3 | Parrillada individual: chorizo, morcilla y chinchulín en 0 kcal | **Corregido con valor provisional** (bloque 2) | Componentes nuevos de 40 g cada uno (USDA, de trabajo): chorizo 180, morcilla 148, chinchulín 108 kcal. **Esperando a Revisor externo R-01:** contrastarlos con la tabla USFQ (Herrera et al., 2021); lo trae R-01 al revisar el archivo `para_R01` |
 | 1.3 | Ensalada del almuerzo ejecutivo en 0 kcal | **Corregido con valor provisional** (bloque 2) | Los ejecutivos suman la ensalada (80 g, 22 kcal) con ½ cucharadita de aceite (≈ 20 kcal); sin aceite, «Sin aliño» deja los vegetales solos |
 | 2.3 / 6.2 | Sopas del almuerzo: caldo de bolas, caldo de patas y locro sumaban el plato completo | **Corregido** (bloque 2) | Cada sopa es ahora una **taza de entrada (≈ 250 ml)** derivada por volumen del plato completo (locro sin el aguacate): caldo de bolas ≈ 233, caldo de patas ≈ 210, locro ≈ 203 kcal; sopa del almuerzo ≈ 118 y consomé ≈ 73. Provisionales. El plato completo se conserva como referencia (`fullPlate`) |
-| 2.3 / 6.2 | Caldo de salchicha (232 kcal) es sospechoso | **Pendiente de dato** (bloque 2) | Registrado con valor central 425 kcal y margen ±18 % (rango 350–500 kcal, «aproximado»). **Bloqueado para aprobación** hasta tener su desglose en gramos (caldo, morcilla, vísceras, verde o yuca); lo trae R-01 con el archivo `para_R01` |
+| 2.3 / 6.2 | Caldo de salchicha (232 kcal) es sospechoso | **Esperando a Revisor externo R-01** (bloque 2) | Registrado con valor central 425 kcal y margen ±18 % (rango 350–500 kcal, «aproximado»). **Bloqueado para aprobación** hasta tener su desglose en gramos (caldo, morcilla, vísceras, verde o yuca); lo trae R-01 con el archivo `para_R01` |
 | 1.3 / 2.2 | «Tu plato, con tu mano»: palma de 30 g / 200 kcal | **Corregido** (bloque 2) | Palma ≈ 25 g / ≈ 150 kcal (R-01: 140–160). Puño ≈ 40 g / ≈ 180, pulgar ≈ 10 g / ≈ 90 y vegetales ≈ 50 no cambian. Una sola constante: `HAND_REFERENCE` en `hands.ts` |
 | 1.3 | Método de la mano distinto al de Precision Nutrition | **Decisión de producto** (bloque 2) | Se mantiene la escala propia de Ahú (palma = proteína, puño = carbohidrato, mitad del plato = vegetales, pulgar = grasa): pasar el carbohidrato a «mano ahuecada» obligaría a rediseñar dos pantallas aprobadas y todo el contenido educativo y el manual del coach. Se declara «escala de Ahú, inspirada en el método de la mano» y deja de atribuirse a Precision Nutrition. La pantalla suma esa línea en 13 px |
 | 5 / 3.4 | «Ganar fuerza» no aclara si es mantenimiento o superávit | **Corregido** (bloque 2) | «Comes suficiente proteína y energía para rendir y recuperarte, mientras el plan sube cargas poco a poco.» |
@@ -113,8 +113,8 @@ Fuente: `docs/fuentes/R01_auditoria_2026-12-06.md` (secciones 2, 5 y 6). Estados
 | 2.3 | Escalado proporcional uniforme de P/G/XG en fichas importadas | **Decisión de producto** | Deuda técnica conocida: se corrige ficha por ficha cuando haya dato de campo; ninguna ficha nueva usa multiplicador uniforme |
 | 2.3 | Aliño: 40 kcal por cucharadita | **Corregido** (bloque 2) | La unidad dice «1 cucharadita de aceite (5 ml) con limón» |
 | 5 / 6.2 | Cola: «126 kcal» sin volumen | **Corregido** (bloque 2) | `cola_355` (149 kcal) y `cola_500` (210 kcal) declaran su volumen; la cola de la mezcla del trago es de 200 ml |
-| 6.3-3 | Porción real de proteína del almuerzo ejecutivo (60 g frente a 80–100 g cocidos) | **Pendiente de dato** | Hoy el ejecutivo usa 60 g cocidos. Hace falta medirla en campo (comedores de Guayaquil y Quito). Hasta entonces el plato dice «referencia» y la persona puede pedir más proteína con la yapa |
-| 5 | Archivos fuente `base_datos_nutricional_ecuador.md` y `ahu_nutricion_delta_v1.json` para el acta definitiva | **Pendiente de dato** | R-01 ofrece auditarlos directamente. Se exportan en un formato legible a `docs/fuentes/para_R01/` (`pnpm export:r01`) |
-| 2.3 / 6.2 | Componentes con valor de trabajo (USFQ/USDA) sin dato auditado | **Pendiente de dato** | Marcados `provisional` en el código y listados en `docs/fuentes/para_R01/LEEME.md`; se sustituyen con la tabla de composición del Ecuador cuando R-01 la entregue |
+| 6.3-3 | Porción real de proteína del almuerzo ejecutivo (60 g frente a 80–100 g cocidos) | **Esperando a Guillermo Suco** | Hoy el ejecutivo usa 60 g cocidos. Hace falta medirla en campo (comedores de Guayaquil y Quito). Hasta entonces el plato dice «referencia» y la persona puede pedir más proteína con la yapa |
+| 5 | Archivos fuente `base_datos_nutricional_ecuador.md` y `ahu_nutricion_delta_v1.json` para el acta definitiva | **Esperando a Revisor externo R-01** | R-01 ofrece auditarlos directamente. Se exportan en un formato legible a `docs/fuentes/para_R01/` (`pnpm export:r01`) |
+| 2.3 / 6.2 | Componentes con valor de trabajo (USFQ/USDA) sin dato auditado | **Esperando a Revisor externo R-01** | Marcados `provisional` en el código y listados en `docs/fuentes/para_R01/LEEME.md`; se sustituyen con la tabla de composición del Ecuador cuando R-01 la entregue |
 | 5 | Filas de la sección 5 sobre `myth_*`, `dec_cardio`, `lunes_2`, `lunes_4` y evidencia | **Corregido** (bloque 3) | Estado en `docs/REVISION_CONOCIMIENTO.md`, sección «Hallazgos de la auditoría de R-01 (v7.3)» |
-| 4 | Cinco cápsulas educativas | **Corregido** (bloque 4) | Fichas `cap_*`; voz pendiente del fundador (`docs/MUESTRA_VOZ.md`) |
+| 4 | Cinco cápsulas educativas | **Corregido** (bloque 4) | Fichas `cap_*`; voz: Esperando a Guillermo Suco (`docs/MUESTRA_VOZ.md`) |

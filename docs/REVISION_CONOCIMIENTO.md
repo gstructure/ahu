@@ -55,7 +55,7 @@ Generado por `apps/api/scripts/review-knowledge.ts` desde `packages/content/src/
 | Momentos del lunes con tono de reproche | corregido | `lunes_2` y `lunes_4` reescritos («hoy toca…, a tu ritmo»); el coach reconoce la vuelta sin pedir cuentas; prompt `coach-prompt-11`. |
 | Lenguaje de «castigo» y «sin castigo» | corregido | Prohibido en el linter de lenguaje (`lint:lang`); el manual y los ejemplos se actualizan. |
 | Cinco cápsulas educativas nuevas (§4 de R-01) | corregido | Fichas «para entender» `cap_cenar_tarde`, `cap_arroz_menestra`, `cap_jugo_fruta`, `cap_pesas_dolor`, `cap_mano_o_contar`: una línea, un minuto, cinco minutos y fuentes; cierran con la decisión de la persona. Salen junto a su mito o decisión («Comparar opciones»), y en «Armar mi almuerzo» con arroz y menestra o con jugo. |
-| Voz de las cinco fichas nuevas y de las corregidas | decisión de producto | Pendiente de la voz del fundador (ver `docs/MUESTRA_VOZ.md`); el contenido factual ya está aprobado. |
+| Voz de las cinco fichas nuevas y de las corregidas | decisión de producto | Esperando a Guillermo Suco: la voz del fundador (ver `docs/MUESTRA_VOZ.md`); el contenido factual ya está aprobado. |
 
 ## Qué revisar en cada ficha
 
@@ -310,39 +310,39 @@ Generado por `apps/api/scripts/review-knowledge.ts` desde `packages/content/src/
 
 ## Cuando el coach habla primero (banco de momentos)
 
-Los elige el motor (`selectCoachMoment`), uno al día, sin llamar al modelo, solo al abrir la app (nunca como notificación). Prioridad: regreso, lunes, complicación del día, «Un minuto». Bajo D10 solo salen los que no hablan de comida. Ninguno menciona ausencia, rachas ni «te extrañamos» (el linter lo verifica). Todas están `pending`: R-01 las aprueba cambiando `review` en `packages/content/src/coach-moments.ts`.
+Los elige el motor (`selectCoachMoment`), uno al día, sin llamar al modelo, solo al abrir la app (nunca como notificación). Prioridad: regreso, lunes, complicación del día, «Un minuto». Bajo D10 solo salen los que no hablan de comida. Ninguno menciona ausencia, rachas ni «te extrañamos» (el linter lo verifica). Todas esperan a Guillermo Suco (voz del coach): al darles voz, se cambia `review` en `packages/content/src/coach-moments.ts`.
 
 ### minuto — Hoy · Una vez al día, como máximo
-- `minuto_1` (habla de comida; se oculta en D10): ¿Lo vemos en un minuto? Es sobre «{title}». — _pending_
-- `minuto_2` (habla de comida; se oculta en D10): Un minuto con tu coach: «{title}». Tú decides si lo abrimos. — _pending_
-- `minuto_3` (habla de comida; se oculta en D10): Hoy toca un tema corto: «{title}». Por hoy, solo eso. — _pending_
-- `minuto_4` (habla de comida; se oculta en D10): Escuchaste algo sobre «{title}». Veamos qué dice la evidencia, en un minuto. — _pending_
+- `minuto_1` (habla de comida; se oculta en D10): ¿Lo vemos en un minuto? Es sobre «{title}». — _Esperando a Guillermo Suco (voz del coach)_
+- `minuto_2` (habla de comida; se oculta en D10): Un minuto con tu coach: «{title}». Tú decides si lo abrimos. — _Esperando a Guillermo Suco (voz del coach)_
+- `minuto_3` (habla de comida; se oculta en D10): Hoy toca un tema corto: «{title}». Por hoy, solo eso. — _Esperando a Guillermo Suco (voz del coach)_
+- `minuto_4` (habla de comida; se oculta en D10): Escuchaste algo sobre «{title}». Veamos qué dice la evidencia, en un minuto. — _Esperando a Guillermo Suco (voz del coach)_
 
 ### lunes — Hoy, el lunes · Después de un fin de semana con poco registro
-- `lunes_1`: El fin de semana fue fin de semana. Hoy toca {focus}, normal. — _pending_
-- `lunes_2`: Empieza la semana: hoy toca {focus}, a tu ritmo. — _pending_
-- `lunes_3`: Empieza la semana. Hoy toca {focus}; lo del fin de semana ya pasó. — _pending_
-- `lunes_4`: Sigue el plan: hoy toca {focus}, tal como estaba. Por hoy, solo eso. — _pending_
+- `lunes_1`: El fin de semana fue fin de semana. Hoy toca {focus}, normal. — _Esperando a Guillermo Suco (voz del coach)_
+- `lunes_2`: Empieza la semana: hoy toca {focus}, a tu ritmo. — _Esperando a Guillermo Suco (voz del coach)_
+- `lunes_3`: Empieza la semana. Hoy toca {focus}; lo del fin de semana ya pasó. — _Esperando a Guillermo Suco (voz del coach)_
+- `lunes_4`: Sigue el plan: hoy toca {focus}, tal como estaba. Por hoy, solo eso. — _Esperando a Guillermo Suco (voz del coach)_
 
 ### regreso — Progreso y Hoy · Al volver tras 3 días o más sin sesión
-- `regreso_1`: Volviste, y empezaste con lo que cabía. Así se retoma. — _pending_
-- `regreso_2`: Volviste. No empiezas de cero: retomas con lo que ya hiciste. — _pending_
-- `regreso_3`: Volviste, y eso es lo que mueve el plan. Hoy, lo que quepa. — _pending_
-- `regreso_4`: Volviste. Hoy, solo el entreno; lo demás puede esperar. — _pending_
+- `regreso_1`: Volviste, y empezaste con lo que cabía. Así se retoma. — _Esperando a Guillermo Suco (voz del coach)_
+- `regreso_2`: Volviste. No empiezas de cero: retomas con lo que ya hiciste. — _Esperando a Guillermo Suco (voz del coach)_
+- `regreso_3`: Volviste, y eso es lo que mueve el plan. Hoy, lo que quepa. — _Esperando a Guillermo Suco (voz del coach)_
+- `regreso_4`: Volviste. Hoy, solo el entreno; lo demás puede esperar. — _Esperando a Guillermo Suco (voz del coach)_
 
 ### complicacion — Hoy · Cuando la persona toca un chip de «Se me complicó el día»
-- `complicacion_1`: Salir tarde pasa. Hoy va la versión de 15 minutos, y cuenta para tu semana. — _pending_
-- `complicacion_2`: Un día complicado sigue siendo un día del plan. Hoy elegimos lo que sí cabe. — _pending_
-- `complicacion_3`: Se complicó. Lo que sí cabe hoy cuenta para tu semana. — _pending_
-- `complicacion_4`: Hay días así. Hacemos lo pequeño y mañana sigue el plan normal. — _pending_
+- `complicacion_1`: Salir tarde pasa. Hoy va la versión de 15 minutos, y cuenta para tu semana. — _Esperando a Guillermo Suco (voz del coach)_
+- `complicacion_2`: Un día complicado sigue siendo un día del plan. Hoy elegimos lo que sí cabe. — _Esperando a Guillermo Suco (voz del coach)_
+- `complicacion_3`: Se complicó. Lo que sí cabe hoy cuenta para tu semana. — _Esperando a Guillermo Suco (voz del coach)_
+- `complicacion_4`: Hay días así. Hacemos lo pequeño y mañana sigue el plan normal. — _Esperando a Guillermo Suco (voz del coach)_
 
 ### revision — Revisión · Una vez por semana
-- `revision_1` (habla de comida; se oculta en D10): Esta semana aprendiste {learned} y elegiste {decided}. ¿Te funcionó? — _pending_
-- `revision_2` (habla de comida; se oculta en D10): Mirando la semana: aprendiste {learned}; decidiste {decided}. ¿Lo mantenemos o lo cambiamos? — _pending_
-- `revision_3` (habla de comida; se oculta en D10): Aprendiste {learned}. Decidiste {decided}. Tú dices si seguimos así o probamos otra opción dos semanas. — _pending_
+- `revision_1` (habla de comida; se oculta en D10): Esta semana aprendiste {learned} y elegiste {decided}. ¿Te funcionó? — _Esperando a Guillermo Suco (voz del coach)_
+- `revision_2` (habla de comida; se oculta en D10): Mirando la semana: aprendiste {learned}; decidiste {decided}. ¿Lo mantenemos o lo cambiamos? — _Esperando a Guillermo Suco (voz del coach)_
+- `revision_3` (habla de comida; se oculta en D10): Aprendiste {learned}. Decidiste {decided}. Tú dices si seguimos así o probamos otra opción dos semanas. — _Esperando a Guillermo Suco (voz del coach)_
 
 ### piedra — Progreso · Tu base · Al tomar una decisión o resolver un mito
-- `piedra_1`: Esta piedra es la que te dejó tu última conducta: {what}. — _pending_
-- `piedra_2`: Sumaste una piedra: {what}. — _pending_
-- `piedra_3`: Tu base tiene una piedra más: {what}. — _pending_
-- `piedra_4`: Otra piedra, por esto que hiciste: {what}. — _pending_
+- `piedra_1`: Esta piedra es la que te dejó tu última conducta: {what}. — _Esperando a Guillermo Suco (voz del coach)_
+- `piedra_2`: Sumaste una piedra: {what}. — _Esperando a Guillermo Suco (voz del coach)_
+- `piedra_3`: Tu base tiene una piedra más: {what}. — _Esperando a Guillermo Suco (voz del coach)_
+- `piedra_4`: Otra piedra, por esto que hiciste: {what}. — _Esperando a Guillermo Suco (voz del coach)_

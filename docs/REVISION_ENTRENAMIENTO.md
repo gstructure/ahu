@@ -1,6 +1,6 @@
 # Revisión del entrenamiento (fichas nuevas del bloque 3)
 
-Estas fichas están escritas con instrucciones en texto y marcadas como **revisión pendiente**. Se muestran en la app con esa etiqueta (bandera `exerciseTextOnly` en `packages/shared/src/flags.ts`) porque Ahú está en Alfa; no se hacen pasar por validadas. Quien revise (R-01 u otra persona del equipo de entrenamiento) debe confirmar instrucciones, rangos y la regla de seguridad de cada una.
+Estas fichas están escritas con instrucciones en texto y marcadas con la etiqueta de revisión (aprobadas por R-01 el 2026-12-06, salvo los dibujos de E27 y E28: Esperando a Revisor externo R-01). Se muestran en la app con esa etiqueta (bandera `exerciseTextOnly` en `packages/shared/src/flags.ts`) porque Ahú está en Alfa; no se hacen pasar por validadas. Quien revise (R-01 u otra persona del equipo de entrenamiento) debe confirmar instrucciones, rangos y la regla de seguridad de cada una.
 
 | Ficha | Ejercicio | Dónde se usa | Qué revisar |
 |---|---|---|---|
@@ -10,8 +10,8 @@ Estas fichas están escritas con instrucciones en texto y marcadas como **revisi
 | AHU-E16 | Flexiones inclinadas | Casa | Apoyo estable y progresión de inclinación |
 | AHU-E17 | Sentadilla con peso corporal | Casa sin equipo | Rango 10–15 |
 | AHU-E18 | Puente de glúteos | Casa | Rango 10–15 |
-| AHU-E27 | Remo con toalla en la puerta | Casa (solo si la persona marcó una puerta firme) | Tira siempre hacia el lado en que la puerta cierra contra el marco. Dibujos: pendiente de revisión visual del Revisor externo R-01 |
-| AHU-E28 | Remo a una mano con mochila | Casa | Mochila con peso moderado y apoyo estable. Dibujos: pendiente de revisión visual del Revisor externo R-01 |
+| AHU-E27 | Remo con toalla en la puerta | Casa (solo si la persona marcó una puerta firme) | Tira siempre hacia el lado en que la puerta cierra contra el marco. Dibujos: Esperando a Revisor externo R-01 (revisión visual; los dibujos van en el paquete final) |
+| AHU-E28 | Remo a una mano con mochila | Casa | Mochila con peso moderado y apoyo estable. Dibujos: Esperando a Revisor externo R-01 (revisión visual; los dibujos van en el paquete final) |
 | ~~AHU-E19~~ | Remo invertido bajo una mesa | Retirado el 2026-12-07 | Rechazado por el Revisor externo R-01 (riesgo de vuelco de la mesa); los planes guardados migran a E28 |
 | AHU-E20 | Peso muerto rumano con mancuernas | Gimnasio y casa con pesas | Postura neutra de la espalda y rango |
 | AHU-E21 | Zancada estática | Casa sin equipo | Equilibrio y rango |
@@ -24,7 +24,7 @@ Dosis nuevas de la etapa **I1** (intermedio, 3 series) para las fichas E01–E12
 - Progresión de carga: si el siguiente salto supera 5 % (10 % en mancuernas de hasta 10 kg), no se sube la carga: se sugiere una serie extra y, si ya se hizo, más repeticiones.
 - Ningún ejercicio cambia por el sexo de la persona.
 
-## Fichas nuevas de la v3 (pendientes de R-01)
+## Fichas nuevas de la v3 (Aprobado por R-01 el 2026-12-06 en la lista de ejercicios aprobados; E27 y E28: Esperando a Revisor externo R-01 para sus dibujos)
 | Ficha | Ejercicio | Dónde se usa |
 |---|---|---|
 | AHU-E22 | Elevación lateral con mancuernas | Complemento de hombros (I1, refuerzo de hombros) |
@@ -35,7 +35,7 @@ Dosis nuevas de la etapa **I1** (intermedio, 3 series) para las fichas E01–E12
 
 Reglas que conviene revisar: fondos, dominadas, remo con toalla en la puerta y peso muerto (E02, E14, E15, E20, E27) **no se asignan** en A0 ni al retorno; las dominadas y fondos sin asistencia exigen confirmación de la persona; el nivel I1 usa el split A (hombros y piernas) / B (pecho, espalda y brazos).
 
-## Fichas y dibujos de los 26 ejercicios (v6, bloque 2b) — `pending`
+## Fichas y dibujos de los 26 ejercicios (v6, bloque 2b) — Aprobado por R-01 el 2026-12-06 salvo los dibujos de E27 y E28 (Esperando a Revisor externo R-01)
 
 Para cada ejercicio hay una ficha (preparación, tres claves, dos cosas que cuidar, qué se siente) y dos dibujos (inicio y final) en `packages/content/src/exercises/`. **Nada se muestra hasta que se apruebe una por una en `/admin › Fichas de ejercicio`.**
 

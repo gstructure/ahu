@@ -1,5 +1,6 @@
 import { EXERCISES } from "../index";
 import { POSES, type PosePair } from "./poses";
+import { R01_APPROVALS } from "../r01-approvals";
 
 /**
  * Ficha de cada ejercicio: cómo prepararlo, tres claves, dos errores comunes y qué se siente bien hecho, con sus dos dibujos.
@@ -51,4 +52,4 @@ export const exerciseSheets = (): readonly ExerciseSheet[] => EXERCISES.map((e) 
 export const sheetById = (id: string): ExerciseSheet | undefined => exerciseSheets().find((s) => s.id === id);
 
 /** Fichas que el Revisor externo R-01 aprobó el 2026-12-06 (v8.1, sección 1). Se suman a las aprobadas en /admin. */
-export const R01_APPROVED_SHEETS: readonly string[] = ["AHU-E14", "AHU-E16", "AHU-E17", "AHU-E18", "AHU-E21", "AHU-E22", "AHU-E24", "AHU-E25", "AHU-E26"];
+export const R01_APPROVED_SHEETS: readonly string[] = [...Object.keys(R01_APPROVALS).filter((k) => k.startsWith("ej:")).map((k) => k.slice(3)), "AHU-E14", "AHU-E16", "AHU-E17", "AHU-E18", "AHU-E21", "AHU-E22", "AHU-E24", "AHU-E25", "AHU-E26"];

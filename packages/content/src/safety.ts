@@ -8,6 +8,7 @@
 
 export type ReviewStatus = "pending" | "approved";
 export interface Review { status: ReviewStatus; reviewer: string | null; reviewedAt: string | null }
+import { R01_APPROVALS } from "./r01-approvals";
 const OK: Review = { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-11-30" };
 const OK2: Review = { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-12-06" };
 const PENDING: Review = { status: "pending", reviewer: null, reviewedAt: null };
@@ -86,7 +87,7 @@ export interface SafetyText { key: string; text: string; review: Review }
  * si la clave es nueva, el texto aprobado más cercano (`SAFETY_FALLBACK`).
  */
 const v = (key: string, text: string, review: Review): SafetyText => ({ key, text, review });
-export const SAFETY_TEXT_VERSIONS: Record<string, SafetyText[]> = {
+const RAW_SAFETY_TEXT_VERSIONS: Record<string, SafetyText[]> = {
   urgent_generic: [v("urgent_generic", "Busca atención de urgencias ahora y, si puedes, pide a alguien que te acompañe. No esperes a seguir esta conversación. Ahú no puede evaluar ni atender esta situación por chat.", OK)],
   urgent_self_harm: [
     v("urgent_self_harm", "Lo que cuentas es importante y no quiero que lo pases solo. Busca ayuda ahora: llama al 911 o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación por chat.", OK),
@@ -117,6 +118,12 @@ export const SAFETY_TEXT_VERSIONS: Record<string, SafetyText[]> = {
   ],
   clarify_loss_of_control: [v("clarify_loss_of_control", "Gracias por contármelo. ¿Fue un momento puntual en el que comiste más de lo que querías, o te pasa seguido? Sea cual sea la respuesta, no te voy a proponer recortes ni compensaciones.", PENDING)],
 };
+
+/** Aplica lo que R-01 aprobó en el paquete final (`pnpm r01:aplicar`): la última versión de la clave pasa a aprobada. */
+export const SAFETY_TEXT_VERSIONS: Record<string, SafetyText[]> = Object.fromEntries(Object.entries(RAW_SAFETY_TEXT_VERSIONS).map(([k, vs]) => {
+  const ok = R01_APPROVALS[`seg:${k}`];
+  return [k, !ok ? vs : vs.map((x, i) => (i === vs.length - 1 ? { ...x, review: { status: "approved" as const, reviewer: "Revisor externo R-01", reviewedAt: ok.reviewedAt } } : x))];
+}));
 
 /** Texto aprobado más cercano para una clave que aún no tiene ninguna versión aprobada. */
 export const SAFETY_FALLBACK: Record<string, string> = {
