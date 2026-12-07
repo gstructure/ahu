@@ -506,6 +506,7 @@ await page.getByTestId("dia-card").waitFor();
 ok("v8 Comer es el día: «Tu comida de hoy» con anillo, tres barras, «Armar mi comida», «Ver platos» y «Hoy anotaste» con el plato guardado", await page.getByTestId("dia-card").isVisible() && await page.getByRole("button", { name: "Armar mi comida" }).isVisible() && await page.getByRole("button", { name: "Ver platos" }).isVisible() && await page.getByTestId("hoy-anotaste").getByText(/Encebollado|Agua/i).first().isVisible());
 await regresion("Comer, tu día", "11_Comer_tu_dia.png", 0.35); await shot("20-comer-tu-dia");
 await page.getByTestId("dia-fila").first().click(); await page.getByTestId("dia-entrada").waitFor();
+await page.getByTestId("dia-editar").waitFor({ timeout: 8000 }).catch(() => undefined);
 ok("v8 Comer: tocar una comida del día abre su detalle con Editar y «Quitar de mi día»", await page.getByTestId("dia-editar").isVisible() && await page.getByTestId("dia-borrar").isVisible());
 await page.keyboard.press("Escape");
 await verPlatos();
