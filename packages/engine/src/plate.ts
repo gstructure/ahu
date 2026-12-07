@@ -3,6 +3,7 @@ import {
   type Beverage, type CatalogDish, type CatalogSize, type Nutrients, type SizeCode,
 } from "@ahu/content";
 import type { ProtectionEffects } from "./protection";
+import { coreEntries } from "./plate-hands";
 
 /**
  * Constructor de plato (Doc 01 §4 y §9, Doc 06 §6 y §8). Puro y determinista.
@@ -26,13 +27,15 @@ export interface PlateSelection {
   /** null = sin confirmar: no se asume «solo segundo» (Doc 01 §9). */
   meal?: "second_only" | "soup_and_second" | null;
   soup?: SoupSel;
+  /** v8: partes que la persona no comió (id de un componente separado o `core:N` del resto del plato). */
+  omit?: string[];
 }
-export type DropReason = "unknown_dish" | "unknown_component" | "out_of_range" | "not_available" | "stevia_not_applicable" | "soup_not_applicable" | "unknown_beverage" | "unknown_soup";
+export type DropReason = "unknown_dish" | "unknown_component" | "out_of_range" | "not_available" | "stevia_not_applicable" | "soup_not_applicable" | "unknown_beverage" | "unknown_soup" | "unknown_part";
 export interface Dropped { id: string; reason: DropReason }
 
 export interface Totals { est: Nutrients; min: Nutrients; max: Nutrients }
 export interface Row { kind: "core" | "component" | "extra" | "beverage" | "soup"; id: string; label: string; qty: number; unit: string; est: Nutrients; min: Nutrients; max: Nutrients; source: string }
-export type PartialReason = "beverage_unset" | "beverage_unknown" | "soup_unknown" | "meal_unconfirmed";
+export type PartialReason = "beverage_unset" | "beverage_unknown" | "soup_unknown" | "meal_unconfirmed" | "core_part_removed";
 export interface PlateResult {
   ok: boolean; error?: "unknown_dish";
   dishId: string; size: SizeCode; selection: Required<Pick<PlateSelection, "dishId" | "size">> & PlateSelection;
@@ -80,6 +83,12 @@ export function normalizeSelection(sel: PlateSelection): { selection: PlateSelec
     if (t > 0) extra[id] = t;
   }
 
+  const omit: string[] = [];
+  const coreIds = coreEntries(dish.id, dish.carvable).map((c) => c.id);
+  for (const id of sel.omit ?? []) {
+    if (omit.includes(id)) continue;
+    if (coreIds.includes(id) || (dish.carvable.includes(id) && (size.carved[id] ?? 0) > 0)) omit.push(id); else dropped.push({ id, reason: "unknown_part" });
+  }
   let beverage: BeverageSel = sel.beverage ?? { status: "unset" };
   if (beverage.status === "selected") {
     const bid = beverage.id;
@@ -99,7 +108,7 @@ export function normalizeSelection(sel: PlateSelection): { selection: PlateSelec
 
   return {
     dish,
-    selection: { dishId: dish.id, size: sel.size, ...(Object.keys(qty).length ? { qty } : {}), ...(Object.keys(extra).length ? { extra } : {}), beverage, meal, soup },
+    selection: { dishId: dish.id, size: sel.size, ...(Object.keys(qty).length ? { qty } : {}), ...(Object.keys(extra).length ? { extra } : {}), ...(omit.length ? { omit } : {}), beverage, meal, soup },
     dropped,
   };
 }
@@ -119,10 +128,14 @@ export function computePlate(input: PlateSelection): PlateResult {
   const rows: Row[] = [];
 
   // 1) Resto del plato (derivado de la ficha una sola vez)
-  rows.push(rowOf("core", "core", `${dish.name}, ${SIZE_LABEL[size.size].toLowerCase()} (ficha de referencia)`, 1, "resto del plato", size.core, dish.tier.marginPct, `base_datos_nutricional_ecuador.md línea ${dish.provenance.lines[SIZES.indexOf(size.size)]}`));
+  const omitted = selection.omit ?? [];
+  const coreList = coreEntries(dish.id, dish.carvable); const coreGone = coreList.filter((c) => omitted.includes(c.id)).length;
+  const coreRow0 = rowOf("core", "core", `${dish.name}, ${SIZE_LABEL[size.size].toLowerCase()} (ficha de referencia)`, 1, "resto del plato", size.core, dish.tier.marginPct, `base_datos_nutricional_ecuador.md línea ${dish.provenance.lines[SIZES.indexOf(size.size)]}`);
+  // Sin una parte del resto del plato no hay cifra exacta que restar: se muestra la parte proporcional con un rango honesto (de cero a la ficha completa).
+  rows.push(coreGone > 0 ? { ...coreRow0, est: scale(coreRow0.est, (coreList.length - coreGone) / coreList.length), min: ZERO } : coreRow0);
   // 2) Componentes separados: cantidad FINAL (la de la ficha o la elegida)
   for (const id of dish.carvable) {
-    const c = COMPONENTS[id]!; const q = selection.qty?.[id] ?? size.carved[id] ?? 0;
+    const c = COMPONENTS[id]!; const q = omitted.includes(id) ? 0 : (selection.qty?.[id] ?? size.carved[id] ?? 0);
     if (q > 0) rows.push(rowOf("component", id, c.label, q, c.unit, scale(c.perUnit, q), c.marginPct, c.sourceRef));
   }
   // 3) Yapas y extras: se SUMAN, no sustituyen nada
@@ -131,6 +144,7 @@ export function computePlate(input: PlateSelection): PlateResult {
   }
   // 4) Sopa (solo en compatibles), independiente del tamaño
   const reasons: PartialReason[] = [];
+  if (coreGone > 0) reasons.push("core_part_removed");
   if (selection.meal === "soup_and_second") {
     const s = selection.soup!;
     if (s.status === "selected") { const so = SOUPS.find((x) => x.id === s.id)!; rows.push(rowOf("soup", so.id, so.label, 1, so.unit, so.n, so.marginPct, so.sourceRef)); }
@@ -186,6 +200,16 @@ export function plateControls(sel: PlateSelection, opts: { effects?: ProtectionE
   }
   const b = selection.beverage;
   return { controls, stevia: !reductiveOff && b?.status === "selected" && !!BEVERAGES.find((x) => x.id === b.id)?.sweetener };
+}
+
+/** v8: las partes que la persona puede quitar («Toca para quitar lo que no comiste»): el resto del plato por renglones y los componentes separados que trae el tamaño. */
+export function plateParts(sel: PlateSelection): { id: string; label: string; removed: boolean }[] {
+  const { selection, dish } = normalizeSelection(sel);
+  if (!dish) return [];
+  const size = dish.sizes[selection.size]; const omit = selection.omit ?? [];
+  const out = coreEntries(dish.id, dish.carvable).map((c) => ({ id: c.id, label: c.label, removed: omit.includes(c.id) }));
+  for (const id of dish.carvable) if ((size.carved[id] ?? 0) > 0) out.push({ id, label: COMPONENTS[id]!.label, removed: omit.includes(id) });
+  return out;
 }
 
 // ---------------- vista: sin cifras bajo modo visual o D10 ----------------

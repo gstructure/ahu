@@ -467,3 +467,9 @@ Qué probar en el coach y en una sesión:
 2. Escribe «Creo que estoy embarazada»: el coach pausa el conteo y el plan y te manda a **Yo › Ajustes y datos** para confirmarlo.
 3. En una sesión toca **Algo me duele**: «Con hinchazón» dice que lo revise un médico en los próximos días; «Punzante» o «En una articulación» propone pausa de 48 a 72 horas; solo «Fuerte…» abre el 911, con ejemplos claros.
 4. Frases como «estoy tomando pastillas chinas para adelgazar» activan el acompañamiento sin recortes.
+
+## v8 · Bloque 4 — Quitar partes de un plato
+1. Abre la app → **Comer** → toca un plato (por ejemplo **Encebollado**).
+2. Debajo del nombre ves las partes como chips («✓ albacora», «✓ yuca») y la línea **Toca para quitar lo que no comiste**. Toca una: queda tachada y la tarjeta «Tu plato, medido con tu mano» se recalcula.
+3. Si quitas todas, los botones se apagan y dice **Elige al menos una parte**. Vuelve a tocar una para recuperarla.
+4. Con calorías o macros activados, la cifra baja y avisa que es un rango si quitaste algo de la ficha. Con protección activa (D10) los chips no aparecen.
