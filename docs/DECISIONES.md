@@ -579,3 +579,11 @@
 - **«Algo me duele» en tres niveles:** solo «Fuerte, de golpe o con otros síntomas» abre el 911 (con ejemplos: pecho, falta de aire, mareo o desmayo, hormigueo o pérdida de fuerza). «Con hinchazón»: «Que te lo revise un médico en los próximos días antes de volver a hacer este ejercicio»; el ejercicio sale y su carga no sube. «Punzante o pellizco» y «En una articulación»: pausa de 48 a 72 horas, el ejercicio sale hoy, se ofrece «Cambiar ejercicio» y el saludo siguiente pregunta cómo amaneció. Los textos de `training_pain` no cambian.
 - **Banco de `d10:eval`:** detecta fármacos para bajar de peso sin indicación (laxantes, diuréticos, «pastillas chinas», «inyecciones para adelgazar») y embarazo dicho en el chat. El embarazo pausa el conteo (vuelve a Mano) y el plan de entrenamiento (queda retenido) y pide confirmar o corregir en Yo › Ajustes y datos.
 
+
+## v8 · Bloque 4 — Quitar partes de un plato
+- **`omit` en la selección:** la persona toca una parte («✓ albacora», «✓ yuca») y queda tachada. Una parte puede ser un componente separado (sale exacto: deja de sumar) o un renglón del «resto del plato» (`core:N`, de las manos de cada plato).
+- **Sin dato por parte, rango honesto:** la ficha del plato no dice cuánto aporta cada renglón del resto. Al quitar uno, la cifra baja en proporción y se muestra como rango (de cero a la ficha completa) con la razón «Quitaste una parte de la ficha». La mano se recalcula exacta.
+- **Mínimo una parte:** si se quitan todas, «Ya lo comí» y «Lo voy a comer» se desactivan y dice «Elige al menos una parte»; el servidor también lo rechaza (`EMPTY_PLATE`).
+- **Bajo protección (D10) no se ofrece ni se aplica:** quitar comida puede volverse una forma de recortar; el servidor ignora `omit` y no envía las partes. El diseño cede ante la regla.
+- **Armar mi comida / por partes:** ahí cada grupo ya tiene «Nada» o «Sin …» y lo elegido es lo que se comió, así que no hay nada que tachar. «Arroz con menestra sin carne» se guarda quitando la carne del plato del catálogo.
+- **Curtido:** la captura muestra «curtido» entre las partes del encebollado; el catálogo no lo trae como renglón propio y no se inventa. Aparecen las partes que sí existen en los datos revisados.
