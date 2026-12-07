@@ -542,3 +542,8 @@
 - **Dónde salen:** en «Aprender» (filtro «Para entender»); como botón «Comparar opciones» dentro del mito o la decisión relacionada; y en «Armar mi almuerzo», una vez y saltable, la línea de arroz con menestra (si el segundo es menestra) o la del jugo (si la bebida es jugo), en lugar de la línea del arroz.
 - **Escala de la mano:** la quinta ficha dice «la escala de la mano de Ahú, inspirada en Precision Nutrition», en línea con la decisión del CTO.
 - **Voz:** el contenido factual está aprobado por R-01; la redacción final queda pendiente del fundador (`docs/MUESTRA_VOZ.md`).
+
+## v7.3 · Bloque 5 — Pendientes y exportación para R-01
+- **Exportación:** `pnpm export:r01` escribe `docs/fuentes/para_R01/componentes.csv`, `platos.csv` y `LEEME.md` desde el código (no a mano), para que R-01 revise y sustituya valores provisionales. No contiene datos de personas.
+- **Cierre de hallazgos:** cada hallazgo de la auditoría termina en uno de tres estados: corregido, pendiente de dato o decisión de producto. Los de nutrición están en `docs/REVISION_NUTRICION.md`; los de conocimiento en `docs/REVISION_CONOCIMIENTO.md` (generado).
+- **Pendientes que no dependen de código:** base de datos nutricional del Ecuador y delta, dato del caldo de salchicha, medición de proteína del ejecutivo y voz del fundador.

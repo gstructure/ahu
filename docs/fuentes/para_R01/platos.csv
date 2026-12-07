@@ -1,0 +1,137 @@
+﻿plato,tamano,kcal,proteina_g,carbohidrato_g,grasa_g,kcal_atwater,diferencia_atwater,margen_pct,estado_de_revision
+Almuerzo ejecutivo · pollo apanado,Pequeña,642,46.9,60.5,23.7,642.9,-0.9,12,aprobado
+Almuerzo ejecutivo · pollo apanado,Regular,1206,74.6,132,42.3,1207.1,-1.1,12,aprobado
+Almuerzo ejecutivo · pollo apanado,Grande,1519,96.3,167,51.9,1520.3,-1.3,12,aprobado
+Almuerzo ejecutivo · pollo apanado,Extra grande,2083,124,238.5,70.5,2084.5,-1.5,12,aprobado
+Almuerzo ejecutivo · seco de pollo,Pequeña,534,43.9,52.5,16.5,534.1,-0.1,12,aprobado
+Almuerzo ejecutivo · seco de pollo,Regular,1044,70.1,120,31.5,1043.9,0.1,12,aprobado
+Almuerzo ejecutivo · seco de pollo,Grande,1303,90.3,151,37.5,1302.7,0.3,12,aprobado
+Almuerzo ejecutivo · seco de pollo,Extra grande,1813,116.5,218.5,52.5,1812.5,0.5,12,aprobado
+Almuerzo ejecutivo · pollo asado,Pequeña,494,44.9,46.5,14.3,494.3,-0.3,12,aprobado
+Almuerzo ejecutivo · pollo asado,Regular,984,71.6,111,28.2,984.2,-0.2,12,aprobado
+Almuerzo ejecutivo · pollo asado,Grande,1223,92.3,139,33.1,1223.1,-0.1,12,aprobado
+Almuerzo ejecutivo · pollo asado,Extra grande,1713,119,203.5,47,1713,0,12,aprobado
+Almuerzo ejecutivo · pollo a la plancha,Pequeña,456,46.1,46.5,9.7,457.7,-1.7,12,aprobado
+Almuerzo ejecutivo · pollo a la plancha,Regular,927,73.4,111,21.3,929.3,-2.3,12,aprobado
+Almuerzo ejecutivo · pollo a la plancha,Grande,1147,94.7,139,23.8,1149,-2,12,aprobado
+Almuerzo ejecutivo · pollo a la plancha,Extra grande,1618,122,203.5,35.5,1621.5,-3.5,12,aprobado
+Almuerzo ejecutivo · carne frita,Pequeña,574,41.9,46.5,24.5,574.1,-0.1,12,aprobado
+Almuerzo ejecutivo · carne frita,Regular,1104,67.1,111,43.5,1103.9,0.1,12,aprobado
+Almuerzo ejecutivo · carne frita,Grande,1383,86.3,139,53.5,1382.7,0.3,12,aprobado
+Almuerzo ejecutivo · carne frita,Extra grande,1913,111.5,203.5,72.5,1912.5,0.5,12,aprobado
+Almuerzo ejecutivo · carne en seco,Pequeña,558,41.9,51.5,20.5,558.1,-0.1,12,aprobado
+Almuerzo ejecutivo · carne en seco,Regular,1080,67.1,118.5,37.5,1079.9,0.1,12,aprobado
+Almuerzo ejecutivo · carne en seco,Grande,1351,86.3,149,45.5,1350.7,0.3,12,aprobado
+Almuerzo ejecutivo · carne en seco,Extra grande,1873,111.5,216,62.5,1872.5,0.5,12,aprobado
+Almuerzo ejecutivo · carne asada,Pequeña,482,41.9,46.5,14.5,484.1,-2.1,12,aprobado
+Almuerzo ejecutivo · carne asada,Regular,966,67.1,111,28.5,968.9,-2.9,12,aprobado
+Almuerzo ejecutivo · carne asada,Grande,1199,86.3,139,33.5,1202.7,-3.7,12,aprobado
+Almuerzo ejecutivo · carne asada,Extra grande,1683,111.5,203.5,47.5,1687.5,-4.5,12,aprobado
+Almuerzo ejecutivo · chuleta frita,Pequeña,628,40.9,54.5,27.5,629.1,-1.1,12,aprobado
+Almuerzo ejecutivo · chuleta frita,Regular,1185,65.6,123,48,1186.4,-1.4,12,aprobado
+Almuerzo ejecutivo · chuleta frita,Grande,1491,84.3,155,59.5,1492.7,-1.7,12,aprobado
+Almuerzo ejecutivo · chuleta frita,Extra grande,2048,109,223.5,80,2050,-2,12,aprobado
+Almuerzo ejecutivo · chuleta a la plancha,Pequeña,520,41.9,46.5,18.5,520.1,-0.1,12,aprobado
+Almuerzo ejecutivo · chuleta a la plancha,Regular,1023,67.1,111,34.5,1022.9,0.1,12,aprobado
+Almuerzo ejecutivo · chuleta a la plancha,Grande,1275,86.3,139,41.5,1274.7,0.3,12,aprobado
+Almuerzo ejecutivo · chuleta a la plancha,Extra grande,1778,111.5,203.5,57.5,1777.5,0.5,12,aprobado
+Arroz con pollo,Pequeña,440,42.6,56,5.2,441.2,-1.2,12,aprobado
+Arroz con pollo,Regular,810,64.7,106,14.3,811.5,-1.5,12,aprobado
+Arroz con pollo,Grande,1030,86,134,16.9,1032.1,-2.1,12,aprobado
+Arroz con pollo,Extra grande,1250,107.3,162,19.5,1252.7,-2.7,12,aprobado
+Pollo asado con arroz y maduro,Pequeña,463,56.7,28,13.7,462.1,0.9,12,aprobado
+Pollo asado con arroz y maduro,Regular,725,75.5,50,24.6,723.4,1.6,12,aprobado
+Pollo asado con arroz y maduro,Grande,964,96.2,78,29.5,962.3,1.7,12,aprobado
+Pollo asado con arroz y maduro,Extra grande,1226,115,100,40.4,1223.6,2.4,12,aprobado
+Parrillada individual,Pequeña,631,63.3,28.8,29.3,632.1,-1.1,12,aprobado
+Parrillada individual,Regular,1382,114.7,79,67.6,1383.2,-1.2,12,aprobado
+Parrillada individual,Grande,2057,162.3,129.8,98.9,2058.5,-1.5,12,aprobado
+Parrillada individual,Extra grande,2658,212.9,158,130.7,2659.9,-1.9,12,aprobado
+Bolón de queso,Pequeña,276,7.2,37.7,10.7,275.9,0.1,12,aprobado
+Bolón de queso,Regular,424,11,58,16.5,424.5,-0.5,12,aprobado
+Bolón de queso,Grande,574,14.9,78.3,22.3,573.5,0.5,12,aprobado
+Bolón de queso,Extra grande,743,19.2,101.5,28.9,742.9,0.1,12,aprobado
+Tigrillo,Pequeña,314,11.4,36.4,13.7,314.5,-0.5,12,aprobado
+Tigrillo,Regular,483,17.5,56,21,483,0,12,aprobado
+Tigrillo,Grande,652,23.6,75.6,28.4,652.4,-0.4,12,aprobado
+Tigrillo,Extra grande,846,30.6,98,36.8,845.6,0.4,12,aprobado
+Encebollado,Pequeña,302,20.8,36.4,8.1,301.7,0.3,12,aprobado
+Encebollado,Regular,464,32,56,12.5,464.5,-0.5,12,aprobado
+Encebollado,Grande,627,43.2,75.6,16.9,627.3,-0.3,12,aprobado
+Encebollado,Extra grande,813,56,98,21.9,813.1,-0.1,12,aprobado
+Seco de pollo,Pequeña,355,22.1,40.3,11.7,354.9,0.1,12,aprobado
+Seco de pollo,Regular,546,34,62,18,546,0,12,aprobado
+Seco de pollo,Grande,737,45.9,83.7,24.3,737.1,-0.1,12,aprobado
+Seco de pollo,Extra grande,956,59.5,108.5,31.5,955.5,0.5,12,aprobado
+Seco de chivo,Pequeña,370,22.8,39,13.7,370.5,-0.5,12,aprobado
+Seco de chivo,Regular,569,35,60,21,569,0,12,aprobado
+Seco de chivo,Grande,768,47.2,81,28.4,768.4,-0.4,12,aprobado
+Seco de chivo,Extra grande,996,61.2,105,36.8,996,0,12,aprobado
+Guatita,Pequeña,370,18.2,42.9,14,370.4,-0.4,12,aprobado
+Guatita,Regular,570,28,66,21.5,569.5,0.5,12,aprobado
+Guatita,Grande,769,37.8,89.1,29,768.6,0.4,12,aprobado
+Guatita,Extra grande,996,49,115.5,37.6,996.4,-0.4,12,aprobado
+Arroz con menestra y carne asada,Pequeña,373,23.4,44.2,11.4,373,0,12,aprobado
+Arroz con menestra y carne asada,Regular,574,36,68,17.5,573.5,0.5,12,aprobado
+Arroz con menestra y carne asada,Grande,774,48.6,91.8,23.6,774,0,12,aprobado
+Arroz con menestra y carne asada,Extra grande,1003,63,119,30.6,1003.4,-0.4,12,aprobado
+Ceviche de camarón,Pequeña,240,18.2,28.6,5.9,240.3,-0.3,12,aprobado
+Ceviche de camarón,Regular,369,28,44,9,369,0,12,aprobado
+Ceviche de camarón,Grande,499,37.8,59.4,12.2,498.6,0.4,12,aprobado
+Ceviche de camarón,Extra grande,646,49,77,15.8,646.2,-0.2,12,aprobado
+Encocado de pescado,Pequeña,452,21.4,44.2,21.1,452.3,-0.3,12,aprobado
+Encocado de pescado,Regular,696,33,68,32.5,696.5,-0.5,12,aprobado
+Encocado de pescado,Grande,941,44.6,91.8,43.9,940.7,0.3,12,aprobado
+Encocado de pescado,Extra grande,1219,57.8,119,56.9,1219.3,-0.3,12,aprobado
+Cazuela de pescado o mariscos,Pequeña,333,18.2,35.1,13.3,332.9,0.1,12,aprobado
+Cazuela de pescado o mariscos,Regular,512,28,54,20.5,512.5,-0.5,12,aprobado
+Cazuela de pescado o mariscos,Grande,692,37.8,72.9,27.7,692.1,-0.1,12,aprobado
+Cazuela de pescado o mariscos,Extra grande,897,49,94.5,35.9,897.1,-0.1,12,aprobado
+Hornado,Pequeña,380,23.4,35.1,16.2,379.8,0.2,15,aprobado
+Hornado,Regular,585,36,54,25,585,0,15,aprobado
+Hornado,Grande,790,48.6,72.9,33.8,790.2,-0.2,15,aprobado
+Hornado,Extra grande,1024,63,94.5,43.8,1024.2,-0.2,15,aprobado
+Churrasco,Pequeña,434,24.7,44.2,17.6,434,0,12,aprobado
+Churrasco,Regular,667,38,68,27,667,0,12,aprobado
+Churrasco,Grande,901,51.3,91.8,36.5,900.9,0.1,12,aprobado
+Churrasco,Extra grande,1167,66.5,119,47.2,1166.8,0.2,12,aprobado
+Chaulafán,Pequeña,350,18.2,41.6,12.3,349.9,0.1,12,aprobado
+Chaulafán,Regular,539,28,64,19,539,0,12,aprobado
+Chaulafán,Grande,728,37.8,86.4,25.7,728.1,-0.1,12,aprobado
+Chaulafán,Extra grande,943,49,112,33.2,942.8,0.2,12,aprobado
+Fritada,Pequeña,409,22.1,37.7,18.9,409.3,-0.3,15,aprobado
+Fritada,Regular,629,34,58,29,629,0,15,aprobado
+Fritada,Grande,850,45.9,78.3,39.2,849.6,0.4,15,aprobado
+Fritada,Extra grande,1101,59.5,101.5,50.8,1101.2,-0.2,15,aprobado
+Llapingachos con chorizo y huevo,Pequeña,329,13.7,31.2,16.6,329,0,12,aprobado
+Llapingachos con chorizo y huevo,Regular,506,21,48,25.5,505.5,0.5,12,aprobado
+Llapingachos con chorizo y huevo,Grande,682,28.4,64.8,34.4,682.4,-0.4,12,aprobado
+Llapingachos con chorizo y huevo,Extra grande,885,36.8,84,44.6,884.6,0.4,12,aprobado
+Bolón de chicharrón,Pequeña,398,12,38,22,398,0,12,aprobado
+Bolón de chicharrón,Regular,398,12,38,22,398,0,12,aprobado
+Bolón de chicharrón,Grande,796,24,76,44,796,0,12,aprobado
+Bolón de chicharrón,Extra grande,796,24,76,44,796,0,12,aprobado
+Bolón mixto,Pequeña,482,17.5,39,28.5,482.5,-0.5,12,aprobado
+Bolón mixto,Regular,482,17.5,39,28.5,482.5,-0.5,12,aprobado
+Bolón mixto,Grande,880,29.5,77,50.5,880.5,-0.5,12,aprobado
+Bolón mixto,Extra grande,964,35,78,57,965,-1,12,aprobado
+Caldo de salchicha,Pequeña,425,18,38,22.3,424.7,0.3,12,aprobado
+Caldo de salchicha,Regular,425,18,38,22.3,424.7,0.3,12,aprobado
+Caldo de salchicha,Grande,850,36,76,44.6,849.4,0.6,12,aprobado
+Caldo de salchicha,Extra grande,850,36,76,44.6,849.4,0.6,12,aprobado
+Pastel de carne,Pequeña,271,9,25,15,271,0,12,aprobado
+Pastel de carne,Regular,542,18,50,30,542,0,12,aprobado
+Pastel de carne,Grande,813,27,75,45,813,0,12,aprobado
+Pastel de carne,Extra grande,1084,36,100,60,1084,0,12,aprobado
+Empanada de verde,Pequeña,291,7,32,15,291,0,12,aprobado
+Empanada de verde,Regular,582,14,64,30,582,0,12,aprobado
+Empanada de verde,Grande,873,21,96,45,873,0,12,aprobado
+Empanada de verde,Extra grande,1164,28,128,60,1164,0,12,aprobado
+Empanada de viento,Pequeña,255,6,24,15,255,0,12,aprobado
+Empanada de viento,Regular,510,12,48,30,510,0,12,aprobado
+Empanada de viento,Grande,765,18,72,45,765,0,12,aprobado
+Empanada de viento,Extra grande,1020,24,96,60,1020,0,12,aprobado
+Tortilla de verde,Pequeña,205,3,28,9,205,0,12,aprobado
+Tortilla de verde,Regular,410,6,56,18,410,0,12,aprobado
+Tortilla de verde,Grande,615,9,84,27,615,0,12,aprobado
+Tortilla de verde,Extra grande,820,12,112,36,820,0,12,aprobado

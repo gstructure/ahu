@@ -25,6 +25,7 @@
     "check:pilot": "pnpm --filter @ahu/api check:pilot",
     "d10:eval": "pnpm --filter @ahu/api d10:eval",
     "review:nutrition": "pnpm --filter @ahu/api review:nutrition",
+    "export:r01": "pnpm --filter @ahu/api export:r01",
     "build:preview": "pnpm --filter @ahu/web build:preview",
     "e2e:preview": "node apps/web/e2e/preview.mjs",
     "coach:voice": "pnpm --filter @ahu/api coach:voice"

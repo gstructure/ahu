@@ -14,6 +14,7 @@
     "check:pilot": "tsx scripts/check-pilot.ts",
     "d10:eval": "tsx scripts/d10-eval.ts",
     "review:nutrition": "tsx scripts/review-nutrition.ts",
+    "export:r01": "tsx scripts/export-r01.ts",
     "coach:voice": "tsx scripts/coach-voice-sample.ts"
   },
   "dependencies": {
