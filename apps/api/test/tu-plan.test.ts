@@ -47,6 +47,12 @@ describe("v8 · Tu plan: cómo se usaron las respuestas", () => {
     expect(c.why).toMatch(/^Por ahora vemos tu comida con la mano\./); expect(JSON.stringify(c)).not.toMatch(/castig|no puedes|prohib/i);
     expect((await call(t, "GET", "/nutrition/profile")).json().numbersVisible).toBe(false);
   });
+  it("v8.1 B3: un plan aceptado de nivel I1 se ve ya como Pierna y core / Torso (se recalcula con el motor vigente)", async () => {
+    const t = await login("i1@a.co"); await plan(t, { experienceLevel: "active_6m_plus", minutes: 60 });
+    const sel = (await call(t, "GET", "/plan")).json().selection as { sessions: Record<"A" | "B", { id: string }[]> };
+    const A = sel.sessions.A.map((e) => e.id), B = sel.sessions.B.map((e) => e.id);
+    expect(A).toContain("AHU-E24"); expect(A).not.toContain("AHU-E08"); expect(B).toContain("AHU-E08"); expect(B).toContain("AHU-E04");
+  });
   it("bajo D10 la comida es solo la mano y no se cuentan kcal ni medidas", async () => {
     const t = await login("a@a.co"); await plan(t);
     await call(t, "POST", "/protection/check", { text: "No ceno para castigarme" });

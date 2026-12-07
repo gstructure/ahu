@@ -74,18 +74,19 @@ const SLOTS: Record<Place3, Record<SessionLetter, Day>> = {
 };
 
 /**
- * Intermedio (I1): split real. Día A = hombros y piernas; día B = pecho, espalda y brazos.
+ * Intermedio (I1): split real. Día A = pierna y core; día B = torso (pecho, espalda, hombros y brazos).
  * Núcleo 3×8–10, complementos 3×10–12. En gimnasio nunca hay peso corporal de relleno (las dominadas sin asistencia
  * y los fondos solo entran si la persona dijo que ya los hace; si no, versión asistida o press cerrado).
+ * Con 4 días el orden alterna A/B/A/B: nunca hay dos días de torso seguidos.
  */
 const SLOTS_I1: Partial<Record<Place3, Record<SessionLetter, Day>>> = {
   gym: {
-    A: { core: [["AHU-E01", "AHU-E03"], ["AHU-E20", "AHU-E03"], ["AHU-E08"]], extras: [["AHU-E24"], ["AHU-E22"], ["AHU-E09"]], accessories: [["AHU-E25"]] },
-    B: { core: [["AHU-E04", "AHU-E05"], ["AHU-E14", "AHU-E13", "AHU-E06"], ["AHU-E07"]], extras: [["AHU-E15", "AHU-E23"], ["AHU-E10"], ["AHU-E11", "AHU-E10"]], accessories: [] },
+    A: { core: [["AHU-E01", "AHU-E03"], ["AHU-E20", "AHU-E03"], ["AHU-E24"]], extras: [["AHU-E09"], ["AHU-E25"]], accessories: [] },
+    B: { core: [["AHU-E04", "AHU-E05"], ["AHU-E14", "AHU-E13", "AHU-E06"], ["AHU-E08"]], extras: [["AHU-E07"], ["AHU-E22"], ["AHU-E10"]], accessories: [["AHU-E11", "AHU-E10"], ["AHU-E15", "AHU-E23"]] },
   },
   home_dumbbells: {
-    A: { core: [["AHU-E01", "AHU-E12"], ["AHU-E20"], ["AHU-E08", "AHU-E22"]], extras: [["AHU-E24"], ["AHU-E22", "AHU-E24"], ["AHU-E09"]], accessories: [["AHU-E25"]] },
-    B: { core: [["AHU-E04", "AHU-E05"], ["AHU-E07", "AHU-E28"], ["AHU-E07"]], extras: [["AHU-E23"], ["AHU-E10"], ["AHU-E25"]], accessories: [["AHU-E16"]] },
+    A: { core: [["AHU-E01", "AHU-E12"], ["AHU-E20"], ["AHU-E24", "AHU-E21"]], extras: [["AHU-E09"], ["AHU-E25"], ["AHU-E18"]], accessories: [] },
+    B: { core: [["AHU-E04", "AHU-E05"], ["AHU-E07", "AHU-E28"], ["AHU-E08"]], extras: [["AHU-E22"], ["AHU-E10"], ["AHU-E23"]], accessories: [["AHU-E16"]] },
   },
 };
 

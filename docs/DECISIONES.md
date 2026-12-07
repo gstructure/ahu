@@ -603,3 +603,9 @@
 - **Señal de salud:** si al guardar la evaluación el cribado da ruta E3, E4 o E5, el servidor pasa `foodMode` a «mano» y marca `foodModeForced`. No se avisa como castigo; Tu plan dice «Por ahora vemos tu comida con la mano.». E2 (datos incompletos) no cuenta como señal.
 - **Protección (D10) y elegibilidad** no cambian: el conteo sigue sin ofrecerse bajo D10, a menores, embarazo o cribado en espera.
 - **Los e2e** eligen «Con mi mano» para conservar los recorridos anteriores; una comprobación fija que «Calorías y macros» viene marcada.
+
+
+## v8.1 · Bloque 3 — Progresión y división de días
+- **Doble progresión en orden (R-01):** 1) repeticiones (1 o 2 más dentro del rango), 2) al techo en todas las series sube el peso, 3) solo si el salto disponible supera 5 % (10 % en mancuernas de ≤ 10 kg) se suma una serie una vez o se alarga la bajada. `ADD_VOLUME` ya no sugiere «más repeticiones» (estaban al tope): ahora `option: "slower"`.
+- **I1 = «Pierna y core / Torso»:** día A pierna y core (sentadilla, peso muerto rumano, zancada, talones, bicho muerto); día B torso (press inclinado, jalón o dominada, press de hombro, remo, elevación lateral, brazos). Las sesiones se alternan por sesiones cerradas (A, B, A, B…), así que nunca hay dos días de torso seguidos con 3 o 4 días.
+- **Planes guardados:** un plan aceptado muestra siempre la selección vigente del motor (`currentSelection`), así que los planes I1 ya aceptados pasan solos a la división nueva sin migración SQL; las sesiones cerradas conservan su fotografía. Los nombres «Día de pierna» y «Día de torso» salen del foco (`dayName`).

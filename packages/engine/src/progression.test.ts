@@ -37,9 +37,9 @@ describe("P-CARGA (Doc 04 §8.2)", () => {
     expect(d).toMatchObject({ code: "ADD_VOLUME", action: "hold", option: "set", blockedTo: 12 });
   });
 
-  it("P-CARGA v2: con la serie extra ya añadida, el salto grande sugiere más repeticiones", () => {
+  it("P-CARGA v2: con la serie extra ya añadida, el salto grande alarga la bajada (las repeticiones ya están al tope)", () => {
     const d = decideLoadProgression([exp(), exp()], { ...ctx, availableLoads: [10, 12], baseSets: 1 });
-    expect(d).toMatchObject({ code: "ADD_VOLUME", option: "reps" });
+    expect(d).toMatchObject({ code: "ADD_VOLUME", option: "slower" });
   });
 
   it("P-CARGA v2: mancuernas de hasta 10 kg aceptan hasta 10 %", () => {
@@ -47,6 +47,16 @@ describe("P-CARGA (Doc 04 §8.2)", () => {
     expect(light).toMatchObject({ code: "PROPOSE_INCREASE", to: 10 });
     const heavy = decideLoadProgression([exp({ load: 12 }), exp({ load: 12 })], { ...ctx, availableLoads: [12, 12.8] });
     expect(heavy.code).toBe("ADD_VOLUME");
+  });
+
+  it("v8.1: primero repeticiones; aunque el salto sea grande, antes del techo no se suma serie ni se sube peso", () => {
+    const below = exp({ reps: [12, 11, 10] });
+    const d = decideLoadProgression([below, below], { ...ctx, availableLoads: [10, 15] });
+    expect(d).toMatchObject({ code: "HOLD_LOAD", action: "hold", suggestAddRep: true });
+  });
+
+  it("v8.1: en el techo con salto pequeño sube el peso, sin sumar serie", () => {
+    expect(decideLoadProgression([exp(), exp()], ctx).code).toBe("PROPOSE_INCREASE");
   });
 
   it("una sola exposición al tope no basta", () => {
