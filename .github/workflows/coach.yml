@@ -1,0 +1,113 @@
+name: Coach real (relevo de la vista previa)
+
+# Despliega el relevo del coach (una función de AWS que llama al modelo) y escribe su dirección en Amplify (VITE_COACH_RELAY_URL),
+# para que la vista previa hable con el modelo real. No hace falta terminal: corre solo en cada cambio a main que toque el coach,
+# o a mano con «Run workflow». Con «solo_validar» comprueba que el rol y las variables existen, sin desplegar nada.
+on:
+  push:
+    branches: [main]
+    paths:
+      - infra/bin/coach-preview.ts
+      - infra/lib/coach-relay-stack.ts
+      - apps/api/src/llm.ts
+      - apps/api/src/coach-relay.ts
+      - apps/web/src/preview/remote-llm.ts
+      - packages/content/src/coach.ts
+      - packages/shared/src/coach.ts
+      - .github/workflows/coach.yml
+  workflow_dispatch:
+    inputs:
+      solo_validar:
+        description: "true = solo comprobar que el rol y las variables existen, sin desplegar"
+        required: false
+        default: "false"
+      coach_model_id:
+        description: "Modelo o perfil de Bedrock (vacío = us.anthropic.claude-sonnet-4-6)"
+        required: false
+        default: ""
+
+concurrency:
+  group: coach-relevo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  relevo:
+    name: Desplegar el relevo del coach
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AWS_REGION: ${{ vars.AHU_AWS_REGION || 'us-east-1' }}
+      AHU_AWS_REGION: ${{ vars.AHU_AWS_REGION || 'us-east-1' }}
+      AHU_COACH_MODEL_ID: ${{ inputs.coach_model_id || vars.AHU_COACH_MODEL_ID || 'us.anthropic.claude-sonnet-4-6' }}
+      AHU_PREVIEW_ORIGIN: ${{ vars.AHU_PREVIEW_ORIGIN || 'https://main.d2hzg36ktv0er3.amplifyapp.com' }}
+      AMPLIFY_APP_ID: ${{ vars.AHU_AMPLIFY_APP_ID || 'd2hzg36ktv0er3' }}
+      AMPLIFY_BRANCH: ${{ vars.AHU_AMPLIFY_BRANCH || 'main' }}
+      SOLO_VALIDAR: ${{ inputs.solo_validar || 'false' }}
+      ACCOUNT_ID: ${{ vars.AHU_AWS_ACCOUNT_ID }}
+    steps:
+      - name: Comprobar lo que falta en GitHub
+        run: |
+          if [ -z "$ACCOUNT_ID" ]; then
+            echo "::error title=Falta un dato en GitHub::Falta la variable AHU_AWS_ACCOUNT_ID. Entra a GitHub → el repositorio → Settings → Secrets and variables → Actions → pestaña Variables → New repository variable, y pon el número de tu cuenta de AWS (12 dígitos)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Entrar a AWS
+        id: aws
+        uses: aws-actions/configure-aws-credentials@v4
+        continue-on-error: true
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AHU_AWS_ACCOUNT_ID }}:role/ahu-github-deploy
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Avisar si no pudo entrar a AWS
+        if: steps.aws.outcome == 'failure'
+        run: |
+          echo "::error title=No pude entrar a AWS::GitHub no pudo usar el rol ahu-github-deploy. Entra a AWS → IAM → Roles → ahu-github-deploy → pestaña Relaciones de confianza, y comprueba que permite a este repositorio (gstructure/ahu). Es el mismo rol que usa «Desplegar a AWS»."
+          exit 1
+
+      - name: Comprobar el acceso al modelo en Bedrock
+        run: |
+          if ! aws bedrock list-foundation-models --region "${AHU_BEDROCK_REGION:-$AWS_REGION}" >/dev/null 2>&1; then
+            echo "::warning title=No pude comprobar Bedrock::El rol no puede consultar Bedrock. Si el coach no responde con el modelo real, entra a AWS → Amazon Bedrock → Model access y pide acceso al modelo de Claude."
+          fi
+
+      - name: Validar el relevo (sin desplegar)
+        if: env.SOLO_VALIDAR == 'true'
+        working-directory: infra
+        run: |
+          npx cdk --app "npx tsx bin/coach-preview.ts" synth --quiet
+          echo "Listo: el rol, las variables y el relevo se pueden construir. No se desplegó nada."
+
+      - name: Desplegar el relevo
+        if: env.SOLO_VALIDAR != 'true'
+        working-directory: infra
+        run: npx cdk --app "npx tsx bin/coach-preview.ts" deploy AhuCoachRelay --require-approval never --outputs-file ../relay-outputs.json
+
+      - name: Escribir la dirección en Amplify y reconstruir la vista previa
+        if: env.SOLO_VALIDAR != 'true'
+        run: |
+          URL=$(node -e 'const o=require("./relay-outputs.json");console.log(o.AhuCoachRelay.RelayUrl)')
+          if [ -z "$URL" ] || [ "$URL" = "undefined" ]; then
+            echo "::error title=No encontré la dirección del relevo::El despliegue terminó pero no entregó la dirección. Entra a AWS → CloudFormation → AhuCoachRelay → pestaña Salidas y copia RelayUrl en Amplify."
+            exit 1
+          fi
+          if ! aws amplify get-app --app-id "$AMPLIFY_APP_ID" >/dev/null 2>&1; then
+            echo "::error title=No pude abrir Amplify::El rol no puede ver la app de Amplify ($AMPLIFY_APP_ID). Entra a AWS → Amplify → tu app → App settings → Environment variables, agrega VITE_COACH_RELAY_URL con esta dirección: $URL — y luego pulsa «Redeploy this version». (O da al rol ahu-github-deploy permiso amplify:GetApp, UpdateApp y StartJob.)"
+            exit 1
+          fi
+          VARS=$(aws amplify get-app --app-id "$AMPLIFY_APP_ID" --query 'app.environmentVariables' --output json)
+          NEW=$(node -e 'const v=JSON.parse(process.argv[1]||"{}")||{};v.VITE_COACH_RELAY_URL=process.argv[2];console.log(JSON.stringify(v))' "$VARS" "$URL")
+          aws amplify update-app --app-id "$AMPLIFY_APP_ID" --environment-variables "$(node -e 'const v=JSON.parse(process.argv[1]);console.log(Object.entries(v).map(([k,x])=>k+"="+x).join(","))' "$NEW")" >/dev/null
+          aws amplify start-job --app-id "$AMPLIFY_APP_ID" --branch-name "$AMPLIFY_BRANCH" --job-type RELEASE >/dev/null
+          echo "Listo: la vista previa se reconstruye con el coach real ($URL). Tarda de 3 a 5 minutos."

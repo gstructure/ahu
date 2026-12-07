@@ -11,7 +11,7 @@ const Aprender = lazy(() => import("./Aprender"));
 import { Choice, ErrorBox, Loading } from "../ui";
 
 type Item =
-  | { id: string; role: "user" | "coach"; text: string; failed?: boolean; plateCard?: import("../api").PlateCardT | null; plateHint?: import("../api").PlateHint | null; action?: { label: string; to: string } | null; knowledgeCard?: { id: string; title: string; verdict: string | null; short: string; kind: string } | null }
+  | { id: string; role: "user" | "coach"; text: string; failed?: boolean; plateCard?: import("../api").PlateCardT | null; plateHint?: import("../api").PlateHint | null; action?: { label: string; to: string } | null; quick?: readonly string[] | null; knowledgeCard?: { id: string; title: string; verdict: string | null; short: string; kind: string } | null }
   | { id: string; role: "safety"; text: string; resources: HelpResource[]; disclaimer: string | null };
 
 let seq = 0; const uid = () => `l${++seq}`;
@@ -64,7 +64,7 @@ function Hablar() {
     },
     onSuccess: (r) => {
       if (r.kind === "reply") {
-        setItems((l) => [...(l ?? []), { id: uid(), role: "coach", text: r.text, plateCard: r.plateCard, plateHint: r.plateHint, action: r.action ?? null, knowledgeCard: r.knowledgeCard ?? null }]);
+        setItems((l) => [...(l ?? []), { id: uid(), role: "coach", text: r.text, plateCard: r.plateCard, plateHint: r.plateHint, action: r.action ?? null, quick: r.quick ?? null, knowledgeCard: r.knowledgeCard ?? null }]);
         if (r.proposal) setProposals([r.proposal]);
         setCandidates(r.memoryCandidates);
       } else {
@@ -111,6 +111,19 @@ function Hablar() {
   const paused = st.mode !== "standard";
   const fecha = new Date(`${st.date}T12:00:00Z`).toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).replace(/^./, (c) => c.toUpperCase());
   const empty = (items ?? []).length === 0;
+  const lastCoachId = [...(items ?? [])].reverse().find((m) => m.role === "coach")?.id;
+  if (!hasConsent) {
+    // Una sola pantalla: una frase y el botón. Quién procesa los datos y por cuánto tiempo vive en «Cómo cuidamos lo que escribes» (Privacidad).
+    return (
+      <main className="shell coach-activar" data-testid="coach-activacion" aria-labelledby="t-activar">
+        <div className="coach-activar-avatar" aria-hidden="true"><svg width="44" height="60" viewBox="0 0 100 142"><rect x="12" y="34" width="13" height="42" rx="6" fill="#7CC6A0" /><rect x="75" y="34" width="13" height="42" rx="6" fill="#7CC6A0" /><rect x="20" y="2" width="60" height="138" rx="16" fill="#7CC6A0" /><rect x="26" y="26" width="48" height="6" rx="3" fill="#17402F" opacity=".55" /><rect x="42" y="66" width="16" height="5" rx="2.5" fill="#17402F" opacity=".55" /></svg></div>
+        <h1 id="t-activar">Tu coach</h1>
+        <p>Te ayuda con tu entreno, tu comida y los días difíciles. Usa inteligencia artificial y no reemplaza a un profesional de salud.</p>
+        <button type="button" className="btn primary" disabled={consent.isPending} onClick={() => consent.mutate({ kind: "coach_ai", accepted: true })}>Hablar con mi coach</button>
+        <Link to="/yo/privacidad#cuidamos">Cómo cuidamos lo que escribes</Link>
+      </main>
+    );
+  }
   return (
     <main className="shell coach" data-testid="coach">
       <header className="coach-cab">
@@ -145,6 +158,7 @@ function Hablar() {
           <div key={m.id} className="coach-turn">
             <div className={`bubble ${m.role}`}>
               {m.text}
+              {m.role === "coach" && m.quick && m.id === lastCoachId && <div className="coach-rapidos" data-testid="coach-rapidos">{m.quick.map((q) => <button key={q} type="button" className="chip" disabled={send.isPending} onClick={() => send.mutate({ text: q })}>{q}</button>)}</div>}
               {m.role === "coach" && m.action && <Link className="coach-accion" to={m.action.to} data-testid="coach-boton">{m.action.label}</Link>}
             </div>
             {m.role === "user" && m.failed && (
@@ -192,15 +206,6 @@ function Hablar() {
       {paused && <div className="status" role="note">Por ahora estoy en modo de acompañamiento: no hago propuestas ni ajustes. Tu entrenamiento y tu historial siguen disponibles.</div>}
       {paused && st.mode === "support_only" && <HelpResources resources={st.resources} disclaimer={st.disclaimer} />}
 
-      {!hasConsent && (
-        <section className="card clay" aria-label="Activar el coach con IA" data-testid="coach-activacion">
-          <p className="label">Antes de empezar</p>
-          <p style={{ marginTop: 0 }}><strong>Hablas con una IA (Claude, a través de Amazon Bedrock).</strong></p>
-          <p>{st.consentTexts.coach_ai.text}</p>
-          <p className="hint"><Link to="/yo/privacidad">Ver Privacidad y datos</Link> · {st.disclaimer}</p>
-          <button className="btn primary" disabled={consent.isPending} onClick={() => consent.mutate({ kind: "coach_ai", accepted: true })}>Activar coach con IA</button>
-        </section>
-      )}
       <form className="coach-campo" onSubmit={(e) => { e.preventDefault(); if (!draft.trim() || send.isPending || !hasConsent) return; send.mutate({ text: draft.trim() }); }}>
         <label className="campo-pildora">
           <span className="sr-only">Escribe tu mensaje</span>

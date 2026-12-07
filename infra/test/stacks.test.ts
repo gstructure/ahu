@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
@@ -140,4 +142,24 @@ describe("relevo del coach para la vista previa", () => {
     expect(pol).toContain("bedrock:InvokeModel"); expect(pol).toContain("foundation-model/anthropic.claude-sonnet-4-6");
     expect(pol).not.toMatch(/"Resource":\s*"\*"/);
   });
+});
+
+describe("workflow del coach real (sin terminal)", () => {
+  const wf = readFileSync(join(__dirname, "..", "..", ".github", "workflows", "coach.yml"), "utf8");
+  it("corre en cada cambio a main que toque el coach y a mano, con modo de solo validar", () => {
+    expect(wf).toMatch(/push:\s*\n\s*branches: \[main\]/);
+    for (const p of ["infra/bin/coach-preview.ts", "apps/api/src/llm.ts", "packages/content/src/coach.ts"]) expect(wf).toContain(p);
+    expect(wf).toMatch(/workflow_dispatch:/);
+    expect(wf).toMatch(/solo_validar/);
+  });
+  it("usa el rol OIDC de desplegar.yml y escribe VITE_COACH_RELAY_URL en Amplify", () => {
+    expect(wf).toContain("role/ahu-github-deploy");
+    expect(wf).toContain("VITE_COACH_RELAY_URL");
+    expect(wf).toMatch(/aws amplify start-job/);
+  });
+  it("si falta algo de AWS falla con un mensaje claro en español (la cuenta, el rol, Amplify)", () => {
+    for (const m of ["Falta la variable AHU_AWS_ACCOUNT_ID", "No pude entrar a AWS", "No pude abrir Amplify"]) expect(wf).toContain(m);
+    expect(wf).toMatch(/::error title=/);
+  });
+  it("no deja credenciales en el archivo", () => { expect(wf).not.toMatch(/AKIA[0-9A-Z]{12}|aws_secret_access_key/i); });
 });

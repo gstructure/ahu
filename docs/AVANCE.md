@@ -413,3 +413,14 @@ Pendiente del fundador tras esto: redesplegar el relevo del coach, la voz de los
 - **Almuerzo ejecutivo:** medir en campo la porción real de proteína (60 g frente a 80–100 g cocidos).
 - **Voz del fundador:** las cinco fichas «para entender», los mitos corregidos, los momentos del lunes y los atajos del coach.
 - **Otros pendientes del fundador:** textos de seguridad y fichas de ejercicio, prueba de comprensión, redespliegue del relevo del coach si se tocan los topes.
+
+
+## v8 · Bloque 1 — Coach real sin terminal
+**Qué cambió.** El coach real se despliega solo desde GitHub (`Coach real (relevo de la vista previa)`), sin terminal. El respaldo ya no repite la misma frase, saluda y reconoce cuando se repite. La activación es una pantalla con una frase y un botón.
+
+**Lo único que te toca (3 líneas, una sola vez).**
+1. GitHub → el repositorio → **Settings → Secrets and variables → Actions → Variables**: comprueba que existe `AHU_AWS_ACCOUNT_ID` (el número de tu cuenta de AWS). Ya existe si desplegaste antes.
+2. AWS → **Amazon Bedrock → Model access**: pide acceso al modelo de Claude de tu región (si ya hablaste con el coach real alguna vez, ya lo tienes).
+3. GitHub → **Actions → «Coach real (relevo de la vista previa)» → Run workflow**. Si falta algo, el flujo falla con un mensaje en español que dice dónde. Con «solo_validar = true» solo comprueba, sin desplegar.
+
+**Cómo probar.** En la vista previa (Vista previa → Empezar de cero): toca **Coach** → ves «Tu coach» y el botón **Hablar con mi coach** → tócalo. Escribe «Hola» → te saluda por tu nombre. Escribe «asdf» varias veces → cada respuesta es distinta. Escribe «¿Es todo lo que sabes decir?» → «Tienes razón, ahí me repetí…» con tres botones. En **Yo › Ajustes y datos › Privacidad** está «Cómo cuidamos lo que escribes».

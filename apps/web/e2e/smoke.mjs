@@ -41,7 +41,8 @@ const regresion = async (nombre, archivo, tolerancia = 0.16) => {
   await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(250);
   const real = (await page.screenshot()).toString("base64");
   if (prev) await page.setViewportSize(prev);
-  const diseno = readFileSync((/^[789]_/.test(archivo) ? DISENO.replace("Ahu_18b_capturas", "Ahu_20b_capturas") : DISENO) + archivo).toString("base64");
+  const dir = /^(1[0-4])_/.test(archivo) ? DISENO.replace("v7/Ahu_18b_capturas", "v8/Ahu_22b_capturas") : /^[789]_/.test(archivo) ? DISENO.replace("Ahu_18b_capturas", "Ahu_20b_capturas") : DISENO;
+  const diseno = readFileSync(dir + archivo).toString("base64");
   const aux = await ctx.newPage();
   const d = await aux.evaluate(async ([a, b]) => {
     const grid = async (b64) => {
@@ -309,14 +310,14 @@ await page.waitForFunction(() => document.querySelector('[data-testid="entreno-c
 
 // ---------- Coach (proveedor de demostración en desarrollo) ----------
 await page.getByRole("link", { name: "Coach", exact: true }).click();
-await page.getByTestId("coach-saludo").waitFor();
-ok("coach: primer mensaje con saludo y el mismo «qué sigue» que Hoy (sin «sesión A»)", await (async () => { const t = await page.getByTestId("coach-saludo").innerText(); return t.length > 20 && !/sesión [AB]\b/.test(t); })());
-ok("coach: una tarjeta de activación (proveedor, qué se envía, enlace a Privacidad), sin casilla marcada y sin enviar todavía", await page.getByTestId("coach-activacion").getByText("Hablas con una IA").isVisible() && (await page.getByText("Soy el coach de Ahú, una herramienta con IA").count()) === 0 && await page.getByTestId("coach-activacion").getByRole("link", { name: "Ver Privacidad y datos" }).isVisible() && await page.getByRole("button", { name: "Enviar" }).isDisabled() && (await page.getByRole("checkbox").count()) === 0 && (await pinkCount()) === 1);
-ok("coach: antes de activar no hay atajos que envíen mensajes", (await page.getByTestId("atajos").count()) === 0 && await page.getByRole("button", { name: "Enviar" }).isDisabled());
-ok("coach: la fecha y «Anteriores» están en la cabecera", /\d{1,2} de /.test(await page.locator(".coach-cab .fecha").innerText()) && await page.getByRole("button", { name: "Conversaciones anteriores" }).isVisible());
-await page.getByRole("button", { name: "Activar coach con IA" }).click();
+await page.getByTestId("coach-activacion").waitFor();
+ok("coach: la activación es una sola pantalla (Tu coach, una frase y un botón) sin proveedores ni modelos", await (async () => { const t = await page.getByTestId("coach-activacion").innerText(); return /Tu coach/.test(t) && /no reemplaza a un profesional de salud/.test(t) && !/Bedrock|Amazon|Claude|Anthropic/.test(t); })());
+await regresion("Activar el coach", "14_Activar_el_coach.png", 0.2); await shot("14-activar-el-coach");
+ok("coach: «Cómo cuidamos lo que escribes» lleva a Privacidad", await page.getByRole("link", { name: "Cómo cuidamos lo que escribes" }).isVisible());
+await page.getByRole("button", { name: "Hablar con mi coach" }).click();
 await page.getByTestId("coach-activacion").waitFor({ state: "detached" });
 await page.getByTestId("atajos").waitFor();
+ok("coach: primer mensaje con saludo y el mismo «qué sigue» que Hoy (sin «sesión A»)", await (async () => { const t = await page.getByTestId("coach-saludo").innerText(); return t.length > 20 && !/sesión [AB]\b/.test(t); })());
 ok("coach: «O empieza por aquí» trae atajos del estado del día (2 a 4)", (await page.getByTestId("atajos").getByRole("button").count()) >= 2 && (await page.getByTestId("atajos").getByRole("button").count()) <= 4);
 await page.evaluate(() => window.scrollTo(0, 0)); await shot("12-coach-consentimiento");
 await regresion("Coach", "6_Coach.png", 0.2);

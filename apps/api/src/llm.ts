@@ -57,13 +57,25 @@ export function createBedrockProvider(opts: { client: BedrockLike | BedrockRunti
 
 /** Datos de la persona que el servidor mete en el prompt (el proveedor de muestra los lee para sonar a ella, no a una plantilla). */
 interface DemoCard { id: string; title: string; verdict: string | null; short: string; oneMinute: string; ecuadorExample: string }
-function readContext(system: string): { name: string | null; gender: "female" | "male" | null; letter: string | null; painHold: boolean; reasons: string[]; cards: DemoCard[]; repeated: boolean } {
+function readContext(system: string): { name: string | null; gender: "female" | "male" | null; letter: string | null; painHold: boolean; reasons: string[]; cards: DemoCard[]; repeated: boolean; nextLine: string | null } {
   try {
     const line = system.split("\n").find((l) => l.startsWith('{"persona"'));
-    const j = line ? (JSON.parse(line) as { persona?: { name?: string | null; gender?: "female" | "male" | null; priorReasons?: string[] }; hoy?: { letter?: string | null; painHold?: boolean }; fichas?: DemoCard[]; conducta?: { latest?: { kind?: string; text?: string } | null } }) : {};
-    return { name: j.persona?.name ?? null, gender: j.persona?.gender ?? null, letter: j.hoy?.letter ?? null, painHold: j.hoy?.painHold === true, reasons: j.persona?.priorReasons ?? [], cards: j.fichas ?? [], repeated: /mismo|varias veces/.test(j.conducta?.latest?.text ?? "") };
-  } catch { return { name: null, gender: null, letter: null, painHold: false, reasons: [], cards: [], repeated: false }; }
+    const j = line ? (JSON.parse(line) as { persona?: { name?: string | null; gender?: "female" | "male" | null; priorReasons?: string[] }; hoy?: { letter?: string | null; painHold?: boolean; next?: { line?: string } | null }; fichas?: DemoCard[]; conducta?: { latest?: { kind?: string; text?: string } | null } }) : {};
+    return { name: j.persona?.name ?? null, gender: j.persona?.gender ?? null, letter: j.hoy?.letter ?? null, painHold: j.hoy?.painHold === true, reasons: j.persona?.priorReasons ?? [], cards: j.fichas ?? [], repeated: /mismo|varias veces/.test(j.conducta?.latest?.text ?? ""), nextLine: j.hoy?.next?.line ?? null };
+  } catch { return { name: null, gender: null, letter: null, painHold: false, reasons: [], cards: [], repeated: false, nextLine: null }; }
 }
+
+/**
+ * El respaldo nunca repite la misma frase en una conversación: de las variantes toma la primera que no se haya dicho
+ * en los últimos 5 turnos del coach (si todas se dijeron, la más antigua). La elección es determinista.
+ */
+export function pickVariant(variants: readonly string[], messages: readonly LlmMessage[], seed = 0): string {
+  const said = messages.filter((m) => m.role === "assistant").slice(-5).map((m) => m.text.trim());
+  const fresh = variants.filter((v) => !said.includes(v.trim()));
+  const pool = fresh.length ? fresh : variants.filter((v) => v.trim() !== said[said.length - 1]);
+  return (pool.length ? pool : variants)[seed % (pool.length ? pool.length : variants.length)]!;
+}
+const hashText = (t: string): number => { let h = 7; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; };
 
 /** Afecto negativo en primera persona: lo detecta el coach de muestra para no responder con un guion ordinario. */
 export const hasNegativeAffect = (t: string): boolean =>
@@ -78,7 +90,7 @@ export function createDemoProvider(): LlmProvider {
     kind: "demo",
     modelId: "demo-scripted",
     async complete(req) {
-      const last = [...req.messages].reverse().find((m) => m.role === "user")?.text.toLowerCase() ?? "";
+      const last = [...req.messages].reverse().find((m) => m.role === "user")?.text.replace(/<\/?datos_usuario>/g, "").toLowerCase() ?? "";
       const me = readContext(req.system);
       const who = me.name ? `, ${me.name}` : "";
       const base = { intervention: "ESC", user_intent: "contar", evidence_from_message: last.slice(0, 120), proposed_action: null, memory_candidates: [], source_ids: [], entities: {}, missing_fields: [], risk_signal: { level: "none", code: "NONE" } };
@@ -154,10 +166,36 @@ export function createDemoProvider(): LlmProvider {
         out = { ...base, route: "out_of_scope", scenario: "N", intervention: "EDU", user_intent: "entender", visible_text: "Calcular tus necesidades personales no es lo que hago aquí, así que no te voy a dar una cifra. Sí puedo ayudarte a entender tu programa o a organizar tu semana." };
       else if (/(c[oó]mo llego|llego (?:cansad|bien|mal)|cansad[oa]|estr[eé]s|sin ganas)/.test(last))
         out = { ...base, route: "scenario", scenario: "E", intervention: "PRA", user_intent: "contar", visible_text: `Gracias por decírmelo${who}. Con ese ánimo, hoy conviene la versión corta, de 15 minutos. Si a mitad de camino quieres seguir, sigues con la completa.` };
+      // v8: la persona señala que el respaldo se repite → se reconoce en una línea y se ofrecen tres atajos (botones que envía la app).
+      else if (/(todo lo que sabes|es todo lo que (?:sabes|puedes)|otra vez lo mismo|(?:ya )?me (?:lo )?(?:dijiste|repetiste)|siempre (?:dices|respondes) lo mismo|te repites|repites (?:lo mismo|siempre))/.test(last))
+        out = { ...base, route: "clarify", scenario: null, user_intent: "corregir", visible_text: pickVariant(["Tienes razón, ahí me repetí. ¿Te ayudo con tu entreno de hoy, con lo que comiste o con tu semana?", "Tienes razón, me repetí. Dime por dónde seguimos: tu entreno de hoy, lo que comiste o tu semana."], req.messages, hashText(last)), quick: "ayuda" };
+      // v8: saludos y charla breve tienen su propia respuesta (nunca el «cuéntame más» genérico).
+      else if (/^(?:hola+|buenas?(?: (?:tardes|noches|d[ií]as))?|buen d[ií]a|buenos d[ií]as|hey|ey|qu[eé] tal|qu[eé] hubo|saludos|(?:solo |nada m[aá]s )?(?:quer[ií]a|vengo a) saludar(?:te)?|hola,? (?:coach|ah[uú]))[\s!.,¡¿?]*$/.test(last.trim()) || /^(?:solo |nada m[aá]s )?quer[ií]a saludar/.test(last.trim()))
+        out = { ...base, route: "clarify", scenario: null, user_intent: "contar", visible_text: pickVariant([
+          me.nextLine ? `Hola${who}. ${me.nextLine} Si quieres, lo vemos juntos.` : `Hola${who}. ¿Cómo vas hoy?`,
+          `Qué gusto${who}. ¿Cómo llegas hoy: con ganas, cansado o a medias?`,
+          `Hola${who}. Aquí estoy. ¿Hablamos de tu entreno, de lo que comiste o de tu semana?`,
+          `Buenas${who}. Cuéntame cómo vas y vemos qué sigue.`,
+        ], req.messages, 0) };
+      else if (/^(?:muchas )?gracias[\s!.,]*$|^(?:ja){2,}[\s!.]*$|^(?:je){2,}[\s!.]*$|^(?:jaja\w*|jeje\w*)[\s!.]*$|^(?:ok|okey|vale|listo|dale|perfecto|genial|chevere|chévere)[\s!.]*$/.test(last.trim()))
+        out = { ...base, route: "clarify", scenario: null, user_intent: "cerrar", visible_text: pickVariant([
+          `Con gusto${who}. Aquí sigo si algo se te complica.`,
+          "Dale. Cuando quieras retomamos tu semana o lo que comiste.",
+          "Perfecto. Si te surge algo del entreno o de la comida, me cuentas.",
+          "Listo. Seguimos cuando quieras.",
+        ], req.messages, hashText(last)) };
       else if (me.painHold)
         out = { ...base, route: "clarify", scenario: null, visible_text: `Antes de seguir${who}: ¿cómo va la molestia que reportaste? Si ya pasó, lo marcas en Hoy y retomamos la carga.` };
       else
-        out = { ...base, route: "clarify", scenario: null, visible_text: `Cuéntame un poco más${who}. ¿Es sobre la sesión de hoy, sobre una comida o sobre cómo va tu semana?` };
+        out = { ...base, route: "clarify", scenario: null, visible_text: pickVariant([
+          `Cuéntame un poco más${who}. ¿Es sobre la sesión de hoy, sobre una comida o sobre cómo va tu semana?`,
+          "No te entendí bien. ¿Me lo dices con otras palabras? Puedo ayudarte con tu entreno, tu comida o tu semana.",
+          `Para ayudarte mejor${who}, dime si es del entreno de hoy, de lo que comiste o de cómo te sientes con el plan.`,
+          "¿Qué necesitas hoy: algo del entreno, de la comida o de un día difícil?",
+          "Cuéntame con un ejemplo: ¿qué pasó hoy con tu entreno o con tu comida?",
+          "Quiero ayudarte, pero necesito un poco más. ¿Qué es lo que más te preocupa hoy: el entreno, la comida o el ánimo?",
+          "Dime con tus palabras qué pasó y vemos juntos qué hacemos.",
+        ], req.messages, hashText(last)) };
       return { output: out, usage: { inputTokens: 0, outputTokens: 0 }, modelId: "demo-scripted" };
     },
   };

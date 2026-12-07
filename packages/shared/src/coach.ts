@@ -50,6 +50,8 @@ export const CoachTurnSchema = z.object({
   risk_signal: RiskSignalSchema.default({ level: "none", code: "NONE" }),
   /** Botón de una pantalla de la app que el servidor muestra debajo de la respuesta (el texto y el destino los pone el servidor, no el modelo). */
   go_to: z.enum(["none", "hoy", "comer", "semana"]).catch("none").default("none"),
+  /** Atajos de un toque debajo de la respuesta (los pone el respaldo cuando la persona señala que se repite). El modelo real no los necesita. */
+  quick: z.enum(["none", "ayuda"]).catch("none").default("none"),
 });
 export type CoachTurn = z.infer<typeof CoachTurnSchema>;
 
