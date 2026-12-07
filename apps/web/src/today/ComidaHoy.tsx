@@ -4,6 +4,8 @@ import { useDay, type DayView } from "../hooks";
 const fmt = (n: number) => n.toLocaleString("es-EC", { maximumFractionDigits: 0 });
 const MOMENT_NAME: Record<string, string> = { desayuno: "Desayuno", almuerzo: "Almuerzo", merienda: "Merienda", piqueo: "Piqueo" };
 const half = (n: number) => String(n).replace(".", ",");
+/** «1 palma», «1,5 palmas». */
+export const handWord = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 /** Lista corta de lo ya anotado: «Desayuno y almuerzo». */
 export function momentsText(moments: string[]): string {
@@ -35,7 +37,7 @@ export function dayParts(d: DayView): { big: string; small: string; pct: number 
     };
   }
   return {
-    big: `${half(d.eaten.palmas)} de ${half(d.goal.palmas)} palmas de proteína hoy`,
+    big: `${half(d.eaten.palmas)} de ${half(d.goal.palmas)} ${handWord(d.goal.palmas, "palma", "palmas")} de proteína hoy`,
     small: empty ? "Anota tu primera comida" : momentsText(d.moments),
     pct: d.goal.palmas ? d.eaten.palmas / d.goal.palmas : 0,
   };

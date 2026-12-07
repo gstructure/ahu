@@ -5,7 +5,7 @@ import { FALLBACK_PALETTE, assignDishColors } from "@ahu/content";
 import { PlatoDot, PlatoTres, dishLabel } from "./plato-ui";
 import { BottomSheet } from "../chrome";
 import { useDay, type DayEntry, type DayView } from "../hooks";
-import { Ring, dayParts } from "../today/ComidaHoy";
+import { Ring, dayParts, handWord } from "../today/ComidaHoy";
 import { entryBoxes } from "./PlatoAnotado";
 import { localDay } from "../voice";
 
@@ -36,7 +36,10 @@ function DiaCard({ d }: { d: DayView }) {
     <section className="dia-card" data-testid="dia-card" aria-label="Tu comida de hoy">
       <div className="dia-card-top">
         <Ring pct={p.pct} size={84} width={10} track="#0F2A22" />
-        <div><strong data-testid="dia-total">{p.big}</strong><small>{small}</small></div>
+        <div>
+          {d.mode === "numeros" ? <><b className="dia-grande">{fmt(d.eaten.kcal)}</b><strong data-testid="dia-total" className="dia-de">de {fmt(d.target.kcal)} kcal{small !== p.small ? ` · ${small}` : ""}</strong></> : <strong data-testid="dia-total">{p.big}</strong>}
+          {d.mode === "numeros" && small === p.small && <small>{small}</small>}{d.mode === "mano" && <small>{small}</small>}
+        </div>
       </div>
       <div className="dia-barras">
         {bars.map((b) => (
@@ -98,6 +101,7 @@ export default function ComerHome({ cat, plates, onPick, onEdit, onArmar, onPart
   return (
     <main className="shell comer" data-testid="comer-home">
       <h1>{vista === "dia" ? "Tu comida de hoy" : "Platos"}</h1>
+      {vista === "dia" && !query && day.data && <DiaCard d={day.data} />}
       <label className="comer-buscar">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
         <span className="sr-only">Buscar un plato</span>
@@ -120,7 +124,6 @@ export default function ComerHome({ cat, plates, onPick, onEdit, onArmar, onPart
         <>
           {vista === "dia" ? (
             <>
-              {day.data && <DiaCard d={day.data} />}
               <div className="dia-acciones">
                 <button type="button" className="armar" onClick={onArmar} data-testid="armar-entrada">Armar mi comida</button>
                 <button type="button" className="platos" onClick={() => setVista("platos")} data-testid="ver-platos">Ver platos</button>
@@ -130,7 +133,7 @@ export default function ComerHome({ cat, plates, onPick, onEdit, onArmar, onPart
                   <h2 id="hoy-anotaste" className="comer-sec">Hoy anotaste</h2>
                   <ul className="dia-lista">
                     {day.data!.entries.map((e) => (
-                      <li key={e.id}><button type="button" onClick={() => setOpen(e)} data-testid="dia-fila"><span><small>{e.momentLabel} · {e.at}{e.eaten ? "" : " · guardado"}</small><br />{e.name}</span><b>{e.kcal !== undefined ? `${fmt(e.kcal)} kcal` : e.hands ? `${half(e.hands.palmas)} palmas` : ""}</b></button></li>
+                      <li key={e.id}><button type="button" onClick={() => setOpen(e)} data-testid="dia-fila"><span><small>{e.momentLabel} · {e.at}{e.eaten ? "" : " · guardado"}</small><br />{e.name}</span><b>{e.kcal !== undefined ? `${fmt(e.kcal)} kcal` : e.hands ? `${half(e.hands.palmas)} ${handWord(e.hands.palmas, "palma", "palmas")}` : ""}</b></button></li>
                     ))}
                   </ul>
                 </section>
