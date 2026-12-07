@@ -54,7 +54,7 @@ function EntrySheet({ e, onClose, onEdit, onDelete, onEaten }: { e: DayEntry; on
       <div className="anotado" data-testid="dia-entrada">
         <strong>{e.name}</strong>
         <div className={`anotado-cajas c${entryBoxes(e).length}`}>{entryBoxes(e).map((b) => <div key={b.label}><b>{b.value}</b><span>{b.label}</span></div>)}</div>
-        {!e.eaten && <p className="hint">Guardado, todavía no cuenta en tu día.</p>}
+        {!e.eaten && <p className="hint">Guardado. Entra a tu día cuando lo comas.</p>}
         <div className="anotado-botones">
           {!e.eaten && <button type="button" className="btn primary" onClick={onEaten}>Ya lo comí</button>}
           {onEdit && <button type="button" className="btn" onClick={onEdit} data-testid="dia-editar">Editar</button>}

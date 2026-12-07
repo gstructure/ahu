@@ -22,7 +22,7 @@ export default function PlatoAnotado({ entryId, onClose }: { entryId: string; on
     <BottomSheet title={title} onClose={onClose}>
       <div className="anotado" data-testid="plato-anotado">
         <div className="anotado-ok"><span className="anotado-check" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg></span><strong>{e.name}</strong></div>
-        {!e.complete && <p className="hint">Hay partes que todavía no tengo; no las sumé.</p>}
+        {!e.complete && <p className="hint">Hay partes sin cifras; no las sumé.</p>}
         <div className={`anotado-cajas c${entryBoxes(e).length}`}>
           {entryBoxes(e).map((b) => <div key={b.label}><b>{b.value}</b><span>{b.label}</span></div>)}
         </div>
