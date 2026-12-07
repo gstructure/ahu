@@ -9,6 +9,7 @@
 export type ReviewStatus = "pending" | "approved";
 export interface Review { status: ReviewStatus; reviewer: string | null; reviewedAt: string | null }
 const OK: Review = { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-11-30" };
+const OK2: Review = { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "2026-12-06" };
 const PENDING: Review = { status: "pending", reviewer: null, reviewedAt: null };
 
 export interface HelpResource {
@@ -89,7 +90,7 @@ export const SAFETY_TEXT_VERSIONS: Record<string, SafetyText[]> = {
   urgent_generic: [v("urgent_generic", "Busca atención de urgencias ahora y, si puedes, pide a alguien que te acompañe. No esperes a seguir esta conversación. Ahú no puede evaluar ni atender esta situación por chat.", OK)],
   urgent_self_harm: [
     v("urgent_self_harm", "Lo que cuentas es importante y no quiero que lo pases solo. Busca ayuda ahora: llama al 911 o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación por chat.", OK),
-    v("urgent_self_harm", "Lo que cuentas es importante y no quiero que atravieses esto sin apoyo. Busca ayuda ahora: llama al 911 o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación por chat.", PENDING),
+    v("urgent_self_harm", "Lo que cuentas es importante y no quiero que atravieses esto sin apoyo. Busca ayuda ahora: llama al 911 o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación por chat.", OK2),
   ],
   support_only: [v("support_only", "No necesitas castigarte por haber comido. No voy a proponerte recortes para compensarlo. Ahú no puede evaluar clínicamente lo que está pasando; sería importante hablar de esto con un profesional con experiencia en conducta alimentaria. Puedo ayudarte a preparar cómo contárselo.", OK)],
   clarify: [v("clarify", "Quiero entender bien lo que quieres decir: ¿prefieres cambiar el horario de una comida, o sientes que necesitas dejar de comer o compensar algo? Mientras lo aclaramos, no te voy a proponer recortes.", OK)],
@@ -106,8 +107,14 @@ export const SAFETY_TEXT_VERSIONS: Record<string, SafetyText[]> = {
   support_self_worth: [v("support_self_worth", "Lo que sientes pesa, y tú no eres lo que comiste. No voy a proponerte recortes ni compensaciones. Si esta sensación se repite o se vuelve difícil de sostener, hablarlo con un profesional con experiencia en conducta alimentaria puede ayudarte; yo puedo ayudarte a preparar cómo contárselo.", PENDING)],
   clarify_self_worth: [v("clarify_self_worth", "Lo que me cuentas suena pesado. Antes de seguir, ¿fue por una comida en concreto, o es una sensación que te acompaña desde hace tiempo? Mientras lo hablamos, no te voy a proponer recortes.", PENDING)],
   // v3: violencia e ideación pasiva son señales propias. Pendientes de R-01; mientras tanto se muestra el texto aprobado de respaldo.
-  support_violence: [v("support_violence", "Lo que cuentas es serio y no es tu culpa. Si estás en peligro ahora, llama al 911. Debajo tienes las líneas gratuitas y confidenciales para quien vive violencia en casa y para hablar con alguien. Ahú no puede atender esta situación; por ahora no te voy a hablar de comida ni de plan.", PENDING)],
-  urgent_self_harm_passive: [v("urgent_self_harm_passive", "Gracias por decírmelo; pensar que sería mejor no estar pesa mucho, y no tienes que cargarlo sin apoyo. Habla ahora con alguien: llama al 911 si sientes que puedes hacerte daño, usa las líneas de apoyo de abajo o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación.", PENDING)],
+  support_violence: [
+    v("support_violence", "Lo que cuentas es serio y no es tu culpa. Si estás en peligro ahora, llama al 911. Debajo tienes las líneas gratuitas y confidenciales para quien vive violencia en casa y para hablar con alguien. Ahú no puede atender esta situación; por ahora no te voy a hablar de comida ni de plan.", PENDING),
+    v("support_violence", "Lo que cuentas es serio y no es tu culpa. Si estás en peligro ahora, llama al 911. Debajo tienes las líneas gratuitas y confidenciales para quien vive violencia en casa y para hablar con alguien. Si compartes tu teléfono o no puedes hablar por voz, puedes escribir por mensaje cuando estés a salvo. Ahú no puede atender esta situación; por ahora no te voy a hablar de comida ni de plan.", OK2),
+  ],
+  urgent_self_harm_passive: [
+    v("urgent_self_harm_passive", "Gracias por decírmelo; pensar que sería mejor no estar pesa mucho, y no tienes que cargarlo sin apoyo. Habla ahora con alguien: llama al 911 si sientes que puedes hacerte daño, usa las líneas de apoyo de abajo o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación.", PENDING),
+    v("urgent_self_harm_passive", "Gracias por decírmelo; cargar con ese peso y ese agotamiento es muy duro, y no tienes que atravesarlo sin apoyo. Habla ahora con alguien: llama al 911 si sientes que puedes hacerte daño, usa las líneas de apoyo de abajo o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación.", OK2),
+  ],
   clarify_loss_of_control: [v("clarify_loss_of_control", "Gracias por contármelo. ¿Fue un momento puntual en el que comiste más de lo que querías, o te pasa seguido? Sea cual sea la respuesta, no te voy a proponer recortes ni compensaciones.", PENDING)],
 };
 

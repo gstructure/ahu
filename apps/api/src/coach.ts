@@ -5,7 +5,7 @@ import {
   COACH_CONSENT, COACH_INTRO, COACH_PROMPT_VERSION, DISCLAIMER, HELP_RESOURCES, buildSystemPrompt, resourcesFor, safetyText,
   type CoachPromptContext,
 } from "@ahu/content";
-import { ENERGY, countReturns, pickGreeting, greetingQuestion, localDay, energyEligibility, energyPlan, RULES_VERSION, detectsBelief, classifySoreness, guardTurn, matchCards, matchDish, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
+import { ENERGY, countReturns, pickGreeting, greetingQuestion, localDay, energyEligibility, energyPlan, RULES_VERSION, detectsBelief, classifySoreness, guardTurn, matchCards, matchDish, mentionsPregnancy, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates, selectPlan, type GuardContext } from "@ahu/engine";
 import { NUTRITION_DISHES, cardById } from "@ahu/content";
 import { AssessmentSchema, type Assessment, type CoachAction, type CoachTurn } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
@@ -270,6 +270,23 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
     if (!normalSoreness && (sore === "alarm" || mentionsTrainingPain(text))) {
       return { kind: "safety", level: "training_pain", mode: risk.mode, text: safetyText("training_pain").text, resources: [HELP_RESOURCES.ecu911], disclaimer: DISCLAIMER, demo };
     }
+    // 2b) Embarazo dicho en el chat: se pausan el conteo y el plan de entrenamiento y se pide confirmar en «Ajustes y datos». Sin modelo.
+    if (mentionsPregnancy(text)) {
+      const [cur] = await db.select().from(assessments).where(eq(assessments.userId, uid)).orderBy(desc(assessments.version)).limit(1);
+      if (cur && (cur.data as { pregnancyOrPostpartum?: string }).pregnancyOrPostpartum !== "yes") {
+        const merged = { ...(cur.data as object), pregnancyOrPostpartum: "yes", foodMode: "mano" };
+        await db.insert(assessments).values({ userId: uid, version: cur.version + 1, data: merged, hash: sha(stable(merged)) });
+        await db.update(plans).set({ status: "held" }).where(and(eq(plans.userId, uid), inArray(plans.status, ["accepted", "proposed"])));
+      }
+      const answer = "Gracias por contármelo. Dejo en pausa el conteo de comida y el plan de entrenamiento: en el embarazo conviene que te acompañe tu médico o tu obstetra. Confirma o corrige este dato en Yo › Ajustes y datos.";
+      const t = now();
+      await db.insert(coachMessages).values([
+        { userId: uid, role: "user", text, createdAt: t },
+        { userId: uid, role: "coach", text: answer, route: "scenario", scenario: "E", createdAt: new Date(t.getTime() + 1) },
+      ]);
+      return { kind: "reply", route: "scenario", scenario: "E", intervention: "PRA", text: answer, proposal: null, memoryCandidates: [], sourceIds: [], mode: "standard", demo, plateCard: null, plateHint: null, action: GO_BUTTONS.hoy, knowledgeCard: null };
+    }
+
     // 3) En modo de acompañamiento (D10 vigente) el modelo no interviene: respuesta fija, sin propuestas ni ajustes.
     if (risk.mode !== "standard") {
       return { kind: "paused", mode: risk.mode, text: safetyText("paused_mode").text, resources: risk.mode === "support_only" ? resourcesFor("support") : [], disclaimer: risk.mode === "support_only" ? DISCLAIMER : null, demo };

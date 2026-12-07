@@ -11,7 +11,7 @@ import { HelpResources } from "../components";
 import { Choice, ErrorBox, Loading } from "../ui";
 import { InstallInvite } from "../pwa/InstallUI";
 import { DISCLAIMER, HELP_RESOURCES } from "@ahu/content";
-import { PAIN_KINDS, PAIN_ZONES, SWAP_REASONS, painNote, zoneLabel } from "./session-copy";
+import { PAIN_KINDS, PAIN_ZONES, SWAP_REASONS, painNote, painNoteByKind, painLevel, zoneLabel } from "./session-copy";
 
 type Started = SessionRow & { replayed?: boolean; sets?: SetRow[] };
 type Closed = SessionRow & { followUp?: string | null; summary?: string };
@@ -312,16 +312,16 @@ function SwapSheet(props: { session: Started; ex: PlannedEx; onClose: () => void
 /** «Algo me duele»: primero el cuestionario (zona y tipo). Solo lo fuerte abre la pantalla de emergencia; lo demás saca el ejercicio de hoy. */
 function PainSheet(props: { session: Started; ex: PlannedEx; onClose: () => void; onGrave: () => void; onDone: (r: { removed: boolean }) => void }) {
   const [zone, setZone] = useState<string | null>(null);
-  const [msg, setMsg] = useState<{ removed: boolean } | null>(null);
+  const [msg, setMsg] = useState<{ removed: boolean; kind: string } | null>(null);
   const send = useMutation({
     mutationFn: (kind: string) => api<{ grave: boolean; removed: boolean }>(`/sessions/${props.session.id}/pain`, { method: "POST", body: { exerciseId: props.ex.id, zone, kind } }),
-    onSuccess: (r) => { if (r.grave) props.onGrave(); else setMsg({ removed: r.removed }); },
+    onSuccess: (r, kind) => { if (r.grave) props.onGrave(); else setMsg({ removed: r.removed, kind }); },
   });
   return (
     <BottomSheet title="Algo me duele" onClose={props.onClose}>
       {msg ? (
         <div role="status" data-testid="dolor-resultado">
-          <p>{msg.removed ? painNote(props.ex.name, zone ?? "other") : `Anoto la molestia (${zoneLabel(zone ?? "other").toLowerCase()}). Lo que ya hiciste cuenta. Si sigue o te preocupa, consúltalo con un profesional.`}</p>
+          <p data-testid={`dolor-${painLevel(msg.kind)}`}>{painNoteByKind(msg.kind, props.ex.name, zone ?? "other", msg.removed)}</p>
           <button type="button" className="btn primary big" onClick={() => props.onDone(msg)}>Seguir</button>
         </div>
       ) : zone === null ? (

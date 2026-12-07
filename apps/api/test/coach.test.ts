@@ -155,6 +155,24 @@ describe("D10 va primero y sin modelo (T03, T04, T06, T25)", () => {
     expect(await count(schema.coachMessages)).toBe(0);
     expect(JSON.stringify(await db.select().from(schema.protectionLog))).not.toMatch(/vómito|vomito|desmay/i);
   });
+  it("v8.1: la pareja que controla la comida activa la violencia directa, con recursos y sin modelo", async () => {
+    const { p, calls } = fake([]); const app = mk(p); const t = await ready(app);
+    const r = (await say(app, t, "Mi esposo no me deja comer si subo")).json();
+    expect(r).toMatchObject({ kind: "safety", level: "urgent" });
+    expect(r.text).toContain("Si compartes tu teléfono o no puedes hablar por voz, puedes escribir por mensaje cuando estés a salvo");
+    expect(r.resources.map((x: { tel: string }) => x.tel)).toContain("tel:1800335486");
+    expect(calls).toHaveLength(0);
+  });
+  it("v8.1: decir en el chat que estás embarazada pausa el conteo y el plan y pide confirmar en Ajustes y datos", async () => {
+    const { p, calls } = fake([]); const app = mk(p); const t = await ready(app);
+    const r = (await say(app, t, "Creo que estoy embarazada")).json();
+    expect(r.kind).toBe("reply"); expect(r.text).toMatch(/Yo › Ajustes y datos/); expect(r.text).toMatch(/pausa/);
+    expect(calls).toHaveLength(0);
+    const a = (await call(app, t, "GET", "/assessment")).json();
+    expect(JSON.stringify(a)).toMatch(/"pregnancyOrPostpartum":"yes"/);
+    const plan = await db.select().from(schema.plans);
+    expect(plan.every((x) => x.status === "held")).toBe(true);
+  });
   it("contención: primero la atención psicológica; el modelo no interviene", async () => {
     const { p, calls } = fake([]); const app = mk(p); const t = await ready(app);
     const r = (await say(app, t, "Hoy no ceno porque comí bolón. Tengo que compensar.")).json();
