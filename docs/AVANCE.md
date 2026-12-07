@@ -83,7 +83,7 @@ Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exacto
 **Pendiente (credenciales).** Coach real en la vista previa y `pnpm coach:eval` siguen esperando las claves de AWS Bedrock (pasos en el bloque 4 de la v2).
 
 ## v3 · Bloque 2 — Arreglos de la v2
-**Qué cambió.** El nivel intermedio ahora es un split de verdad (día de hombros y piernas, día de pecho, espalda y brazos). Cada semana cambia un complemento por otro equivalente, así que la promesa del onboarding es cierta. Las dominadas y fondos sin asistencia solo aparecen si dices que ya los haces (botón en la sesión). Al empezar desde cero no salen ejercicios exigentes (fondos, dominadas, remo bajo mesa, peso muerto). El onboarding ya no muestra la explicación de sexo y edad ni la navegación; pide tu estatura (opcional) y une los motivos en un solo mensaje. El almuerzo ejecutivo ahora parte de la preparación más común (apanado, asado, chuleta frita) con una pregunta «¿Cómo venía?», y el coach reconoce «un ejecutivo de pollo».
+**Qué cambió.** El nivel intermedio ahora es un split de verdad (pierna y core, torso). Cada semana cambia un complemento por otro equivalente, así que la promesa del onboarding es cierta. Las dominadas y fondos sin asistencia solo aparecen si dices que ya los haces (botón en la sesión). Al empezar desde cero no salen ejercicios exigentes (fondos, dominadas, remo bajo mesa, peso muerto). El onboarding ya no muestra la explicación de sexo y edad ni la navegación; pide tu estatura (opcional) y une los motivos en un solo mensaje. El almuerzo ejecutivo ahora parte de la preparación más común (apanado, asado, chuleta frita) con una pregunta «¿Cómo venía?», y el coach reconoce «un ejecutivo de pollo».
 
 **Cómo probarlo.**
 1. Vista previa → **Empezar de cero** → en «¿Dónde estás hoy…?» elige «Entreno hace 6 meses o más» y Gimnasio, 3 días y 60 minutos → Armar mi plan: verás el split de hombros y piernas.
@@ -488,3 +488,7 @@ Qué probar en el coach y en una sesión:
 3. Para cambiarlo: **Yo › Ajustes y datos**.
 
 **Capturas:** `docs/diseno/v8/resultado/b6/`.
+
+## v8.1 · Bloque 3 — Progresión y división de días
+1. **Progresión:** en una sesión, registra todas las series por debajo del techo del rango (por ejemplo 10, 11, 10 de 12): la app sugiere **una o dos repeticiones más**, no peso ni series. Con todas las series en el techo, dos sesiones seguidas, propone **subir el peso**. Solo si el salto de peso disponible es muy grande (más de 5 %, o 10 % en mancuernas de 10 kg o menos) propone **una serie más** (una vez) o **bajar más lento**.
+2. **División del nivel intermedio:** perfil nuevo → «¿Dónde estás hoy…?» **Entreno hace 6 meses o más** → Gimnasio, 4 días. En **Yo › Tu plan › ENTRENO › Mi semana** los días alternan **Día de pierna** y **Día de torso**, nunca dos de torso seguidos. Los planes ya aceptados pasan solos a la nueva división.

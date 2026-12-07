@@ -5,6 +5,12 @@ import type { Stage } from "@ahu/shared";
  * Procedencia: repeticiones → carga procede de R10 (FBX). "Dos exposiciones comparables",
  * "todas las series", margen y techo operativo de 5 % son decisiones de Ahú.
  * Función pura y determinista: misma entrada => mismo resultado.
+ *
+ * Doble progresión, en este orden (R-01, 6-dic-2026):
+ *   1. primero repeticiones: 1 o 2 más dentro del rango, con buena técnica (HOLD_LOAD con `suggestAddRep`);
+ *   2. al llegar al techo del rango en todas las series, sube el peso (PROPOSE_INCREASE);
+ *   3. solo si el salto de peso disponible es muy grande (más de 5 %, o de 10 % en mancuernas de 10 kg o menos),
+ *      se suma una serie (una vez) o se alarga la bajada (ADD_VOLUME). Nunca se suma volumen antes del techo del rango.
  */
 
 export const LOAD_INCREASE_CAP = 0.05; // hasta 5 % de la carga actual (Doc 05 §2, resolución 3)
@@ -48,8 +54,8 @@ export type ProgressionDecision =
   | { code: "HOLD_LOAD"; action: "hold"; suggestAddRep: boolean }
   | { code: "PROPOSE_INCREASE"; action: "propose"; from: number; to: number; pct: number }
   | { code: "NO_COMPATIBLE_INCREMENT"; action: "hold" }
-  /** El salto de carga supera el tope: se progresa con más repeticiones y, si ya no caben, con una serie extra. */
-  | { code: "ADD_VOLUME"; action: "hold"; option: "reps" | "set"; blockedTo: number; pct: number };
+  /** El salto de carga supera el tope y ya se está en el techo del rango: una serie extra (una vez) o una bajada más lenta. */
+  | { code: "ADD_VOLUME"; action: "hold"; option: "set" | "slower"; blockedTo: number; pct: number };
 
 function comparable(a: Exposure, b: Exposure): boolean {
   return (
@@ -102,8 +108,8 @@ export function decideLoadProgression(
   const pct = (next - last.load) / last.load;
   const cap = last.unit === "per_dumbbell" && next <= LIGHT_DUMBBELL_MAX_KG ? LIGHT_DUMBBELL_CAP : LOAD_INCREASE_CAP;
   if (pct > cap + 1e-9) {
-    // Ya está en el techo del rango: primero se suma una serie (una vez); si no, más repeticiones dentro de un margen corto.
-    const option = ctx.plannedSets < (ctx.baseSets ?? ctx.plannedSets) + MAX_EXTRA_SETS ? "set" : "reps";
+    // Ya está en el techo del rango: se suma una serie (una vez); si ya se sumó, se alarga la bajada (las repeticiones ya están al tope).
+    const option = ctx.plannedSets < (ctx.baseSets ?? ctx.plannedSets) + MAX_EXTRA_SETS ? "set" : "slower";
     return { code: "ADD_VOLUME", action: "hold", option, blockedTo: next, pct };
   }
 

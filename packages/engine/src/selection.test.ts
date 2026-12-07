@@ -121,9 +121,9 @@ describe("motor personalizado v2 (bloque 3)", () => {
     const r = plan(gym({ experienceLevel: "active_6m_plus", daysPerWeek: 3, minutes: 60 }));
     expect(r.startStage).toBe("I1"); expect(r.sessions.A[0]!.dose.sets).toBe(3); expect(r.cardioMinutes).toBe(15);
     const A = ids(r, "A"), B = ids(r, "B");
-    expect(A).toEqual(expect.arrayContaining(["AHU-E01", "AHU-E20", "AHU-E08"])); // sentadilla, peso muerto rumano, press de hombro
-    expect(A.some((i) => i === "AHU-E24" || i === "AHU-E22")).toBe(true); // zancada o elevación lateral
-    expect(B).toEqual(expect.arrayContaining(["AHU-E04", "AHU-E07"])); // press inclinado, remo
+    expect(A).toEqual(expect.arrayContaining(["AHU-E01", "AHU-E20", "AHU-E24"])); // sentadilla, peso muerto rumano, zancada: pierna y core
+    expect(A).not.toContain("AHU-E08"); // el hombro es del día de torso
+    expect(B).toEqual(expect.arrayContaining(["AHU-E04", "AHU-E07", "AHU-E08"])); // press inclinado, remo, press de hombro
     expect(B.some((i) => ["AHU-E06", "AHU-E13", "AHU-E14"].includes(i))).toBe(true); // jalón o dominada
     expect(A.filter((i) => B.includes(i))).toEqual([]); // días distintos, nada repetido entre A y B
   });
@@ -201,8 +201,8 @@ describe("decisiones del pilar «Aprender para elegir» cambian el plan", () => 
     expect(A).toEqual(expect.arrayContaining(["AHU-E01", "AHU-E20"])); expect(B).toEqual(expect.arrayContaining(["AHU-E04"]));
     expect(A).not.toContain("AHU-E04");
   });
-  it("split por grupos con base: hombros y piernas / pecho, espalda y brazos", () => {
-    const r = run(gymA({ trainingStyle: "split" })); expect(r.trainingStyle).toBe("split"); expect(r.sessions.A.map((e) => e.id)).toContain("AHU-E08");
+  it("split por grupos con base: pierna y core / torso", () => {
+    const r = run(gymA({ trainingStyle: "split" })); expect(r.trainingStyle).toBe("split"); expect(r.sessions.A.map((e) => e.id)).toContain("AHU-E24"); expect(r.sessions.B.map((e) => e.id)).toContain("AHU-E08");
   });
   it("un principiante de 2 días pide split y recibe cuerpo completo (no es elegible)", () => {
     expect(run(gymA({ experienceLevel: "never", daysPerWeek: 2, trainingStyle: "split" })).trainingStyle).toBe("full_body");

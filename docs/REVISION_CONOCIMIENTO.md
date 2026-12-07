@@ -91,14 +91,14 @@ Generado por `apps/api/scripts/review-knowledge.ts` desde `packages/content/src/
 ### ¿Cómo quieres entrenar? (`dec_entrenar`)
 - **Pregunta:** ¿Cómo te gustaría repartir tu entrenamiento?
 - **Respuesta corta:** Cuerpo completo repite cada movimiento más veces; torso y pierna o por grupos dan más volumen a quien ya tiene base.
-- **Un minuto:** Con cuerpo completo trabajas todo en cada sesión: es lo mejor si empiezas o entrenas pocos días, porque repites cada movimiento más veces. Con torso y pierna dividimos el cuerpo en dos días. Con un split por grupos (hombros y piernas / pecho, espalda y brazos) tienes más volumen por grupo, pero necesitas más días y más base.
+- **Un minuto:** Con cuerpo completo trabajas todo en cada sesión: es lo mejor si empiezas o entrenas pocos días, porque repites cada movimiento más veces. Con torso y pierna dividimos el cuerpo en dos días. Con un split por grupos (pierna y core / torso) tienes más volumen por grupo, pero necesitas más días y más base.
 - **Cinco minutos:** Con volumen semanal equivalente, las divisiones tienen resultados parecidos; lo que cambia es lo que se acomoda a tus días y a tu nivel. Dos días a la semana rinden mejor con cuerpo completo. A partir de tres días y con una base, torso y pierna o un split permiten más series por grupo sin alargar tanto las sesiones.
-- **Ejemplo de Ecuador:** Con 2 días en casa, cuerpo completo; con 4 días en el gimnasio, un día de hombros y piernas y otro de pecho, espalda y brazos.
+- **Ejemplo de Ecuador:** Con 2 días en casa, cuerpo completo; con 4 días en el gimnasio, un día de pierna y core y otro de torso.
 - **Fuentes:** [Schoenfeld, Grgic y Krieger, 2019 · J Sports Sci · DOI 10.1080/02640414.2018.1555906 · PMID 30558493](https://pubmed.ncbi.nlm.nih.gov/30558493/) · [ACSM · Guías de actividad física](https://www.acsm.org/education-resources/trending-topics-resources/physical-activity-guidelines)
 - **Opciones:**
   - **Cuerpo completo** — esfuerzo 1/3, precisión 2/3. Para: Quien empieza, vuelve o entrena 2 días. Riesgos: Sesiones más largas por el número de movimientos. Efecto en la app: Tus sesiones A y B trabajan todo el cuerpo.
   - **Torso y pierna** — esfuerzo 2/3, precisión 2/3. Para: Quien entrena 3 o 4 días y ya tiene base. Riesgos: Pide al menos 3 días para que cada grupo se repita. Efecto en la app: Un día es de piernas y el otro de torso. Elegible si: {"minDays":3,"stages":["A1","I1"]}.
-  - **Por grupos (hombros y piernas / pecho, espalda y brazos)** — esfuerzo 3/3, precisión 3/3. Para: Quien entrena 3 o 4 días y lleva tiempo entrenando. Riesgos: Exige más días, más recuperación y buena técnica. Efecto en la app: Un día es de hombros y piernas y el otro de pecho, espalda y brazos. Elegible si: {"minDays":3,"stages":["A1","I1"]}.
+  - **Por grupos (pierna y core / torso)** — esfuerzo 3/3, precisión 3/3. Para: Quien entrena 3 o 4 días y lleva tiempo entrenando. Riesgos: Exige más días, más recuperación y buena técnica. Efecto en la app: Un día es de hombros y piernas y el otro de pecho, espalda y brazos. Elegible si: {"minDays":3,"stages":["A1","I1"]}.
 - **Recomendación determinista:** si {"stages":["I1"],"minDays":3} → split (Entrenas hace tiempo y tienes 3 o más días: el split te da más volumen por grupo.); si {"stages":["A1"],"minDays":3} → upper_lower (Ya tienes base y 3 o más días: torso y pierna suma volumen sin complicarte.); si no → full_body (Con 2 días o aprendiendo, el cuerpo completo repite cada movimiento más veces y se aprende mejor.)
 
 ### ¿Qué cardio? (`dec_cardio`)
