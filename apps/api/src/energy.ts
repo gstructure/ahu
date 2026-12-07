@@ -40,18 +40,20 @@ export async function energyInputFor(db: Db, uid: string, now: Date): Promise<{ 
 /** ¿Se ofrece el conteo a esta persona? (para las decisiones). */
 export const energyEligible = async (db: Db, uid: string, now: Date): Promise<boolean> => energyEligibility((await energyInputFor(db, uid, now)).input).eligible;
 
+/** Modo efectivo: contar solo si lo eligió Y sigue siendo elegible; si no (D10, revisión, datos), «sin números» sin rastro. */
+export async function foodState(db: Db, uid: string, now: Date) {
+  const { input, data } = await energyInputFor(db, uid, now);
+  const el = energyEligibility(input);
+  const chosen = data.foodMode ?? "plato";
+  const counting = (chosen === "calorias" || chosen === "macros") && el.eligible;
+  const mode = counting ? chosen : chosen === "calorias" || chosen === "macros" ? "mano" : chosen;
+  return { input, data, el, mode, counting, plan: counting ? energyPlan(input) : null };
+}
+
 export function registerEnergyRoutes(app: FastifyInstance, deps: { db: Db; now: () => Date }) {
   const { db, now } = deps;
 
-  /** Modo efectivo: contar solo si lo eligió Y sigue siendo elegible; si no (D10, revisión, datos), «sin números» sin rastro. */
-  async function state(uid: string) {
-    const { input, data } = await energyInputFor(db, uid, now());
-    const el = energyEligibility(input);
-    const chosen = data.foodMode ?? "plato";
-    const counting = (chosen === "calorias" || chosen === "macros") && el.eligible;
-    const mode = counting ? chosen : chosen === "calorias" || chosen === "macros" ? "mano" : chosen;
-    return { input, data, el, mode, counting, plan: counting ? energyPlan(input) : null };
-  }
+  const state = (uid: string) => foodState(db, uid, now());
 
   app.get("/energy", async (req) => {
     const s = await state(req.userId!);

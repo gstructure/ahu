@@ -12,6 +12,7 @@ import { DEFAULT_DAYS, dayName, nextSessionLine, nextTrainingDayAfterToday, week
 import { nextAction, type TodayInput } from "../today/nextAction";
 import { TodayPrimaryAction } from "../today/TodayPrimaryAction";
 import { WeekRow, type StoneState } from "../today/WeekRow";
+import { ComidaHoy } from "../today/ComidaHoy";
 import { CantToday } from "../today/CantToday";
 
 /** «Hoy no puedo así → Necesito descansar»: se recuerda por día en este dispositivo (el evento ya queda contado en el servidor). */
@@ -132,16 +133,7 @@ export default function Today() {
 
       {accepted && !notice && <WeekRow days={stones} done={doneN} total={totalN} {...(startsLater ? { note: startsLater } : {})} />}
       {accepted && !notice && (
-        <div className="hoy-accesos">
-          <Link to="/comer" className="acceso" data-testid="acceso-comer">
-            <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#F2F0EA" /><path d="M20 20 L20 3 A17 17 0 0 1 37 20 Z" fill="#FFB547" /><path d="M20 20 L37 20 A17 17 0 0 1 12 35 Z" fill="#7CC6A0" /><path d="M20 20 L12 35 A17 17 0 0 1 20 3 Z" fill="#FF8FAE" /></svg>
-            <span>Anota lo que comiste</span>
-          </Link>
-          <Link to="/yo" className="acceso" data-testid="acceso-moai">
-            <svg width="44" height="40" viewBox="0 0 44 40" aria-hidden="true" focusable="false"><g transform="translate(13 0) scale(0.19)"><rect x="12" y="34" width="13" height="42" rx="6" fill="#7CC6A0" /><rect x="75" y="34" width="13" height="42" rx="6" fill="#7CC6A0" /><rect x="20" y="2" width="60" height="138" rx="16" fill="#7CC6A0" /><rect x="22" y="34" width="56" height="9" rx="4.5" fill="#0D1311" opacity="0.45" /><rect x="29" y="45" width="15" height="7" rx="3.5" fill="#0D1311" opacity="0.4" /><rect x="56" y="45" width="15" height="7" rx="3.5" fill="#0D1311" opacity="0.4" /><path d="M45 44 L55 44 L60 80 Q50 87 40 80 Z" fill="#FFFFFF" opacity="0.18" /><rect x="37" y="92" width="26" height="6" rx="3" fill="#0D1311" opacity="0.5" /><rect x="33" y="108" width="34" height="4" rx="2" fill="#0D1311" opacity="0.25" /></g><rect x="2" y="30" width="12" height="9" rx="2.5" fill="#F2F0EA" /><rect x="16" y="30" width="12" height="9" rx="2.5" fill="#F2F0EA" /><rect x="30" y="30" width="12" height="9" rx="2.5" fill="#F2F0EA" /></svg>
-            <span>Tu moai · {piedras === 1 ? "1 piedra" : `${piedras} piedras`}</span>
-          </Link>
-        </div>
+        <ComidaHoy />
       )}
       {!accepted && !notice && <p style={{ marginTop: 12 }} className="row"><Link className="btn ghost" to="/comer">Armar un plato</Link><Link className="btn ghost" to="/coach">Hablar con el coach</Link></p>}
 

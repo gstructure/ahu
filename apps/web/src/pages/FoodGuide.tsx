@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, newKey, type NutCatalog, type Nut, type Sel } from "../api";
 import { Choice, ErrorBox, Loading } from "../ui";
+import { useDay } from "../hooks";
+import PlatoAnotado from "./PlatoAnotado";
 import { InstallInvite } from "../pwa/InstallUI";
 
 export interface GuideState { status: "not_started" | "in_progress" | "completed"; step: "elegir" | "aprende" | "guarda"; deferredAt: string | null; plate?: Plate | null }
@@ -25,16 +27,17 @@ export const useCustomPlates = () => useQuery({ queryKey: ["custom-plates"], que
 export default function FoodGuide({ onDirect }: { cat?: NutCatalog; guide?: GuideState; startParts?: boolean; onDirect: () => void; onFreeConstructor?: (sel: Sel) => void }) {
   const qc = useQueryClient();
   const [plate, setPlate] = useState<Extract<Plate, { kind: "parts" }> | null>(null);
-  const [done, setDone] = useState<null | { eaten: boolean }>(null);
+  const [done, setDone] = useState<null | { eaten: boolean; id: string }>(null);
   const keyRef = useRef(newKey());
   const titleRef = useRef<HTMLHeadingElement>(null);
   const view = useQuery({
     queryKey: ["parts-card", JSON.stringify(plate)], enabled: !!plate,
     queryFn: () => api<PartsView>("/nutrition/parts/compute", { method: "POST", body: { parts: plate!.parts, unknown: plate!.unknown } }),
   });
+  const dayNow = useDay();
   const save = useMutation({
-    mutationFn: async (w: "ate" | "will") => { await api("/plates/custom", { method: "POST", body: { parts: plate!.parts, unknown: plate!.unknown, name: plate!.name || undefined, ate: w === "ate" } }); return w; },
-    onSuccess: (w) => { setDone({ eaten: w === "ate" }); for (const k of ["plates", "custom-plates", "energy-today"]) qc.invalidateQueries({ queryKey: [k] }); },
+    mutationFn: async (w: "ate" | "will") => { const r = await api<{ id: string }>("/plates/custom", { method: "POST", body: { parts: plate!.parts, unknown: plate!.unknown, name: plate!.name || undefined, ate: w === "ate", moment: dayNow.data?.suggestedMoment } }); return { w, id: r.id }; },
+    onSuccess: ({ w, id }) => { setDone({ eaten: w === "ate", id }); for (const k of ["plates", "custom-plates", "energy-today", "day"]) qc.invalidateQueries({ queryKey: [k] }); },
   });
   const COLOR = { palma: "var(--elefante-suave)", puño: "var(--sol)", pulgar: "var(--lila)" } as const;
 
@@ -43,6 +46,7 @@ export default function FoodGuide({ onDirect }: { cat?: NutCatalog; guide?: Guid
       <main className="shell" data-testid="guide-done">
         <h1 tabIndex={-1} ref={titleRef}>{done.eaten ? "Plato registrado." : "Plato guardado."}</h1>
         <p>{done.eaten ? "Quedó anotado como comido." : "Cuando lo comas, márcalo en «Lo que has guardado»."}</p>
+        <PlatoAnotado entryId={done.id} onClose={onDirect} />
         <InstallInvite />
         <div className="stack"><Link className="btn primary" to="/">Ir a Hoy</Link><button className="btn ghost" onClick={onDirect}>Registrar otro plato</button></div>
       </main>
@@ -166,7 +170,7 @@ function PartsBuilder({ onDone, onBack }: { onDone: (p: Extract<Plate, { kind: "
 /** Platos armados por partes: se repiten en un toque. */
 export function CustomPlates() {
   const qc = useQueryClient(); const list = useCustomPlates();
-  const done = () => { qc.invalidateQueries({ queryKey: ["custom-plates"] }); qc.invalidateQueries({ queryKey: ["energy-today"] }); };
+  const done = () => { qc.invalidateQueries({ queryKey: ["custom-plates"] }); qc.invalidateQueries({ queryKey: ["energy-today"] }); qc.invalidateQueries({ queryKey: ["day"] }); };
   const eaten = useMutation({ mutationFn: (id: string) => api(`/plates/custom/${id}/eaten`, { method: "POST" }), onSuccess: done });
   const del = useMutation({ mutationFn: (id: string) => api(`/plates/custom/${id}`, { method: "DELETE" }), onSuccess: done });
   const again = useMutation({ mutationFn: (p: CustomPlate) => api("/plates/custom", { method: "POST", body: { name: p.name, parts: p.view.rows.map((r) => ({ id: r.id, qty: r.qty })), unknown: p.view.unknown, ate: true } }), onSuccess: done });

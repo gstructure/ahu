@@ -3,6 +3,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { api, newKey, type ComputeRes, type NutCatalog, type Sel } from "../api";
 import { reasonLabel } from "../components";
 import { ErrorBox } from "../ui";
+import { useDay } from "../hooks";
+import PlatoAnotado from "./PlatoAnotado";
 import { PlatoTres, dishLabel, dishName } from "./plato-ui";
 import { MitoLinea } from "./MitoLinea";
 
@@ -24,7 +26,8 @@ export default function Armar({ cat, onBack }: { cat: NutCatalog; onBack: () => 
   const [segundo, setSegundo] = useState<string | null>(null);
   const [bebida, setBebida] = useState<string | null>(null);
   const [open, setOpen] = useState<{ sopa: boolean; segundo: boolean; bebida: boolean }>({ sopa: false, segundo: false, bebida: false });
-  const [saved, setSaved] = useState<{ text: string } | null>(null);
+  const [saved, setSaved] = useState<{ text: string; id: string } | null>(null);
+  const dayNow = useDay();
   const keyRef = useRef(newKey());
 
   const sel: Sel | null = useMemo(() => {
@@ -49,11 +52,11 @@ export default function Armar({ cat, onBack }: { cat: NutCatalog; onBack: () => 
 
   const save = useMutation({
     mutationFn: async () => {
-      const r = await api<{ id: string }>("/plates", { method: "POST", body: { selection: sel }, idempotencyKey: keyRef.current });
+      const r = await api<{ id: string }>("/plates", { method: "POST", body: { selection: sel, moment: "almuerzo" }, idempotencyKey: keyRef.current });
       const e = await api<{ micro: { text: string } }>(`/plates/${r.id}/eaten`, { method: "POST" });
-      return e.micro.text;
+      return { text: e.micro.text, id: r.id };
     },
-    onSuccess: (text) => { setSaved({ text }); qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["energy-today"] }); },
+    onSuccess: (r) => { setSaved(r); qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["energy-today"] }); qc.invalidateQueries({ queryKey: ["day"] }); },
   });
 
   const otros = cat.dishes.filter((d) => !(SEGUNDOS as readonly string[]).includes(d.id));
@@ -78,7 +81,8 @@ export default function Armar({ cat, onBack }: { cat: NutCatalog; onBack: () => 
           </section>
         )}
         <p role="status" className="armar-nota">{saved.text}</p>
-        <div className="armar-pie"><button className="btn primary" onClick={onBack}>Listo</button></div>
+        <PlatoAnotado entryId={saved.id} onClose={onBack} />
+        
       </main>
     );
   }

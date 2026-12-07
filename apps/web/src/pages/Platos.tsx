@@ -10,7 +10,7 @@ export default function Platos() {
   const qc = useQueryClient();
   const cat = useQuery({ queryKey: ["nut-catalog"], queryFn: () => api<NutCatalog>("/nutrition/catalog") });
   const plates = useQuery({ queryKey: ["plates"], queryFn: () => api<SavedPlate[]>("/plates") });
-  const done = () => { qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["energy-today"] }); };
+  const done = () => { qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["energy-today"] }); qc.invalidateQueries({ queryKey: ["day"] }); };
   const eaten = useMutation({ mutationFn: (id: string) => api(`/plates/${id}/eaten`, { method: "POST" }), onSuccess: done });
   const del = useMutation({ mutationFn: (id: string) => api(`/plates/${id}`, { method: "DELETE" }), onSuccess: done });
   if (cat.isLoading || plates.isLoading) return <main className="shell"><Loading /></main>;

@@ -20,12 +20,12 @@ export default function Food() {
   const plates = useQuery({ queryKey: ["plates"], queryFn: () => api<SavedPlate[]>("/plates") });
   const ready = useQuery({ queryKey: ["dish-ready"], queryFn: () => api<{ ready: { id: string; dishId: string; name: string } | null }>("/nutrition/requests/ready") }).data?.ready ?? null;
 
-  const [sel, setSelRaw] = useState<Sel | null>(null);
+  const [sel, setSelRaw] = useState<Sel | null>(null); const [replaceId, setReplaceId] = useState<string | null>(null);
   const nav = useNavigate(); const path = useLocation().pathname; const armar = path === "/comer/armar"; const aprende = path === "/comer/aprende";
   const setArmar = (on: boolean) => nav(on ? "/comer/armar" : "/comer");
   // Registrar un plato vive en su propia ruta (sin barra inferior): elegir un plato la abre; volver la cierra.
   const setSel = (s: Sel | null) => { setSelRaw(s); if (s && path === "/comer") nav("/comer/plato"); };
-  const back = () => { setSelRaw(null); nav("/comer"); };
+  const back = () => { setSelRaw(null); setReplaceId(null); nav("/comer"); };
   useEffect(() => { if (!sel && path === "/comer/plato") nav("/comer", { replace: true }); }, [sel, path, nav]);
   const [guideOpen, setGuideOpen] = useState(false); // «No está mi plato»: armar por partes
 
@@ -43,7 +43,7 @@ export default function Food() {
   }, [params, plates.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const eaten = useMutation({
     mutationFn: (id: string) => api<{ micro: { key: string; text: string } }>(`/plates/${id}/eaten`, { method: "POST" }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["energy-today"] }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["energy-today"] }); qc.invalidateQueries({ queryKey: ["day"] }); },
   });
   const del = useMutation({ mutationFn: (id: string) => api(`/plates/${id}`, { method: "DELETE" }), onSuccess: () => qc.invalidateQueries({ queryKey: ["plates"] }) });
 
@@ -69,7 +69,7 @@ export default function Food() {
   // ------------ inicio de Comer (v7) ------------
   if (!sel || !dish) {
     return (
-      <ComerHome cat={c} plates={plates.data ?? []} onPick={setSel} onArmar={() => setArmar(true)}
+      <ComerHome cat={c} plates={plates.data ?? []} onPick={setSel} onEdit={(x, id) => { setReplaceId(id); setSel(x); }} onArmar={() => setArmar(true)}
         onParts={() => setGuideOpen(true)}
         top={ready ? (
           <div className="card clay coach-card" data-testid="plato-listo"><p className="label">Tu coach</p>
@@ -85,7 +85,7 @@ export default function Food() {
   }
 
   return (
-    <PlatoRegistro cat={c} sel={sel} firstTime={(plates.data ?? []).length === 0} onSel={(x) => setSel(x)} onBack={back} onLearn={() => nav("/comer/aprende")} />
+    <PlatoRegistro cat={c} sel={sel} replaceId={replaceId} firstTime={(plates.data ?? []).length === 0} onSel={(x) => setSel(x)} onBack={back} onLearn={() => nav("/comer/aprende")} />
   );
 }
 
