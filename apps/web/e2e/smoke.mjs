@@ -656,7 +656,8 @@ for (const w of [360, 390]) {
   await page.getByTestId("saludo").waitFor();
   const PRI = ".main-card.hero"; // el héroe: con tarea tiene el botón rosa; sin tarea (hecho, descanso) no hay botón
   await page.locator(PRI).first().waitFor();
-  const y0 = (await page.locator(PRI).first().boundingBox()).y;
+  const topOf = async () => { for (let i = 0; i < 20; i++) { const b = await page.locator(PRI).first().boundingBox(); if (b) return b.y; await page.waitForTimeout(100); } throw new Error("el héroe no se estabilizó"); };
+  const y0 = await topOf();
   await page.waitForLoadState("networkidle"); await page.waitForTimeout(900); // da tiempo a que cargue la pregunta del día
   const b1 = await page.locator(PRI).first().boundingBox();
   const antes = await page.evaluate((sel) => { const p = document.querySelector(sel); const q = document.querySelector(".slot-pregunta, [data-testid=momento]"); return !q || !!(p.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING); }, PRI);
