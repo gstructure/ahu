@@ -45,6 +45,7 @@ export default function FirstWeek() {
         <div className="sheet">
           <p>Hoy es tu primer día de entreno. Empieza ahora y la guía de comida te espera el primer día libre.</p>
           <button type="button" className="btn primary big" data-testid="primer-entreno" disabled={start.isPending} onClick={() => start.mutate({}, { onSuccess: () => nav("/sesion", { replace: true }) })}>Empezar mi primer entreno</button>
+          <Link className="link-btn" data-testid="ver-tu-plan" style={{ alignSelf: "center", textDecoration: "underline", display: "inline-flex", alignItems: "center" }} to="/yo/plan">Ver cómo armamos tu plan</Link>
           <Link className="link-btn" style={{ alignSelf: "center", textDecoration: "none", display: "inline-flex", alignItems: "center" }} to="/" replace>Mejor después, ir a Hoy</Link>
         </div>
       ) : (
@@ -54,6 +55,7 @@ export default function FirstWeek() {
           <p>Ahora veamos un almuerzo que <b>sí comes</b>. Son 3 toques.</p>
         </div>
         <button type="button" className="btn primary big" onClick={() => nav("/comer", { replace: true })}>Ver mi comida</button>
+        <Link className="link-btn" data-testid="ver-tu-plan" style={{ alignSelf: "center", textDecoration: "underline", display: "inline-flex", alignItems: "center" }} to="/yo/plan">Ver cómo armamos tu plan</Link>
         <Link className="link-btn" style={{ alignSelf: "center", textDecoration: "none", display: "inline-flex", alignItems: "center" }} to="/" replace>Mejor después, ir a Hoy</Link>
       </div>
       )}

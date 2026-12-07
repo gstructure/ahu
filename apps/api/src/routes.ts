@@ -12,6 +12,7 @@ import { registerNutritionRoutes } from "./nutrition.ts";
 import { registerWeeklyRoutes } from "./weekly.ts";
 import { registerOfferRoutes } from "./offer.ts";
 import { registerGoalRoutes } from "./goal.ts";
+import { registerTuPlanRoutes } from "./tu-plan.ts";
 import { registerCohortRoutes } from "./cohort.ts";
 import { registerPrivacyRoutes } from "./privacy.ts";
 import { registerKnowledgeRoutes } from "./knowledge.ts";
@@ -184,6 +185,7 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
   registerWeeklyRoutes(app, { db, now, allowDemo: deps.allowDemo === true, reviewAnyDay: typeof deps.reviewAnyDay === "function" ? deps.reviewAnyDay : deps.reviewAnyDay === true, log });
   registerOfferRoutes(app, { db, now });
   registerGoalRoutes(app, { db, now });
+  registerTuPlanRoutes(app, { db, now });
   registerCohortRoutes(app, { db, now });
   registerCoachRoutes(app, { db, now, llm: deps.llm ?? null, allowDemo: deps.allowDemo === true, anyDay: typeof deps.reviewAnyDay === "function" ? deps.reviewAnyDay : deps.reviewAnyDay === true, log });
 

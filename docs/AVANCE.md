@@ -473,3 +473,11 @@ Qué probar en el coach y en una sesión:
 2. Debajo del nombre ves las partes como chips («✓ albacora», «✓ yuca») y la línea **Toca para quitar lo que no comiste**. Toca una: queda tachada y la tarjeta «Tu plato, medido con tu mano» se recalcula.
 3. Si quitas todas, los botones se apagan y dice **Elige al menos una parte**. Vuelve a tocar una para recuperarla.
 4. Con calorías o macros activados, la cifra baja y avisa que es un rango si quitaste algo de la ficha. Con protección activa (D10) los chips no aparecen.
+
+## v8 · Bloque 5 — Tu plan
+1. Abre la app → **Yo** → toca **Tu plan** (también está como enlace «Ver tu plan» al terminar el onboarding).
+2. Ves tus respuestas convertidas en un plan: **ENTRENO** («Elegiste 3 días y 30 minutos…»), **COMIDA**, **RITMO** (solo si cuentas calorías) y **TU PUNTO DIFÍCIL**.
+3. Toca la tarjeta de **ENTRENO**: te lleva a **Mi semana**. Toca la del **punto difícil**: abre la pregunta «¿Cuándo se te suele caer el plan?» para cambiarla.
+4. Con la comida en **Mano** no hay calorías en ninguna tarjeta; con protección activa tampoco hay kilos ni ritmo.
+
+**Capturas:** `docs/diseno/v8/resultado/b5/` junto a `13_Tu_plan.png`.

@@ -169,6 +169,7 @@ await shot("05b-acuerdo");
 await page.getByRole("button", { name: "Acepto y empiezo" }).click();
 await page.getByRole("heading", { name: "Tu semana está lista." }).waitFor();
 ok("tras aceptar nunca aparece «Nada cambia hasta que la aceptes»", (await page.getByText("Nada cambia hasta que la aceptes").count()) === 0);
+ok("v8 Tu semana está lista: enlace «Ver cómo armamos tu plan»", await page.getByTestId("ver-tu-plan").isVisible());
 await page.getByRole("link", { name: /Mejor después/ }).click();
 await page.getByTestId("hoy-sesion").waitFor();
 ok("Hoy: sin «Un minuto con tu coach», sin pregunta del día ni mitos (viven en Comer)", (await page.getByTestId("momento").count()) === 0 && (await page.getByTestId("momento-voz").count()) === 0);
@@ -306,7 +307,14 @@ ok("cierre: una descripción de lo que pasó, armada por el motor y sin elogios"
 await shot("08-cierre");
 await page.getByRole("link", { name: "Volver a Hoy" }).click();
 await page.getByRole("link", { name: "Yo", exact: true }).click();
-await page.getByRole("link", { name: "Mi semana", exact: true }).click(); await page.getByRole("heading", { name: "Mi semana", exact: true }).waitFor();
+await page.getByRole("link", { name: "Tu plan", exact: true }).click(); await page.getByTestId("tu-plan").waitFor(); await page.getByTestId("tuplan-dificil").waitFor(); await page.getByTestId("tuplan-entreno").waitFor();
+await shot("19-tu-plan");
+{ const t = await page.getByTestId("tu-plan").innerText();
+  ok("v8 Tu plan: cuatro tarjetas con su porqué (entreno, comida, ritmo y punto difícil)", ["ENTRENO", "COMIDA", "TU PUNTO DIFÍCIL"].every((x) => t.includes(x)) && /Elegiste \d días y \d+ minutos/.test(t));
+  ok("v8 Tu plan: sin cifras de energía cuando la comida se ve con la mano", !/\d kcal/.test(t) || (await page.getByTestId("tuplan-comida").innerText()).includes("kcal"));
+  await page.getByTestId("tuplan-dificil").getByRole("button").first().click(); await page.getByTestId("tuplan-opciones").waitFor();
+  ok("v8 Tu plan: la tarjeta del punto difícil abre la pregunta del onboarding", (await page.getByTestId("tuplan-opciones").getByRole("button").count()) === 5); }
+await page.getByTestId("tuplan-entreno").getByRole("button").first().click(); await page.getByRole("heading", { name: "Mi semana", exact: true }).waitFor();
 await page.getByText("Sesión A").first().waitFor();
 ok("historial muestra la sesión", true);
 // «Entreno en casa»: interruptor en Mi semana; la sesión siguiente sale en casa y se apaga sin perder nada.
@@ -685,7 +693,7 @@ for (const w of [360, 390]) {
 {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-  for (const [name, path, wait] of [["Hoy", "/", "saludo"], ["Comer", "/comer", null], ["Yo", "/yo", null], ["Mi semana", "/yo/semana", "mis-dias"], ["Sesión", "/sesion", null], ["Coach", "/coach", "coach"], ["Medidas y meta", "/yo/medidas", "medidas-meta"], ["Ajustes y datos", "/yo/ajustes", null], ["Privacidad", "/yo/privacidad", null], ["Mis platos", "/comer/platos", null]]) {
+  for (const [name, path, wait] of [["Hoy", "/", "saludo"], ["Comer", "/comer", null], ["Yo", "/yo", null], ["Mi semana", "/yo/semana", "mis-dias"], ["Tu plan", "/yo/plan", "tu-plan"], ["Sesión", "/sesion", null], ["Coach", "/coach", "coach"], ["Medidas y meta", "/yo/medidas", "medidas-meta"], ["Ajustes y datos", "/yo/ajustes", null], ["Privacidad", "/yo/privacidad", null], ["Mis platos", "/comer/platos", null]]) {
     await page.goto(BASE + path); await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     if (wait) await page.getByTestId(wait).waitFor(); else await page.waitForLoadState("networkidle");
     await page.waitForTimeout(400);
@@ -761,7 +769,7 @@ if (reviewMode) {
 await page.getByRole("link", { name: "Yo", exact: true }).click();
 await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
 ok("Progreso: «Tu base» con piedras por decisión y mito resuelto, sin puntos ni rachas", await page.getByTestId("tu-base").isVisible() && /\d+ de 8/.test(await page.getByTestId("stones").innerText()) && !/días seguidos|racha de|\d+ puntos/i.test(await page.getByTestId("tu-base").innerText()));
-ok("Yo: ocho piedras reales que explican cómo se ganaron, dos datos y dos entradas (Mis platos vive en Comer)", (await page.getByTestId("tu-base").locator(".stone-list button").count()) === 8 && await page.getByRole("link", { name: "Mi semana", exact: true }).isVisible() && await page.getByRole("link", { name: "Medidas y meta" }).isVisible() && await page.getByRole("link", { name: "Ajustes y datos" }).isVisible() && (await page.getByRole("link", { name: "Mis platos guardados" }).count()) === 0 && (await page.getByRole("link", { name: "Privacidad y datos" }).count()) === 0);
+ok("Yo: ocho piedras reales que explican cómo se ganaron, dos datos y dos entradas (Mis platos vive en Comer)", (await page.getByTestId("tu-base").locator(".stone-list button").count()) === 8 && await page.getByRole("link", { name: "Tu plan", exact: true }).isVisible() && await page.getByRole("link", { name: "Medidas y meta" }).isVisible() && await page.getByRole("link", { name: "Ajustes y datos" }).isVisible() && (await page.getByRole("link", { name: "Mis platos guardados" }).count()) === 0 && (await page.getByRole("link", { name: "Privacidad y datos" }).count()) === 0);
 await shot("22-yo");
 await regresion("Yo", "4_Yo.png", 0.2);
 await sinDesplazar("Yo: el moai, la piedra y los tres accesos", [".yo-accesos"]);
@@ -772,7 +780,7 @@ await page.getByRole("link", { name: "Ajustes y datos" }).click(); await page.ge
 ok("Ajustes y datos: Privacidad, Acerca de, Instalar, Reportar y «Salir» a la vista", await page.getByRole("link", { name: "Privacidad y datos" }).isVisible() && await page.getByRole("link", { name: "Acerca de Ahú" }).isVisible() && await page.getByRole("button", { name: "Reportar un problema" }).isVisible() && await page.getByRole("button", { name: "Salir" }).isVisible());
 await shot("23-ajustes");
 await page.getByRole("link", { name: "‹ Yo" }).click(); await page.getByRole("heading", { name: "Tu moai", exact: true }).waitFor();
-await page.getByRole("link", { name: "Mi semana", exact: true }).click(); await page.getByRole("heading", { name: "Mi semana", exact: true }).waitFor();
+await page.getByRole("link", { name: "Tu plan", exact: true }).click(); await page.getByTestId("tu-plan").waitFor(); await page.getByTestId("tuplan-entreno").getByRole("button").first().click(); await page.getByRole("heading", { name: "Mi semana", exact: true }).waitFor();
 ok("Mi semana: días, entreno en casa y sus dos datos; las medidas viven en «Medidas y meta»", await page.getByTestId("dos-datos").isVisible() && (await page.locator("#baseline-w").count()) === 0 && (await page.getByRole("button", { name: "Ver estimación" }).count()) === 0);
 ok("Perfil: un solo rosa o ninguno (las acciones son secundarias)", (await pinkCount()) <= 1);
 ok("navegación: los enlaces caben en 390 px (con Yo)", await page.evaluate(() => [...document.querySelectorAll("nav a")].every((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })));
