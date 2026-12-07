@@ -951,7 +951,7 @@ if (ADMIN_KEY) {
   ok("panel: encuesta de precio agregada (medianas en USD, sin texto libre)", await page.getByTestId("price-survey-admin").isVisible() && /USD 7,00/.test(await page.getByTestId("price-survey-admin").innerText()));
   ok("panel: métricas con numerador «de» denominador y aviso de que no miden eficacia", /Entraron\s*\d+ de \d+/.test(txt) && /no miden eficacia clínica/.test(txt));
   const fichasTxt = await page.getByTestId("admin-fichas").innerText();
-  ok("panel: fichas de ejercicio con dibujos y aprobación", fichasTxt.includes("3 de 26 aprobadas") && await page.getByTestId("ficha-AHU-E01").getByRole("button", { name: "Quitar aprobación", includeHidden: true }).count() === 1, fichasTxt.slice(0, 80).replace(/\n/g, " "));
+  ok("panel: fichas de ejercicio con dibujos y aprobación", fichasTxt.includes("12 de 27 aprobadas") && await page.getByTestId("ficha-AHU-E01").getByRole("button", { name: "Quitar aprobación", includeHidden: true }).count() === 1, fichasTxt.slice(0, 80).replace(/\n/g, " "));
   ok("panel: el reporte llega sin texto libre", /Me sentí incómodo\/a con algo · Coach/.test(txt));
   await page.getByRole("button", { name: "Cerrar", exact: true }).first().click();
   await page.getByText("Reporte cerrado.").waitFor();
