@@ -566,3 +566,10 @@
 - **Un selector de momento** (Desayuno, Almuerzo, Merienda, Piqueo) arriba de «Armar mi comida». Se preselecciona por la hora de Guayaquil (antes de las 11, de 11 a 16, de 16 a 22, después) y se cambia con un toque.
 - **Almuerzo** conserva sopa, segundo y bebida tal como estaba. **Desayuno** = principal, bebida, algo más; **Merienda** = principal, acompañado de, bebida; **Piqueo** = qué fue, bebida. Se arman con las partes del catálogo (`components.ts`) y se guardan como plato armado con su momento.
 - **Lo que todavía no tenemos** (tigrillo, colada, café con leche, té, jugo, sánduche, galletas, fruta) aparece como opción pero se guarda sin cifras y la pantalla dice cuál no se suma; **nunca cuenta como 0 kcal**. Quedan como faltantes para que R-01 los agregue (no se inventaron cifras). Arroz con huevo, arroz con pollo y empanada sí tienen datos y suman.
+
+## v8.1 · Bloque 1 — Remo seguro en casa
+- **AHU-E19 (remo bajo una mesa) se retira** por indicación del Revisor externo R-01 (riesgo de vuelco). La migración `0024` lo cambia por AHU-E28 en planes, sesiones, series, cargas y cambios aceptados; ningún plan nuevo lo contiene.
+- **E28 «Remo a una mano con mochila»** es el remo por defecto en casa. **E27 «Remo con toalla en la puerta»** solo entra si la persona marcó «Tengo una puerta firme» (equipo `firm_door`, casilla opcional en el onboarding, junto al lugar de entreno); no se ofrece en A0.
+- **Fondos (E15):** la ficha dice «Baja hasta que tus codos formen un ángulo recto; no más», y una molestia de hombro en sesión cambia los fondos que faltan por el press cerrado (E23). **Peso muerto rumano (E20):** «detén la bajada cuando tu cadera deje de ir hacia atrás, antes de que la espalda se redondee».
+- **Fichas aprobadas por R-01 (2026-12-06):** E14, E16, E17, E18, E21, E22, E24, E25, E26 (`R01_APPROVED_SHEETS`); se suman a las que se aprueben en /admin. E27 y E28 siguen sin aprobar hasta la revisión visual de sus dibujos.
+

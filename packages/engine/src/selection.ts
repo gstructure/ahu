@@ -65,11 +65,11 @@ const SLOTS: Record<Place3, Record<SessionLetter, Day>> = {
   },
   home_dumbbells: {
     A: { core: [["AHU-E01", "AHU-E12"], ["AHU-E04", "AHU-E05"], ["AHU-E07"]], extras: [["AHU-E09"], ["AHU-E10"]], accessories: [["AHU-E16", "AHU-E23"], ["AHU-E24", "AHU-E21"]] },
-    B: { core: [["AHU-E20", "AHU-E18"], ["AHU-E08", "AHU-E05"], ["AHU-E19", "AHU-E07"]], extras: [["AHU-E09"], ["AHU-E10"]], accessories: [["AHU-E17", "AHU-E12"], ["AHU-E16", "AHU-E25"]] },
+    B: { core: [["AHU-E20", "AHU-E18"], ["AHU-E08", "AHU-E05"], ["AHU-E07", "AHU-E28"]], extras: [["AHU-E09"], ["AHU-E10"]], accessories: [["AHU-E17", "AHU-E12"], ["AHU-E16", "AHU-E25"]] },
   },
   home_none: {
-    A: { core: [["AHU-E17", "AHU-E12"], ["AHU-E16"], ["AHU-E19", "AHU-E26"]], extras: [["AHU-E09"], ["AHU-E18"]], accessories: [["AHU-E21"], ["AHU-E25"]] },
-    B: { core: [["AHU-E18"], ["AHU-E16"], ["AHU-E19", "AHU-E26"]], extras: [["AHU-E09"], ["AHU-E21"]], accessories: [["AHU-E17", "AHU-E12"], ["AHU-E25"]] },
+    A: { core: [["AHU-E17", "AHU-E12"], ["AHU-E16"], ["AHU-E27", "AHU-E28", "AHU-E26"]], extras: [["AHU-E09"], ["AHU-E18"]], accessories: [["AHU-E21"], ["AHU-E25"]] },
+    B: { core: [["AHU-E18"], ["AHU-E16"], ["AHU-E27", "AHU-E28", "AHU-E26"]], extras: [["AHU-E09"], ["AHU-E21"]], accessories: [["AHU-E17", "AHU-E12"], ["AHU-E25"]] },
   },
 };
 
@@ -85,7 +85,7 @@ const SLOTS_I1: Partial<Record<Place3, Record<SessionLetter, Day>>> = {
   },
   home_dumbbells: {
     A: { core: [["AHU-E01", "AHU-E12"], ["AHU-E20"], ["AHU-E08", "AHU-E22"]], extras: [["AHU-E24"], ["AHU-E22", "AHU-E24"], ["AHU-E09"]], accessories: [["AHU-E25"]] },
-    B: { core: [["AHU-E04", "AHU-E05"], ["AHU-E19", "AHU-E07"], ["AHU-E07"]], extras: [["AHU-E23"], ["AHU-E10"], ["AHU-E25"]], accessories: [["AHU-E16"]] },
+    B: { core: [["AHU-E04", "AHU-E05"], ["AHU-E07", "AHU-E28"], ["AHU-E07"]], extras: [["AHU-E23"], ["AHU-E10"], ["AHU-E25"]], accessories: [["AHU-E16"]] },
   },
 };
 
@@ -97,12 +97,12 @@ const SLOTS_UL: Partial<Record<Place3, Record<SessionLetter, Day>>> = {
   },
   home_dumbbells: {
     A: { core: [["AHU-E01", "AHU-E12"], ["AHU-E20", "AHU-E18"], ["AHU-E24", "AHU-E21"]], extras: [["AHU-E09"], ["AHU-E25"]], accessories: [["AHU-E17"]] },
-    B: { core: [["AHU-E04", "AHU-E05"], ["AHU-E19", "AHU-E07"], ["AHU-E08", "AHU-E22"]], extras: [["AHU-E07", "AHU-E10"], ["AHU-E23"]], accessories: [["AHU-E16"]] },
+    B: { core: [["AHU-E04", "AHU-E05"], ["AHU-E07", "AHU-E28"], ["AHU-E08", "AHU-E22"]], extras: [["AHU-E07", "AHU-E10"], ["AHU-E23"]], accessories: [["AHU-E16"]] },
   },
 };
 
 /** «Fondos, dominadas, remo bajo mesa y peso muerto quedan fuera de A0 y del retorno hasta su revisión» (PRODUCTO.md, principio 8). */
-const RISKY_FOR_A0 = new Set(["AHU-E02", "AHU-E14", "AHU-E15", "AHU-E19", "AHU-E20"]);
+const RISKY_FOR_A0 = new Set(["AHU-E02", "AHU-E14", "AHU-E15", "AHU-E20", "AHU-E27"]);
 /** Sin asistencia o con el propio peso suspendido: solo si la persona dice que ya lo hace (y desde A1). */
 const NEEDS_CONFIRMATION: Record<string, string> = { "AHU-E14": "AHU-E14", "AHU-E15": "AHU-E15" };
 const UNASSISTED_FALLBACK: Record<string, string> = { "AHU-E13": "AHU-E14" };

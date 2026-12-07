@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { onboardingComplete, safetyAnswered } from "@ahu/engine";
+import { equipmentFor, onboardingComplete, safetyAnswered } from "@ahu/engine";
 import type { Assessment, PriorFailureReason } from "@ahu/shared";
 import { api, newKey, trackEvent, type Plan } from "../api";
 import { Logotipo } from "../brand";
@@ -166,7 +166,12 @@ export default function Onboarding() {
           <Choice type="radio" name="place" checked={v.place === "home_dumbbells"} onChange={() => set({ place: "home_dumbbells" })}>Casa con pesas</Choice>
           <Choice type="radio" name="place" checked={v.place === "home_none"} onChange={() => set({ place: "home_none" })}>Casa sin equipo</Choice>
         </fieldset>
-        <Btn disabled={!v.experienceLevel || !v.place} onClick={() => next({ experienceLevel: v.experienceLevel!, place: v.place! }, "semana")}>Seguir</Btn>
+        {v.place && v.place !== "gym" && (
+          <Choice type="checkbox" name="firm_door" checked={!!v.equipment?.includes("firm_door")} onChange={(on) => set({ equipment: [...equipmentFor(v.place!).filter((x) => x !== "firm_door"), ...(on ? ["firm_door" as const] : [])] })}>
+            Tengo una puerta firme de marco fijo (opcional; sirve para un ejercicio de espalda)
+          </Choice>
+        )}
+        <Btn disabled={!v.experienceLevel || !v.place} onClick={() => next({ experienceLevel: v.experienceLevel!, place: v.place!, ...(v.place !== "gym" && v.equipment?.includes("firm_door") ? { equipment: [...equipmentFor(v.place!), "firm_door" as const] } : {}) }, "semana")}>Seguir</Btn>
         {save.isError && <ErrorBox error={save.error} />}
       </main>
     );

@@ -452,3 +452,11 @@ Pendiente del fundador tras esto: redesplegar el relevo del coach, la voz de los
 5. **Almuerzo** sigue igual: sopa + segundo + bebida.
 
 **Capturas:** `docs/diseno/v8/resultado/b3/` junto a `3_Armar_mi_comida.png`.
+
+## v8.1 · Bloque 1 — Remo seguro en casa
+Se retiró el remo bajo una mesa (riesgo de vuelco) y entraron dos remos seguros. Qué probar:
+1. Abre la app → **Yo** → cierra sesión y crea un perfil nuevo; en «¿Dónde entrenas?» elige **Casa sin equipo**. Aparece la casilla opcional **«Tengo una puerta firme…»**.
+2. Sin marcarla, el plan trae **Remo a una mano con mochila**; marcándola, puede traer también **Remo con toalla en la puerta**. Nunca el remo bajo mesa.
+3. En una sesión con fondos (gimnasio), toca **Algo me duele → Hombro**: el ejercicio cambia por el press cerrado.
+4. Las fichas de fondos y peso muerto rumano muestran las frases de seguridad de R-01. Los dibujos de los remos nuevos quedan pendientes de revisión visual del Revisor externo R-01 (no se muestran hasta aprobarlos).
+Los planes ya guardados con el remo viejo se migran solos a la versión con mochila.

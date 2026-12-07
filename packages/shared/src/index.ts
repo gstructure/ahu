@@ -12,7 +12,7 @@ export type Place = z.infer<typeof Place>;
 export const Equipment = z.enum([
   "dumbbells", "adjustable_bench", "stable_support", "firm_chair", "cable_pulley",
   "leg_press", "trap_bar", "seat_with_back", "calf_step", "floor_space",
-  "pullup_bar", "dip_bars", "assisted_pullup",
+  "pullup_bar", "dip_bars", "assisted_pullup", "firm_door",
 ]);
 export type Equipment = z.infer<typeof Equipment>;
 

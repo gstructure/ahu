@@ -106,7 +106,7 @@ const MUSCLES: Record<string, Muscle[]> = {
   "AHU-E01": ["piernas y glúteo"], "AHU-E02": ["piernas y glúteo"], "AHU-E03": ["piernas y glúteo"], "AHU-E04": ["pecho"], "AHU-E05": ["pecho"], "AHU-E06": ["espalda"],
   "AHU-E07": ["espalda"], "AHU-E08": ["hombros"], "AHU-E09": ["piernas y glúteo"], "AHU-E10": ["brazos"], "AHU-E11": ["brazos"], "AHU-E12": ["piernas y glúteo"],
   "AHU-E13": ["espalda"], "AHU-E14": ["espalda"], "AHU-E15": ["pecho"], "AHU-E16": ["pecho"], "AHU-E17": ["piernas y glúteo"], "AHU-E18": ["piernas y glúteo"],
-  "AHU-E19": ["espalda"], "AHU-E20": ["piernas y glúteo"], "AHU-E21": ["piernas y glúteo"], "AHU-E22": ["hombros"], "AHU-E23": ["pecho", "brazos"], "AHU-E24": ["piernas y glúteo"],
+  "AHU-E27": ["espalda"], "AHU-E28": ["espalda"], "AHU-E20": ["piernas y glúteo"], "AHU-E21": ["piernas y glúteo"], "AHU-E22": ["hombros"], "AHU-E23": ["pecho", "brazos"], "AHU-E24": ["piernas y glúteo"],
   "AHU-E25": ["abdomen"], "AHU-E26": ["espalda"],
 };
 const BY_PATTERN: Record<string, Muscle[]> = { knee: ["piernas y glúteo"], hip: ["piernas y glúteo"], calf: ["piernas y glúteo"], push: ["pecho"], pull: ["espalda"], shoulder: ["hombros"], arms: ["brazos"], core: ["abdomen"] };

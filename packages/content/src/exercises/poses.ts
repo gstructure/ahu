@@ -96,9 +96,9 @@ const rowOneArm: PosePair = {
   start: { head: [24, 30], neck: [32, 34], hip: [62, 38], arm: [[32, 46], [32, 58]], leg: [[64, 56], [64, 70]], props: [{ k: "block", at: [26, 62], w: 46, h: 4 }, dbAt([32, 58])] },
   end: { head: [24, 30], neck: [32, 34], hip: [62, 38], arm: [[50, 38], [40, 46]], leg: [[64, 56], [64, 70]], props: [{ k: "block", at: [26, 62], w: 46, h: 4 }, dbAt([40, 46])] },
 };
-const rowInverted: PosePair = {
-  start: { head: [22, 58], neck: [30, 58], hip: [60, 62], arm: [[30, 48], [30, 40]], leg: [[78, 66], [92, 70]], props: [{ k: "block", at: [20, 36], w: 50, h: 4 }, { k: "line", from: [24, 40], to: [24, 72] }, { k: "line", from: [66, 40], to: [66, 72] }] },
-  end: { head: [22, 50], neck: [30, 50], hip: [60, 56], arm: [[40, 46], [30, 40]], leg: [[78, 62], [92, 70]], props: [{ k: "block", at: [20, 36], w: 50, h: 4 }, { k: "line", from: [24, 40], to: [24, 72] }, { k: "line", from: [66, 40], to: [66, 72] }] },
+const rowTowelDoor: PosePair = {
+  start: { head: [52, 20], neck: [52, 28], hip: [56, 50], arm: [[44, 34], [34, 34]], leg: [[58, 62], [60, 72]], props: [{ k: "block", at: [22, 6], w: 4, h: 66 }, { k: "line", from: [26, 22], to: [34, 34] }, { k: "line", from: [26, 22], to: [34, 30] }] },
+  end: { head: [46, 20], neck: [47, 28], hip: [56, 50], arm: [[48, 38], [40, 34]], leg: [[58, 62], [60, 72]], props: [{ k: "block", at: [22, 6], w: 4, h: 66 }, { k: "line", from: [26, 22], to: [40, 34] }, { k: "line", from: [26, 22], to: [40, 30] }] },
 };
 const curl: PosePair = {
   start: { ...SEATED, arm: [[42, 46], [46, 58]], leg: SEATED_LEG, props: [...SEAT, dbAt([46, 58])] },
@@ -125,6 +125,6 @@ export const POSES: Record<string, PosePair> = {
   "AHU-E01": squatGoblet, "AHU-E02": hingeBar, "AHU-E03": legPress, "AHU-E04": inclinePress, "AHU-E05": floorPress, "AHU-E06": pulldown,
   "AHU-E07": rowOneArm, "AHU-E08": shoulderPress, "AHU-E09": calfRaise, "AHU-E10": curl, "AHU-E11": pushdown, "AHU-E12": sitStand,
   "AHU-E13": pulldown, "AHU-E14": pullup, "AHU-E15": dips, "AHU-E16": inclinePushup, "AHU-E17": squatBody, "AHU-E18": bridge,
-  "AHU-E19": rowInverted, "AHU-E20": hingeDb, "AHU-E21": lungePose(false), "AHU-E22": lateralRaise, "AHU-E23": closePress,
+  "AHU-E27": rowTowelDoor, "AHU-E28": rowOneArm, "AHU-E20": hingeDb, "AHU-E21": lungePose(false), "AHU-E22": lateralRaise, "AHU-E23": closePress,
   "AHU-E24": lungePose(true), "AHU-E25": deadBug, "AHU-E26": tRaise,
 };

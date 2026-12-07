@@ -64,7 +64,7 @@ describe("selección (Doc 04 §6–7)", () => {
   it("v2: casa sin equipo recibe un plan de peso corporal (sin mancuernas ni máquinas)", () => {
     const r = selectPlan(base({ place: "home_none", equipment: ["stable_support", "firm_chair", "floor_space"] }), { allowDemo: true });
     expect(r.status).toBe("proposed");
-    for (const l of ["A", "B"] as const) for (const id of ids(r, l)) expect(["AHU-E09", "AHU-E12", "AHU-E16", "AHU-E17", "AHU-E18", "AHU-E21", "AHU-E25", "AHU-E26"]).toContain(id);
+    for (const l of ["A", "B"] as const) for (const id of ids(r, l)) expect(["AHU-E09", "AHU-E12", "AHU-E16", "AHU-E17", "AHU-E18", "AHU-E21", "AHU-E25", "AHU-E26", "AHU-E28"]).toContain(id);
   });
   it("v2: sin ningún equipo ni apoyo estable, un núcleo que no se puede armar no inventa rutina", () => {
     const r = selectPlan(base({ place: "home_none", equipment: [] }), { allowDemo: true });
@@ -129,7 +129,7 @@ describe("motor personalizado v2 (bloque 3)", () => {
   });
   it("I1 en gimnasio no usa ejercicios de peso corporal como relleno", () => {
     const r = plan(gym({ experienceLevel: "active_6m_plus", minutes: 60 }));
-    for (const i of [...ids(r, "A"), ...ids(r, "B")]) expect(["AHU-E16", "AHU-E17", "AHU-E18", "AHU-E19", "AHU-E21", "AHU-E26"]).not.toContain(i);
+    for (const i of [...ids(r, "A"), ...ids(r, "B")]) expect(["AHU-E16", "AHU-E17", "AHU-E18", "AHU-E27", "AHU-E28", "AHU-E21", "AHU-E26"]).not.toContain(i);
   });
   it("dominadas y fondos sin asistencia: solo si la persona dice que ya los hace (también en A1)", () => {
     const sin = plan(gym({ experienceLevel: "active_6m_plus", minutes: 60 }));
@@ -146,7 +146,7 @@ describe("motor personalizado v2 (bloque 3)", () => {
     for (const lvl of ["never", "returning"] as const) {
       for (const a of [gym({ experienceLevel: lvl, minutes: 60, knownMovements: ["AHU-E14", "AHU-E15", "AHU-E02"] }), base({ experienceLevel: lvl, minutes: 60 }), base({ place: "home_none", experienceLevel: lvl, equipment: ["stable_support", "firm_chair", "floor_space"] })]) {
         const r = plan(a); const all = [...ids(r, "A"), ...ids(r, "B")];
-        for (const bad of ["AHU-E02", "AHU-E14", "AHU-E15", "AHU-E19", "AHU-E20"]) expect(all, `${lvl} ${bad}`).not.toContain(bad);
+        for (const bad of ["AHU-E02", "AHU-E14", "AHU-E15", "AHU-E20", "AHU-E27"]) expect(all, `${lvl} ${bad}`).not.toContain(bad);
       }
     }
   });
@@ -248,6 +248,26 @@ describe("v6 · Sesión que aguanta la vida real", () => {
   });
   it("las dominadas y los fondos sin asistencia no aparecen como cambio si la persona no dijo que ya los hace", () => {
     const a = base({ place: "gym", equipment: gymEq as never, experienceLevel: "active_lt6m" });
-    for (const id of ["AHU-E06", "AHU-E07", "AHU-E13"]) for (const o of swapOptions(a, id, [id])) expect(["AHU-E14", "AHU-E19"]).not.toContain(o.id);
+    for (const id of ["AHU-E06", "AHU-E07", "AHU-E13"]) for (const o of swapOptions(a, id, [id])) expect(["AHU-E14", "AHU-E27"]).not.toContain(o.id);
+  });
+});
+
+describe("v8.1 · remo seguro en casa", () => {
+  const eqFor = { gym: GYM_EQUIPMENT, home_dumbbells: HOME_DUMBBELLS_EQUIPMENT, home_none: HOME_NONE_EQUIPMENT } as const;
+  const run = (a: Assessment) => selectPlan(a, { allowDemo: true });
+  it("ningún plan contiene el remo bajo la mesa (E19), en ningún lugar ni nivel", () => {
+    for (const place of ["gym", "home_dumbbells", "home_none"] as const) for (const lvl of ["never", "returning", "active_lt6m", "active_6m_plus"] as const) {
+      const r = run(base({ place, equipment: [...eqFor[place]] as Assessment["equipment"], experienceLevel: lvl, minutes: 60 }));
+      for (const i of [...ids(r, "A"), ...ids(r, "B")]) expect(i, `${place} ${lvl}`).not.toBe("AHU-E19");
+    }
+  });
+  it("en casa sin equipo el motor elige el remo con mochila (E28) y el de la toalla (E27) solo si hay una puerta firme", () => {
+    const eq = [...HOME_NONE_EQUIPMENT] as Assessment["equipment"];
+    const o = { place: "home_none" as const, experienceLevel: "active_lt6m" as const, minutes: 60 as const };
+    const sin = run(base({ ...o, equipment: eq }));
+    const all = [...ids(sin, "A"), ...ids(sin, "B")];
+    expect(all).toContain("AHU-E28"); expect(all).not.toContain("AHU-E27");
+    const con = run(base({ ...o, equipment: [...eq, "firm_door"] as Assessment["equipment"] }));
+    expect([...ids(con, "A"), ...ids(con, "B")]).toContain("AHU-E27");
   });
 });
