@@ -29,7 +29,7 @@ export default function Perfil() {
       <TuBase actions={actions} />
       <nav className="yo-accesos" aria-label="Más de ti" style={protectedMode ? { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" } : undefined}>
         {!protectedMode && <Link className="acceso" to="/yo/medidas"><svg width="26" height="26" viewBox="0 0 24 24" stroke="#FFB547" {...ic}><path d="M3 17l6-6 4 4 8-8M15 7h6v6" /></svg><span>Medidas y meta</span></Link>}
-        <Link className="acceso" to="/yo/semana"><svg width="26" height="26" viewBox="0 0 24 24" stroke="#7CC6A0" {...ic}><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg><span>Mi semana</span>{reviewOpen && <i className="acceso-punto" aria-hidden="true" data-testid="punto-semana" />}</Link>
+        <Link className="acceso" to="/yo/plan"><svg width="26" height="26" viewBox="0 0 24 24" stroke="#7CC6A0" {...ic}><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg><span>Tu plan</span>{reviewOpen && <i className="acceso-punto" aria-hidden="true" data-testid="punto-semana" />}</Link>
         <Link className="acceso" to="/yo/ajustes"><svg width="26" height="26" viewBox="0 0 24 24" stroke="#8FA7FF" {...ic}><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" /></svg><span>Ajustes y datos</span></Link>
       </nav>
       <OfferCard />

@@ -587,3 +587,12 @@
 - **Bajo protección (D10) no se ofrece ni se aplica:** quitar comida puede volverse una forma de recortar; el servidor ignora `omit` y no envía las partes. El diseño cede ante la regla.
 - **Armar mi comida / por partes:** ahí cada grupo ya tiene «Nada» o «Sin …» y lo elegido es lo que se comió, así que no hay nada que tachar. «Arroz con menestra sin carne» se guarda quitando la carne del plato del catálogo.
 - **Curtido:** la captura muestra «curtido» entre las partes del encebollado; el catálogo no lo trae como renglón propio y no se inventa. Aparecen las partes que sí existen en los datos revisados.
+
+
+## v8 · Bloque 5 — Tu plan
+- **Una pantalla, `GET /plan/why`:** `/yo/plan` junta en cuatro tarjetas lo que ya decidió el motor (ENTRENO, COMIDA, RITMO cuando hay conteo y TU PUNTO DIFÍCIL). Cada una dice «por qué» con las respuestas de la persona; no inventa nada nuevo ni calcula en el cliente.
+- **Mano no muestra energía:** si la comida se ve con la mano, la tarjeta de comida muestra la referencia de la mano (palma, puño y pulgar) y ninguna cifra de kcal.
+- **Protección (D10):** sin kcal, sin kg y sin bloque de ritmo. La regla de seguridad gana al diseño.
+- **Título del ritmo:** usa la etiqueta de la meta y el texto del motor, no «Bajar unos 0,5 kg por semana» de la captura, para no prometer una cifra que el motor no fijó.
+- **Punto difícil:** los textos de cada respuesta son copia de producto pendiente de la revisión de voz del fundador. La tarjeta abre la pregunta del onboarding para cambiarla.
+- **Acceso:** Yo › «Tu plan», y el enlace «Ver tu plan» en «Tu semana está lista». Mi semana se alcanza desde la tarjeta ENTRENO.

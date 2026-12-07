@@ -121,6 +121,22 @@ export async function ensureLossGoal(db: Db, uid: string, now: Date): Promise<{ 
   return { ok: true };
 }
 
+/** La frase de la meta elegida: «Bajar grasa» la arma el motor con el plan vigente; las otras dos son fijas. */
+export async function goalChoiceView(db: Db, uid: string, now: () => Date) {
+  const gate = await bodyGate(db, uid);
+  if (!gate.allowed) return { available: false as const };
+  const c = await loadContext(db, uid);
+  if (c.ageYears !== null && c.ageYears < GOAL.minAge) return { available: false as const };
+  const kind = await goalChoiceOf(db, uid);
+  let text: string | null = kind === "mantener" ? GOAL_CHOICE_COPY.mantener : kind === "fuerza" ? GOAL_CHOICE_COPY.fuerza : null;
+  if (kind === "baja") {
+    const g = await activeGoal(db, uid);
+    if (g) text = lossLine(g.plan as BasePlan, gate.numbersVisible);
+    else { const r = await ensureLossGoal(db, uid, now()); const g2 = r.ok ? await activeGoal(db, uid) : null; text = g2 ? lossLine(g2.plan as BasePlan, gate.numbersVisible) : r.ok ? GOAL_CHOICE_COPY.bajaNeeds : r.reason === "need_weight" || r.reason === "need_height" ? GOAL_CHOICE_COPY.bajaNeeds : GOAL_CHOICE_COPY.bajaBlocked; }
+  }
+  return { available: true as const, kind, text, numbersVisible: gate.numbersVisible };
+}
+
 export function registerGoalRoutes(app: FastifyInstance, deps: { db: Db; now: () => Date }) {
   const { db, now } = deps; const today = () => localDay(now());
   const decide = async (uid: string, b: z.infer<typeof Req>): Promise<{ d: GoalDecision; bfSource: "user" | "navy" | null; startKg: number | null }> => {
@@ -144,22 +160,7 @@ export function registerGoalRoutes(app: FastifyInstance, deps: { db: Db; now: ()
     return { available: true, numbersVisible: gate.numbersVisible, needs: [], goal: present(await viewOf(db, g, today(), c), gate.numbersVisible) };
   });
 
-  /** La frase de la meta elegida: «Bajar grasa» la arma el motor con el plan vigente; las otras dos son fijas. */
-  const choiceView = async (uid: string) => {
-    const gate = await bodyGate(db, uid);
-    if (!gate.allowed) return { available: false as const };
-    const c = await loadContext(db, uid);
-    if (c.ageYears !== null && c.ageYears < GOAL.minAge) return { available: false as const };
-    const kind = await goalChoiceOf(db, uid);
-    let text: string | null = kind === "mantener" ? GOAL_CHOICE_COPY.mantener : kind === "fuerza" ? GOAL_CHOICE_COPY.fuerza : null;
-    if (kind === "baja") {
-      const g = await activeGoal(db, uid);
-      if (g) text = lossLine(g.plan as BasePlan, gate.numbersVisible);
-      else { const r = await ensureLossGoal(db, uid, now()); const g2 = r.ok ? await activeGoal(db, uid) : null; text = g2 ? lossLine(g2.plan as BasePlan, gate.numbersVisible) : r.ok ? GOAL_CHOICE_COPY.bajaNeeds : r.reason === "need_weight" || r.reason === "need_height" ? GOAL_CHOICE_COPY.bajaNeeds : GOAL_CHOICE_COPY.bajaBlocked; }
-    }
-    return { available: true as const, kind, text, numbersVisible: gate.numbersVisible };
-  };
-  app.get("/goal/choice", async (req) => choiceView(req.userId!));
+  app.get("/goal/choice", async (req) => goalChoiceView(db, req.userId!, now));
   app.put("/goal/choice", async (req, reply) => wrap(reply, async () => {
     const uid = req.userId!; await allow(uid);
     const { kind } = z.object({ kind: z.enum(GOAL_CHOICES as unknown as [string, ...string[]]) }).strict().parse(req.body);
@@ -168,7 +169,7 @@ export function registerGoalRoutes(app: FastifyInstance, deps: { db: Db; now: ()
     // Mantener o ganar fuerza: no hay plan de peso. Si había uno, se retira (se puede volver a «Bajar grasa»).
     if (kind !== "baja") { const g = await activeGoal(db, uid); if (g) await db.update(goals).set({ status: "retired", retiredAt: now() }).where(eq(goals.id, g.id)); }
     await track(db, uid, "goal_choice", { kind: kind as GoalChoice }, `goal_choice:${uid}:${localDay(now())}:${kind}`);
-    return choiceView(uid);
+    return goalChoiceView(db, uid, now);
   }));
 
   app.post("/goal/preview", async (req, reply) => wrap(reply, async () => {

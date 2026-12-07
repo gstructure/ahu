@@ -420,6 +420,19 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .registro-tam button { min-height: 48px; border-radius: 16px; border: 2px solid #2A3832; background: var(--superficie); color: var(--texto); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: inherit; cursor: pointer; }
 .registro-tam button span { font-size: 0.875rem; font-weight: 700; }
 .registro-tam button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); border-color: var(--texto); }
+.tuplan { display: flex; flex-direction: column; gap: 12px; }
+.tuplan-intro { margin: 0; color: var(--texto-2); font-size: 1rem; line-height: 1.4; }
+.tuplan-card { background: var(--superficie); border-radius: 22px; padding: 14px 16px 16px; }
+.tuplan-card p { margin: 8px 0 0 52px; color: var(--texto-2); font-size: 0.9375rem; line-height: 1.45; }
+.tuplan-btn { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.tuplan-btn:focus-visible { outline: 3px solid var(--menta); outline-offset: 3px; border-radius: 12px; }
+.tuplan-ico { width: 40px; height: 40px; flex: none; border-radius: 12px; }
+.tuplan-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tuplan-txt small { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; }
+.tuplan-txt b { font: 800 1.25rem/1.15 var(--font-display); letter-spacing: -0.02em; color: var(--texto); }
+.tuplan-chev { flex: none; color: var(--texto-2); }
+.tuplan-opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0 52px; }
+.tuplan-opts button { min-height: 2.75rem; padding: 0 13px; border-radius: 999px; border: 2px solid #2A3832; background: var(--superficie-2, #1B2622); color: var(--texto); font: inherit; font-size: 0.9375rem; font-weight: 700; cursor: pointer; }
 .registro-partes { display: flex; flex-wrap: wrap; gap: 6px; }
 .registro-partes button { min-height: 1.875rem; padding: 0 10px; border-radius: 999px; border: 2px solid #2A5A47; background: #17402F; color: var(--texto); font: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; }
 .registro-partes button.off { background: transparent; border-color: #2A3832; color: #8E9A94; text-decoration: line-through; }

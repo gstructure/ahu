@@ -19,6 +19,7 @@ const Food = lazy(() => import("./pages/Food"));
 const Revision = lazy(() => import("./pages/Revision"));
 const Perfil = lazy(() => import("./pages/Perfil"));
 const Semana = lazy(() => import("./pages/Semana"));
+const TuPlan = lazy(() => import("./pages/TuPlan"));
 const Platos = lazy(() => import("./pages/Platos"));
 const Privacidad = lazy(() => import("./pages/Privacidad"));
 const Acerca = lazy(() => import("./pages/Acerca"));
@@ -92,6 +93,7 @@ export default function App() {
         <Route path="/revision" element={<Revision />} />
         <Route path="/yo" element={<Perfil />} />
         <Route path="/yo/semana" element={<Semana />} />
+        <Route path="/yo/plan" element={<TuPlan />} />
         <Route path="/comer/platos" element={<Platos />} />
         <Route path="/yo/platos" element={<Navigate to="/comer/platos" replace />} />
         <Route path="/yo/privacidad" element={<Privacidad />} />

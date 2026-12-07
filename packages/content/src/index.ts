@@ -183,3 +183,4 @@ export * from "./knowledge";
 export * from "./privacy";
 export * from "./exercises/poses";
 export * from "./exercises/sheets";
+export * from "./tu-plan";
