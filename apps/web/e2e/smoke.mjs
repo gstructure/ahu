@@ -592,6 +592,22 @@ await shot("18-comida-visual");
 await regresion("Registrar un plato", "8_Registrar_un_plato.png", 0.2);
 { const m = await page.evaluate(() => { const b = document.querySelector(".registro-pie")?.getBoundingClientRect(); return { h: document.documentElement.scrollHeight, w: window.innerHeight, bottom: b?.bottom ?? -1 }; });
 ok("v7.2 Registrar un plato (Mano): cabe en una sola pantalla de 390×844 y los dos botones se ven", m.h <= m.w + 1 && m.bottom > 0 && m.bottom <= m.w + 1, JSON.stringify(m)); }
+{ // v8 B4: «Toca para quitar lo que no comiste»
+  const chips = page.getByTestId("partes").getByRole("button");
+  const n = await chips.count();
+  ok("v8 quitar partes: chips con las partes del plato y la línea «Toca para quitar lo que no comiste»", n >= 2 && await page.getByText("Toca para quitar lo que no comiste").isVisible());
+  const mano0 = await page.getByTestId("plato-mano").innerText();
+  await chips.first().click();
+  await page.locator(".registro-partes button.off").first().waitFor();
+  await page.waitForFunction((t) => document.querySelector("[data-testid=plato-mano]")?.textContent !== t, mano0);
+  ok("v8 quitar partes: la parte queda tachada y la mano se recalcula", (await page.locator(".registro-partes button.off").count()) === 1 && (await page.getByTestId("plato-mano").innerText()) !== mano0);
+  for (let i = 0; i < n; i++) { const b = chips.nth(i); if ((await b.getAttribute("aria-pressed")) === "true") await b.click(); }
+  await page.getByTestId("elige-una-parte").waitFor();
+  ok("v8 quitar partes: sin ninguna parte no se puede guardar y dice «Elige al menos una parte»", await page.getByRole("button", { name: "Ya lo comí" }).isDisabled() && await page.getByRole("button", { name: "Lo voy a comer" }).isDisabled());
+  await chips.first().click(); // vuelve una parte
+  ok("v8 quitar partes: al volver una parte se puede guardar", await page.getByRole("button", { name: "Ya lo comí" }).isEnabled());
+  for (let i = 0; i < n; i++) { const b = chips.nth(i); if ((await b.getAttribute("aria-pressed")) !== "true") await b.click(); }
+}
 { // la mano cambia en vivo con el tamaño y con las yapas
   const antes = await page.getByTestId("plato-mano").innerText();
   await page.getByRole("button", { name: "Extra", exact: true }).click();

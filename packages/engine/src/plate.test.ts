@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BEVERAGES, COMPONENTS, CORE_MIN_SHARE, MICROCOPY, NUTRITION_DISHES, NUTRITION_REVIEW, SIZES, SOUPS, dishById, pendingNutritionReview, type SizeCode } from "@ahu/content";
 import { effectsOf } from "./protection";
-import { computePlate, matchDish, normalizeSelection, pickMicrocopy, plateControls, plateView, roundForDisplay, type PlateSelection } from "./plate";
+import { computePlate, matchDish, normalizeSelection, pickMicrocopy, plateControls, plateParts, plateView, roundForDisplay, type PlateSelection } from "./plate";
 
 const near = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) < eps;
 const sel = (dishId: string, size: SizeCode, over: Partial<PlateSelection> = {}): PlateSelection => ({ dishId, size, beverage: { status: "none" }, meal: null, ...over });
@@ -252,5 +252,30 @@ describe("reconocimiento de plato por texto (el servidor, no el modelo)", () => 
     for (const t of ["una salchipapa", "comí corviche", "la bandera", "fanesca", "caldo de bola", "una humita", "tonga manabita", "una empanada", "un sánduche de chancho"]) {
       const m = matchDish(t); expect(m.status, t).toBe("variant_unsupported");
     }
+  });
+});
+
+describe("v8 · quitar partes de un plato", () => {
+  it("un componente separado quitado deja de sumar y de contar en la mano", () => {
+    const full = computePlate({ dishId: "encebollado", size: "M", beverage: { status: "none" } });
+    const parts = plateParts({ dishId: "encebollado", size: "M" });
+    expect(parts.length).toBeGreaterThan(0);
+    const carved = parts.find((p) => !p.id.startsWith("core:"));
+    if (carved) {
+      const r = computePlate({ dishId: "encebollado", size: "M", beverage: { status: "none" }, omit: [carved.id] });
+      expect(r.total.est.kcal).toBeLessThan(full.total.est.kcal);
+    }
+  });
+  it("quitar una parte del resto del plato baja la cifra y la marca como rango", () => {
+    const full = computePlate({ dishId: "encebollado", size: "M", beverage: { status: "none" } });
+    const r = computePlate({ dishId: "encebollado", size: "M", beverage: { status: "none" }, omit: ["core:0"] });
+    expect(r.total.est.kcal).toBeLessThan(full.total.est.kcal);
+    expect(r.total.min.kcal).toBeLessThan(r.total.est.kcal);
+    expect(r.coverage.reasons).toContain("core_part_removed");
+  });
+  it("un id de parte que no existe se descarta, nunca se aplica a medias", () => {
+    const r = computePlate({ dishId: "encebollado", size: "M", omit: ["nada"] });
+    expect(r.dropped).toContainEqual({ id: "nada", reason: "unknown_part" });
+    expect(r.selection.omit).toBeUndefined();
   });
 });

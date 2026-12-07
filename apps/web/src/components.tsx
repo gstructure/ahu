@@ -37,7 +37,7 @@ export function fmtQty(q: number): string {
 }
 const REASONS: Record<string, string> = {
   beverage_unset: "Falta elegir la bebida", beverage_unknown: "Bebida sin registrar", soup_unknown: "Sopa sin identificar",
-  meal_unconfirmed: "Falta confirmar si fue solo el segundo o almuerzo completo",
+  meal_unconfirmed: "Falta confirmar si fue solo el segundo o almuerzo completo", core_part_removed: "Quitaste una parte de la ficha: la cifra es un rango",
 };
 export const reasonLabel = (r: string) => REASONS[r] ?? r;
 

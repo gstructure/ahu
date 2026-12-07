@@ -420,6 +420,10 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .registro-tam button { min-height: 58px; border-radius: 16px; border: 2px solid #2A3832; background: var(--superficie); color: var(--texto); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: inherit; cursor: pointer; }
 .registro-tam button span { font-size: 0.875rem; font-weight: 700; }
 .registro-tam button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); border-color: var(--texto); }
+.registro-partes { display: flex; flex-wrap: wrap; gap: 8px; }
+.registro-partes button { min-height: 2.25rem; padding: 0 12px; border-radius: 999px; border: 2px solid #2A5A47; background: #17402F; color: var(--texto); font: inherit; font-size: 0.9375rem; font-weight: 700; cursor: pointer; }
+.registro-partes button.off { background: transparent; border-color: #2A3832; color: #8E9A94; text-decoration: line-through; }
+.registro-quitar { margin: 6px 0 0; font-size: 0.8125rem; }
 .registro-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .registro-chips button { min-height: 2.75rem; padding: 0 13px; border-radius: 999px; border: 2px solid #2A3832; background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.9375rem; font-weight: 700; cursor: pointer; }
 .registro-chips button.on { background: #2A5A47; border-color: var(--menta); }

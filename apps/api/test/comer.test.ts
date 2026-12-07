@@ -218,4 +218,23 @@ describe("v7.2 · Registrar un plato: la mano del plato", () => {
     const r = (await call(t, "POST", "/nutrition/compute", { selection: sel("M") })).json();
     expect(r.hands.length).toBe(2); expect(JSON.stringify(r.hands)).not.toMatch(NUMBERS); expect(JSON.stringify(r.hands)).not.toMatch(/\d+\s*g\b/);
   });
+  it("v8 · quitar partes: la mano y las cifras se recalculan, no se puede guardar sin ninguna y bajo D10 no se ofrece", async () => {
+    const t = await login("a@a.co"); await call(t, "PUT", "/assessment", COMPLETE);
+    await call(t, "PUT", "/nutrition/food-mode", { mode: "calorias" });
+    const base = { dishId: "encebollado", size: "M", beverage: { status: "none" }, meal: null };
+    const full = (await call(t, "POST", "/nutrition/compute", { selection: base })).json();
+    expect(full.parts.map((x: { label: string }) => x.label)).toEqual(expect.arrayContaining(["Albacora", "Yuca"]));
+    const sinAlbacora = (await call(t, "POST", "/nutrition/compute", { selection: { ...base, omit: [full.parts.find((x: { label: string }) => x.label === "Albacora").id] } })).json();
+    expect(sinAlbacora.parts.find((x: { label: string }) => x.label === "Albacora").removed).toBe(true);
+    expect(sinAlbacora.view.total.est.kcal).toBeLessThan(full.view.total.est.kcal);
+    expect(sinAlbacora.hands.some((h: { from: string }) => /albacora/i.test(h.from))).toBe(false);
+    expect(full.hands.some((h: { from: string }) => /albacora/i.test(h.from))).toBe(true);
+    const all = { ...base, omit: full.parts.map((x: { id: string }) => x.id) };
+    const r = await call(t, "POST", "/plates", { selection: all }, { "idempotency-key": "plato-vacio-0001" });
+    expect(r.statusCode).toBe(400); expect(r.json().error).toBe("EMPTY_PLATE");
+    expect((await call(t, "POST", "/plates", { selection: { ...base, omit: [full.parts[0].id] } }, { "idempotency-key": "plato-sin-0001" })).statusCode).toBe(201);
+    await call(t, "POST", "/protection/check", { text: "No ceno para castigarme" });
+    const d10 = (await call(t, "POST", "/nutrition/compute", { selection: { ...base, omit: [full.parts[0].id] } })).json();
+    expect(d10.parts).toEqual([]); expect(d10.view.selection.omit).toBeUndefined();
+  });
 });

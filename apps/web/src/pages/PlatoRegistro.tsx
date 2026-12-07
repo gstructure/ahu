@@ -16,6 +16,7 @@ const SIZES: { size: Size; label: string; rx: number; ry: number }[] = [
 ];
 /** Cómo se llama cada yapa en su botón («+ chifles»). */
 const CHIP_NAME: Record<string, string> = { chifle: "chifles", pan: "pan", albacora: "albacora extra", arroz: "arroz", maduro: "maduro", patacon: "patacón", menestra: "menestra", aguacate: "aguacate", huevo: "huevo frito", huevoduro: "huevo duro", queso: "queso" };
+const partName = (l: string) => l.charAt(0).toLowerCase() + l.slice(1);
 const HAND_COLOR = { palma: "var(--elefante-suave)", puño: "var(--sol)", pulgar: "var(--lila)" } as const;
 /** Bebidas de un toque (la bebida real viene del catálogo del servidor; sin mililitros a la vista). */
 const DRINKS: { key: string; label: string; sel: NonNullable<Sel["beverage"]> }[] = [
@@ -63,6 +64,9 @@ export default function PlatoRegistro({ cat, sel, firstTime: firstTimeProp, repl
     setQty(k, !k.canRemove && q < k.default ? k.default : q);
   };
   const chipText = (k: PlateControl) => { const n = CHIP_NAME[k.id] ?? k.label; return k.current >= 2 ? `${Math.floor(k.current)} × ${n}` : k.current > 0 ? `✓ ${n}` : `+ ${n}`; };
+  const parts = calc.data?.parts ?? [];
+  const nothingLeft = parts.length > 0 && parts.every((x) => x.removed);
+  const togglePart = (id: string) => { const cur = sel.omit ?? []; const omit = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]; const { omit: _o, ...rest } = sel; onSel(omit.length ? { ...rest, omit } : rest); };
   const dk = drinkKey(sel.beverage);
   const numbers = view && !view.numbersHidden && view.display ? view : null;
 
@@ -79,7 +83,14 @@ export default function PlatoRegistro({ cat, sel, firstTime: firstTimeProp, repl
           <circle cx="46" cy="47" r="6" fill="#F2F0EA" /><circle cx="62" cy="54" r="5" fill={colors[1]} />
           <path d="M40 58 q6 -4 12 0" stroke={colors[2]} strokeWidth="3" fill="none" strokeLinecap="round" /><path d="M58 42 q5 -3 10 0" stroke={colors[2]} strokeWidth="3" fill="none" strokeLinecap="round" />
         </svg>
-        <div><h1>{dishLabel(dish.name)}</h1><p>{dishBlurb(dish.id, dish.includes)}</p></div>
+        <div><h1>{dishLabel(dish.name)}</h1>
+          {parts.length > 0 ? (
+            <>
+              <div className="registro-partes" data-testid="partes">{parts.map((x) => <button key={x.id} type="button" className={x.removed ? "off" : ""} aria-pressed={!x.removed} aria-label={x.removed ? `${x.label}, quitada` : `${x.label}, quitar`} onClick={() => togglePart(x.id)}>{x.removed ? "" : "✓ "}{partName(x.label)}</button>)}</div>
+              <p className="hint registro-quitar">Toca para quitar lo que no comiste</p>
+            </>
+          ) : <p>{dishBlurb(dish.id, dish.includes)}</p>}
+        </div>
       </div>
 
       {saved ? (
@@ -127,8 +138,8 @@ export default function PlatoRegistro({ cat, sel, firstTime: firstTimeProp, repl
         {saved ? (
           <Link className="btn" to="/coach?desde=comida">Contarle a mi coach</Link>
         ) : save.isPending ? <div style={{ gridColumn: "1 / -1" }}><Loader size="inline" label="Guardando" /></div> : (
-          <><button type="button" className="btn primary" disabled={!view} onClick={() => save.mutate("ate")}>Ya lo comí</button>
-            <button type="button" className="btn grey" disabled={!view} onClick={() => save.mutate("will")}>Lo voy a comer</button></>
+          <><button type="button" className="btn primary" disabled={!view || nothingLeft} onClick={() => save.mutate("ate")}>Ya lo comí</button>
+            <button type="button" className="btn grey" disabled={!view || nothingLeft} onClick={() => save.mutate("will")}>Lo voy a comer</button>{nothingLeft && <p className="hint" data-testid="elige-una-parte" style={{ gridColumn: "1 / -1", margin: 0 }}>Elige al menos una parte</p>}</>
         )}
       </div>
     </main>

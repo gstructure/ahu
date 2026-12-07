@@ -7,7 +7,7 @@ import {
   nutritionServable, pendingNutritionReview, type SizeCode,
 } from "@ahu/content";
 import {
-  HAND_OF, ENERGY, handTitle, plateHands, analyzeParts, computeParts, computePlate, effectsOf, handText, matchDish, norm, partShortLabel, questionsFor, pickMicrocopy, plateControls, plateView, qtyOptions, roundForDisplay,
+  HAND_OF, ENERGY, handTitle, plateHands, analyzeParts, computeParts, computePlate, effectsOf, handText, matchDish, norm, partShortLabel, questionsFor, pickMicrocopy, plateControls, plateParts, plateView, qtyOptions, roundForDisplay,
   type PlateResult, type PlateSelection, type PlateView,
 } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
@@ -38,7 +38,11 @@ export const SelectionSchema = z.object({
   beverage: BeverageSchema.optional(),
   meal: z.enum(["second_only", "soup_and_second"]).nullable().optional(),
   soup: SoupSchema.optional(),
+  omit: z.array(z.string().max(20)).max(12).optional(),
 }).strict();
+/** v8: «quitar partes» es registrar lo que no se comió; bajo protección (D10) no se ofrece ni se aplica, para que no se vuelva una forma de recortar. */
+const withoutOmitIf = (sel: PlateSelection, protectedMode: boolean): PlateSelection => { if (!protectedMode || !sel.omit) return sel; const { omit: _o, ...rest } = sel; return rest; };
+const allRemoved = (sel: PlateSelection): boolean => { const parts = plateParts(sel); return parts.length > 0 && parts.every((x) => x.removed); };
 
 export async function getNumbersVisible(db: Db, uid: string): Promise<boolean> {
   const [p] = await db.select().from(userPrefs).where(eq(userPrefs.userId, uid)).limit(1);
@@ -254,13 +258,14 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
     if (!servable()) return reply.code(503).send(pending);
     const b = z.object({ selection: SelectionSchema, reveal: z.boolean().optional() }).parse(req.body);
     const { effects, numbersVisible } = await ctx(req.userId!);
-    const sel = b.selection as PlateSelection;
+    const sel = withoutOmitIf(b.selection as PlateSelection, effects.suppressCalorieReduction === true);
     const r = computePlate(sel);
     if (!r.ok) return reply.code(404).send({ error: "UNKNOWN_DISH" });
     const c = plateControls(sel, { effects });
     // La mano no lleva cifras: va siempre (también bajo D10 o sin números). Palmas, puños y pulgares del plato elegido, en vivo con tamaño y yapas.
-    const hands = plateHands(r.dishId, r.size, r.rows, c.controls.filter((k) => k.kind === "component").map((k) => k.id)).map((l) => ({ hand: l.hand, from: l.from, ...handTitle(l) }));
-    return { view: present(r, numbersVisible || b.reveal === true, effects), ...c, hands, referenceLabel: REFERENCE_LABEL };
+    const hands = plateHands(r.dishId, r.size, r.rows, c.controls.filter((k) => k.kind === "component").map((k) => k.id), r.selection.omit ?? []).map((l) => ({ hand: l.hand, from: l.from, ...handTitle(l) }));
+    const parts = effects.suppressCalorieReduction === true ? [] : plateParts(sel);
+    return { view: present(r, numbersVisible || b.reveal === true, effects), ...c, hands, parts, referenceLabel: REFERENCE_LABEL };
   });
 
   // ---- platos guardados ----
@@ -278,8 +283,9 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
     const uid = req.userId!; const { effects, numbersVisible } = await ctx(uid);
     const [prior] = await db.select().from(plateSelections).where(and(eq(plateSelections.userId, uid), eq(plateSelections.idempotencyKey, key))).limit(1);
     if (prior) return reply.code(200).send({ id: prior.id, replayed: true, view: present(prior.result as PlateResult, numbersVisible, effects), micro: micro(prior.result as PlateResult, effects) });
-    const r = computePlate(selection as PlateSelection);
+    const r = computePlate(withoutOmitIf(selection as PlateSelection, effects.suppressCalorieReduction === true));
     if (!r.ok) return reply.code(404).send({ error: "UNKNOWN_DISH" });
+    if (allRemoved(r.selection)) return reply.code(400).send({ error: "EMPTY_PLATE", text: "Elige al menos una parte." });
     // Se guarda el cálculo completo (con su versión de catálogo y de reglas), aunque la persona no vea las cifras.
     const [row] = await db.insert(plateSelections).values({
       userId: uid, dishId: r.dishId, size: r.size, selection: r.selection, result: r, catalogVersion: r.catalogVersion, rulesVersion: r.rulesVersion, demo: r.demo, idempotencyKey: key, createdAt: now(), ...(moment ? { moment } : {}),
