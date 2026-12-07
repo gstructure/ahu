@@ -136,6 +136,7 @@ ok("onboarding: «¿Cuándo se te suele caer el plan?» sugiere 15 minutos en es
 await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "¿Cómo quieres ver tu comida?" }).waitFor();
 ok("onboarding: «Calorías y macros» viene marcada y «Con mi mano» no tiene números", await page.getByRole("radio", { name: /Calorías y macros/ }).isChecked() && await page.getByText("Sin números: palmas y puños.").isVisible());
+await shot("20-onboarding-comida");
 await choose("Con mi mano");
 await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "Unas preguntas para cuidarte." }).waitFor();

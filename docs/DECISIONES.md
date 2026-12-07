@@ -596,3 +596,10 @@
 - **Título del ritmo:** usa la etiqueta de la meta y el texto del motor, no «Bajar unos 0,5 kg por semana» de la captura, para no prometer una cifra que el motor no fijó.
 - **Punto difícil:** los textos de cada respuesta son copia de producto pendiente de la revisión de voz del fundador. La tarjeta abre la pregunta del onboarding para cambiarla.
 - **Acceso:** Yo › «Tu plan», y el enlace «Ver tu plan» en «Tu semana está lista». Mi semana se alcanza desde la tarjeta ENTRENO.
+
+
+## v8 · Bloque 6 — Cómo ver la comida (onboarding)
+- **Nueva pregunta** «¿Cómo quieres ver tu comida?» después de los días y antes de las preguntas de salud: «Calorías y macros» (marcada) y «Con mi mano». Se guarda en `foodMode` y se cambia en Yo › Ajustes y datos.
+- **Señal de salud:** si al guardar la evaluación el cribado da ruta E3, E4 o E5, el servidor pasa `foodMode` a «mano» y marca `foodModeForced`. No se avisa como castigo; Tu plan dice «Por ahora vemos tu comida con la mano.». E2 (datos incompletos) no cuenta como señal.
+- **Protección (D10) y elegibilidad** no cambian: el conteo sigue sin ofrecerse bajo D10, a menores, embarazo o cribado en espera.
+- **Los e2e** eligen «Con mi mano» para conservar los recorridos anteriores; una comprobación fija que «Calorías y macros» viene marcada.

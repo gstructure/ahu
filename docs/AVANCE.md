@@ -481,3 +481,10 @@ Qué probar en el coach y en una sesión:
 4. Con la comida en **Mano** no hay calorías en ninguna tarjeta; con protección activa tampoco hay kilos ni ritmo.
 
 **Capturas:** `docs/diseno/v8/resultado/b5/` junto a `13_Tu_plan.png`.
+
+## v8 · Bloque 6 — ¿Cómo quieres ver tu comida?
+1. Crea un perfil nuevo: tras **¿Cuánto tiempo le das a esto?** y **Seguir** aparece **¿Cómo quieres ver tu comida?**, con «Calorías y macros» ya marcada y «Con mi mano» debajo. Toca **Seguir**.
+2. Si en «Unas preguntas para cuidarte» respondes **Sí** a molestia en el pecho (u otra señal), la comida queda con la mano: **Yo › Tu plan › COMIDA** dice «Por ahora vemos tu comida con la mano.».
+3. Para cambiarlo: **Yo › Ajustes y datos**.
+
+**Capturas:** `docs/diseno/v8/resultado/b6/`.
