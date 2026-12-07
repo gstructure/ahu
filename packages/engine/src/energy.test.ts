@@ -84,3 +84,27 @@ describe("cómo se ve: sin juicio, sin rojo, sin compensar", () => {
   });
   it("lo que queda nunca es negativo", () => { expect(remainingKcal(2300, 2000)).toBe(0); expect(remainingKcal(1200, 2000)).toBe(800); });
 });
+
+describe("v8.1 · conteo: riñón o insulina, IMC alto, lactancia", () => {
+  it("«Tengo enfermedad de los riñones o uso insulina»: proteína a lo más 0,8 g/kg del peso base", () => {
+    const normal = energyPlan(base())!, cuidado = energyPlan(base({ renalOrInsulin: true }))!;
+    expect(normal.macros.proteinG).toBe(Math.round((1.6 * 90) / 5) * 5);
+    expect(cuidado.macros.proteinG).toBeLessThanOrEqual(0.8 * cuidado.proteinBasisKg + 2.5);
+    expect(cuidado.macros.proteinRange[1]).toBe(cuidado.macros.proteinG);
+    expect(cuidado.macros.proteinG).toBeLessThan(normal.macros.proteinG);
+  });
+  it.each([110, 125, 135])("IMC de 35 o más (%i kg, 175 cm): piso de grasa sobre el peso ajustado y tope de 35 % de las kcal", (kg) => {
+    const p = energyPlan(base({ weightKg: kg, heightCm: 175 }))!;
+    expect(kg / 1.75 ** 2).toBeGreaterThanOrEqual(35);
+    expect(p.macros.fatG).toBeGreaterThanOrEqual(Math.floor((ENERGY.macros.fatMinPerKg * p.proteinBasisKg) / 5) * 5);
+    expect(p.macros.fatG).toBeLessThanOrEqual(Math.round((ENERGY.macros.fatMinPerKg * kg) / 5) * 5 + 5); // el peso real ya no manda
+    expect((p.macros.fatG * 9) / p.targetKcal).toBeLessThanOrEqual(0.35 + 0.02);
+  });
+  it("con IMC menor de 35 el piso de grasa sigue sobre el peso real", () => {
+    const p = energyPlan(base({ weightKg: 90, heightCm: 175 }))!; // IMC 29
+    expect(p.macros.fatG).toBeGreaterThanOrEqual(Math.round((0.6 * 90) / 5) * 5 - 5);
+  });
+  it("lactancia: «sí» (embarazo, posparto o lactancia) apaga el conteo igual que el embarazo", () => {
+    expect(energyEligibility(base({ pregnancyOrPostpartum: "yes" })).reasons).toContain("PREGNANCY");
+  });
+});

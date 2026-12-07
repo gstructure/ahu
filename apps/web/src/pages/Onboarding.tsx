@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ENERGY_CARE_LINE } from "@ahu/content";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { equipmentFor, onboardingComplete, safetyAnswered } from "@ahu/engine";
@@ -210,6 +211,7 @@ export default function Onboarding() {
         <p>Lo puedes cambiar cuando quieras en Yo › Ajustes y datos.</p>
         <fieldset><legend className="sr">Cómo ver tu comida</legend>
           <Choice type="radio" name="food-mode" checked={pick === "calorias"} onChange={() => set({ foodMode: "calorias" })}>Calorías y macros<br /><span className="hint">Ves cuánto comes y cuánto te falta.</span></Choice>
+          {pick === "calorias" && <p className="care-line" data-testid="care-line">{ENERGY_CARE_LINE}</p>}
           <Choice type="radio" name="food-mode" checked={pick === "mano"} onChange={() => set({ foodMode: "mano" })}>Con mi mano<br /><span className="hint">Sin números: palmas y puños.</span></Choice>
         </fieldset>
         <Btn onClick={() => next({ foodMode: pick }, "antes")}>Seguir</Btn>
@@ -231,6 +233,7 @@ export default function Onboarding() {
         <h1 id="t-a" tabIndex={-1}>Unas preguntas para cuidarte.</h1>
         <Q id="q1" k="concerningSymptoms" label="Con el esfuerzo, ¿has sentido molestia en el pecho, falta de aire inusual o mareo?" />
         <Q id="q2" k="knownConditionOrProfessionalRestriction" label="¿Tienes una condición del corazón, metabólica o renal, o una indicación profesional sobre cómo ejercitarte?" />
+        <Choice type="checkbox" name="renal" checked={v.renalOrInsulin === true} onChange={(on) => set({ renalOrInsulin: on })}>Tengo enfermedad de los riñones o uso insulina</Choice>
         <Q id="q3" k="currentPain" label="¿Tienes algún dolor o molestia en el cuerpo ahora mismo?" />
         {v.currentPain === "yes" && (
           <fieldset className="card" data-testid="dolor-detalle"><legend className="sr">Cuéntanos del dolor</legend>
@@ -245,7 +248,7 @@ export default function Onboarding() {
             <p className="hint">Si es una molestia muscular, armamos tu plan evitando esa zona. Si es otra cosa, te lo decimos con claridad y puedes hablarlo con el coach.</p>
           </fieldset>
         )}
-        {female && <Q id="q4" k="pregnancyOrPostpartum" label="¿Estás embarazada o en posparto?" />}
+        {female && <Q id="q4" k="pregnancyOrPostpartum" label="¿Estás embarazada, en posparto o en lactancia?" />}
         <h2>Tu punto de partida</h2>
         <p className="hint">Para ver tu camino. Puedes dejarlo para después.</p>
         <div className="grid2">

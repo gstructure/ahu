@@ -244,12 +244,22 @@ export function approxWhen(day: string): string {
 }
 const es1 = (n: number) => r1(n).toFixed(1).replace(".", ",");
 /**
- * La frase de «Bajar grasa»: el ritmo sano en kg por semana (0,5–0,7 % del peso) y el primer hito. Sin cifras visibles solo dice cuándo.
- * Lo calcula el motor; el coach y la pantalla la repiten, nunca la inventan.
+ * Semanas hasta el primer hito «a este ritmo»: desde el peso de hoy, al ritmo medio de la meta (0,6 % por semana).
+ * Se recalcula con cada peso nuevo, así que nunca queda una fecha fija que se vuelva mentira.
  */
-export function lossLine(plan: Pick<BasePlan, "startKg" | "milestones">, numbersVisible: boolean): string {
-  const first = plan.milestones[0]!; const when = approxWhen(first.plannedDate);
-  if (!numbersVisible) return `Un ritmo sano para ti. Tu primer hito llega ${when}.`;
+export function weeksToFirstMilestone(currentKg: number, firstTargetKg: number): number {
+  const perWeek = currentKg * GOAL.rateMid;
+  return Math.max(1, Math.round((currentKg - firstTargetKg) / perWeek));
+}
+/**
+ * La frase de «Bajar grasa»: el ritmo sano en kg por semana (0,5–0,7 % del peso) y el primer hito, «a este ritmo, en unas N semanas».
+ * Lo calcula el motor; el coach y la pantalla la repiten, nunca la inventan. `currentKg` es el peso más reciente.
+ */
+export function lossLine(plan: Pick<BasePlan, "startKg" | "milestones">, numbersVisible: boolean, currentKg?: number | null): string {
+  const first = plan.milestones[0]!;
+  const weeks = weeksToFirstMilestone(currentKg ?? plan.startKg, first.targetKg);
+  const when = `a este ritmo, en ${weeks === 1 ? "una semana" : `unas ${weeks} semanas`}`;
+  if (!numbersVisible) return `Un ritmo sano para ti. Tu primer hito llega, ${when}.`;
   const a = r1(plan.startKg * GOAL.rateLean); const b = r1(plan.startKg * GOAL.rateMax);
   const pace = a === b ? `unos ${es1(a)} kg por semana` : `entre ${es1(a)} y ${es1(b)} kg por semana`;
   return `Un ritmo sano para ti: ${pace}. Primer hito: ${es1(first.targetKg)} kg, ${when}.`;

@@ -131,8 +131,8 @@ export async function goalChoiceView(db: Db, uid: string, now: () => Date) {
   let text: string | null = kind === "mantener" ? GOAL_CHOICE_COPY.mantener : kind === "fuerza" ? GOAL_CHOICE_COPY.fuerza : null;
   if (kind === "baja") {
     const g = await activeGoal(db, uid);
-    if (g) text = lossLine(g.plan as BasePlan, gate.numbersVisible);
-    else { const r = await ensureLossGoal(db, uid, now()); const g2 = r.ok ? await activeGoal(db, uid) : null; text = g2 ? lossLine(g2.plan as BasePlan, gate.numbersVisible) : r.ok ? GOAL_CHOICE_COPY.bajaNeeds : r.reason === "need_weight" || r.reason === "need_height" ? GOAL_CHOICE_COPY.bajaNeeds : GOAL_CHOICE_COPY.bajaBlocked; }
+    if (g) text = lossLine(g.plan as BasePlan, gate.numbersVisible, c.latestKg);
+    else { const r = await ensureLossGoal(db, uid, now()); const g2 = r.ok ? await activeGoal(db, uid) : null; text = g2 ? lossLine(g2.plan as BasePlan, gate.numbersVisible, c.latestKg) : r.ok ? GOAL_CHOICE_COPY.bajaNeeds : r.reason === "need_weight" || r.reason === "need_height" ? GOAL_CHOICE_COPY.bajaNeeds : GOAL_CHOICE_COPY.bajaBlocked; }
   }
   return { available: true as const, kind, text, numbersVisible: gate.numbersVisible };
 }

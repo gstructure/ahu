@@ -51,7 +51,7 @@ export function heldNotice(sel: Selection): Notice {
 }
 
 export const MISSING_LABELS: Record<string, string> = {
-  ageYears: "Tu edad", pregnancyOrPostpartum: "Embarazo o posparto", concerningSymptoms: "Síntomas con el esfuerzo",
+  ageYears: "Tu edad", pregnancyOrPostpartum: "Embarazo, posparto o lactancia", concerningSymptoms: "Síntomas con el esfuerzo",
   knownConditionOrProfessionalRestriction: "Condiciones o indicaciones profesionales", currentPain: "Dolor actual",
   pastInjuryStatus: "Lesiones previas", experience: "Experiencia reciente", place: "Dónde entrenas",
   daysPerWeek: "Días por semana", minutes: "Minutos por sesión",

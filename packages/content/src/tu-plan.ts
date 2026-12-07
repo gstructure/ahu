@@ -13,3 +13,8 @@ export const PLAN_BREAK_PLAN: Record<PlanBreaks, { title: string; why: string }>
 };
 /** Si la persona no contó nada, la tarjeta lleva a la pregunta. */
 export const PLAN_BREAK_ASK = { title: "Cuéntanos cuándo se te cae", why: "Con eso ajustamos el plan a tu punto difícil." };
+
+/** R-01, v8.1: se muestra debajo de «Calorías y macros» (onboarding) y una vez en la tarjeta COMIDA de Tu plan. Texto tal como lo da R-01. */
+export const ENERGY_CARE_LINE = "Estas referencias son para adultos sanos. Si tienes enfermedad de los riñones, diabetes con insulina u otra condición médica, sigue las metas de tu médico o nutricionista.";
+/** Tu plan, cuando el conteo está apagado por embarazo, posparto o lactancia (una línea, sin juicio). */
+export const PREGNANCY_COUNT_LINE = "Durante el embarazo, el posparto o la lactancia no contamos calorías ni usamos meta de déficit; tu comida se ve con la mano.";

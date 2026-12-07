@@ -492,3 +492,9 @@ Qué probar en el coach y en una sesión:
 ## v8.1 · Bloque 3 — Progresión y división de días
 1. **Progresión:** en una sesión, registra todas las series por debajo del techo del rango (por ejemplo 10, 11, 10 de 12): la app sugiere **una o dos repeticiones más**, no peso ni series. Con todas las series en el techo, dos sesiones seguidas, propone **subir el peso**. Solo si el salto de peso disponible es muy grande (más de 5 %, o 10 % en mancuernas de 10 kg o menos) propone **una serie más** (una vez) o **bajar más lento**.
 2. **División del nivel intermedio:** perfil nuevo → «¿Dónde estás hoy…?» **Entreno hace 6 meses o más** → Gimnasio, 4 días. En **Yo › Tu plan › ENTRENO › Mi semana** los días alternan **Día de pierna** y **Día de torso**, nunca dos de torso seguidos. Los planes ya aceptados pasan solos a la nueva división.
+
+## v8.1 · Bloque 4 — Conteo: lactancia, riñón/insulina y recálculo
+1. Perfil nuevo (mujer) → en «Unas preguntas para cuidarte» la pregunta dice **«¿Estás embarazada, en posparto o en lactancia?»**. Con **Sí**, **Yo › Tu plan › COMIDA** explica que no se cuentan calorías y la comida se ve con la mano.
+2. En «¿Cómo quieres ver tu comida?», con **Calorías y macros** marcada, debajo sale en letra pequeña «Estas referencias son para adultos sanos…».
+3. En «Unas preguntas para cuidarte», debajo de la pregunta de condiciones, marca **Tengo enfermedad de los riñones o uso insulina**: sigues usando la app; con calorías, la proteína de **Tu plan** no pasa de 0,8 g por kilo y la tarjeta repite la línea.
+4. **Yo › Medidas y meta**: guarda un peso nuevo y la meta del día cambia; el primer hito dice «a este ritmo, en unas N semanas».

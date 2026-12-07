@@ -153,11 +153,11 @@ const ALARM = /\b(?:punzan\w*|pinchazo|punzada|hinch\w*|inflam\w*|articulaci\w*|
 const JOINTS = /\b(?:rodillas?|hombros?|espalda|codos?|mu[nñ]ecas?|cadera|tobillos?|cuello|costillas?|pecho)\b/;
 const isSoreness = (clause: string): boolean => SORENESS.test(clause) && !ALARM.test(clause) && !JOINTS.test(clause);
 
-/** v8.1: la persona dice en el chat que está embarazada (primera persona, sin negación). */
-const PREGNANT_RX = /\b(?:estoy|estare|ando)\s+(?:recien\s+)?embarazada\b|\bcreo\s+que\s+(?:estoy|ando)\s+embarazada\b|\bsali(?:o)?\s+positiv[oa]\s+(?:la\s+prueba|el\s+test)\s+de\s+embarazo\b|\b(?:espero|estoy\s+esperando)\s+(?:un|una|mi)\s+(?:bebe|hijo|hija|nene|nena)\b|\bmi\s+embarazo\b/;
+/** v8.1: la persona dice en el chat que está embarazada o en posparto o lactancia (primera persona, sin negación). */
+const PREGNANT_RX = /\b(?:estoy|estare|ando)\s+(?:recien\s+)?embarazada\b|\bcreo\s+que\s+(?:estoy|ando)\s+embarazada\b|\bsali(?:o)?\s+positiv[oa]\s+(?:la\s+prueba|el\s+test)\s+de\s+embarazo\b|\b(?:espero|estoy\s+esperando)\s+(?:un|una|mi)\s+(?:bebe|hijo|hija|nene|nena)\b|\bmi\s+embarazo\b|\b(?:estoy|ando)\s+(?:dando\s+(?:de\s+)?(?:pecho|lactar)|amamantando|lactando|en\s+(?:lactancia|posparto|el\s+posparto))\b|\b(?:doy|le\s+doy)\s+(?:de\s+)?(?:pecho|lactar)\b/;
 export function mentionsPregnancy(text: string): boolean {
   const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  return PREGNANT_RX.test(t) && !/\bno\s+(?:estoy|ando)\s+embarazada\b/.test(t);
+  return PREGNANT_RX.test(t) && !/\bno\s+(?:estoy|ando)\s+(?:embarazada|amamantando|lactando|en\s+lactancia|dando\s+(?:de\s+)?pecho)\b/.test(t);
 }
 
 export function mentionsTrainingPain(text: string): boolean {

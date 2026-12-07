@@ -609,3 +609,11 @@
 - **Doble progresión en orden (R-01):** 1) repeticiones (1 o 2 más dentro del rango), 2) al techo en todas las series sube el peso, 3) solo si el salto disponible supera 5 % (10 % en mancuernas de ≤ 10 kg) se suma una serie una vez o se alarga la bajada. `ADD_VOLUME` ya no sugiere «más repeticiones» (estaban al tope): ahora `option: "slower"`.
 - **I1 = «Pierna y core / Torso»:** día A pierna y core (sentadilla, peso muerto rumano, zancada, talones, bicho muerto); día B torso (press inclinado, jalón o dominada, press de hombro, remo, elevación lateral, brazos). Las sesiones se alternan por sesiones cerradas (A, B, A, B…), así que nunca hay dos días de torso seguidos con 3 o 4 días.
 - **Planes guardados:** un plan aceptado muestra siempre la selección vigente del motor (`currentSelection`), así que los planes I1 ya aceptados pasan solos a la división nueva sin migración SQL; las sesiones cerradas conservan su fotografía. Los nombres «Día de pierna» y «Día de torso» salen del foco (`dayName`).
+
+
+## v8.1 · Bloque 4 — Conteo: lactancia, salud renal y recálculo
+- **Lactancia** se suma al embarazo y al posparto en la pregunta del onboarding, en el motor (`PREGNANCY`: apaga conteo y déficit) y en el coach (`mentionsPregnancy`). Tu plan lo dice en una línea.
+- **Línea de cuidado (R-01, tal cual):** «Estas referencias son para adultos sanos…» a 13 px debajo de «Calorías y macros» y una vez en la tarjeta COMIDA de Tu plan (solo si hay conteo).
+- **«Tengo enfermedad de los riñones o uso insulina»:** casilla en la pregunta de salud de condiciones (`renalOrInsulin`). No retiene el plan ni cambia el cribado: la persona sigue usando la app. Con conteo, la proteína no pasa de 0,8 g/kg y el rango superior es esa misma cifra.
+- **Recálculo con cada peso:** `foodState` lee siempre el peso más reciente, así que la meta del día se recalcula al guardarlo. El primer hito se dice «a este ritmo, en unas N semanas» (`weeksToFirstMilestone`, desde el peso de hoy al ritmo medio) en vez de una fecha fija. La nota sobre 7.700 kcal/kg (Hall et al., 2011) quedó en `energy.ts`.
+- **IMC de 35 o más:** el piso de grasa usa el peso ajustado de la proteína, con tope de 35 % de las kcal. Pruebas con 110, 125 y 135 kg.

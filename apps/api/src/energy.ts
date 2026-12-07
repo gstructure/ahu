@@ -33,6 +33,7 @@ export async function energyInputFor(db: Db, uid: string, now: Date): Promise<{ 
       d10Recent: mode !== "standard" || recent.length > 0,
       screeningHeld: parsed.success ? screen(parsed.data).route !== "E1" : true,
       goalWeightKg: num(goal?.targetKg),
+      renalOrInsulin: data.renalOrInsulin === true,
     },
   };
 }

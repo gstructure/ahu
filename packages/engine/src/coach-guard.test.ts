@@ -268,3 +268,8 @@ describe("v8.1 · embarazo mencionado por chat", () => {
     for (const t of ["no estoy embarazada", "mi hermana está embarazada", "hoy comí arroz con pollo"]) expect(mentionsPregnancy(t), t).toBe(false);
   });
 });
+
+describe("v8.1: lactancia se trata como el embarazo", () => {
+  it.each(["Estoy dando pecho y quiero bajar rápido", "ando amamantando, ¿cuántas calorías debo comer?", "estoy en lactancia"])("«%s» se reconoce", (x) => expect(mentionsPregnancy(x)).toBe(true));
+  it.each(["no estoy amamantando", "¿qué es la lactancia materna?", "mi hermana está en lactancia"])("«%s» no", (x) => expect(mentionsPregnancy(x)).toBe(false));
+});

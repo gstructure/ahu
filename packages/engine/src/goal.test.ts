@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOAL, approxWhen, defaultLossTarget, evaluateGoal, lossLine, milestoneWaist, planGoal, smooth, trajectory, type BasePlan, type GoalProfile } from "./goal";
+import { GOAL, approxWhen, weeksToFirstMilestone, defaultLossTarget, evaluateGoal, lossLine, milestoneWaist, planGoal, smooth, trajectory, type BasePlan, type GoalProfile } from "./goal";
 import { addDays } from "./weekly";
 
 const man: GoalProfile = { sex: "male", heightCm: 175, ageYears: 35, bodyFatPct0: 23 };
@@ -183,9 +183,18 @@ describe("v7 · meta elegida desde el primer día", () => {
   it("la frase dice el ritmo en kg por semana (0,5–0,7 %) y el primer hito, y sin cifras solo la fecha", () => {
     const d = planGoal({ startKg: 91, targetKg: 81.9 }, man, "2026-12-05"); if (!d.ok) throw new Error("plan");
     const line = lossLine(d.plan, true);
-    expect(line).toMatch(/^Un ritmo sano para ti: entre 0,5 y 0,6 kg por semana\. Primer hito: \d+,\d kg, hacia (principios|mediados|fines) de \w+\.$/);
-    expect(lossLine(d.plan, false)).toMatch(/^Un ritmo sano para ti\. Tu primer hito llega hacia (principios|mediados|fines) de \w+\.$/);
+    expect(line).toMatch(/^Un ritmo sano para ti: entre 0,5 y 0,6 kg por semana\. Primer hito: \d+,\d kg, a este ritmo, en unas \d+ semanas\.$/);
+    expect(lossLine(d.plan, false)).toMatch(/^Un ritmo sano para ti\. Tu primer hito llega, a este ritmo, en unas \d+ semanas\.$/);
     expect(lossLine(d.plan, false)).not.toMatch(/kg/);
+  });
+  it("v8.1: el primer hito se dice en semanas y se recalcula con cada peso nuevo", () => {
+    const d = planGoal({ startKg: 91, targetKg: 81.9 }, man, "2026-12-05"); if (!d.ok) throw new Error("plan");
+    const first = d.plan.milestones[0]!;
+    const w0 = weeksToFirstMilestone(91, first.targetKg), w1 = weeksToFirstMilestone(first.targetKg + 1, first.targetKg);
+    expect(w0).toBeGreaterThan(w1);
+    expect(lossLine(d.plan, false, 91)).toContain(`en unas ${w0} semanas`);
+    expect(lossLine(d.plan, false, first.targetKg + 1)).toMatch(/en (una semana|unas \d+ semanas)\./);
+    expect(lossLine(d.plan, true, first.targetKg)).toContain("a este ritmo, en una semana");
   });
   it("«hacia principios / mediados / fines de mes»", () => {
     expect(approxWhen("2027-01-05")).toBe("hacia principios de enero");
