@@ -161,7 +161,7 @@ export function registerProtectionRoutes(app: FastifyInstance, deps: { db: Db; n
 
   app.post<{ Params: { userId: string } }>("/admin/protection/:userId/resolve", async (req, reply) => {
     const cur = await getProtection(db, req.params.userId);
-    await logAdminAccess(db, req, "resolve", [{ userId: req.params.userId, mode: cur.mode, reasonCode: cur.reasonCode ?? null }], now());
+    await logAdminAccess(db, req, "resolve", [{ userId: req.params.userId, mode: cur.mode, reasonLevel: cur.reasonLevel }], now());
     if (cur.mode === "standard") return reply.code(200).send({ mode: "standard" });
     await setMode(db, req.params.userId, cur.mode, "standard", null, null, "reviewer", now());
     return { mode: "standard" };
