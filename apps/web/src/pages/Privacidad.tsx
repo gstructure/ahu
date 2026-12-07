@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCoach } from "../hooks";
 import { COACH_SENDS, PRIVACY_NOTICE } from "@ahu/content";
@@ -20,6 +20,7 @@ export default function Privacidad() {
         <ul>{COACH_SENDS.map((g) => <li key={g.keys[0]}>{g.label}</li>)}</ul>
         <p className="hint">No se envían tus medidas, tu estatura, tus respuestas de salud ni tu correo.</p>
       </section>
+      <CuidamosLoQueEscribes />
       <CoachPrivacidad />
       <PrivacyBlock />
     </main>
@@ -82,6 +83,20 @@ function CoachPrivacidad() {
         {st.consents.coach_ai && <button className="btn ghost" onClick={() => consent.mutate({ kind: "coach_ai", accepted: false })}>Retirar permiso del coach</button>}
       </div>
       {(delMem.isError || wipe.isError || consent.isError) && <ErrorBox error={delMem.error ?? wipe.error ?? consent.error} />}
+    </section>
+  );
+}
+
+/** «Cómo cuidamos lo que escribes»: lo técnico que ya no estorba en la activación del coach (modelo, quién procesa, cuánto tiempo). */
+function CuidamosLoQueEscribes() {
+  const { data: st } = useCoach(); const { hash } = useLocation();
+  useEffect(() => { if (hash === "#cuidamos") document.getElementById("cuidamos")?.scrollIntoView?.({ block: "start" }); }, [hash]);
+  return (
+    <section className="card" id="cuidamos" aria-label="Cómo cuidamos lo que escribes" data-testid="cuidamos">
+      <h3>Cómo cuidamos lo que escribes</h3>
+      <p>Hablas con una IA: Claude, un modelo de Anthropic que usamos a través de Amazon Bedrock (AWS). Ellos procesan tus mensajes solo para responderte.</p>
+      <p className="hint">Guardamos la conversación 30 días y puedes borrarla cuando quieras (abajo). Tu permiso queda registrado con la fecha y la versión de este texto.</p>
+      {st?.consentTexts?.coach_ai?.text && <p className="hint">{st.consentTexts.coach_ai.text}</p>}
     </section>
   );
 }

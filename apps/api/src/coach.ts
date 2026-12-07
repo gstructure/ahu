@@ -110,6 +110,8 @@ export async function buildContext(db: Db, uid: string, now: Date, memoryOn: boo
 }
 
 /** Los botones que puede mostrar el coach: texto y destino fijos del servidor. */
+/** Atajos de «¿Te ayudo con…?»: lo que se envía como mensaje al tocarlos. */
+const QUICK_CHIPS = { none: null, ayuda: ["Mi entreno de hoy", "Lo que comí", "Mi semana"] } as const;
 const GO_BUTTONS = { none: null, hoy: { label: "Ir a Hoy", to: "/" }, comer: { label: "Ir a Comer", to: "/comer" }, semana: { label: "Mover mis días", to: "/yo/semana" } } as const;
 
 const FILL_ORDER = [0, 2, 4, 1, 3, 5, 6]; // lunes, miércoles, viernes, martes, jueves…
@@ -373,6 +375,7 @@ export function registerCoachRoutes(app: FastifyInstance, deps: CoachDeps) {
       proposal, memoryCandidates: sanitizeMemoryCandidates(turn.memory_candidates, existing), sourceIds: turn.source_ids, mode: "standard", demo,
       plateCard: card, plateHint,
       action: turn.route === "scenario" ? GO_BUTTONS[turn.go_to] : null,
+      quick: turn.route === "clarify" ? QUICK_CHIPS[turn.quick] : null,
       // La ficha que citó el coach (máx. 1) se muestra como tarjeta: el coach «abre» la ficha en el chat.
       knowledgeCard: (() => { const c = turn.source_ids.map((id) => cardById(id)).find((x) => !!x); return c ? { id: c.id, title: c.title, verdict: c.verdict, short: c.short, kind: c.kind } : null; })(),
     };

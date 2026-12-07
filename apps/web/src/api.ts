@@ -85,7 +85,7 @@ export interface CoachState {
   date: string; starters: { id: string; label: string; color: string }[];
 }
 export type CoachReply =
-  | { kind: "reply"; text: string; route: string; scenario: string | null; proposal: CoachProposal | null; memoryCandidates: MemoryCandidate[]; demo: boolean; plateCard: PlateCardT | null; plateHint: PlateHint | null; action?: { label: string; to: string } | null; knowledgeCard?: { id: string; title: string; verdict: string | null; short: string; kind: string } | null }
+  | { kind: "reply"; text: string; route: string; scenario: string | null; proposal: CoachProposal | null; memoryCandidates: MemoryCandidate[]; demo: boolean; plateCard: PlateCardT | null; quick?: readonly string[] | null; plateHint: PlateHint | null; action?: { label: string; to: string } | null; knowledgeCard?: { id: string; title: string; verdict: string | null; short: string; kind: string } | null }
   | { kind: "safety" | "paused"; text: string; level?: string; resources: HelpResource[]; disclaimer: string | null; mode: string; demo: boolean };
 
 // ---- nutrición ----

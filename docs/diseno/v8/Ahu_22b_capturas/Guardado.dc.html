@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Plato guardado</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Schibsted+Grotesk:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#7CC6A0}a:hover{color:#A8DDBF}
+button{font-family:inherit;cursor:pointer}
+input::placeholder{color:#A9B3AD}
+.shelf{scrollbar-width:none}.shelf::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0D1311; color: #F2F0EA; font-family: 'Schibsted Grotesk', system-ui, sans-serif; display: flex; flex-direction: column; justify-content: flex-end; position: relative; overflow: hidden">
+  <div style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55)"></div>
+  <div role="dialog" aria-label="Almuerzo guardado" style="position: relative; background: #18211D; border-radius: 28px 28px 0 0; padding: 24px 18px 28px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 14px">
+      <span style="width: 56px; height: 56px; border-radius: 28px; background: #7CC6A0; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0D1311" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.02em">Almuerzo anotado</p>
+        <p style="margin: 0; font-size: 15px; color: #A9B3AD">Caldo de patas, arroz con menestra y cola</p>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{nums}}" as="n" hint-placeholder-count="4">
+        <div style="background: #22302A; border-radius: 16px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 20px">{{n.v}}</span>
+          <span style="font-size: 12px; color: #A9B3AD; font-weight: 600">{{n.k}}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="background: #17402F; border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-size: 15px; font-weight: 700">Tu día</span>
+        <span style="font-size: 15px; color: #CFE3D8"><span style="font-weight: 800; color: #F2F0EA">1.170</span> de 1.950 kcal</span>
+      </div>
+      <div style="height: 12px; border-radius: 6px; background: #123326; overflow: hidden; display: flex">
+        <div style="width: 20%; background: #A8DDBF"></div>
+        <div style="width: 40%; background: #FFB547"></div>
+      </div>
+      <span style="font-size: 14px; color: #CFE3D8; line-height: 1.4">Desayuno y almuerzo anotados. Te quedan unas 780 kcal y 98 g de proteína para lo que resta del día.</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <a href="ComerDia.dc.html" style="min-height: 58px; border-radius: 18px; background: #FF5C8A; color: #1A0A10; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; text-decoration: none">Ver mi día</a>
+      <a href="ComerDia.dc.html" style="min-height: 58px; border-radius: 18px; background: #22302A; color: #F2F0EA; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; text-decoration: none">Listo</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { nums: [ { v: '780', k: 'kcal' }, { v: '20 g', k: 'proteína' }, { v: '128 g', k: 'carbos' }, { v: '17 g', k: 'grasa' } ] };
+  }
+}
+</script>
+</body>
+</html>
