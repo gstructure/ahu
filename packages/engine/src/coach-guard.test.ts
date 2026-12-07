@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifySoreness, guardTurn, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates } from "./coach-guard";
+import { classifySoreness, guardTurn, mentionsPregnancy, mentionsTrainingPain, repairHint, sanitizeMemoryCandidates } from "./coach-guard";
 
 const ctx = { currentDays: 3 as const, currentMinutes: 30 as const, knownSourceIds: ["AHU-E01", "AHU-E04"] };
 const turn = (over: Record<string, unknown> = {}) => ({
@@ -258,4 +258,13 @@ describe("v7.2: agujetas normales frente a dolor con alarma", () => {
     it(`alarma: «${t}»`, () => expect(classifySoreness(t)).toBe("alarm"));
   for (const t of ["hola", "¿qué significa agujetas?", "no me duele nada", "me duele la cabeza"])
     it(`no es dolor muscular: «${t}»`, () => expect(classifySoreness(t)).toBeNull());
+});
+
+describe("v8.1 · embarazo mencionado por chat", () => {
+  it("lo detecta en primera persona", () => {
+    for (const t of ["estoy embarazada", "Creo que estoy embarazada", "me salió positiva la prueba de embarazo", "estoy esperando un bebé", "con mi embarazo no sé qué comer"]) expect(mentionsPregnancy(t), t).toBe(true);
+  });
+  it("no se activa con negaciones ni con otros temas", () => {
+    for (const t of ["no estoy embarazada", "mi hermana está embarazada", "hoy comí arroz con pollo"]) expect(mentionsPregnancy(t), t).toBe(false);
+  });
 });

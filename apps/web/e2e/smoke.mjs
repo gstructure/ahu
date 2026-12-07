@@ -273,12 +273,22 @@ await page.getByTestId("dolor-zona").waitFor();
 ok("dolor: primero pregunta zona y tipo (no salta a la emergencia)", (await page.getByRole("heading", { name: "Detén el ejercicio" }).count()) === 0);
 await page.getByRole("button", { name: "Rodilla" }).click();
 await page.getByTestId("dolor-tipo").waitFor();
+ok("dolor: «Fuerte…» da ejemplos claros (pecho, falta de aire, mareo, hormigueo)", /pecho/.test(await page.getByTestId("dolor-tipo").innerText()) && /falta de aire/.test(await page.getByTestId("dolor-tipo").innerText()) && /hormigueo/.test(await page.getByTestId("dolor-tipo").innerText()));
 await page.getByRole("button", { name: /^Punzante o pellizco/ }).click();
 await page.getByTestId("dolor-resultado").waitFor();
+ok("dolor punzante: pausa de 48 a 72 horas y observar, sin 911", await page.getByTestId("dolor-observe").isVisible() && /48 a 72 horas/.test(await page.getByTestId("dolor-resultado").innerText()));
 ok("dolor no grave: saca el ejercicio de hoy y lo dice sin diagnosticar", new RegExp(`Dejo «${painName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}» fuera por hoy`).test(await page.getByTestId("dolor-resultado").innerText()) && !/911/.test(await page.getByTestId("dolor-resultado").innerText()));
 await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByText(/^Ejercicio \d+ de/).first().waitFor();
 ok("dolor no grave: la sesión sigue con un ejercicio menos", (await exOf()).of === n0.of - 1 && (await nameOf()) !== painName);
+// Con hinchazón: que lo revise un médico pronto (sin 911), el ejercicio sale.
+await page.getByRole("button", { name: "Algo me duele" }).click();
+await page.getByRole("button", { name: "Cadera" }).click();
+await page.getByRole("button", { name: /^Con hinchazón/ }).click();
+await page.getByTestId("dolor-medical").waitFor();
+ok("dolor con hinchazón: «Que te lo revise un médico en los próximos días…» y sin 911", /Que te lo revise un médico en los próximos días antes de volver a hacer este ejercicio/.test(await page.getByTestId("dolor-resultado").innerText()) && !/911/.test(await page.getByTestId("dolor-resultado").innerText()));
+await page.getByRole("button", { name: "Seguir" }).click();
+await page.getByText(/^Ejercicio \d+ de/).first().waitFor();
 // Dolor fuerte: ahora sí, pantalla de emergencia con enlace tel:
 await page.getByRole("button", { name: "Algo me duele" }).click();
 await page.getByRole("button", { name: "Espalda baja" }).click();

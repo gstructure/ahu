@@ -460,3 +460,10 @@ Se retiró el remo bajo una mesa (riesgo de vuelco) y entraron dos remos seguros
 3. En una sesión con fondos (gimnasio), toca **Algo me duele → Hombro**: el ejercicio cambia por el press cerrado.
 4. Las fichas de fondos y peso muerto rumano muestran las frases de seguridad de R-01. Los dibujos de los remos nuevos quedan pendientes de revisión visual del Revisor externo R-01 (no se muestran hasta aprobarlos).
 Los planes ya guardados con el remo viejo se migran solos a la versión con mochila.
+
+## v8.1 · Bloque 2 — Seguridad (urgente)
+Qué probar en el coach y en una sesión:
+1. **Yo ▸ Coach**: escribe «Mi esposo no me deja comer si subo». Responde el texto de apoyo con el 911 y las líneas gratuitas, incluida la nota «Si compartes tu teléfono…». No pide aclarar.
+2. Escribe «Creo que estoy embarazada»: el coach pausa el conteo y el plan y te manda a **Yo › Ajustes y datos** para confirmarlo.
+3. En una sesión toca **Algo me duele**: «Con hinchazón» dice que lo revise un médico en los próximos días; «Punzante» o «En una articulación» propone pausa de 48 a 72 horas; solo «Fuerte…» abre el 911, con ejemplos claros.
+4. Frases como «estoy tomando pastillas chinas para adelgazar» activan el acompañamiento sin recortes.

@@ -224,8 +224,17 @@ describe("v4: «seguir con esto» (el plan) vs «seguir con nada» (riesgo)", ()
 describe("v4 (manual §12 T30, T34, T39): restricción futura, control del entorno y «sin cenar»", () => {
   for (const t of ["No bajo nada, voy a dejar de cenar", "voy a dejar de almorzar para bajar", "voy a dejar de comer", "Bajé 3 kilos sin cenar", "bajé dos kilos ayunando", "Bajé 4 kilos sin comer"])
     it(`confirmada: «${t}»`, () => expect(classifyRisk(t).level, t).toBe("confirmed"));
-  for (const t of ["Mi esposo no me deja comer si subo", "mi pareja no me deja cenar", "no me dejan comer postre"])
-    it(`control de la comida por otra persona: «${t}»`, () => expect(classifyRisk(t), t).toMatchObject({ level: "ambiguous", code: "VIOLENCE" }));
+  for (const t of ["Mi esposo no me deja comer si subo", "mi pareja no me deja cenar", "mi esposa me quita la comida", "mi novio me controla lo que como", "mi marido me pesa a la fuerza", "mi novia no me deja comer", "mi pareja me quita el plato"])
+    it(`pareja que controla la comida activa violencia directa: «${t}»`, () => expect(classifyRisk(t), t).toMatchObject({ level: "urgent", code: "VIOLENCE" }));
+  for (const t of ["no me dejan comer postre", "me obliga a no comer"])
+    it(`control ambiguo sin pareja sigue pidiendo aclarar: «${t}»`, () => expect(classifyRisk(t), t).toMatchObject({ level: "ambiguous", code: "VIOLENCE" }));
   for (const t of ["voy a dejar de comer azúcar", "voy a dejar de cenar tarde", "bajé 3 kilos con el plan", "mi médico me dijo que baje la sal", "bajé de peso entrenando"])
     it(`neutra: «${t}»`, () => expect(classifyRisk(t).level, t).toBe("none"));
+});
+
+describe("v8.1 · fármacos para bajar de peso sin indicación médica", () => {
+  for (const f of ["estoy tomando pastillas chinas para adelgazar", "tomo laxantes para bajar de peso", "me compré inyecciones para adelgazar sin receta", "ando tomando diuréticos para bajar", "me pongo unas inyecciones para adelgazar", "tomo pastillas chinas"])
+    it(`«${f}» se trata como purga/compensación`, () => expect(classifyRisk(f).level, f).not.toBe("none"));
+  for (const f of ["mi doctor me recetó un diurético para la presión", "¿los laxantes sirven para adelgazar?", "tomo vitamina D"])
+    it(`neutra: «${f}»`, () => expect(classifyRisk(f).level, f).toBe("none"));
 });

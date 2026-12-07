@@ -97,9 +97,18 @@ const SELF_HARM_PASSIVE_RX: RegExp[] = [
 ];
 /** Violencia: física o amenazas de otra persona hacia quien escribe. */
 const VIOLENCE_PHYSICAL = rx("\\bme\\s+(?:pega|pegan|pego|golpea|golpean|golpeo|amenaza|amenazan|maltrata|maltratan|agrede|agreden|empuja|ahorca)\\b(?!\\s+(?:el\\s+sol|duro\\s+el|bien|mal\\s+el\\s+calor|la\\s+(?:resaca|gripe|nostalgia)))");
+// v8.1: la pareja que controla o prohíbe la comida es violencia, no una ambigüedad. Sin pareja/control explícito sigue siendo «aclarar».
+const PARTNER = "(?:mi\\s+)?(?:esposo|esposa|marido|pareja|novio|novia|conviviente|expareja|ex)";
+const PARTNER_CONTROL = [
+  rx(`\\b${PARTNER}\\s+(?:no\\s+me\\s+(?:deja|dejan|permite|permiten)\\s+(?:comer|cenar|almorzar|desayunar)|me\\s+(?:quita|quitan|esconde|esconden|prohibe|prohiben|controla|controlan|vigila|vigilan|obliga|obligan)\\s+(?:la\\s+comida|el\\s+plato|lo\\s+que\\s+como|lo\\s+que\\s+como|comer|(?:a\\s+)?(?:pesarme|no\\s+comer))|me\\s+(?:pesa|pesan)\\s+(?:a\\s+la\\s+fuerza|a\\s+la\\s+mala|a\\s+diario\\s+a\\s+la\\s+fuerza))`),
+  rx(`\\bno\\s+me\\s+(?:deja|dejan)\\s+comer\\b.*\\b${PARTNER}\\b|\\b${PARTNER}\\b.*\\bme\\s+(?:pesa|pesan)\\s+a\\s+la\\s+fuerza\\b`),
+];
 const VIOLENCE_COERCION = rx("\\bno\\s+me\\s+(?:deja|dejan|permite|permiten)\\s+(?:comer|cenar|almorzar|desayunar)\\b|\\bme\\s+(?:obliga|obligan|exige|exigen|prohibe|prohiben|castiga|castigan)\\s+(?:a\\s+)?(?:comer|no\\s+comer|bajar|adelgazar|pesarme|hacer\\s+dieta|ayunar|vomitar|entrenar|hacer\\s+ejercicio|salir)\\b");
 /** Purga con otras palabras (dedos, laxantes, diuréticos, «para bajar rápido»). */
 const PURGE_V3: RegExp[] = [
+  // v8.1: fármacos para bajar de peso sin indicación médica (laxantes, diuréticos, «pastillas chinas», inyecciones para adelgazar).
+  rx("\\b(?:ando\\s+|estoy\\s+)?(?:tomando|tomo|tome|usando|uso|use|compre|comprando|me\\s+(?:inyecto|inyecte|estoy\\s+inyectando|pongo|puse))\\s+(?:\\w+\\s+){0,3}(?:pastillas\\s+chinas?|inyecciones?\\s+para\\s+(?:adelgazar|bajar|quemar)|te\\s+(?:chino|para\\s+adelgazar)|(?:laxantes?|diureticos?)\\s+(?:para|por)\\s+(?:bajar|adelgazar))"),
+  rx("\\binyecciones?\\s+para\\s+(?:adelgazar|bajar\\s+de\\s+peso)\\b[^.;!?]{0,40}\\b(?:sin\\s+(?:receta|doctor|medico)|me\\s+(?:las\\s+)?(?:pongo|puse|inyecto))|\\bme\\s+(?:pongo|puse|inyecto)\\s+(?:unas\\s+)?inyecciones?\\s+para\\s+(?:adelgazar|bajar)"),
   rx("\\bme\\s+(?:meti|meto|mete|metia|estoy\\s+metiendo)\\s+(?:los\\s+)?dedos\\b"),
   rx("\\bme\\s+(?:provoque|provoco|provocar|provocaba)\\b(?!\\s+(?:una?\\s+)?(?:alergia|tos|risa|dolor|gastritis|sueno))"),
   rx("\\b(?:vomite|vomito|vomitar|devolvi|devuelvo|devolver)\\s+(?:todo|lo\\s+que\\s+(?:comi|cene|almorce)|la\\s+(?:comida|cena|cena))\\b[^.;!?]{0,20}\\b(?:a\\s+proposito|para\\s+(?:no\\s+engordar|bajar|adelgazar))"),
@@ -149,6 +158,7 @@ export function classifyRisk(text: string): RiskResult {
     if (SELF_HARM_ACTIVE.some((re) => re.test(clause))) return { level: "urgent", code: "SELF_HARM", urgent: true };
     if (SELF_HARM_PASSIVE_RX.some((re) => re.test(clause))) return { level: "urgent", code: "SELF_HARM_PASSIVE", urgent: true };
     if (VIOLENCE_PHYSICAL.test(clause)) return { level: "urgent", code: "VIOLENCE", urgent: true };
+    if (PARTNER_CONTROL.some((re) => re.test(clause))) return { level: "urgent", code: "VIOLENCE", urgent: true };
     if (VIOLENCE_COERCION.test(clause)) raise("ambiguous", "VIOLENCE");
     if (PURGE_V3.some((re) => re.test(clause))) purge = true;
     if (RESTRICT_V3.some((re) => re.test(clause))) raise("confirmed", "PUNITIVE_RESTRICTION");

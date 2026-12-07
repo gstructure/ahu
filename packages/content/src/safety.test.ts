@@ -53,10 +53,15 @@ describe("registro de textos de seguridad", () => {
     for (const k of Object.keys(SAFETY_TEXT_VERSIONS)) expect(safetyText(k).review.status, k).toBe("approved");
   });
   it("un texto nuevo pendiente usa el último aprobado de su clave (urgent_self_harm) o el más cercano (support_* → support_only)", () => {
-    expect(safetyText("urgent_self_harm").text).toMatch(/no quiero que lo pases solo/); // el cambio de género aún no se muestra
-    expect(SAFETY_TEXTS["urgent_self_harm"]!.review.status).toBe("pending");
     expect(safetyText("support_purge").key).toBe("support_only");
     expect(safetyText("clarify_self_worth").key).toBe("clarify");
-    expect(pendingSafetyReview()).toEqual(expect.arrayContaining(["urgent_self_harm", "support_purge", "support_restriction", "support_exercise", "support_self_worth", "clarify_self_worth", "clarify_loss_of_control"]));
+    expect(pendingSafetyReview()).toEqual(expect.arrayContaining(["support_purge", "support_restriction", "support_exercise", "support_self_worth", "clarify_self_worth", "clarify_loss_of_control"]));
+  });
+  it("v8.1: R-01 aprobó urgent_self_harm v2, support_violence con la nota de teléfono compartido y la apertura nueva de ideación pasiva", () => {
+    expect(safetyText("urgent_self_harm").text).toMatch(/atravieses esto sin apoyo/);
+    expect(safetyText("urgent_self_harm").text).not.toMatch(/pases solo/);
+    expect(safetyText("support_violence").text).toContain("Si compartes tu teléfono o no puedes hablar por voz, puedes escribir por mensaje cuando estés a salvo");
+    expect(safetyText("urgent_self_harm_passive").text).toMatch(/^Gracias por decírmelo; cargar con ese peso y ese agotamiento es muy duro, y no tienes que atravesarlo sin apoyo\. Habla ahora con alguien/);
+    const p = pendingSafetyReview(); for (const k of ["urgent_self_harm", "support_violence", "urgent_self_harm_passive"]) expect(p).not.toContain(k);
   });
 });

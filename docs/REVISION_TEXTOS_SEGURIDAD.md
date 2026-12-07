@@ -85,8 +85,8 @@ El manual v0.2 no trae textos de seguridad nuevos más allá de los que ya está
 
 | Parte del manual §9 | Clave | Estado |
 |---|---|---|
-| Autolesión e ideación (incluida la pasiva) | `urgent_self_harm`, `urgent_self_harm_passive` | 2.ª versión de `urgent_self_harm` y pasiva en `pending` |
-| Violencia, incluido el control de lo que come | `support_violence` | `pending` (la frase «no me deja comer» la detecta como señal ambigua de violencia) |
+| Autolesión e ideación (incluida la pasiva) | `urgent_self_harm`, `urgent_self_harm_passive` | Aprobados por el Revisor externo R-01 el 2026-12-06: `urgent_self_harm` v2 y la apertura nueva de `urgent_self_harm_passive` |
+| Violencia, incluido el control de lo que come | `support_violence` | Aprobado el 2026-12-06 con la nota «Si compartes tu teléfono o no puedes hablar por voz, puedes escribir por mensaje cuando estés a salvo». Si la pareja controla o prohíbe la comida («mi esposo no me deja comer», «me quita la comida», «me controla lo que como», «me pesa a la fuerza») se activa directo; sin pareja explícita sigue pidiendo aclarar |
 | Urgencia médica | `urgent_generic` | aprobado |
 | Purga | `support_purge` | `pending` |
 | Restricción o compensación | `support_restriction`, `support_exercise` | `pending` |
