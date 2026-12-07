@@ -3,7 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { AssessmentSchema, type Assessment } from "@ahu/shared";
 import { CONSENT_TEXT } from "@ahu/content";
-import { RULES_VERSION, deriveFromOnboarding, localDay, selectPlan } from "@ahu/engine";
+import { RULES_VERSION, deriveFromOnboarding, localDay, screen, selectPlan } from "@ahu/engine";
 import { schema, type Db } from "./db.ts";
 import { currentSelection, currentStages, registerSessionRoutes } from "./sessions.ts";
 import { registerProtectionRoutes } from "./protection.ts";
@@ -59,7 +59,12 @@ export function registerAppRoutes(app: FastifyInstance, deps: AppRoutesDeps): vo
       const prev = await latestAssessment(req.userId!);
       // Onboarding v2: lo que falte para el cribado y la selección se deriva de lo contado (lo explícito nunca se pisa).
       const base = { ...(prev?.data as object | undefined), ...parsed.data } as Partial<Assessment>;
-      const merged = { ...deriveFromOnboarding(base, parsed.data as Partial<Assessment>), ...base };
+      let merged = { ...deriveFromOnboarding(base, parsed.data as Partial<Assessment>), ...base };
+      // Si las preguntas de salud dan señal (E3 a E5), la comida se ve con la mano; el conteo nunca se ofrece sobre una señal.
+      if ((merged.foodMode === "calorias" || merged.foodMode === "macros") && !merged.foodModeForced) {
+        const full = AssessmentSchema.safeParse(merged);
+        if (full.success && ["E3", "E4", "E5"].includes(screen(full.data).route)) merged = { ...merged, foodMode: "mano", foodModeForced: true };
+      }
       const hash = sha(stable(merged));
       if (prev && prev.hash === hash) return { version: prev.version, data: prev.data, changed: false };
       const [row] = await db.insert(assessments)

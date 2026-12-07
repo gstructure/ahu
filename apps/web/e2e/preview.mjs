@@ -64,6 +64,7 @@ await choose("Es mi primera vez"); await audit("Onboarding · historia"); await 
 await choose("Nunca he entrenado fuerza"); await choose("Casa con pesas"); await audit("Onboarding · cómo entrenas");
 await page.getByRole("button", { name: "Seguir" }).click();
 await choose("3"); await choose("30"); await audit("Onboarding · tiempo"); await page.getByRole("button", { name: "Seguir" }).click();
+await page.getByRole("heading", { name: "¿Cómo quieres ver tu comida?" }).waitFor(); await choose("Con mi mano"); await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "Unas preguntas para cuidarte." }).waitFor(); await audit("Onboarding · cuatro preguntas");
 for (const q of await page.locator("fieldset.card").all()) await q.locator("label.choice", { hasText: /^No$/ }).click();
 await page.getByRole("button", { name: "Armar mi plan" }).click();

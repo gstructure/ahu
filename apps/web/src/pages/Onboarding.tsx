@@ -12,8 +12,8 @@ import { PLAN_BREAKS, PLAN_BREAKS_LABEL } from "@ahu/shared";
 import { LUGAR, PRIVACY_FULL, creenciasLine, historiaCard, semanaCard } from "../onboarding-copy";
 import { Choice, ErrorBox } from "../ui";
 
-type Step = "bienvenida" | "cuentame" | "historia" | "contexto" | "semana" | "antes" | "cargando" | "plan";
-const BAR: Step[] = ["cuentame", "historia", "contexto", "semana", "antes", "plan"]; // barra de 6 segmentos (Apéndice A)
+type Step = "bienvenida" | "cuentame" | "historia" | "contexto" | "semana" | "comida" | "antes" | "cargando" | "plan";
+const BAR: Step[] = ["cuentame", "historia", "contexto", "semana", "comida", "antes", "plan"];
 
 function Bar({ step }: { step: Step }) {
   const i = BAR.indexOf(step);
@@ -28,6 +28,7 @@ function resume(v: Partial<Assessment>, plan: Plan | null | undefined): Step {
   if (!v.priorAttempts) return "historia";
   if (!v.experienceLevel || !v.place) return "contexto";
   if (!v.daysPerWeek || !v.minutes) return "semana";
+  if (!v.foodMode) return "comida";
   if (!safetyAnswered(v)) return "antes";
   return plan ? "plan" : "cargando";
 }
@@ -194,7 +195,24 @@ export default function Onboarding() {
         </fieldset>
         {v.planBreaksWhen === "salgo_tarde" && <p className="hint" role="status" data-testid="sugerencia-15">Entonces en esos días te dejo una versión de 15 minutos. Sin culpa.</p>}
         <CoachCard text={semanaCard(v.daysPerWeek, v.minutes)} />
-        <Btn disabled={!v.daysPerWeek || !v.minutes} onClick={() => next({ daysPerWeek: v.daysPerWeek!, minutes: v.minutes!, ...(v.planBreaksWhen ? { planBreaksWhen: v.planBreaksWhen } : {}) }, "antes")}>Seguir</Btn>
+        <Btn disabled={!v.daysPerWeek || !v.minutes} onClick={() => next({ daysPerWeek: v.daysPerWeek!, minutes: v.minutes!, ...(v.planBreaksWhen ? { planBreaksWhen: v.planBreaksWhen } : {}) }, "comida")}>Seguir</Btn>
+        {save.isError && <ErrorBox error={save.error} />}
+      </main>
+    );
+  }
+
+  if (step === "comida") {
+    const pick = v.foodMode === "mano" ? "mano" : "calorias"; // «Calorías y macros» viene marcada
+    return (
+      <main className="shell" aria-labelledby="t-c">
+        <Bar step={step} />
+        <h1 id="t-c" tabIndex={-1}>¿Cómo quieres ver tu comida?</h1>
+        <p>Lo puedes cambiar cuando quieras en Yo › Ajustes y datos.</p>
+        <fieldset><legend className="sr">Cómo ver tu comida</legend>
+          <Choice type="radio" name="food-mode" checked={pick === "calorias"} onChange={() => set({ foodMode: "calorias" })}>Calorías y macros<br /><span className="hint">Ves cuánto comes y cuánto te falta.</span></Choice>
+          <Choice type="radio" name="food-mode" checked={pick === "mano"} onChange={() => set({ foodMode: "mano" })}>Con mi mano<br /><span className="hint">Sin números: palmas y puños.</span></Choice>
+        </fieldset>
+        <Btn onClick={() => next({ foodMode: pick }, "antes")}>Seguir</Btn>
         {save.isError && <ErrorBox error={save.error} />}
       </main>
     );
