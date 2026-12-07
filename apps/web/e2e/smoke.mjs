@@ -41,7 +41,7 @@ const regresion = async (nombre, archivo, tolerancia = 0.16) => {
   await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(250);
   const real = (await page.screenshot()).toString("base64");
   if (prev) await page.setViewportSize(prev);
-  const dir = /^(1[0-4])_/.test(archivo) ? DISENO.replace("v7/Ahu_18b_capturas", "v8/Ahu_22b_capturas") : /^[789]_/.test(archivo) ? DISENO.replace("Ahu_18b_capturas", "Ahu_20b_capturas") : DISENO;
+  const dir = /^(1[0-4]_|3_Armar_mi_comida)/.test(archivo) ? DISENO.replace("v7/Ahu_18b_capturas", "v8/Ahu_22b_capturas") : /^[789]_/.test(archivo) ? DISENO.replace("Ahu_18b_capturas", "Ahu_20b_capturas") : DISENO;
   const diseno = readFileSync(dir + archivo).toString("base64");
   const aux = await ctx.newPage();
   const d = await aux.evaluate(async ([a, b]) => {
@@ -516,7 +516,8 @@ await page.getByText(/Encebollado · Regular · comido/).waitFor();
 ok("comida: marcarlo como comido después también funciona", true);
 // v7 · Armar mi almuerzo: sopa + segundo + bebida, cualquier combinación
 await page.goto(BASE + "/comer?plato=ejecutivo");
-await page.getByTestId("armar").waitFor();
+await page.getByTestId("armar-momentos").waitFor();
+await page.getByRole("tab", { name: "Almuerzo" }).click(); await page.getByTestId("armar").waitFor();
 ok("armar: el guardado espera a las tres elecciones", await page.getByRole("button", { name: "Guardar almuerzo" }).isDisabled());
 await page.getByTestId("armar-sopa").getByRole("button", { name: "Caldo de bolas" }).click();
 await page.getByTestId("armar-segundo").getByRole("button", { name: "Seco de chivo" }).click();
@@ -524,7 +525,7 @@ await page.getByTestId("armar-bebida").getByRole("button", { name: "Jugo sin az�
 await page.getByTestId("armar-total").waitFor();
 ok("armar: el resumen nombra las tres partes y suma solo con datos", /Caldo de bolas \+ Seco de chivo \+ Jugo sin azúcar/.test(await page.getByTestId("armar-resumen").innerText()) && /≈ \d+ kcal/.test(await page.getByTestId("armar-total").innerText()));
 await shot("16b-armar");
-await regresion("Armar mi almuerzo", "3_Armar_almuerzo.png", 0.2);
+await regresion("Armar mi comida", "3_Armar_mi_comida.png", 0.2);
 // combinación que antes no existía: sopa con un segundo que no era «de almuerzo», y sopa/bebida que no tengo = parcial, nunca cero inventado
 await page.getByTestId("armar-segundo").getByRole("button", { name: "Otro" }).click();
 await page.getByTestId("armar-segundo-otras").getByRole("button", { name: "Bolón de queso", exact: true }).click();
@@ -539,6 +540,21 @@ await page.getByTestId("armar-guardado").waitFor();
 ok("armar: «Guardar almuerzo» lo registra como comido en un toque", true);
 await page.getByRole("button", { name: "Listo" }).click();
 await page.getByTestId("comer-home").waitFor();
+// v8 · Armar mi comida con momento: desayuno con una opción que todavía no tenemos
+await page.getByTestId("armar-entrada").click(); await page.getByTestId("armar-momentos").waitFor();
+ok("v8 Armar mi comida: cuatro momentos y uno elegido por la hora", (await page.getByRole("tab").count()) === 4 && (await page.locator('[role=tab][aria-selected=true]').count()) === 1);
+await page.getByRole("tab", { name: "Desayuno" }).click(); await page.getByTestId("armar-momento").waitFor();
+ok("v8 Armar mi comida: el desayuno tiene principal, bebida y algo más", await page.getByTestId("armar-principal").isVisible() && await page.getByTestId("armar-bebida").isVisible() && await page.getByTestId("armar-algo").isVisible());
+ok("v8 Armar mi comida: el guardado espera a las tres elecciones", await page.getByTestId("armar-guardar").isDisabled());
+await page.getByTestId("armar-principal").getByRole("button", { name: "Tigrillo" }).click();
+await page.getByTestId("armar-bebida").getByRole("button", { name: "Café con leche" }).click();
+await page.getByTestId("armar-algo").getByRole("button", { name: "Nada" }).click();
+await page.getByTestId("armar-falta").waitFor();
+ok("v8 Armar mi comida: lo que todavía no tenemos se dice y no se suma como cero", /todavía no|No sumamos/i.test(await page.getByTestId("armar-falta").innerText()));
+await shot("21-armar-desayuno");
+await page.getByTestId("armar-guardar").click(); await page.getByTestId("plato-anotado").waitFor();
+ok("v8 Armar mi comida: «Desayuno anotado» con lo que se armó", /Desayuno anotado/.test(await page.getByTestId("plato-anotado").innerText()) && /Tigrillo/.test(await page.getByTestId("plato-anotado").innerText()));
+await page.getByRole("button", { name: "Listo" }).click(); await page.getByTestId("comer-home").waitFor();
 await verPlatos();
 ok("comida v7: «Lo de siempre» muestra lo guardado con «Hoy»", await page.getByTestId("lo-de-siempre").getByText("Hoy").first().isVisible());
 await shot("16c-comida-con-historial");

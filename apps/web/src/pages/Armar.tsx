@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, newKey, type ComputeRes, type NutCatalog, type Sel } from "../api";
 import { reasonLabel } from "../components";
@@ -7,6 +7,8 @@ import { useDay } from "../hooks";
 import PlatoAnotado from "./PlatoAnotado";
 import { PlatoTres, dishLabel, dishName } from "./plato-ui";
 import { MitoLinea } from "./MitoLinea";
+import ArmarMomento from "./ArmarMomento";
+import { MOMENTS, MOMENT_LABEL, type Moment } from "@ahu/shared";
 
 type Opt = { key: string; label: string };
 const SOPAS: Opt[] = [{ key: "caldo_bolas", label: "Caldo de bolas" }, { key: "caldo_patas", label: "Caldo de patas" }, { key: "locro", label: "Locro" }, { key: "none", label: "Sin sopa" }];
@@ -19,8 +21,22 @@ const BEBIDAS_OTRA: Opt[] = [{ key: "jugo", label: "Jugo con azúcar" }, { key: 
 const soupLabel = (k: string) => [...SOPAS, ...SOPAS_OTRA].find((o) => o.key === k)?.label ?? k;
 const drinkLabel = (k: string) => [...BEBIDAS, ...BEBIDAS_OTRA].find((o) => o.key === k)?.label ?? k;
 
-/** «Armar mi almuerzo»: sopa + segundo + bebida como se comieron. Cualquier combinación es válida; el servidor suma solo lo que tiene. */
+/** «Armar mi comida»: el momento (desayuno, almuerzo, merienda, piqueo) se preselecciona por la hora de Guayaquil y se cambia con un toque. */
 export default function Armar({ cat, onBack }: { cat: NutCatalog; onBack: () => void }) {
+  const day = useDay();
+  const [elegido, setElegido] = useState<Moment | null>(null);
+  const moment: Moment = elegido ?? day.data?.suggestedMoment ?? "almuerzo";
+  const tabs = (
+    <div className="armar-momentos" role="tablist" aria-label="Qué comida fue" data-testid="armar-momentos">
+      {MOMENTS.map((m) => <button key={m} type="button" role="tab" aria-selected={m === moment} className={m === moment ? "on" : ""} onClick={() => setElegido(m)}>{MOMENT_LABEL[m]}</button>)}
+    </div>
+  );
+  if (!elegido && !day.data) return <main className="shell armar" data-testid="armar"><div className="armar-head"><h1>Armar mi comida</h1></div></main>;
+  return moment === "almuerzo" ? <ArmarAlmuerzo key="almuerzo" cat={cat} onBack={onBack} tabs={tabs} /> : <ArmarMomento key={moment} moment={moment} onBack={onBack} tabs={tabs} />;
+}
+
+/** Almuerzo: sopa + segundo + bebida como se comieron. Cualquier combinación es válida; el servidor suma solo lo que tiene. */
+function ArmarAlmuerzo({ cat, onBack, tabs }: { cat: NutCatalog; onBack: () => void; tabs: ReactNode }) {
   const qc = useQueryClient();
   const [sopa, setSopa] = useState<string | null>(null);
   const [segundo, setSegundo] = useState<string | null>(null);
@@ -112,8 +128,9 @@ export default function Armar({ cat, onBack }: { cat: NutCatalog; onBack: () => 
         <button type="button" className="armar-back" aria-label="Volver" onClick={onBack}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
-        <h1>Armar mi almuerzo</h1>
+        <h1>Armar mi comida</h1>
       </div>
+      {tabs}
 
       <div className="armar-resumen" data-testid="armar-resumen">
         <PlatoTres soup={!!sopa && sopa !== "none"} main={!!segundo} drink={!!bebida && bebida !== "none"} />
