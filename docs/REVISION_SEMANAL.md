@@ -1,10 +1,10 @@
 # Revisión dominical, «Desde tu inicio» y oferta — qué revisar (B4)
 
-Todo texto de esta sección está en `packages/content/src/weekly.ts` y figura **pendiente** en `WEEKLY_REVIEW` hasta que lo apruebes
-(`review_texts`, `progress_feedback`, `measures_texts`, `offer_copy`). `pnpm check:pilot` falla mientras haya pendientes.
+Todo texto de esta sección está en `packages/content/src/weekly.ts` y figura **aprobado por R-01 el 2026-12-06** en `WEEKLY_REVIEW`
+(`review_texts`, `progress_feedback`, `measures_texts`, `offer_copy`). `pnpm check:pilot` falla mientras haya textos sin aprobar.
 
 ## Qué hace
-- **Revisión** (`/revision`): se abre el domingo (America/Guayaquil, UTC−5) y sigue pendiente hasta cerrarse. Muestra el periodo real, sesiones
+- **Revisión** (`/revision`): se abre el domingo (America/Guayaquil, UTC−5) y sigue abierta hasta cerrarse. Muestra el periodo real, sesiones
   previstas/completas/parciales/fuera de la app/sin dato, platos **guardados** y **comidos** por separado y acuerdos. Sin promedio de ingesta, sin kcal.
   Llegar a mitad de semana = «periodo inicial» con solo los días observados. El resumen se **congela** al cerrar; cambiar el plan después no lo reescribe.
 - **Medidas** (opcionales): línea base («punto de partida neutro»: peso, cintura opcional) y un check-in por semana. Nunca van a analítica, al coach ni al modelo.

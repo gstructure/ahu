@@ -1,5 +1,12 @@
 # Avance de Ahú v2 — para Guillermo (sin jerga)
 
+## Lo único que te toca a ti (máximo cinco líneas)
+1. Enviar a R-01 `docs/fuentes/para_R01/paquete_final.pdf` (o el `.md`, para que marque) y recibirlo de vuelta; se aplica con `pnpm r01:aplicar <archivo>`.
+2. Llamar a **Fiscalía 1800 DELITO** y a **Aquí Estoy Chat** y anotar fecha, hora y resultado en `docs/RECURSOS_VERIFICACION.md`.
+3. Pedir la revisión legal de `docs/PILOTO_RESPONSABLE.md` y del consentimiento.
+4. Medir la porción de proteína del almuerzo ejecutivo en comedores (Guayaquil y Quito).
+5. Dar la voz a las fichas nuevas y a las cinco frases de refuerzo (`docs/MUESTRA_VOZ.md`).
+
 Cada bloque termina con un párrafo aquí: qué puedes probar y los clics exactos en
 **https://main.d2hzg36ktv0er3.amplifyapp.com/** (tarda 3 a 5 minutos en actualizarse después de cada cambio).
 
@@ -504,3 +511,9 @@ Qué probar en el coach y en una sesión:
 2. Cuando alguien muestra números de ayuda, el 171 dice «Todos los días, de 07:00 a 20:00» y 1800 DELITO dice «Fiscalía 1800 DELITO (335486)», sin número de opción.
 3. Para ver quién entró al panel: `GET /api/admin/protection/accesses` con la clave de administración (cada consulta queda registrada).
 4. Documentos: `docs/PILOTO_RESPONSABLE.md` (para la revisión legal) y `docs/RECURSOS_VERIFICACION.md` (tabla para anotar la llamada de prueba).
+
+## v8.1 · Bloque 6 — Cierre: un solo paquete para R-01
+1. **Paquete:** abre `docs/fuentes/para_R01/paquete_final.pdf` (o el `.md`). Tiene los textos de seguridad, las fichas y dibujos de los ejercicios, la base nutricional y las cifras de la mano, cada uno con «Aprobado / Cambiar».
+2. **Cuando R-01 lo devuelva** con las marcas en el `.md`: en la terminal `pnpm r01:aplicar ruta/al/archivo.md`. Lo marcado «Aprobado» pasa a aprobado en la app (textos de seguridad y fichas de ejercicio); lo marcado «Cambiar» queda en `docs/fuentes/para_R01/cambios_pedidos.md` con su texto y tu nombre como responsable.
+3. **Para volver a armarlo:** `pnpm paquete:r01`.
+4. **Regla:** una prueba falla si algún `docs/REVISION_*.md` dice «pendiente» sin una persona que lo espere o sin estar aprobado.

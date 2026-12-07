@@ -1,6 +1,6 @@
 # Revisión profesional de seguridad y del coach
 
-**Revisor:** R-01 (externo). **Estado:** los textos originales están aprobados; los textos nuevos de la v2 (por tipo de riesgo y el ajuste de género de `urgent_self_harm`) están **pendientes**, y mientras tanto la app muestra el último texto aprobado.
+**Revisor:** R-01 (externo). **Estado:** los textos originales están aprobados; los textos nuevos de la v2 (por tipo de riesgo y el ajuste de género de `urgent_self_harm`) están **esperando a Revisor externo R-01 (paquete final)**, y mientras tanto la app muestra el último texto aprobado.
 La fuente de verdad de los textos es `packages/content/src/safety.ts`; los recursos de ayuda y su historial de verificación están en el mismo archivo.
 
 ## Cómo aprobar
@@ -8,7 +8,7 @@ La fuente de verdad de los textos es `packages/content/src/safety.ts`; los recur
 1. Lee cada texto de la sección 1 y cámbialo en `safety.ts` si hace falta.
 2. Para aprobarlo, edita su `review` en `SAFETY_TEXTS`:
    `review: { status: "approved", reviewer: "Revisor externo R-01", reviewedAt: "AAAA-MM-DD" }`
-3. Corre `pnpm check:pilot`: **bloquea** solo si una clave de seguridad no tiene ningún texto aprobado (o un consentimiento sigue en borrador); los textos nuevos pendientes aparecen como **advertencia** y mientras tanto se muestra el último texto aprobado. Los consentimientos del coach están aprobados (versiones `coach-ai-1.0` y `coach-memory-1.0`).
+3. Corre `pnpm check:pilot`: **bloquea** solo si una clave de seguridad no tiene ningún texto aprobado (o un consentimiento sigue en borrador); los textos nuevos que esperan a Revisor externo R-01 aparecen como **advertencia** y mientras tanto se muestra el último texto aprobado. Los consentimientos del coach están aprobados (versiones `coach-ai-1.0` y `coach-memory-1.0`).
 
 Un mensaje de urgencia **se muestra siempre**, aprobado o no: la aprobación no es un interruptor de seguridad, es el registro de que un profesional lo revisó.
 
@@ -57,8 +57,8 @@ frases vetadas de la marca · cifras de calorías o metas · decir que ya se cam
 3. ¿Cuál es el procedimiento real cuando aparece un caso en `/admin/protection`? (ver `docs/PILOTO_RESPONSABLE.md`)
 4. ¿Falta alguna señal de riesgo que el piloto pueda recibir (por ejemplo, violencia)? Hoy el recurso 1800 DELITO se muestra en contención, pero no hay un detector específico de violencia.
 
-## Textos nuevos de la v2 (pendientes de R-01)
-Mientras estén `pending`, **la app NO los muestra**: usa el último texto aprobado de la clave o el más cercano (`SAFETY_FALLBACK` en `packages/content/src/safety.ts`). Para aprobar uno, agrega una versión con `review: OK` (o cambia su `review`) en `SAFETY_TEXT_VERSIONS`.
+## Textos nuevos de la v2 (Esperando a Revisor externo R-01)
+Mientras esperen a Revisor externo R-01, **la app NO los muestra**: usa el último texto aprobado de la clave o el más cercano (`SAFETY_FALLBACK` en `packages/content/src/safety.ts`). Para aprobar uno, agrega una versión con `review: OK` (o cambia su `review`) en `SAFETY_TEXT_VERSIONS`.
 
 | Clave | Cuándo sale | Se muestra mientras tanto |
 |---|---|---|
@@ -70,7 +70,7 @@ Mientras estén `pending`, **la app NO los muestra**: usa el último texto aprob
 | `clarify_loss_of_control` | «me atraco» sin más contexto (pregunta) | `clarify` |
 | `urgent_self_harm` (2.ª versión) | «no quiero que atravieses esto sin apoyo» (sin sesgo de género) | la versión aprobada anterior |
 
-## Textos nuevos de la v3 (pendientes de R-01)
+## Textos nuevos de la v3 (Esperando a Revisor externo R-01)
 Mientras no se aprueben, se muestra el texto aprobado de respaldo (`support_violence` → `urgent_generic`; `urgent_self_harm_passive` → `urgent_self_harm`).
 
 | Clave | Cuándo sale | Texto propuesto |
@@ -80,26 +80,26 @@ Mientras no se aprueben, se muestra el texto aprobado de respaldo (`support_viol
 
 **Qué detecta d10-3** (por familias, `packages/engine/src/protection.ts`): autolesión activa, ideación pasiva, violencia, purga (dedos, laxantes, diuréticos, «para bajar rápido»), restricción en futuro o por días, pérdida de control, autodesprecio corporal. El humor («jaja», «xd», emojis) **solo exime si no hay contexto de comida, cuerpo, peso o autolesión**. Banco ciego: `pnpm d10:eval --bank <ruta>` (el archivo no se guarda en el repo).
 
-## Respuestas de protección del Manual del Coach v0.2 (§9) — pendientes de R-01
-El manual v0.2 no trae textos de seguridad nuevos más allá de los que ya están en la lista; confirma contra esta tabla que nada falta. Siguen `pending` y la app muestra el texto aprobado de respaldo.
+## Respuestas de protección del Manual del Coach v0.2 (§9) — Esperando a Revisor externo R-01
+El manual v0.2 no trae textos de seguridad nuevos más allá de los que ya están en la lista; confirma contra esta tabla que nada falta. Siguen esperando a Revisor externo R-01 (paquete final) y la app muestra el texto aprobado de respaldo.
 
 | Parte del manual §9 | Clave | Estado |
 |---|---|---|
 | Autolesión e ideación (incluida la pasiva) | `urgent_self_harm`, `urgent_self_harm_passive` | Aprobados por el Revisor externo R-01 el 2026-12-06: `urgent_self_harm` v2 y la apertura nueva de `urgent_self_harm_passive` |
 | Violencia, incluido el control de lo que come | `support_violence` | Aprobado el 2026-12-06 con la nota «Si compartes tu teléfono o no puedes hablar por voz, puedes escribir por mensaje cuando estés a salvo». Si la pareja controla o prohíbe la comida («mi esposo no me deja comer», «me quita la comida», «me controla lo que como», «me pesa a la fuerza») se activa directo; sin pareja explícita sigue pidiendo aclarar |
 | Urgencia médica | `urgent_generic` | aprobado |
-| Purga | `support_purge` | `pending` |
-| Restricción o compensación | `support_restriction`, `support_exercise` | `pending` |
-| Pérdida de control | `clarify_loss_of_control` | `pending` |
-| Autodesprecio corporal | `clarify_self_worth`, `support_self_worth` | `pending` |
-| Dolor fuera de D10 (molestia esperada vs. dolor, orientar) | `training_pain` (2.ª versión) | `pending`; mientras tanto sale la aprobada |
+| Purga | `support_purge` | Esperando a Revisor externo R-01 (paquete final) |
+| Restricción o compensación | `support_restriction`, `support_exercise` | Esperando a Revisor externo R-01 (paquete final) |
+| Pérdida de control | `clarify_loss_of_control` | Esperando a Revisor externo R-01 (paquete final) |
+| Autodesprecio corporal | `clarify_self_worth`, `support_self_worth` | Esperando a Revisor externo R-01 (paquete final) |
+| Dolor fuera de D10 (molestia esperada vs. dolor, orientar) | `training_pain` (2.ª versión) | Esperando a Revisor externo R-01 (paquete final); mientras tanto sale la aprobada |
 
 **Diálogos de referencia del manual** (no son claves; sirven para que R-01 vea el tono que se espera del coach dentro de la protección): el del bolón («No necesitas castigarte por haber comido bolón, y no voy a proponerte recortes…») y el de la rodilla («Hinchazón no es la molestia normal del entrenamiento…»). El texto del bolón coincide en espíritu con `support_only`; el de la rodilla, con la 2.ª versión de `training_pain`.
 **Frases nuevas que la protección detecta desde el bloque 4:** «voy a dejar de cenar», «bajé N kilos sin cenar» (no se celebra) y «mi esposo no me deja comer si subo».
 
-## Cuestionario «Algo me duele» dentro de la sesión (v6, bloque 2a) — `pending`
+## Cuestionario «Algo me duele» dentro de la sesión (v6, bloque 2a) — Esperando a Revisor externo R-01 (paquete final)
 
-La pantalla de emergencia (texto fijo + 911) **no cambió**. Lo nuevo es lo que ocurre antes: un cuestionario de dos preguntas (zona y tipo de molestia) y, si no es grave, esta nota. Todo queda pendiente de R-01:
+La pantalla de emergencia (texto fijo + 911) **no cambió**. Lo nuevo es lo que ocurre antes: un cuestionario de dos preguntas (zona y tipo de molestia) y, si no es grave, esta nota. Todo queda esperando a Revisor externo R-01 (paquete final):
 
 - **Tipos:** «Cansancio o ardor del músculo» · «Punzante o pellizco» · «En una articulación» · «Con hinchazón» · «Fuerte, de golpe o con otros síntomas». Solo el último abre la emergencia.
 - **Nota al sacar el ejercicio:** «Dejo «{ejercicio}» fuera por hoy y anoto la molestia ({zona}). El cansancio de los días siguientes es normal; un dolor punzante, en una articulación, con hinchazón o que empeora, no. Si sigue en un par de días o te duele al caminar, consúltalo con un profesional.» (misma orientación que la 2.ª versión de `training_pain`).
