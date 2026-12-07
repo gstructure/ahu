@@ -605,6 +605,7 @@ ok("v7.2 Registrar un plato (Mano): cabe en una sola pantalla de 390×844 y los 
   await page.getByTestId("elige-una-parte").waitFor();
   ok("v8 quitar partes: sin ninguna parte no se puede guardar y dice «Elige al menos una parte»", await page.getByRole("button", { name: "Ya lo comí" }).isDisabled() && await page.getByRole("button", { name: "Lo voy a comer" }).isDisabled());
   await chips.first().click(); // vuelve una parte
+  await page.getByTestId("elige-una-parte").waitFor({ state: "detached" });
   ok("v8 quitar partes: al volver una parte se puede guardar", await page.getByRole("button", { name: "Ya lo comí" }).isEnabled());
   for (let i = 0; i < n; i++) { const b = chips.nth(i); if ((await b.getAttribute("aria-pressed")) !== "true") await b.click(); }
 }
