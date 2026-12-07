@@ -10,7 +10,9 @@ Estas fichas están escritas con instrucciones en texto y marcadas como **revisi
 | AHU-E16 | Flexiones inclinadas | Casa | Apoyo estable y progresión de inclinación |
 | AHU-E17 | Sentadilla con peso corporal | Casa sin equipo | Rango 10–15 |
 | AHU-E18 | Puente de glúteos | Casa | Rango 10–15 |
-| AHU-E19 | Remo invertido bajo una mesa firme | Casa | **Seguridad de la mesa** (que aguante el peso de la persona) |
+| AHU-E27 | Remo con toalla en la puerta | Casa (solo si la persona marcó una puerta firme) | Tira siempre hacia el lado en que la puerta cierra contra el marco. Dibujos: pendiente de revisión visual del Revisor externo R-01 |
+| AHU-E28 | Remo a una mano con mochila | Casa | Mochila con peso moderado y apoyo estable. Dibujos: pendiente de revisión visual del Revisor externo R-01 |
+| ~~AHU-E19~~ | Remo invertido bajo una mesa | Retirado el 2026-12-07 | Rechazado por el Revisor externo R-01 (riesgo de vuelco de la mesa); los planes guardados migran a E28 |
 | AHU-E20 | Peso muerto rumano con mancuernas | Gimnasio y casa con pesas | Postura neutra de la espalda y rango |
 | AHU-E21 | Zancada estática | Casa sin equipo | Equilibrio y rango |
 
@@ -31,7 +33,7 @@ Dosis nuevas de la etapa **I1** (intermedio, 3 series) para las fichas E01–E12
 | AHU-E25 | Bicho muerto | Core sin carga (refuerzo de core) |
 | AHU-E26 | Elevación en T boca abajo | Tracción de peso corporal para casa sin equipo en A0 |
 
-Reglas que conviene revisar: fondos, dominadas, remo bajo mesa y peso muerto (E02, E14, E15, E19, E20) **no se asignan** en A0 ni al retorno; las dominadas y fondos sin asistencia exigen confirmación de la persona; el nivel I1 usa el split A (hombros y piernas) / B (pecho, espalda y brazos).
+Reglas que conviene revisar: fondos, dominadas, remo con toalla en la puerta y peso muerto (E02, E14, E15, E20, E27) **no se asignan** en A0 ni al retorno; las dominadas y fondos sin asistencia exigen confirmación de la persona; el nivel I1 usa el split A (hombros y piernas) / B (pecho, espalda y brazos).
 
 ## Fichas y dibujos de los 26 ejercicios (v6, bloque 2b) — `pending`
 

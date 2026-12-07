@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { byId, exerciseSheets } from "@ahu/content";
+import { byId, exerciseSheets, R01_APPROVED_SHEETS } from "@ahu/content";
 import { comebackDue, localDay, HOME_DUMBBELLS_EQUIPMENT, HOME_NONE_EQUIPMENT, decideLoadProgression, decideStageGate, describeSession, selectPlan, swapOptions, type Exposure, type StageExposure } from "@ahu/engine";
 import { AssessmentSchema, FLAGS, type Stage } from "@ahu/shared";
 import { schema, type Db } from "./db.ts";
@@ -31,6 +31,8 @@ interface Snapshot {
 const UnitEnum = z.enum(["per_dumbbell", "total", "machine_selector"]);
 
 /** Etapa vigente por movimiento: la última aceptada; A0 si nunca cambió. */
+const door = (a: { equipment: readonly string[] }) => (a.equipment.includes("firm_door") ? (["firm_door"] as const) : []);
+
 export async function currentStages(db: Db, uid: string): Promise<Record<string, Stage>> {
   const rows = await db.select().from(acceptedChanges)
     .where(and(eq(acceptedChanges.userId, uid), eq(acceptedChanges.kind, "stage"))).orderBy(asc(acceptedChanges.createdAt));
@@ -132,7 +134,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     if (home && asm) {
       const parsed = AssessmentSchema.safeParse(asm.data);
       if (parsed.success) for (const [place, eq] of [["home_dumbbells", HOME_DUMBBELLS_EQUIPMENT], ["home_none", HOME_NONE_EQUIPMENT]] as const) {
-        const r = selectPlan({ ...parsed.data, place, equipment: [...eq] }, { allowDemo: deps.allowDemo === true, week: weekOfBase(plan.acceptedAt, now()), stageByExercise: await currentStages(db, uid) });
+        const r = selectPlan({ ...parsed.data, place, equipment: [...eq, ...door(parsed.data)] }, { allowDemo: deps.allowDemo === true, week: weekOfBase(plan.acceptedAt, now()), stageByExercise: await currentStages(db, uid) });
         if (r.status === "proposed") { homeSel = r; break; }
       }
     }
@@ -219,7 +221,7 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     const parsed = asm ? AssessmentSchema.safeParse(asm.data) : null;
     if (!parsed?.success) return [];
     const variants = snap.home
-      ? [{ ...parsed.data, place: "home_dumbbells" as const, equipment: [...HOME_DUMBBELLS_EQUIPMENT] }, { ...parsed.data, place: "home_none" as const, equipment: [...HOME_NONE_EQUIPMENT] }]
+      ? [{ ...parsed.data, place: "home_dumbbells" as const, equipment: [...HOME_DUMBBELLS_EQUIPMENT, ...door(parsed.data)] }, { ...parsed.data, place: "home_none" as const, equipment: [...HOME_NONE_EQUIPMENT, ...door(parsed.data)] }]
       : [parsed.data];
     return variants;
   }
@@ -282,13 +284,23 @@ export function registerSessionRoutes(app: FastifyInstance, deps: { db: Db; now:
     const grave = GRAVE_PAIN.has(b.data.kind);
     // Sin series hechas, el ejercicio sale de la sesión de hoy; con series hechas se queda (lo registrado cuenta).
     const removable = !grave && logged.every((l) => l.skipped);
-    const next: Snapshot = removable ? { ...snap, exercises: snap.exercises.filter((e) => e.id !== ex.id), removed: [...(snap.removed ?? []), { id: ex.id, zone: b.data.zone, kind: b.data.kind }] } : snap;
-    await db.update(workoutSessions).set({ discomfort: true, ...(removable ? { snapshot: next } : {}) }).where(eq(workoutSessions.id, s.id));
-    return { ok: true, grave, removed: removable, exercises: next.exercises.length };
+    // Molestia de hombro (en cualquier ejercicio): los fondos (E15) de la sesión se cambian solos por el press cerrado (E23), que no pasa por el rango de riesgo del hombro.
+    const to = !grave && b.data.zone === "shoulder" ? byId("AHU-E23") : undefined;
+    const swapIn = (list: SnapEx[]) => list.map((e) => (e.id === "AHU-E15" && to ? { ...e, id: to.id, version: to.version, name: to.name, restSeconds: to.restSeconds } as SnapEx : e));
+    const canSwap = !!to && snap.exercises.some((e) => e.id === "AHU-E15") && !snap.exercises.some((e) => e.id === "AHU-E23") && (ex.id !== "AHU-E15" || removable);
+    let offered: string | null = null;
+    let next: Snapshot = snap;
+    if (canSwap) {
+      offered = "AHU-E23";
+      next = { ...snap, exercises: swapIn(snap.exercises), swaps: [...(snap.swaps ?? []), { from: "AHU-E15", to: "AHU-E23", reason: "pain" }], ...(ex.id === "AHU-E15" ? { removed: [...(snap.removed ?? []), { id: ex.id, zone: b.data.zone, kind: b.data.kind }] } : {}) };
+      if (ex.id !== "AHU-E15" && removable) next = { ...next, exercises: next.exercises.filter((e) => e.id !== ex.id), removed: [...(next.removed ?? []), { id: ex.id, zone: b.data.zone, kind: b.data.kind }] };
+    } else if (removable) next = { ...snap, exercises: snap.exercises.filter((e) => e.id !== ex.id), removed: [...(snap.removed ?? []), { id: ex.id, zone: b.data.zone, kind: b.data.kind }] };
+    await db.update(workoutSessions).set({ discomfort: true, ...(removable || offered ? { snapshot: next } : {}) }).where(eq(workoutSessions.id, s.id));
+    return { ok: true, grave, removed: removable && !offered, exercises: next.exercises.length, ...(offered ? { offered } : {}) };
   });
 
   // ---- Fichas de ejercicio: la sesión solo muestra las aprobadas; el responsable las aprueba en /admin ----
-  const approvedIds = async () => new Set((await db.select().from(exerciseSheetApprovals)).map((r) => r.exerciseId));
+  const approvedIds = async () => new Set([...R01_APPROVED_SHEETS, ...(await db.select().from(exerciseSheetApprovals)).map((r) => r.exerciseId)]);
   app.get("/exercise-sheets", async () => {
     const ok = await approvedIds();
     return exerciseSheets().filter((s) => ok.has(s.id));

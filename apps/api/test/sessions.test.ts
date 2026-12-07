@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildApp, type Mailer } from "../src/app.ts";
 import { createTestDb, schema, type Db } from "../src/db.ts";
+import { eq } from "drizzle-orm";
 
 const COMPLETE = {
   ageYears: 34, pregnancyOrPostpartum: "no", concerningSymptoms: "no",
@@ -245,6 +246,17 @@ describe("v6 · Sesión que aguanta la vida real", () => {
     await call(t, "PUT", `/sessions/${s.id}/sets`, { exerciseId: from, setIndex: 0 });
     expect((await call(t, "POST", `/sessions/${s.id}/swap`, { exerciseId: from, toId: "AHU-E04", reason: "busy" })).statusCode).toBe(409);
   });
+  it("v8.1 · una molestia de hombro cambia los fondos (E15) por el press cerrado (E23) y no deja a la persona sin ejercicio", async () => {
+    const t = await withAcceptedPlan(); const s = (await call(t, "POST", "/sessions")).json();
+    const base = s.snapshot.exercises[0] as { id: string };
+    const snap = { ...s.snapshot, exercises: [base, { ...base, id: "AHU-E15", name: "Fondos en paralelas" }] };
+    await db.update(schema.workoutSessions).set({ snapshot: snap }).where(eq(schema.workoutSessions.id, s.id));
+    const r = (await call(t, "POST", `/sessions/${s.id}/pain`, { exerciseId: base.id, zone: "shoulder", kind: "punzante" })).json();
+    expect(r).toMatchObject({ ok: true, grave: false, offered: "AHU-E23" });
+    const cur = (await call(t, "GET", "/sessions/current")).json();
+    expect(cur.snapshot.exercises.map((e: { id: string }) => e.id)).toEqual(["AHU-E23"]);
+    expect(cur.snapshot.swaps.at(-1)).toMatchObject({ from: "AHU-E15", to: "AHU-E23" });
+  });
   it("«Algo me duele»: lo no grave saca el ejercicio de hoy y deja la molestia abierta; lo fuerte abre la emergencia", async () => {
     const t = await withAcceptedPlan(); const s = (await call(t, "POST", "/sessions")).json();
     const total = s.snapshot.exercises.length; const ex = s.snapshot.exercises[0].id as string;
@@ -299,14 +311,16 @@ describe("v6 · fichas de ejercicio: solo las aprobadas en /admin", () => {
   beforeEach(() => { app = buildApp({ db, mailer: { async sendLoginLink(e, t) { sent[e] = t; } }, allowDemo: true, now: () => clock, adminKey: KEY }); });
   it("sin aprobar no se muestra nada; aprobar y quitar la aprobación cambia lo que ve la persona", async () => {
     const t = await withAcceptedPlan();
-    expect((await call(t, "GET", "/exercise-sheets")).json()).toEqual([]);
+    const R01 = ["AHU-E14", "AHU-E16", "AHU-E17", "AHU-E18", "AHU-E21", "AHU-E22", "AHU-E24", "AHU-E25", "AHU-E26"]; // aprobadas por R-01 (v8.1)
+    const shown = async () => (await call(t, "GET", "/exercise-sheets")).json().map((s: { id: string }) => s.id);
+    expect(await shown()).toEqual(R01);
     const all = (await adm("GET", "/admin/exercise-sheets")).json() as { id: string; approved: boolean; poses: { start: object; end: object }; cues: string[] }[];
-    expect(all).toHaveLength(26); expect(all.every((s) => !s.approved && s.cues.length === 3 && !!s.poses.start && !!s.poses.end)).toBe(true);
+    expect(all).toHaveLength(27); expect(all.every((s) => s.approved === R01.includes(s.id) && s.cues.length === 3 && !!s.poses.start && !!s.poses.end)).toBe(true);
     expect((await adm("POST", "/admin/exercise-sheets/AHU-E01/approve")).json()).toEqual({ ok: true, approved: true });
     expect((await adm("POST", "/admin/exercise-sheets/AHU-E01/approve")).statusCode).toBe(200); // aprobar dos veces no rompe
-    expect((await call(t, "GET", "/exercise-sheets")).json().map((s: { id: string }) => s.id)).toEqual(["AHU-E01"]);
+    expect((await call(t, "GET", "/exercise-sheets")).json().map((s: { id: string }) => s.id)).toEqual(["AHU-E01", ...R01]);
     expect((await adm("POST", "/admin/exercise-sheets/AHU-E01/revoke")).json()).toEqual({ ok: true, approved: false });
-    expect((await call(t, "GET", "/exercise-sheets")).json()).toEqual([]);
+    expect(await shown()).toEqual(R01);
   });
   it("el panel exige la clave y un ejercicio inexistente no se aprueba", async () => {
     expect((await adm("GET", "/admin/exercise-sheets", "otra-clave")).statusCode).toBe(404);

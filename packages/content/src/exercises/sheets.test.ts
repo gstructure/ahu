@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EXERCISES } from "../index";
 import { POSES, type Pose, type P } from "./poses";
-import { exerciseSheets } from "./sheets";
+import { exerciseSheets, sheetById, R01_APPROVED_SHEETS } from "./sheets";
 
 const pts = (p: Pose): P[] => [p.head, p.neck, p.hip, ...p.arm, ...(p.arm2 ?? []), ...p.leg, ...(p.leg2 ?? [])];
 describe("fichas y dibujos de los ejercicios", () => {
@@ -21,5 +21,15 @@ describe("fichas y dibujos de los ejercicios", () => {
   });
   it("el texto no promete resultados ni usa lenguaje de dieta o de castigo", () => {
     for (const s of exerciseSheets()) expect([s.setup, s.feel, ...s.cues, ...s.mistakes].join(" ")).not.toMatch(/quema|bajar de peso|adelgaz|perfecto|castig|sin dolor no hay/i);
+  });
+  it("v8.1: las fichas de E15, E20, E27 y E28 llevan las frases de seguridad de R-01", () => {
+    const txt = (id: string) => { const s = sheetById(id)!; return [s.setup, s.feel, ...s.cues, ...s.mistakes].join(" "); };
+    expect(txt("AHU-E15")).toContain("Baja hasta que tus codos formen un ángulo recto; no más");
+    expect(txt("AHU-E20")).toMatch(/deje de ir hacia atrás/);
+    expect(txt("AHU-E27")).toContain("Tira siempre hacia el lado en que la puerta cierra contra el marco");
+    expect(sheetById("AHU-E28")).toBeDefined(); expect(sheetById("AHU-E19")).toBeUndefined();
+  });
+  it("v8.1: las fichas aprobadas por R-01 existen", () => {
+    for (const id of R01_APPROVED_SHEETS) expect(sheetById(id), id).toBeDefined();
   });
 });
