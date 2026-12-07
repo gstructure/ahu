@@ -19,7 +19,7 @@ export function registerTuPlanRoutes(app: FastifyInstance, deps: { db: Db; now: 
     const uid = req.userId!;
     const [plan] = await db.select().from(plans).where(and(eq(plans.userId, uid), inArray(plans.status, ["accepted", "proposed", "held"]))).orderBy(desc(plans.createdAt)).limit(1);
     const food = await foodState(db, uid, now());
-    const d = food.data as { daysPerWeek?: number; minutes?: number; place?: string; experienceLevel?: string; planBreaksWhen?: keyof typeof PLAN_BREAK_PLAN };
+    const d = food.data as { daysPerWeek?: number; minutes?: number; place?: string; experienceLevel?: string; planBreaksWhen?: keyof typeof PLAN_BREAK_PLAN; foodModeForced?: boolean };
     const blocks: WhyBlock[] = [];
 
     // ENTRENO: días, duración real de las sesiones y lugar, con el porqué.
@@ -41,7 +41,7 @@ export function registerTuPlanRoutes(app: FastifyInstance, deps: { db: Db; now: 
       const con = body.length > 1 ? `${body.slice(0, -1).join(", ")} y ${body.at(-1)}` : body.join("");
       blocks.push({ id: "comida", tag: "COMIDA", title: `${nf(p.targetKcal)} kcal y ${nf(p.macros.proteinG)} g de proteína al día`, why: `Con tus ${con}, tu cuerpo gasta unas ${nf(p.maintenanceKcal)} kcal. Para ${goal} ${p.deficitKcal > 0 ? `unas ${nf(p.deficitKcal)} menos` : "lo mismo que gastas"}.`, to: "/yo/ajustes" });
     } else {
-      blocks.push({ id: "comida", tag: "COMIDA", title: "Una palma, un puño y un pulgar por plato", why: "Mitad del plato en verduras, una palma de proteína, un puño de carbohidrato y un pulgar de grasa. Es una referencia para mirar tu plato, no una meta.", to: "/yo/ajustes" });
+      blocks.push({ id: "comida", tag: "COMIDA", title: "Una palma, un puño y un pulgar por plato", why: `${d.foodModeForced ? "Por ahora vemos tu comida con la mano. " : ""}Mitad del plato en verduras, una palma de proteína, un puño de carbohidrato y un pulgar de grasa. Es una referencia para mirar tu plato, no una meta.`, to: "/yo/ajustes" });
     }
 
     // RITMO: la meta que eligió y su frase, del motor de metas (nada cuando la meta de peso no está disponible).
