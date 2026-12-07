@@ -389,6 +389,7 @@ ok("v7.1: Coach ya no trae «Privacidad…» ni «Aprender: mitos y decisiones»
 await page.goto(BASE + "/yo/privacidad");
 await page.getByRole("button", { name: /Borrar: En casa cocina otra persona/ }).waitFor();
 ok("coach: lo recordado es visible y borrable en Yo › Privacidad", true);
+ok("v8.1: «Cómo cuidamos lo que escribes» dice que nadie lee el chat en tiempo real", /Nadie lee tu chat en tiempo real ni envía ayuda/.test(await page.getByTestId("sin-monitoreo").innerText()));
 await shot("14-coach-memoria");
 await page.goto(BASE + "/coach"); await page.getByTestId("coach").waitFor();
 

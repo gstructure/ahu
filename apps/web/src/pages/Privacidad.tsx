@@ -72,6 +72,7 @@ function CoachPrivacidad() {
   return (
     <section className="card" aria-label="Privacidad del coach" data-testid="coach-privacidad">
       <h3>Lo que recuerda el coach</h3>
+      <p className="hint" data-testid="sin-monitoreo">Nadie lee tu chat en tiempo real ni envía ayuda: si necesitas ayuda ahora, usa los teléfonos que te mostramos.</p>
       <p className="hint">Guardamos la conversación 30 días. Puedes borrarla y retirar tus permisos cuando quieras.</p>
       {st.memory.length === 0 ? <p className="hint">Nada por ahora.</p> : (
         <ul style={{ paddingLeft: 18 }}>{st.memory.map((m) => <li key={m.id}>{m.text} <span className="hint">({m.kind === "agreement" ? "acuerdo" : m.kind === "preference" ? "preferencia" : "contexto"})</span>{" "}
