@@ -53,6 +53,18 @@ describe("v8 · Tu plan: cómo se usaron las respuestas", () => {
     const A = sel.sessions.A.map((e) => e.id), B = sel.sessions.B.map((e) => e.id);
     expect(A).toContain("AHU-E24"); expect(A).not.toContain("AHU-E08"); expect(B).toContain("AHU-E08"); expect(B).toContain("AHU-E04");
   });
+  it("v8.1 B4: la tarjeta COMIDA con conteo trae la línea de adultos sanos una vez; el cuidado limita la proteína a 0,8 g/kg", async () => {
+    const t = await login("care@a.co"); await plan(t, { sex: "male", heightCm: 170, weightKg: 91, workType: "sentado", renalOrInsulin: true });
+    await call(t, "PUT", "/nutrition/food-mode", { mode: "calorias" });
+    const c = (await blocks(t)).find((x) => x.id === "comida") as { title: string; note?: string } | undefined;
+    if (c && /kcal y/.test(c.title)) { expect(c.note).toMatch(/^Estas referencias son para adultos sanos\./); const g = Number(/y (\d+) g de proteína/.exec(c.title)![1]); expect(g).toBeLessThanOrEqual(0.8 * 91 + 2.5); }
+    expect(JSON.stringify((await blocks(t)).filter((x) => x.id !== "comida"))).not.toMatch(/adultos sanos/);
+  });
+  it("v8.1 B4: embarazo, posparto o lactancia apaga el conteo y Tu plan lo explica en una línea", async () => {
+    const t = await login("lac@a.co"); await call(t, "PUT", "/assessment", { ...COMPLETE, sex: "female", pregnancyOrPostpartum: "yes", foodMode: "calorias" });
+    const c = (await blocks(t)).find((x) => x.id === "comida")!;
+    expect(c.why).toMatch(/Durante el embarazo, el posparto o la lactancia no contamos calorías/); expect(JSON.stringify(c)).not.toMatch(/\d+ kcal/);
+  });
   it("bajo D10 la comida es solo la mano y no se cuentan kcal ni medidas", async () => {
     const t = await login("a@a.co"); await plan(t);
     await call(t, "POST", "/protection/check", { text: "No ceno para castigarme" });

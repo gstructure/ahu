@@ -68,6 +68,8 @@ export const AssessmentSchema = z.object({
   foodMode: z.enum(["mano", "plato", "calorias", "macros"]).optional(),
   /** El servidor pasó la comida a «mano» porque las preguntas de salud del onboarding dieron señal (no se dice como castigo). */
   foodModeForced: z.boolean().optional(),
+  /** «Tengo enfermedad de los riñones o uso insulina» (v8.1): la proteína del conteo no pasa de 0,8 g/kg y se muestra la línea de cuidado. */
+  renalOrInsulin: z.boolean().optional(),
   /** «¿Cómo es tu trabajo?»: la usa el conteo de calorías (sentado / de pie / físico). */
   workType: z.enum(["sentado", "de_pie", "fisico"]).optional(),
   foodStyle: z.enum(["tradicional", "menos_carbo", "vegetariana", "ayuno", "keto"]).optional(),

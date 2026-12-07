@@ -5,7 +5,7 @@ import { PLAN_BREAKS, PLAN_BREAKS_LABEL, type PlanBreaks } from "@ahu/shared";
 import { api } from "../api";
 import { ErrorBox, Loading } from "../ui";
 
-interface WhyBlock { id: "entreno" | "comida" | "ritmo" | "dificil"; tag: string; title: string; why: string; to: string }
+interface WhyBlock { id: "entreno" | "comida" | "ritmo" | "dificil"; tag: string; title: string; why: string; to: string; note?: string }
 const COLOR: Record<WhyBlock["id"], string> = { entreno: "#7CC6A0", comida: "#FFB547", ritmo: "#FF8FAE", dificil: "#8FA7FF" };
 
 /** «Yo › Tu plan»: cómo se usaron las respuestas del onboarding. Las frases y cifras vienen del motor (GET /plan/why). */
@@ -34,6 +34,7 @@ export default function TuPlan() {
             <svg className="tuplan-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
           </button>
           <p>{b.why}</p>
+          {b.note && <p className="care-line" data-testid="care-line">{b.note}</p>}
           {b.id === "dificil" && ask && (
             <div className="tuplan-opts" role="group" aria-label="¿Cuándo se te suele caer el plan?" data-testid="tuplan-opciones">
               {PLAN_BREAKS.map((k) => <button key={k} type="button" disabled={save.isPending} onClick={() => save.mutate(k)}>{PLAN_BREAKS_LABEL[k]}</button>)}

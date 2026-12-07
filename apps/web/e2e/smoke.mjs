@@ -136,10 +136,12 @@ ok("onboarding: «¿Cuándo se te suele caer el plan?» sugiere 15 minutos en es
 await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "¿Cómo quieres ver tu comida?" }).waitFor();
 ok("onboarding: «Calorías y macros» viene marcada y «Con mi mano» no tiene números", await page.getByRole("radio", { name: /Calorías y macros/ }).isChecked() && await page.getByText("Sin números: palmas y puños.").isVisible());
+ok("v8.1: debajo de «Calorías y macros» va la línea de adultos sanos (13 px)", /adultos sanos\. Si tienes enfermedad de los riñones, diabetes con insulina/.test(await page.getByTestId("care-line").innerText()) && (await page.getByTestId("care-line").evaluate((e) => getComputedStyle(e).fontSize)) === "13px");
 await shot("20-onboarding-comida");
 await choose("Con mi mano");
 await page.getByRole("button", { name: "Seguir" }).click();
 await page.getByRole("heading", { name: "Unas preguntas para cuidarte." }).waitFor();
+ok("v8.1: la pregunta de salud ofrece «Tengo enfermedad de los riñones o uso insulina»", await page.getByText("Tengo enfermedad de los riñones o uso insulina").isVisible());
 for (const q of await page.locator("fieldset.card").all()) await q.locator("label.choice", { hasText: /^No$/ }).click();
 await shot("04-antes");
 await page.getByLabel("Estatura (cm)").fill("172");

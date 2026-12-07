@@ -550,3 +550,6 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .armar-momentos button { min-height: 44px; border: 0; border-radius: 16px; background: transparent; color: var(--texto); font: inherit; font-weight: 700; font-size: 0.875rem; cursor: pointer; }
 .armar-momentos button.on { background: #F2F0EA; color: #0B1F17; }
 .armar-momentos button:focus-visible { outline: 3px solid var(--menta); outline-offset: 2px; }
+
+.care-line { font-size: 0.8125rem; line-height: 1.4; color: var(--texto-2, var(--tinta-2)); margin: 6px 0 0; }
+.tuplan-card .care-line { margin-left: 52px; }

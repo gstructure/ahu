@@ -27,11 +27,16 @@ export const ENERGY = {
   },
   /** Ritmo de pérdida de GOAL (0,5–0,7 % del peso por semana) y aproximación de 7.700 kcal por kg de grasa. */
   paceFraction: GOAL.rateMid,
+  /**
+   * 7.700 kcal por kg de grasa es una APROXIMACIÓN que sobreestima la pérdida sostenida (Hall et al., 2011: el gasto baja al
+   * perder peso, así que el mismo déficit rinde menos con las semanas). Por eso el plan no promete una fecha fija: la meta del día
+   * y el ritmo se recalculan cada vez que se guarda un peso nuevo (`foodState` lee siempre el peso más reciente).
+   */
   kcalPerKg: 7700,
   maxDeficitFraction: 0.2,
   /** Pisos: nunca por debajo del gasto en reposo estimado ni de estos valores. */
   floor: { female: 1200, male: 1500 },
-  macros: { proteinPerKg: 1.6, proteinMinPerKg: 1.4, proteinMaxPerKg: 2.0, fatMinPerKg: 0.6, fatShareOfKcal: 0.27, bmiUseGoalWeight: 30, referenceBmi: 25 },
+  macros: { proteinPerKg: 1.6, proteinMinPerKg: 1.4, proteinMaxPerKg: 2.0, fatMinPerKg: 0.6, fatShareOfKcal: 0.27, bmiUseGoalWeight: 30, referenceBmi: 25, bmiFatAdjusted: 35, fatMaxShareOfKcal: 0.35, renalProteinPerKg: 0.8 },
   eligibility: { minAge: 18, minBmi: 20, d10WindowDays: 90 },
   round: { kcal: 10, macroG: 5 },
 } as const;
@@ -49,6 +54,8 @@ export interface EnergyInput {
   /** El cribado inicial quedó en espera (ruta distinta de E1). */
   screeningHeld: boolean;
   goalWeightKg?: number | null;
+  /** «Tengo enfermedad de los riñones o uso insulina»: la proteína no pasa de 0,8 g/kg y se muestra la línea de cuidado. */
+  renalOrInsulin?: boolean | undefined;
   /** Para pruebas: ignora el estado de revisión de ENERGY. En producción no se pasa. */
   reviewApproved?: boolean | undefined;
 }
@@ -113,13 +120,17 @@ export function energyPlan(i: EnergyInput): EnergyPlan | null {
   // Macros: proteína por kg (del peso meta o de referencia si el IMC es 30 o más), grasa mínima y carbohidratos el resto.
   const m = ENERGY.macros;
   const basis = bmiOf(w, h) >= m.bmiUseGoalWeight ? (i.goalWeightKg ?? m.referenceBmi * (h / 100) ** 2) : w;
-  const proteinG = roundTo(m.proteinPerKg * basis, ENERGY.round.macroG);
-  const fatG = roundTo(Math.max(m.fatMinPerKg * w, (m.fatShareOfKcal * targetKcal) / 9), ENERGY.round.macroG);
+  const perKg = i.renalOrInsulin ? Math.min(m.proteinPerKg, m.renalProteinPerKg) : m.proteinPerKg;
+  const proteinG = roundTo(perKg * basis, ENERGY.round.macroG);
+  // Con IMC de 35 o más, el piso de grasa usa el mismo peso ajustado que la proteína, con un tope práctico del 35 % de las kcal.
+  const adjusted = bmiOf(w, h) >= m.bmiFatAdjusted;
+  const fatFloorG = adjusted ? Math.min(m.fatMinPerKg * basis, (m.fatMaxShareOfKcal * targetKcal) / 9) : m.fatMinPerKg * w;
+  const fatG = roundTo(Math.max(fatFloorG, (m.fatShareOfKcal * targetKcal) / 9), ENERGY.round.macroG);
   const carbsG = Math.max(0, roundTo((targetKcal - 4 * proteinG - 9 * fatG) / 4, ENERGY.round.macroG));
   return {
     rulesVersion: ENERGY_RULES_VERSION, restingKcal: roundTo(rmr, ENERGY.round.kcal), maintenanceKcal: roundTo(tdee, ENERGY.round.kcal), targetKcal, floorApplied,
     deficitKcal: Math.max(0, roundTo(tdee - targetKcal, ENERGY.round.kcal)),
-    macros: { proteinG, proteinRange: [roundTo(m.proteinMinPerKg * basis, ENERGY.round.macroG), roundTo(m.proteinMaxPerKg * basis, ENERGY.round.macroG)], fatG, carbsG },
+    macros: { proteinG, proteinRange: i.renalOrInsulin ? [roundTo(Math.min(m.proteinMinPerKg, perKg) * basis, ENERGY.round.macroG), proteinG] : [roundTo(m.proteinMinPerKg * basis, ENERGY.round.macroG), roundTo(m.proteinMaxPerKg * basis, ENERGY.round.macroG)], fatG, carbsG },
     proteinBasisKg: Math.round(basis * 10) / 10,
   };
 }
@@ -130,7 +141,7 @@ export function energyReasonText(r: EnergyReason): string {
     REVIEW_PENDING: "Próximamente, en revisión profesional.",
     D10: "Por ahora no está disponible; tu acompañamiento sigue con la guía de la mano.",
     MINOR: "Disponible para personas adultas.",
-    PREGNANCY: "Por ahora no está disponible para ti; la guía de la mano sigue contigo.",
+    PREGNANCY: "Por ahora no está disponible durante el embarazo, el posparto o la lactancia; la guía de la mano sigue contigo.",
     BMI_LOW: "No está disponible con tus datos actuales; la guía de la mano o la referencia por plato te sirven más.",
     SCREENING_HELD: "Se activa cuando termines tus preguntas de cuidado.",
     MISSING_SEX: "Falta tu sexo para el cálculo (se pide en tu perfil).",
