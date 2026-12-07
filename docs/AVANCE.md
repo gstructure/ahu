@@ -439,3 +439,16 @@ Pendiente del fundador tras esto: redesplegar el relevo del coach, la voz de los
 **Capturas** (390×844 y 360×640) junto a las del diseño `10_`, `11_` y `12_`: `docs/diseno/v8/resultado/b2/` (`06-hoy-aceptado`, `20-comer-tu-dia`, `19-plato-anotado`) y `docs/diseno/v8/Ahu_22b_capturas/`.
 
 **Lo que decidí:** ver `docs/DECISIONES.md` («v8 · Bloque 2»). Pendiente de bloques siguientes: momento por selector en «Armar mi comida» (bloque 3), quitar partes (4), Tu plan (5), forma de ver la comida en el onboarding (6).
+
+
+## v8 · Bloque 3 — Armar mi comida
+**Qué cambió.** «Armar mi comida» tiene cuatro momentos (Desayuno, Almuerzo, Merienda, Piqueo); el de la hora ya viene marcado. Cada uno tiene sus grupos de elecciones, y al guardar sube «Plato anotado».
+
+**Cómo probar (vista previa).**
+1. **Comer** → toca **Armar mi comida** (botón amarillo). Arriba ves los cuatro momentos; uno viene seleccionado según la hora.
+2. Toca **Desayuno** → elige **Tigrillo** (principal), **Café con leche** (bebida) y **Nada** (algo más). Arriba dice que esas dos cosas no se suman todavía, sin poner 0 kcal.
+3. Toca **Guardar desayuno** → sube **Desayuno anotado**. **Listo** → en «Hoy anotaste» aparece como Desayuno con su hora.
+4. Prueba **Merienda** → **Arroz con huevo** + **Ensalada** + **Agua**: aquí sí suma, porque tenemos los datos.
+5. **Almuerzo** sigue igual: sopa + segundo + bebida.
+
+**Capturas:** `docs/diseno/v8/resultado/b3/` junto a `3_Armar_mi_comida.png`.

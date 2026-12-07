@@ -561,3 +561,8 @@
 - **«Plato anotado»:** una hoja desde abajo después de guardar cualquier comida. Dice qué sumó y cómo va el día con la frase del servidor. Nunca sugiere qué comer. Si el día pasa de la meta: «Hoy llevas X de Y kcal. Mañana sigue el plan normal.» La frase «una comida no es la semana» solo la dice el coach si la persona expresa culpa.
 - **Migración 0023:** `moment` (texto, opcional) en `plate_selections` y `custom_plates`.
 
+
+## v8 · Bloque 3 — Armar mi comida con momento
+- **Un selector de momento** (Desayuno, Almuerzo, Merienda, Piqueo) arriba de «Armar mi comida». Se preselecciona por la hora de Guayaquil (antes de las 11, de 11 a 16, de 16 a 22, después) y se cambia con un toque.
+- **Almuerzo** conserva sopa, segundo y bebida tal como estaba. **Desayuno** = principal, bebida, algo más; **Merienda** = principal, acompañado de, bebida; **Piqueo** = qué fue, bebida. Se arman con las partes del catálogo (`components.ts`) y se guardan como plato armado con su momento.
+- **Lo que todavía no tenemos** (tigrillo, colada, café con leche, té, jugo, sánduche, galletas, fruta) aparece como opción pero se guarda sin cifras y la pantalla dice cuál no se suma; **nunca cuenta como 0 kcal**. Quedan como faltantes para que R-01 los agregue (no se inventaron cifras). Arroz con huevo, arroz con pollo y empanada sí tienen datos y suman.
