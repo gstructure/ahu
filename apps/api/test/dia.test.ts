@@ -90,4 +90,13 @@ describe("v8 · el registro del día", () => {
     const d = (await call(t, "GET", "/day")).json();
     expect(d.mode).toBe("mano"); expect(d.needs.length).toBeGreaterThan(0);
   });
+  it("v8 · armar un desayuno con algo que todavía no tenemos: se guarda sin cifras, nunca como cero, y suma lo que sí tiene", async () => {
+    const t = await user();
+    const r = await call(t, "POST", "/plates/custom", { parts: [{ id: "pan", qty: 1 }, { id: "queso", qty: 1 }], unknown: ["tigrillo", "cafe con leche"], name: "Tigrillo + Café con leche", ate: true, moment: "desayuno" });
+    expect(r.statusCode).toBe(201);
+    const d = (await call(t, "GET", "/day")).json();
+    const e = d.entries.find((x: { id: string }) => x.id === r.json().id);
+    expect(e.moment).toBe("desayuno"); expect(e.complete).toBe(false); expect(e.kcal).toBeGreaterThan(0);
+    expect(d.partial).toBe(true); expect(d.moments).toEqual(["desayuno"]);
+  });
 });

@@ -527,3 +527,9 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .dia-card-top .dia-grande { display: block; font-size: 2.125rem; line-height: 1; font-weight: 800; } .dia-card-top .dia-de { font-size: 0.9375rem; font-weight: 500; color: var(--texto-2); }
 .dia-barra span:first-child { font-weight: 700; } .dia-barra span:last-child { text-align: right; }
 .comer .comer-buscar { margin-top: 0; }
+
+/* v8 · Armar mi comida: el momento */
+.armar-momentos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; background: #18211D; border-radius: 22px; padding: 6px; }
+.armar-momentos button { min-height: 44px; border: 0; border-radius: 16px; background: transparent; color: var(--texto); font: inherit; font-weight: 700; font-size: 0.875rem; cursor: pointer; }
+.armar-momentos button.on { background: #F2F0EA; color: #0B1F17; }
+.armar-momentos button:focus-visible { outline: 3px solid var(--menta); outline-offset: 2px; }
