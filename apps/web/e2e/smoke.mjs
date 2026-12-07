@@ -875,7 +875,7 @@ await page.getByRole("button", { name: "Lo voy a comer" }).click();
 await page.getByTestId("plato-guardado").waitFor();
 ok("D10: se puede guardar el plato, sin cifras", await noNumbers());
 // D10: al repasar la guía solo hay Mano; no existen las pestañas Macros ni Calorías
-await page.getByRole("button", { name: "Listo" }).click();
+await page.getByRole("button", { name: "Listo" }).click(); await page.getByTestId("comer-home").waitFor(); await verPlatos();
 await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
 await page.getByTestId("aprende-plato").waitFor(); await page.waitForLoadState("networkidle"); await page.waitForTimeout(500);
 ok("D10: «Tu plato, con tu mano» solo muestra Mano (sin Macros ni Calorías) y ninguna cifra", (await page.getByRole("button", { name: /^(Macros|Calorías)$/ }).count()) === 0 && await noNumbers());
