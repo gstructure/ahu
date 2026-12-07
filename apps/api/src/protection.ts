@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, lt, ne } from "drizzle-orm";
 import { z } from "zod";
 import {
   PROTECTION_RULES_VERSION, canUserClarify, classifyRisk, effectsOf, escalate, safeMessage,
@@ -11,7 +11,7 @@ import { DISCLAIMER, resourcesFor, type HelpResource } from "@ahu/content";
 import { schema, type Db } from "./db.ts";
 import { sha, stable } from "./util.ts";
 
-const { protectionState, protectionLog, events, workoutSessions } = schema;
+const { protectionState, protectionLog, adminAccessLog, events, workoutSessions } = schema;
 const RISK_CODES = new Set<string>(RISK_SIGNAL_CODES);
 const RANK: Record<string, number> = { none: 0, ambiguous: 1, confirmed: 2, urgent: 3 };
 
@@ -90,6 +90,28 @@ export function adminAllowed(req: FastifyRequest, adminKey: string | undefined):
   return timingSafeEqual(a, b);
 }
 
+/**
+ * Retención mínima (LOPDP, dato sensible): el registro de accesos al panel se conserva 180 días; el historial de cambios de modo,
+ * 365 días y solo de quien ya está en modo estándar (el de quien sigue en acompañamiento se conserva mientras dure). Se borra solo,
+ * cada vez que alguien abre el panel. Ninguno de los dos guarda el texto de la persona.
+ */
+export const PROTECTION_RETENTION = { accessLogDays: 180, changeLogDays: 365 } as const;
+const DAY_MS = 86_400_000;
+export async function purgeProtectionData(db: Db, now: Date): Promise<{ accesses: number; changes: number }> {
+  const a = await db.delete(adminAccessLog).where(lt(adminAccessLog.at, new Date(now.getTime() - PROTECTION_RETENTION.accessLogDays * DAY_MS))).returning({ id: adminAccessLog.id });
+  const old = await db.select({ id: protectionLog.id, userId: protectionLog.userId }).from(protectionLog).where(lt(protectionLog.at, new Date(now.getTime() - PROTECTION_RETENTION.changeLogDays * DAY_MS)));
+  let changes = 0;
+  for (const r of old) {
+    const [st] = await db.select({ mode: protectionState.mode }).from(protectionState).where(eq(protectionState.userId, r.userId)).limit(1);
+    if (!st || st.mode === "standard") { await db.delete(protectionLog).where(and(eq(protectionLog.id, r.id))); changes++; }
+  }
+  return { accesses: a.length, changes };
+}
+/** Quién (la clave del responsable, desde qué IP), cuándo y qué vio. Sin texto de la persona. */
+async function logAdminAccess(db: Db, req: FastifyRequest, action: string, saw: unknown[], at: Date): Promise<void> {
+  await db.insert(adminAccessLog).values({ at, actor: "responsable", ip: req.ip ?? null, action, saw });
+}
+
 export function registerProtectionRoutes(app: FastifyInstance, deps: { db: Db; now: () => Date }) {
   const { db, now } = deps;
 
@@ -123,13 +145,23 @@ export function registerProtectionRoutes(app: FastifyInstance, deps: { db: Db; n
   });
 
   // --- panel del responsable (clave de administración; deshabilitado si no está configurada) ---
-  app.get("/admin/protection", async () => {
+  app.get("/admin/protection", async (req) => {
+    await purgeProtectionData(db, now());
     const rows = await db.select().from(protectionState).where(ne(protectionState.mode, "standard"));
+    await logAdminAccess(db, req, "list", rows.map((r) => ({ userId: r.userId, mode: r.mode, reasonCode: r.reasonCode })), now());
     return rows.map((r) => ({ userId: r.userId, mode: r.mode, reasonCode: r.reasonCode, since: r.since }));
+  });
+
+  /** Quién entró al panel, cuándo y qué vio (la propia consulta también queda registrada). */
+  app.get("/admin/protection/accesses", async (req) => {
+    await purgeProtectionData(db, now());
+    await logAdminAccess(db, req, "accesses", [], now());
+    return (await db.select().from(adminAccessLog).orderBy(desc(adminAccessLog.at)).limit(200)).map((r) => ({ at: r.at, actor: r.actor, ip: r.ip, action: r.action, saw: r.saw }));
   });
 
   app.post<{ Params: { userId: string } }>("/admin/protection/:userId/resolve", async (req, reply) => {
     const cur = await getProtection(db, req.params.userId);
+    await logAdminAccess(db, req, "resolve", [{ userId: req.params.userId, mode: cur.mode, reasonCode: cur.reasonCode ?? null }], now());
     if (cur.mode === "standard") return reply.code(200).send({ mode: "standard" });
     await setMode(db, req.params.userId, cur.mode, "standard", null, null, "reviewer", now());
     return { mode: "standard" };

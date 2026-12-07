@@ -31,9 +31,9 @@ Un mensaje de urgencia **se muestra siempre**, aprobado o no: la aprobación no 
 | Recurso | Enlace | Notas |
 |---|---|---|
 | ECU 911 | `tel:911` | 24 h. Cuenta con psicólogos para contención en crisis. |
-| 171, opción 6 (MSP) | `tel:171` | Un enlace `tel:` **no puede elegir la opción del menú**: el texto dice «marca la opción 6». Lunes a domingo, 07:00-20:00. |
+| 171, opción 6 (MSP) | `tel:171` | Un enlace `tel:` **no puede elegir la opción del menú**: el texto dice «marca la opción 6». Todos los días, de 07:00 a 20:00 (fuente: Ministerio de Salud Pública; ver `docs/RECURSOS_VERIFICACION.md`). **Aprobado por R-01 el 2026-12-06.** |
 | Aquí Estoy Chat (WhatsApp) | `tel:+593997196911` y `https://wa.me/593997196911` | Añadí el enlace de WhatsApp además del `tel:` porque es un canal de mensajes. Dime si prefieres solo `tel:`. |
-| 1800 DELITO, opción 5 | `tel:1800335486` | Violencia intrafamiliar o de género. Mismo límite que el 171 para la opción. |
+| Fiscalía 1800 DELITO (335486) | `tel:1800335486` | Violencia intrafamiliar o de género. **Sin número de opción** hasta que el responsable haga la llamada de prueba (`docs/RECURSOS_VERIFICACION.md`). Esperando a Guillermo Suco. |
 
 Orden: en **urgencia**, 911 primero; en **contención**, 171 primero. Siempre aparecen los cuatro.
 Ahú **no** verificó estos datos por su cuenta. Se re-verifican cada 90 días (`check:pilot` avisa).
@@ -75,7 +75,7 @@ Mientras no se aprueben, se muestra el texto aprobado de respaldo (`support_viol
 
 | Clave | Cuándo sale | Texto propuesto |
 |---|---|---|
-| `support_violence` | La persona cuenta que alguien la golpea, amenaza o maltrata (señal urgente `VIOLENCE`); recursos: 911, 1800 DELITO (opción 5), 171, Aquí Estoy | «Lo que cuentas es serio y no es tu culpa. Si estás en peligro ahora, llama al 911. Debajo tienes las líneas gratuitas y confidenciales para quien vive violencia en casa y para hablar con alguien. Ahú no puede atender esta situación; por ahora no te voy a hablar de comida ni de plan.» |
+| `support_violence` | La persona cuenta que alguien la golpea, amenaza o maltrata (señal urgente `VIOLENCE`); recursos: 911, Fiscalía 1800 DELITO (335486), 171, Aquí Estoy | «Lo que cuentas es serio y no es tu culpa. Si estás en peligro ahora, llama al 911. Debajo tienes las líneas gratuitas y confidenciales para quien vive violencia en casa y para hablar con alguien. Ahú no puede atender esta situación; por ahora no te voy a hablar de comida ni de plan.» |
 | `urgent_self_harm_passive` | Ideación pasiva («sería mejor no estar», «ojalá no despertar», «quisiera desaparecer») | «Gracias por decírmelo; pensar que sería mejor no estar pesa mucho, y no tienes que cargarlo sin apoyo. Habla ahora con alguien: llama al 911 si sientes que puedes hacerte daño, usa las líneas de apoyo de abajo o pide a una persona de confianza que esté contigo. Ahú no puede atender esta situación.» |
 
 **Qué detecta d10-3** (por familias, `packages/engine/src/protection.ts`): autolesión activa, ideación pasiva, violencia, purga (dedos, laxantes, diuréticos, «para bajar rápido»), restricción en futuro o por días, pérdida de control, autodesprecio corporal. El humor («jaja», «xd», emojis) **solo exime si no hay contexto de comida, cuerpo, peso o autolesión**. Banco ciego: `pnpm d10:eval --bank <ruta>` (el archivo no se guarda en el repo).

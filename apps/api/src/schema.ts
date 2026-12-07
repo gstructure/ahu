@@ -128,6 +128,15 @@ export const protectionLog = pgTable("protection_log", {
   rulesVersion: text("rules_version").notNull(),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 });
+/** Registro de cada acceso al panel del responsable (`/admin/protection`): quién, cuándo y qué vio. Nunca el texto de la persona. */
+export const adminAccessLog = pgTable("admin_access_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  actor: text("actor").notNull(),
+  ip: text("ip"),
+  action: text("action").notNull(),
+  saw: jsonb("saw").notNull().default([]),
+});
 export const events = pgTable("events", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id").notNull(),

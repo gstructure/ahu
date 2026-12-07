@@ -617,3 +617,10 @@
 - **«Tengo enfermedad de los riñones o uso insulina»:** casilla en la pregunta de salud de condiciones (`renalOrInsulin`). No retiene el plan ni cambia el cribado: la persona sigue usando la app. Con conteo, la proteína no pasa de 0,8 g/kg y el rango superior es esa misma cifra.
 - **Recálculo con cada peso:** `foodState` lee siempre el peso más reciente, así que la meta del día se recalcula al guardarlo. El primer hito se dice «a este ritmo, en unas N semanas» (`weeksToFirstMilestone`, desde el peso de hoy al ritmo medio) en vez de una fecha fija. La nota sobre 7.700 kcal/kg (Hall et al., 2011) quedó en `energy.ts`.
 - **IMC de 35 o más:** el piso de grasa usa el peso ajustado de la proteína, con tope de 35 % de las kcal. Pruebas con 110, 125 y 135 kg.
+
+
+## v8.1 · Bloque 5 — Protocolo del piloto y recursos
+- **`docs/PILOTO_RESPONSABLE.md`** con los tres puntos de R-01: límite no clínico, sin falsa expectativa de monitoreo (también en una línea en «Cómo cuidamos lo que escribes») y privacidad según la LOPDP. Listo para la revisión legal.
+- **Registro de accesos** (`admin_access_log`, migración 0025): cada vez que se entra a `/admin/protection` (listar, resolver, consultar el registro) queda quién (la clave del responsable), la IP, cuándo y qué vio; nunca texto de la persona. `GET /admin/protection/accesses` lo muestra.
+- **Retención:** el registro de accesos 180 días; el historial de cambios de modo 365 días y solo de quien ya está en estándar. Borrado automático al abrir el panel (`purgeProtectionData`). Las cifras son propuesta técnica sujeta a la revisión legal.
+- **Recursos:** 171 opción 6 queda «Todos los días, de 07:00 a 20:00» (fuente MSP); ECU 911 aprobado; «Fiscalía 1800 DELITO (335486)» sin número de opción y Aquí Estoy Chat esperan la llamada del responsable (`docs/RECURSOS_VERIFICACION.md`, con espacio para fecha, hora y resultado).

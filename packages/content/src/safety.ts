@@ -47,7 +47,7 @@ export const HELP_RESOURCES: Record<HelpResource["id"], HelpResource> = {
   msp171: {
     id: "msp171", kind: "mental_health_line", label: "171, opción 6 (Ministerio de Salud Pública)",
     description: "Atención psicológica y primeros auxilios emocionales. Gratuito.",
-    phone: "171", tel: "tel:171", instruction: "Llama al 171 y marca la opción 6.", hours: "Lunes a domingo, de 07:00 a 20:00",
+    phone: "171", tel: "tel:171", instruction: "Llama al 171 y marca la opción 6.", hours: "Todos los días, de 07:00 a 20:00",
   },
   aqui_estoy: {
     id: "aqui_estoy", kind: "chat", label: "Aquí Estoy Chat (WhatsApp)",
@@ -55,9 +55,9 @@ export const HELP_RESOURCES: Record<HelpResource["id"], HelpResource> = {
     phone: "+593 99 719 6911", tel: "tel:+593997196911", whatsappUrl: "https://wa.me/593997196911",
   },
   violencia_1800: {
-    id: "violencia_1800", kind: "violence", label: "1800 DELITO, opción 5",
+    id: "violencia_1800", kind: "violence", label: "Fiscalía 1800 DELITO (335486)",
     description: "Si vives violencia intrafamiliar o de género. Confidencial y gratuito.",
-    phone: "1800 335 486", tel: "tel:1800335486", instruction: "Llama al 1800 335 486 y marca la opción 5.",
+    phone: "1800 335 486", tel: "tel:1800335486", instruction: "Llama al 1800 335 486.",
   },
 };
 

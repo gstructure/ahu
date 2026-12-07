@@ -498,3 +498,9 @@ Qué probar en el coach y en una sesión:
 2. En «¿Cómo quieres ver tu comida?», con **Calorías y macros** marcada, debajo sale en letra pequeña «Estas referencias son para adultos sanos…».
 3. En «Unas preguntas para cuidarte», debajo de la pregunta de condiciones, marca **Tengo enfermedad de los riñones o uso insulina**: sigues usando la app; con calorías, la proteína de **Tu plan** no pasa de 0,8 g por kilo y la tarjeta repite la línea.
 4. **Yo › Medidas y meta**: guarda un peso nuevo y la meta del día cambia; el primer hito dice «a este ritmo, en unas N semanas».
+
+## v8.1 · Bloque 5 — Protocolo del piloto y recursos
+1. **Yo › Ajustes y datos › Privacidad**: en «Cómo cuidamos lo que escribes» aparece la línea «Nadie lee tu chat en tiempo real ni envía ayuda…».
+2. Cuando alguien muestra números de ayuda, el 171 dice «Todos los días, de 07:00 a 20:00» y 1800 DELITO dice «Fiscalía 1800 DELITO (335486)», sin número de opción.
+3. Para ver quién entró al panel: `GET /api/admin/protection/accesses` con la clave de administración (cada consulta queda registrada).
+4. Documentos: `docs/PILOTO_RESPONSABLE.md` (para la revisión legal) y `docs/RECURSOS_VERIFICACION.md` (tabla para anotar la llamada de prueba).

@@ -5,11 +5,11 @@ describe("recursos de ayuda en Ecuador (proporcionados y verificados por el resp
   const r = HELP_RESOURCES;
   it("coinciden exactamente con los datos entregados", () => {
     expect(r.ecu911).toMatchObject({ phone: "911", tel: "tel:911", hours: "24 horas, todos los días" });
-    expect(r.msp171).toMatchObject({ phone: "171", tel: "tel:171", hours: "Lunes a domingo, de 07:00 a 20:00" });
+    expect(r.msp171).toMatchObject({ phone: "171", tel: "tel:171", hours: "Todos los días, de 07:00 a 20:00" });
     expect(r.msp171.instruction).toMatch(/opción 6/);
     expect(r.aqui_estoy).toMatchObject({ phone: "+593 99 719 6911", tel: "tel:+593997196911", whatsappUrl: "https://wa.me/593997196911" });
     expect(r.violencia_1800).toMatchObject({ phone: "1800 335 486", tel: "tel:1800335486" });
-    expect(r.violencia_1800.instruction).toMatch(/opción 5/);
+    expect(r.violencia_1800.label).toBe("Fiscalía 1800 DELITO (335486)"); expect(r.violencia_1800.instruction).not.toMatch(/opci[oó]n/i); // sin número de opción hasta la llamada de prueba (docs/RECURSOS_VERIFICACION.md)
   });
   it("todo número es clicable con tel: y el enlace coincide con el número mostrado", () => {
     for (const x of Object.values(r)) {
