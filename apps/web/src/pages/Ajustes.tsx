@@ -16,7 +16,7 @@ function ComoVeoMisPlatos() {
     mutationFn: (m: "mano" | "macros" | "calorias") => api<{ requested: string; pendingReview: boolean }>("/nutrition/food-mode", { method: "PUT", body: { mode: m } }),
     onSuccess: (r) => {
       setNota(r.pendingReview ? "Guardado. El conteo diario llega cuando el equipo de nutrición termine su revisión; por ahora verás cada plato con su referencia." : `Listo: verás tus platos en ${MODOS.find(([k]) => k === r.requested)?.[1] ?? "Mano"}.`);
-      for (const k of ["food-profile", "nut-catalog", "nut-compute", "plates", "custom-plates", "energy-today", "assessment"]) qc.invalidateQueries({ queryKey: [k] });
+      for (const k of ["food-profile", "nut-catalog", "nut-compute", "plates", "custom-plates", "energy-today", "day", "assessment"]) qc.invalidateQueries({ queryKey: [k] });
     },
   });
   if (!perfil.data || perfil.data.protected) return null;

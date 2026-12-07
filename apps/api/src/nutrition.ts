@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
+import { MOMENTS } from "@ahu/shared";
 import {
   ALLERGEN_NOTE, BEVERAGES, COMPONENTS, CORE_HANDS, DISH_COLORS, MACRO_LINES, EDU_CARDS, NUTRITION_CATALOG_VERSION, NUTRITION_DISHES, REFERENCE_LABEL, SIZES, SIZE_LABEL, SOUPS,
   nutritionServable, pendingNutritionReview, type SizeCode,
@@ -225,10 +226,10 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
     view: partView(computeParts(row.parts, row.unknown), !d10 && numbersVisible),
   });
   app.post("/plates/custom", async (req, reply) => {
-    const b = PartsBody.extend({ name: z.string().min(1).max(80).optional(), ate: z.boolean().optional() }).parse(req.body);
+    const b = PartsBody.extend({ name: z.string().min(1).max(80).optional(), ate: z.boolean().optional(), moment: z.enum(MOMENTS).optional() }).parse(req.body);
     const uid = req.userId!; const parts = b.parts.filter((x) => COMPONENTS[x.id]);
     if (!parts.length && !b.unknown.length) return reply.code(400).send({ error: "EMPTY_PLATE" });
-    const [row] = await db.insert(customPlates).values({ userId: uid, name: b.name?.trim() || nameOfParts(parts, b.unknown), parts, unknown: b.unknown, ...(b.ate ? { eatenAt: now() } : {}), createdAt: now() }).returning();
+    const [row] = await db.insert(customPlates).values({ userId: uid, name: b.name?.trim() || nameOfParts(parts, b.unknown), parts, unknown: b.unknown, ...(b.ate ? { eatenAt: now() } : {}), ...(b.moment ? { moment: b.moment } : {}), createdAt: now() }).returning();
     if (isWeekend(now())) await recordBehavior(db, uid, "off_plan_plate", now());
     const f = await resolveFood(db, uid);
     return reply.code(201).send(presentCustom(row!, f.numbersVisible, f.d10));
@@ -273,7 +274,7 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
     if (!servable()) return reply.code(503).send(pending);
     const key = req.headers["idempotency-key"];
     if (typeof key !== "string" || key.length < 8) return reply.code(400).send({ error: "IDEMPOTENCY_KEY_REQUIRED" });
-    const { selection } = z.object({ selection: SelectionSchema }).parse(req.body);
+    const { selection, moment } = z.object({ selection: SelectionSchema, moment: z.enum(MOMENTS).optional() }).parse(req.body);
     const uid = req.userId!; const { effects, numbersVisible } = await ctx(uid);
     const [prior] = await db.select().from(plateSelections).where(and(eq(plateSelections.userId, uid), eq(plateSelections.idempotencyKey, key))).limit(1);
     if (prior) return reply.code(200).send({ id: prior.id, replayed: true, view: present(prior.result as PlateResult, numbersVisible, effects), micro: micro(prior.result as PlateResult, effects) });
@@ -281,7 +282,7 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
     if (!r.ok) return reply.code(404).send({ error: "UNKNOWN_DISH" });
     // Se guarda el cálculo completo (con su versión de catálogo y de reglas), aunque la persona no vea las cifras.
     const [row] = await db.insert(plateSelections).values({
-      userId: uid, dishId: r.dishId, size: r.size, selection: r.selection, result: r, catalogVersion: r.catalogVersion, rulesVersion: r.rulesVersion, demo: r.demo, idempotencyKey: key, createdAt: now(),
+      userId: uid, dishId: r.dishId, size: r.size, selection: r.selection, result: r, catalogVersion: r.catalogVersion, rulesVersion: r.rulesVersion, demo: r.demo, idempotencyKey: key, createdAt: now(), ...(moment ? { moment } : {}),
     }).returning();
     if (isWeekend(now())) await recordBehavior(db, uid, "off_plan_plate", now());
     // Bajo protección no se emiten eventos comerciales ni de elegibilidad (D10).
@@ -310,7 +311,7 @@ export function registerNutritionRoutes(app: FastifyInstance, deps: Deps) {
     const uid = req.userId!; const { effects, numbersVisible } = await ctx(uid);
     const rows = await db.select().from(plateSelections).where(eq(plateSelections.userId, uid)).orderBy(desc(plateSelections.createdAt)).limit(50);
     return rows.map((p) => ({
-      id: p.id, dishId: p.dishId, size: p.size, createdAt: p.createdAt, eaten: !!p.eatenAt, eatenAt: p.eatenAt,
+      id: p.id, dishId: p.dishId, size: p.size, moment: p.moment, createdAt: p.createdAt, eaten: !!p.eatenAt, eatenAt: p.eatenAt,
       catalogVersion: p.catalogVersion, demo: p.demo, view: present(p.result as PlateResult, numbersVisible, effects),
     }));
   });

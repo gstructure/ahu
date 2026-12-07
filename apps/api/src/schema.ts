@@ -207,6 +207,8 @@ export const plateSelections = pgTable("plate_selections", {
   rulesVersion: text("rules_version").notNull(),
   demo: boolean("demo").notNull(),
   status: text("status").notNull().default("saved"),
+  /** desayuno | almuerzo | merienda | piqueo (nulo = se deduce de la hora de Guayaquil). */
+  moment: text("moment"),
   eatenAt: timestamp("eaten_at", { withTimezone: true }),
   idempotencyKey: text("idempotency_key").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -367,6 +369,7 @@ export const customPlates = pgTable("custom_plates", {
   parts: jsonb("parts").$type<{ id: string; qty: number }[]>().notNull(),
   unknown: jsonb("unknown").$type<string[]>().notNull().default([]),
   size: text("size").notNull().default("M"),
+  moment: text("moment"),
   eatenAt: timestamp("eaten_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

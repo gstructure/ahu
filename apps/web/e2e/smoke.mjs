@@ -189,9 +189,9 @@ ok("Hoy en día libre: el titular dice «Hoy descansas.» y la tarjeta no lo rep
 ok("Hoy en día libre: «Tu semana» marca el día de hoy como libre (HOY en lila) y cuenta o dice «Empieza …»", (await page.locator(".wcell.todayFree").count()) === 1 && /hechos|Empieza/.test(await page.getByTestId("semana-hechos").innerText()));
 await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("ahu.rest.")) localStorage.removeItem(k); });
 await page.goto(BASE + "/"); await page.getByTestId("saludo").waitFor();
-await sinDesplazar("Hoy: titular, héroe, «Hoy no puedo así», semana y los dos accesos", [".hoy-titular", ".main-card.hero .btn.primary", ".hoy-no-puedo", ".hoy-semana", ".hoy-accesos"]);
+await sinDesplazar("Hoy: titular, héroe, «Hoy no puedo así», semana y «Tu comida de hoy»", [".hoy-titular", ".main-card.hero .btn.primary", ".hoy-no-puedo", ".hoy-semana", ".comida-hoy"]);
 
-ok("Hoy v7: saludo con el día, titular, héroe con UNA tarea, «Tu semana» de siete cuadros y dos accesos", /^[^\d]+ \d+/.test(await page.getByTestId("saludo").innerText()) && /^Hoy(:| toca| vuelves| descansas)/.test(await page.getByTestId("hoy-titular").innerText()) && await page.getByTestId("hoy-sesion").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && /\d de \d hechos/.test(await page.getByTestId("semana-hechos").innerText()) && await page.getByTestId("acceso-comer").isVisible() && await page.getByTestId("acceso-moai").isVisible());
+ok("Hoy v7: saludo con el día, titular, héroe con UNA tarea, «Tu semana» de siete cuadros y «Tu comida de hoy»", /^[^\d]+ \d+/.test(await page.getByTestId("saludo").innerText()) && /^Hoy(:| toca| vuelves| descansas)/.test(await page.getByTestId("hoy-titular").innerText()) && await page.getByTestId("hoy-sesion").isVisible() && (await page.getByTestId("hoy-semana").locator("li").count()) === 7 && /\d de \d hechos/.test(await page.getByTestId("semana-hechos").innerText()) && await page.getByTestId("comida-hoy").isVisible() && (await page.getByTestId("acceso-moai").count()) === 0);
 ok("Hoy v7: nada fuera del diseño (sin línea del coach ni «Desde esta semana»)", (await page.getByTestId("coach-linea").count()) === 0 && (await page.getByTestId("experimento-linea").count()) === 0 && (await page.getByTestId("dia-semana").count()) === 0);
 ok("Hoy: sin registro de almuerzo, sin «0 de 3», sin revisión ni oferta", (await page.getByTestId("hoy-almuerzo").count()) === 0 && !/\d de \d sesiones/.test(await page.locator("main").innerText()) && (await page.getByTestId("review-card").count()) === 0 && (await page.getByTestId("offer-card").count()) === 0);
 ok("Hoy: un solo rosa (Empezar)", (await pinkCount()) === 1);
@@ -398,11 +398,15 @@ await page.getByRole("link", { name: "‹ Coach" }).click(); await page.getByTes
 // ---------- Comida: Constructor de plato ----------
 const block = page.locator('[data-testid="nutrient-block"]');
 const guideDish = (name) => page.locator(".dish-btn", { hasText: name });
+const verPlatos = async () => { await page.getByTestId("ver-platos").click(); await page.getByTestId("volver-dia").waitFor(); };
+const verDia = async () => { if (await page.getByTestId("volver-dia").count()) await page.getByTestId("volver-dia").click(); await page.getByTestId("dia-card").waitFor(); };
 const openDish = async (name) => { await page.getByTestId("comer-buscar").fill(name); await page.getByTestId("comer-resultados").getByRole("button", { name, exact: true }).click(); };
 await page.getByRole("link", { name: "Comer", exact: true }).click();
 await page.getByTestId("comer-home").waitFor();
-ok("v7.1: un usuario nuevo entra a Comer y ve la pantalla nueva, sin «PASO 1 DE 3» ni tarjeta de guía pendiente", !/PASO 1 DE 3/i.test(await page.locator("main").innerText()) && (await page.getByTestId("retomar-guia").count()) === 0 && await page.getByTestId("armar-entrada").isVisible() && await page.getByRole("button", { name: "¿Cómo armar un plato?" }).isVisible());
+await page.getByTestId("dia-card").waitFor();
+ok("v7.1: un usuario nuevo entra a Comer y ve la pantalla nueva, sin «PASO 1 DE 3» ni tarjeta de guía pendiente", !/PASO 1 DE 3/i.test(await page.locator("main").innerText()) && (await page.getByTestId("retomar-guia").count()) === 0 && await page.getByTestId("armar-entrada").isVisible() && await page.getByTestId("dia-card").isVisible());
 await page.evaluate(() => window.scrollTo(0, 0)); await shot("16a-comer-primera-vez");
+await verPlatos();
 await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
 await page.getByTestId("aprende-plato").waitFor();
 await page.getByRole("group", { name: "Cómo mirar tu plato" }).waitFor();
@@ -420,7 +424,8 @@ ok("Aprende a armar tu plato: Calorías muestra «≈ 180»", (await page.locato
 await page.getByRole("button", { name: "Mano", exact: true }).click();
 await page.getByRole("button", { name: "Volver" }).click();
 await page.getByTestId("comer-home").waitFor();
-ok("guía: el estado de la guía ya no bloquea nada: Comer sigue en «¿Qué comiste?»", await page.getByRole("heading", { name: "¿Qué comiste?" }).isVisible());
+ok("guía: el estado de la guía ya no bloquea nada: Comer sigue en «Tu comida de hoy»", await page.getByRole("heading", { name: "Tu comida de hoy" }).isVisible());
+await verPlatos();
 await page.getByRole("button", { name: "No está mi plato" }).click();
 await page.getByTestId("guide-elegir").waitFor();
 // v6: ninguna palabra se pierde: «ensalada de atún y jugo de naranjilla sin azúcar» deja tres filas, dos preguntas de un toque y una tarjeta del coach
@@ -442,7 +447,9 @@ ok("armar por partes: se guarda con la tarjeta de la mano, sin gramos, y la part
 await page.getByRole("button", { name: "Lo voy a comer" }).click();
 await page.getByTestId("guide-done").waitFor();
 ok("armar por partes: «Lo voy a comer» guarda el plato", (await page.getByText("Plato guardado.").count()) === 1);
-await page.getByRole("link", { name: "Ir a Hoy" }).waitFor();
+await page.getByTestId("plato-anotado").waitFor();
+ok("v8 Plato anotado: también sube al guardar un plato armado por partes", await page.getByRole("button", { name: "Ver mi día" }).isVisible());
+await page.getByRole("button", { name: "Listo" }).click(); await page.getByTestId("comer-home").waitFor();
 await page.getByRole("link", { name: "Yo", exact: true }).click(); await page.getByRole("heading", { level: 1, name: "Tu moai" }).waitFor();
 await page.getByRole("link", { name: /Ajustes y datos/ }).click(); await page.getByTestId("modo-platos").waitFor();
 await shot("16d-ajustes-modo");
@@ -450,11 +457,11 @@ await page.getByTestId("modo-platos").getByRole("button", { name: "Calorías", e
 await page.getByText("Listo: verás tus platos en Calorías.").waitFor();
 ok("Ajustes: «Cómo veo mis platos» guarda Calorías y, con la revisión de nutrición aprobada (R-01), ya no dice que el conteo está pendiente", true);
 await page.getByRole("link", { name: "Comer", exact: true }).click();
-await page.getByRole("heading", { name: "¿Qué comiste?" }).waitFor();
+await page.getByRole("heading", { name: "Tu comida de hoy" }).waitFor();
 await shot("16-comida-lista");
-await regresion("Comer", "2_Comer.png", 0.2);
 ok("Comer nunca muestra «PASO 1 DE 3» al entrar y no abre la guía sola", !/PASO 1 DE 3/i.test(await page.locator("main").innerText()) && (await page.getByTestId("retomar-guia").count()) === 0);
-ok("comida v7: inicio con «Armar mi almuerzo», seis platos de aquí y «Ver todos los platos» muestra los 34 del catálogo", await page.getByTestId("armar-entrada").isVisible() && (await page.locator('[data-testid="platos-aqui"] button').count()) === 6 && await page.getByRole("button", { name: "Ver todos los platos" }).click().then(() => page.locator('[data-testid="platos-aqui"] button').count()).then((n) => n === 34) && await page.locator('[data-testid="platos-aqui"] button', { hasText: "Parrillada" }).isVisible());
+await verPlatos();
+ok("comida v7: «Ver platos» con «Armar mi comida», seis platos de aquí y «Ver todos los platos» muestra los 34 del catálogo", await page.getByRole("button", { name: /Armar mi comida/ }).isVisible() && (await page.locator('[data-testid="platos-aqui"] button').count()) === 6 && await page.getByRole("button", { name: "Ver todos los platos" }).click().then(() => page.locator('[data-testid="platos-aqui"] button').count()).then((n) => n === 34) && await page.locator('[data-testid="platos-aqui"] button', { hasText: "Parrillada" }).isVisible());
 ok("comida v7: sin etiquetas de momento ni de lugar y sin modo «Almuerzo ejecutivo»", (await page.getByText(/Fin de semana|Desayuno · |Almuerzo ejecutivo/).count()) === 0);
 ok("comida: sin avisos de demostración en la pantalla", (await page.getByText("Estimaciones de demostración").count()) === 0);
 await openDish("Encebollado");
@@ -490,8 +497,19 @@ ok("comida: un solo rosa (Ya lo comí) y dos botones iguales abajo", (await pink
 await page.getByRole("button", { name: "Lo voy a comer" }).click();
 await page.getByTestId("plato-guardado").waitFor();
 ok("comida: la primera vez que se registra un plato se muestra el aviso de alergias", await page.getByTestId("aviso-alergias").isVisible());
+await page.getByTestId("plato-anotado").waitFor();
+ok("v8 Plato anotado: sube al guardar con «Ver mi día» y «Listo», y no sugiere qué comer", await page.getByRole("button", { name: "Ver mi día" }).isVisible() && await page.getByRole("button", { name: "Listo" }).isVisible() && !/te sugiero|deberías|prueba con|come /i.test(await page.getByTestId("plato-anotado").innerText()));
+await regresion("Plato anotado", "12_Plato_anotado.png", 0.35); await shot("19-plato-anotado");
 await page.getByRole("button", { name: "Listo" }).click();
 await page.getByTestId("comer-home").waitFor();
+await page.getByTestId("dia-card").waitFor();
+ok("v8 Comer es el día: «Tu comida de hoy» con anillo, tres barras, «Armar mi comida», «Ver platos» y «Hoy anotaste» con el plato guardado", await page.getByTestId("dia-card").isVisible() && await page.getByRole("button", { name: "Armar mi comida" }).isVisible() && await page.getByRole("button", { name: "Ver platos" }).isVisible() && await page.getByTestId("hoy-anotaste").getByText(/Encebollado|Agua/i).first().isVisible());
+await regresion("Comer, tu día", "11_Comer_tu_dia.png", 0.35); await shot("20-comer-tu-dia");
+await page.getByTestId("dia-fila").filter({ hasText: /Encebollado|Agua/i }).first().click(); await page.getByTestId("dia-entrada").waitFor();
+await page.getByTestId("dia-editar").waitFor({ timeout: 8000 }).catch(() => undefined);
+ok("v8 Comer: tocar una comida del día abre su detalle con Editar y «Quitar de mi día»", await page.getByTestId("dia-editar").isVisible() && await page.getByTestId("dia-borrar").isVisible());
+await page.keyboard.press("Escape");
+await verPlatos();
 ok("comida: «lo voy a comer» queda guardado y se confirma después", await page.getByText(/Encebollado · Regular · guardado/).waitFor({ timeout: 5000 }).then(() => true, () => false) && await page.locator("li", { hasText: /Encebollado · Regular · guardado/ }).getByRole("button", { name: "Lo comí" }).isVisible());
 await page.locator("li", { hasText: /Encebollado · Regular · guardado/ }).getByRole("button", { name: "Lo comí" }).click();
 await page.getByText(/Encebollado · Regular · comido/).waitFor();
@@ -521,6 +539,7 @@ await page.getByTestId("armar-guardado").waitFor();
 ok("armar: «Guardar almuerzo» lo registra como comido en un toque", true);
 await page.getByRole("button", { name: "Listo" }).click();
 await page.getByTestId("comer-home").waitFor();
+await verPlatos();
 ok("comida v7: «Lo de siempre» muestra lo guardado con «Hoy»", await page.getByTestId("lo-de-siempre").getByText("Hoy").first().isVisible());
 await shot("16c-comida-con-historial");
 await openDish("Seco de pollo");
@@ -634,7 +653,7 @@ for (const w of [360, 390]) {
 await page.setViewportSize({ width: 390, height: 844 });
 {
   await page.goto(BASE + "/"); await page.getByTestId("saludo").waitFor();
-  let reached = ""; for (let i = 0; i < 12 && !reached; i++) { await page.keyboard.press("Tab"); const t = await page.evaluate(() => document.activeElement?.closest(".main-card, .hoy-accesos, .hoy-avatar") ? (document.activeElement.textContent.trim() || document.activeElement.getAttribute("aria-label") || "") : ""); if (t) reached = t; }
+  let reached = ""; for (let i = 0; i < 12 && !reached; i++) { await page.keyboard.press("Tab"); const t = await page.evaluate(() => document.activeElement?.closest(".main-card, .comida-hoy, .hoy-avatar") ? (document.activeElement.textContent.trim() || document.activeElement.getAttribute("aria-label") || "") : ""); if (t) reached = t; }
   ok("teclado: con Tab se llega a lo primero de Hoy (avatar, botón del héroe o accesos) en pocos pasos", reached.length > 0, reached);
   const nav = await page.evaluate(() => [...document.querySelectorAll(".bottom-nav a")].map((a) => a.getAttribute("tabindex") ?? "0"));
   ok("teclado: las cuatro puertas se pueden alcanzar con Tab", nav.length === 4 && nav.every((t) => t !== "-1"));
@@ -856,7 +875,7 @@ await page.getByRole("button", { name: "Lo voy a comer" }).click();
 await page.getByTestId("plato-guardado").waitFor();
 ok("D10: se puede guardar el plato, sin cifras", await noNumbers());
 // D10: al repasar la guía solo hay Mano; no existen las pestañas Macros ni Calorías
-await page.getByRole("button", { name: "Listo" }).click();
+await page.getByRole("button", { name: "Listo" }).click(); await page.getByTestId("comer-home").waitFor(); await verPlatos();
 await page.getByRole("button", { name: "¿Cómo armar un plato?" }).click();
 await page.getByTestId("aprende-plato").waitFor(); await page.waitForLoadState("networkidle"); await page.waitForTimeout(500);
 ok("D10: «Tu plato, con tu mano» solo muestra Mano (sin Macros ni Calorías) y ninguna cifra", (await page.getByRole("button", { name: /^(Macros|Calorías)$/ }).count()) === 0 && await noNumbers());

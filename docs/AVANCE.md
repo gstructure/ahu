@@ -424,3 +424,18 @@ Pendiente del fundador tras esto: redesplegar el relevo del coach, la voz de los
 3. GitHub → **Actions → «Coach real (relevo de la vista previa)» → Run workflow**. Si falta algo, el flujo falla con un mensaje en español que dice dónde. Con «solo_validar = true» solo comprueba, sin desplegar.
 
 **Cómo probar.** En la vista previa (Vista previa → Empezar de cero): toca **Coach** → ves «Tu coach» y el botón **Hablar con mi coach** → tócalo. Escribe «Hola» → te saluda por tu nombre. Escribe «asdf» varias veces → cada respuesta es distinta. Escribe «¿Es todo lo que sabes decir?» → «Tienes razón, ahí me repetí…» con tres botones. En **Yo › Ajustes y datos › Privacidad** está «Cómo cuidamos lo que escribes».
+
+
+## v8 · Bloque 2 — Tu meta del día y el registro del día
+**Qué cambió.** Hoy muestra «TU COMIDA DE HOY» (anillo y «780 de 1.950 kcal»; en modo mano, «2 de 5 palmas de proteína hoy»). Comer pasó a ser el día: anillo con tres barras, «Armar mi comida», «Ver platos» y «Hoy anotaste». Al guardar cualquier comida sube la hoja «Plato anotado» con lo que sumó y cómo va el día. Los platos de la guía, «Lo de siempre» y «Platos de aquí» quedaron dentro de «Ver platos».
+
+**Cómo probar (vista previa → Empezar de cero, ya con plan aceptado).**
+1. Toca **Hoy**: abajo está **TU COMIDA DE HOY** con «0 de … » y «Anota tu primera comida». Tócala → entras a Comer.
+2. En Comer toca **Ver platos** → busca «Encebollado» → tócalo → elige tamaño → **Ya lo comí**. Sube **Plato anotado**: nombre, cajas con lo que sumó, «Tu día» y la frase de qué te queda. Toca **Ver mi día** (o **Listo**).
+3. Comer ahora dice **Tu comida de hoy**: anillo, barras, y bajo **Hoy anotaste** aparece el plato con su momento y hora. Tócalo → **Editar** (lo vuelves a guardar y se reemplaza) o **Quitar de mi día**.
+4. **Lo voy a comer** guarda el plato, pero no suma al día hasta que toques **Ya lo comí**.
+5. Con D10 o con datos que faltan, todo se ve en manos, sin cifras.
+
+**Capturas** (390×844 y 360×640) junto a las del diseño `10_`, `11_` y `12_`: `docs/diseno/v8/resultado/b2/` (`06-hoy-aceptado`, `20-comer-tu-dia`, `19-plato-anotado`) y `docs/diseno/v8/Ahu_22b_capturas/`.
+
+**Lo que decidí:** ver `docs/DECISIONES.md` («v8 · Bloque 2»). Pendiente de bloques siguientes: momento por selector en «Armar mi comida» (bloque 3), quitar partes (4), Tu plan (5), forma de ver la comida en el onboarding (6).

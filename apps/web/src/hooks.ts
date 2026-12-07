@@ -62,6 +62,13 @@ export const useCoachMoment = () => useQuery({ queryKey: ["coach-moment"], query
 export interface EnergyToday { active: boolean; target?: number; eatenKcal?: number; remaining?: number; partial?: boolean; over?: boolean; line?: string; mode?: "calorias" | "macros"; floor?: { kind: string; kcal: number } | null; reasonNote?: string | null; macros?: { target: { proteinG: number; proteinRange: [number, number]; fatG: number; carbsG: number }; eaten: { proteinG: number; carbsG: number; fatG: number } } }
 export const useEnergyToday = () => useQuery({ queryKey: ["energy-today"], queryFn: () => api<EnergyToday>("/energy/today"), staleTime: 15_000 });
 
+export type DayEntry = { id: string; kind: "plate" | "custom"; moment: "desayuno" | "almuerzo" | "merienda" | "piqueo"; momentLabel: string; at: string; name: string; eaten: boolean; complete: boolean; kcal?: number; proteinG?: number; carbsG?: number; fatG?: number; hands?: { palmas: number; punos: number; pulgares: number } };
+type Hands = { palmas: number; punos: number; pulgares: number };
+export type DayView = { day: string; suggestedMoment: DayEntry["moment"]; moments: DayEntry["moment"][]; entries: DayEntry[]; partial: boolean; line: string; over: boolean } & (
+  | { mode: "numeros"; target: { kcal: number; proteinG: number; carbsG: number; fatG: number }; eaten: { kcal: number; proteinG: number; carbsG: number; fatG: number }; remaining: { kcal: number; proteinG: number } }
+  | { mode: "mano"; goal: Hands; eaten: Hands; remaining: { palmas: number; punos: number }; needs: string[] });
+export const useDay = () => useQuery({ queryKey: ["day"], queryFn: () => api<DayView>("/day"), staleTime: 10_000 });
+
 export const useReturns = () => useQuery({ queryKey: ["returns"], queryFn: () => api<{ returns: number }>("/returns"), staleTime: 30_000 });
 export const usePlates = () => useQuery({ queryKey: ["plates"], queryFn: () => api<import("./api").SavedPlate[]>("/plates") });
 export const usePriceSurvey = () => useQuery({ queryKey: ["price-survey"], queryFn: () => api<{ available: boolean }>("/price-survey") });

@@ -4,6 +4,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { api, newKey, type ComputeRes, type HandLineT, type NutCatalog, type PlateControl, type Sel } from "../api";
 import { reasonLabel } from "../components";
 import { ErrorBox } from "../ui";
+import { useDay } from "../hooks";
+import PlatoAnotado from "./PlatoAnotado";
 import { Loader } from "../loader";
 import { assignDishColors } from "@ahu/content";
 import { dishBlurb, dishLabel } from "./plato-ui";
@@ -27,23 +29,25 @@ const MORE_DRINKS: typeof DRINKS = [{ key: "jugo_stevia", label: "Jugo sin azúc
 const drinkKey = (b: Sel["beverage"] | undefined): string | null => !b || b.status === "unset" ? null : b.status === "none" ? "none" : b.status === "unknown" ? "unknown" : b.id === "jugo" && b.stevia ? "jugo_stevia" : String(b.id);
 
 /** Registrar un plato: una sola pantalla (tamaño, yapas, bebida y tu plato medido con la mano). */
-export default function PlatoRegistro({ cat, sel, firstTime: firstTimeProp, onSel, onBack, onLearn }: { cat: NutCatalog; sel: Sel; firstTime: boolean; onSel: (s: Sel) => void; onBack: () => void; onLearn: () => void }) {
+export default function PlatoRegistro({ cat, sel, firstTime: firstTimeProp, replaceId, onSel, onBack, onLearn }: { cat: NutCatalog; sel: Sel; firstTime: boolean; /** Si se está editando un plato ya anotado: al guardar, el viejo se quita. */ replaceId?: string | null; onSel: (s: Sel) => void; onBack: () => void; onLearn: () => void }) {
+  const dayNow = useDay();
   const [firstTime] = useState(firstTimeProp); // se fija al abrir: guardar el plato no debe quitarle el aviso en esta misma pantalla
   const qc = useQueryClient();
   const dish = cat.dishes.find((d) => d.id === sel.dishId);
   const keyRef = useRef(newKey()); const selJson = JSON.stringify(sel);
-  const [saved, setSaved] = useState<{ eaten: boolean; text: string } | null>(null); const [moreDrinks, setMoreDrinks] = useState(false);
+  const [saved, setSaved] = useState<{ eaten: boolean; text: string; id: string } | null>(null); const [moreDrinks, setMoreDrinks] = useState(false);
   useEffect(() => { keyRef.current = newKey(); setSaved(null); }, [selJson]);
   const calc = useQuery({ queryKey: ["nut-compute", selJson, false], queryFn: () => api<ComputeRes>("/nutrition/compute", { method: "POST", body: { selection: sel } }), placeholderData: keepPreviousData });
   const save = useMutation({
     mutationFn: async (w: "ate" | "will") => {
-      const r = await api<{ id: string; micro: { key: string; text: string } }>("/plates", { method: "POST", body: { selection: sel }, idempotencyKey: keyRef.current });
+      const r = await api<{ id: string; micro: { key: string; text: string } }>("/plates", { method: "POST", body: { selection: sel, moment: dayNow.data?.suggestedMoment }, idempotencyKey: keyRef.current });
+      if (replaceId && replaceId !== r.id) await api(`/plates/${replaceId}`, { method: "DELETE" }).catch(() => undefined);
       let text = r.micro.text; let eaten = false;
       if (w === "ate") { try { const e = await api<{ micro: { text: string } }>(`/plates/${r.id}/eaten`, { method: "POST" }); text = e.micro.text; eaten = true; } catch { /* queda guardado; se marca después */ } }
       api("/nutrition/microcopy-viewed", { method: "POST", body: { key: r.micro.key } }).catch(() => undefined);
-      return { eaten, text };
+      return { eaten, text, id: r.id };
     },
-    onSuccess: (r) => { setSaved(r); qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["energy-today"] }); },
+    onSuccess: (r) => { setSaved(r); qc.invalidateQueries({ queryKey: ["plates"] }); qc.invalidateQueries({ queryKey: ["energy-today"] }); qc.invalidateQueries({ queryKey: ["day"] }); },
   });
   const colors = useMemo(() => dish?.colors ?? assignDishColors(cat.dishes.map((d) => d.id))[sel.dishId]!, [dish, cat.dishes, sel.dishId]);
   if (!dish) return null;
@@ -82,6 +86,7 @@ export default function PlatoRegistro({ cat, sel, firstTime: firstTimeProp, onSe
         <section className="registro-ok" role="status" data-testid="plato-guardado">
           <p><strong>{saved.eaten ? "Plato registrado." : "Plato guardado."}</strong> {saved.text}</p>
           {firstTime && <p className="hint" data-testid="aviso-alergias">{cat.allergenNote}</p>}
+          <PlatoAnotado entryId={saved.id} onClose={onBack} />
         </section>
       ) : (
         <>
@@ -120,7 +125,7 @@ export default function PlatoRegistro({ cat, sel, firstTime: firstTimeProp, onSe
 
       <div className="registro-pie" data-testid="cuando">
         {saved ? (
-          <><button type="button" className="btn primary" onClick={onBack}>Listo</button><Link className="btn" to="/coach?desde=comida">Contarle a mi coach</Link></>
+          <Link className="btn" to="/coach?desde=comida">Contarle a mi coach</Link>
         ) : save.isPending ? <div style={{ gridColumn: "1 / -1" }}><Loader size="inline" label="Guardando" /></div> : (
           <><button type="button" className="btn primary" disabled={!view} onClick={() => save.mutate("ate")}>Ya lo comí</button>
             <button type="button" className="btn grey" disabled={!view} onClick={() => save.mutate("will")}>Lo voy a comer</button></>
